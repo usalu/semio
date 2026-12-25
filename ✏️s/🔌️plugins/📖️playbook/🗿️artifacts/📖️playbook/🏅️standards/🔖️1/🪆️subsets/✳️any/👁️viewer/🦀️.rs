@@ -121,3 +121,7 @@ pub fn create_playbook_viewer() -> semio_plugin::AppDefinition {
 //#region 🧪️Tests
 
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

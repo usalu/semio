@@ -1,29 +1,8 @@
-//! ✍️ Encoder of the JPEG codec: the box downsampler, the JFIF APP0 writer, the frame components and the baseline encoder with its Huffman table writer. See [`super`].
+//! ✍️ Encoder of the JPEG codec: the JFIF APP0 writer, the frame components and the baseline encoder, one-shot and MCU by MCU, with its Huffman table writer. See [`super`].
 
 use super::*;
 
 //#region Encode
-/// 🧩 Downsamples a full-res plane by box-averaging `fx`×`fy` pixel blocks —
-/// used to build the (subsampled) chroma planes at 4:2:0/4:2:2 from 4:4:4 source.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn box_downsample(src: &[f64], sw: usize, sh: usize, fx: usize, fy: usize) -> (Vec<f64>, usize, usize) {
-    let dw = sw / fx;
-    let dh = sh / fy;
-    let mut out = vec![0f64; dw * dh];
-    for y in 0..dh {
-        for x in 0..dw {
-            let mut sum = 0f64;
-            for dy in 0..fy {
-                for dx in 0..fx {
-                    sum += src[(y * fy + dy) * sw + (x * fx + dx)];
-                }
-            }
-            out[y * dw + x] = sum / (fx * fy) as f64;
-        }
-    }
-    (out, dw, dh)
-}
-
 /// 🏷️ Builds a real `APP0`/`JFIF\0` segment (ITU-T T.871 §) from `snap.jfif_*`, including an
 /// embedded thumbnail when present.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -92,132 +71,149 @@ pub fn encode_jpg(snap: &JpgSnapshot, options:&JpgEncodeOptions) -> Result<Vec<u
         return Err(JpgError::Malformed("pixels length mismatch".into()));
     }
     if snap.image.pixels.chunks_exact(4).any(|pixel|pixel[3]!=255){return Err(JpgError::Unsupported("JPEG raster output cannot represent transparent alpha samples".into()));}
-    if let Some(thumbnail)=&snap.image.jfif_thumbnail{
-        if thumbnail.rgb_data.len()!=usize::from(thumbnail.width)*usize::from(thumbnail.height)*3||thumbnail.rgb_data.len()>u16::MAX as usize-16{return Err(JpgError::Malformed("JFIF thumbnail exceeds its exact RGB extent or APP0 segment width".into()));}
-    }
-    if snap.image.other_segments.iter().any(|segment|!matches!(segment.marker,0xe0..=0xef|0xfe)||segment.data.len()>u16::MAX as usize-2||segment.marker==0xe0&&segment.data.starts_with(b"JFIF\0")){return Err(JpgError::Malformed("opaque metadata requires bounded APP/COM content outside the owned JFIF header".into()));}
-    if snap.image.width > u16::MAX as u32 || snap.image.height > u16::MAX as u32 {
-        return Err(JpgError::Unsupported("image dimensions exceed JPEG's 16-bit SOF0 width/height field".into()));
-    }
-    let (width, height): (u16, u16) = (snap.image.width as u16, snap.image.height as u16);
-    if !(1..=100).contains(&options.quality) {return Err(JpgError::Malformed("JPEG export quality must be 1..=100".into()));}
-    let quality = options.quality as i32;
-    let comps = frame_components_of(options)?;
-    let hmax = comps.iter().map(|c| c.h_sampling as usize).max().unwrap_or(1);
-    let vmax = comps.iter().map(|c| c.v_sampling as usize).max().unwrap_or(1);
-    let mcu_w = 8 * hmax;
-    let mcu_h = 8 * vmax;
-    let mcus_x = (width as usize).div_ceil(mcu_w);
-    let mcus_y = (height as usize).div_ceil(mcu_h);
-    let pw = mcus_x * mcu_w;
-    let ph = mcus_y * mcu_h;
+    let mut encoder = JpgBoundedEncoder::new(snap, options)?;
+    while !encoder.advance(&snap.image.pixels, usize::MAX)? {}
+    Ok(encoder.finish())
+}
 
-    let mut full: Vec<Vec<f64>> = vec![vec![0f64; pw * ph]; comps.len()];
-    for y in 0..ph {
-        let sy = y.min(height as usize - 1);
-        for x in 0..pw {
-            let sx = x.min(width as usize - 1);
-            let idx = (sy * width as usize + sx) * 4;
-            let (yy, cb, cr) = rgb_to_ycbcr(snap.image.pixels[idx], snap.image.pixels[idx + 1], snap.image.pixels[idx + 2]);
-            let channels = [yy, cb, cr];
-            for (plane, value) in full.iter_mut().zip(channels) {
-                plane[y * pw + x] = value;
-            }
+/// 🧵️ A baseline JPEG written a bounded number of minimum coded units at a time: [`Self::new`] writes the
+/// headers, every [`Self::advance`] appends scan data, [`Self::finish`] closes the stream. The pixels stay
+/// with the caller; alpha is not read.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct JpgBoundedEncoder {
+    bytes: Vec<u8>,
+    pending: u32,
+    pending_bits: u32,
+    predictors: Vec<i32>,
+    components: Vec<u8>,
+    next: usize,
+    width: u32,
+    height: u32,
+    quality: u8,
+}
+
+impl JpgBoundedEncoder {
+    /// 🌱️ Validates everything but the pixels and writes the headers for an image of `snap`'s size and metadata.
+    pub fn new(snap: &JpgSnapshot, options: &JpgEncodeOptions) -> Result<Self, JpgError> {
+        if snap.image.width == 0 || snap.image.height == 0 {
+            return Err(JpgError::Malformed("empty image".into()));
         }
+        if let Some(thumbnail)=&snap.image.jfif_thumbnail{
+            if thumbnail.rgb_data.len()!=usize::from(thumbnail.width)*usize::from(thumbnail.height)*3||thumbnail.rgb_data.len()>u16::MAX as usize-16{return Err(JpgError::Malformed("JFIF thumbnail exceeds its exact RGB extent or APP0 segment width".into()));}
+        }
+        if snap.image.other_segments.iter().any(|segment|!matches!(segment.marker,0xe0..=0xef|0xfe)||segment.data.len()>u16::MAX as usize-2||segment.marker==0xe0&&segment.data.starts_with(b"JFIF\0")){return Err(JpgError::Malformed("opaque metadata requires bounded APP/COM content outside the owned JFIF header".into()));}
+        if snap.image.width > u16::MAX as u32 || snap.image.height > u16::MAX as u32 {
+            return Err(JpgError::Unsupported("image dimensions exceed JPEG's 16-bit SOF0 width/height field".into()));
+        }
+        let (width, height): (u16, u16) = (snap.image.width as u16, snap.image.height as u16);
+        if !(1..=100).contains(&options.quality) {return Err(JpgError::Malformed("JPEG export quality must be 1..=100".into()));}
+        let quality = i32::from(options.quality);
+        let comps = frame_components_of(options)?;
+        let frame = JpgFrameHeader { precision: 8, width, height, components: comps.clone() };
+
+        let luma_q = quant_zigzag(&scale_quality(&STD_LUMA_Q, quality));
+        let chroma_q = quant_zigzag(&scale_quality(&STD_CHROMA_Q, quality));
+        let mut out = Vec::new();
+        out.extend_from_slice(&[0xFF, 0xD8]);
+        out.extend_from_slice(&encode_jfif_app0(snap));
+        for seg in &snap.image.other_segments {
+            out.push(0xFF);
+            out.push(seg.marker);
+            let len = seg.data.len() + 2;
+            out.push((len >> 8) as u8);
+            out.push((len & 0xFF) as u8);
+            out.extend_from_slice(&seg.data);
+        }
+
+        let mut dqt0 = vec![0xFFu8, 0xDB, 0x00, 0x43, 0x00];
+        dqt0.extend(luma_q.iter().map(|&v| v as u8));
+        out.extend_from_slice(&dqt0);
+        let mut dqt1 = vec![0xFFu8, 0xDB, 0x00, 0x43, 0x01];
+        dqt1.extend(chroma_q.iter().map(|&v| v as u8));
+        out.extend_from_slice(&dqt1);
+
+        let mut sof = vec![0xFFu8, 0xC0];
+        let sof_len = 8 + 3 * frame.components.len();
+        sof.push((sof_len >> 8) as u8);
+        sof.push((sof_len & 0xFF) as u8);
+        sof.push(frame.precision);
+        sof.push((frame.height >> 8) as u8);
+        sof.push((frame.height & 0xFF) as u8);
+        sof.push((frame.width >> 8) as u8);
+        sof.push((frame.width & 0xFF) as u8);
+        sof.push(frame.components.len() as u8);
+        for c in frame.components.iter() {
+            sof.push(c.id);
+            sof.push((c.h_sampling << 4) | c.v_sampling);
+            sof.push(c.quant_table_id);
+        }
+        out.extend_from_slice(&sof);
+
+        write_dht(&mut out, 0, 0, &DC_LUMA_BITS, &dc_luma_values());
+        write_dht(&mut out, 1, 0, &AC_LUMA_BITS, &ac_luma_values());
+        write_dht(&mut out, 0, 1, &DC_CHROMA_BITS, &dc_chroma_values());
+        write_dht(&mut out, 1, 1, &AC_CHROMA_BITS, &ac_chroma_values());
+
+        let scan_comps: Vec<JpgScanComponent> = comps.iter().enumerate().map(|(index, component)| JpgScanComponent { id: component.id, dc_table_id: if index == 0 { 0 } else { 1 }, ac_table_id: if index == 0 { 0 } else { 1 } }).collect();
+        let mut sos = vec![0xFFu8, 0xDA];
+        let sos_len = 6 + 2 * scan_comps.len();
+        sos.push((sos_len >> 8) as u8);
+        sos.push((sos_len & 0xFF) as u8);
+        sos.push(scan_comps.len() as u8);
+        for c in scan_comps.iter() {
+            sos.push(c.id);
+            sos.push((c.dc_table_id << 4) | c.ac_table_id);
+        }
+        sos.push(0);
+        sos.push(63);
+        sos.push(0);
+        out.extend_from_slice(&sos);
+        let components = comps.iter().flat_map(|component| [component.id, component.h_sampling, component.v_sampling]).collect();
+        Ok(Self { bytes: out, pending: 0, pending_bits: 0, predictors: vec![0; comps.len()], components, next: 0, width: snap.image.width, height: snap.image.height, quality: options.quality })
     }
-    let planes: Vec<(Vec<f64>, usize)> = comps
-        .iter()
-        .zip(full)
-        .map(|(component, source)| {
-            let (fx, fy) = (hmax / component.h_sampling as usize, vmax / component.v_sampling as usize);
-            if fx == 1 && fy == 1 {
-                return (source, pw);
-            }
-            let (plane, plane_width, _) = box_downsample(&source, pw, ph, fx, fy);
-            (plane, plane_width)
-        })
-        .collect();
 
-    let frame = JpgFrameHeader { precision: 8, width, height, components: comps.clone() };
-
-    let luma_q = quant_zigzag(&scale_quality(&STD_LUMA_Q, quality));
-    let chroma_q = quant_zigzag(&scale_quality(&STD_CHROMA_Q, quality));
-    let dc_luma = build_huffman(&DC_LUMA_BITS, &dc_luma_values())?;
-    let ac_luma = build_huffman(&AC_LUMA_BITS, &ac_luma_values())?;
-    let dc_chroma = build_huffman(&DC_CHROMA_BITS, &dc_chroma_values())?;
-    let ac_chroma = build_huffman(&AC_CHROMA_BITS, &ac_chroma_values())?;
-
-    let mut out = Vec::new();
-    out.extend_from_slice(&[0xFF, 0xD8]);
-    out.extend_from_slice(&encode_jfif_app0(snap));
-    for seg in &snap.image.other_segments {
-        out.push(0xFF);
-        out.push(seg.marker);
-        let len = seg.data.len() + 2;
-        out.push((len >> 8) as u8);
-        out.push((len & 0xFF) as u8);
-        out.extend_from_slice(&seg.data);
-    }
-
-    let mut dqt0 = vec![0xFFu8, 0xDB, 0x00, 0x43, 0x00];
-    dqt0.extend(luma_q.iter().map(|&v| v as u8));
-    out.extend_from_slice(&dqt0);
-    let mut dqt1 = vec![0xFFu8, 0xDB, 0x00, 0x43, 0x01];
-    dqt1.extend(chroma_q.iter().map(|&v| v as u8));
-    out.extend_from_slice(&dqt1);
-
-    let mut sof = vec![0xFFu8, 0xC0];
-    let sof_len = 8 + 3 * frame.components.len();
-    sof.push((sof_len >> 8) as u8);
-    sof.push((sof_len & 0xFF) as u8);
-    sof.push(frame.precision);
-    sof.push((frame.height >> 8) as u8);
-    sof.push((frame.height & 0xFF) as u8);
-    sof.push((frame.width >> 8) as u8);
-    sof.push((frame.width & 0xFF) as u8);
-    sof.push(frame.components.len() as u8);
-    for c in frame.components.iter() {
-        sof.push(c.id);
-        sof.push((c.h_sampling << 4) | c.v_sampling);
-        sof.push(c.quant_table_id);
-    }
-    out.extend_from_slice(&sof);
-
-    write_dht(&mut out, 0, 0, &DC_LUMA_BITS, &dc_luma_values());
-    write_dht(&mut out, 1, 0, &AC_LUMA_BITS, &ac_luma_values());
-    write_dht(&mut out, 0, 1, &DC_CHROMA_BITS, &dc_chroma_values());
-    write_dht(&mut out, 1, 1, &AC_CHROMA_BITS, &ac_chroma_values());
-
-    let scan_comps: Vec<JpgScanComponent> = comps.iter().enumerate().map(|(index, component)| JpgScanComponent { id: component.id, dc_table_id: if index == 0 { 0 } else { 1 }, ac_table_id: if index == 0 { 0 } else { 1 } }).collect();
-    let mut sos = vec![0xFFu8, 0xDA];
-    let sos_len = 6 + 2 * scan_comps.len();
-    sos.push((sos_len >> 8) as u8);
-    sos.push((sos_len & 0xFF) as u8);
-    sos.push(scan_comps.len() as u8);
-    for c in scan_comps.iter() {
-        sos.push(c.id);
-        sos.push((c.dc_table_id << 4) | c.ac_table_id);
-    }
-    sos.push(0);
-    sos.push(63);
-    sos.push(0);
-    out.extend_from_slice(&sos);
-
-    let mut bw = BitWriter::new();
-    let mut dc_pred = vec![0i32; comps.len()];
-    for my in 0..mcus_y {
-        for mx in 0..mcus_x {
+    /// ⏭️ Appends up to `budget` minimum coded units of `pixels` (RGBA, row major); `true` once all are written.
+    pub fn advance(&mut self, pixels: &[u8], budget: usize) -> Result<bool, JpgError> {
+        let (width, height) = (self.width as usize, self.height as usize);
+        if pixels.len() != width * height * 4 {
+            return Err(JpgError::Malformed("pixels length mismatch".into()));
+        }
+        let comps = self.components.as_chunks::<3>().0;
+        let hmax = comps.iter().map(|component| component[1] as usize).max().unwrap_or(1);
+        let vmax = comps.iter().map(|component| component[2] as usize).max().unwrap_or(1);
+        let (mcus_x, mcus_y) = (width.div_ceil(8 * hmax), height.div_ceil(8 * vmax));
+        let quality = i32::from(self.quality);
+        let luma_q = quant_zigzag(&scale_quality(&STD_LUMA_Q, quality));
+        let chroma_q = quant_zigzag(&scale_quality(&STD_CHROMA_Q, quality));
+        let dc_luma = build_huffman(&DC_LUMA_BITS, &dc_luma_values())?;
+        let ac_luma = build_huffman(&AC_LUMA_BITS, &ac_luma_values())?;
+        let dc_chroma = build_huffman(&DC_CHROMA_BITS, &dc_chroma_values())?;
+        let ac_chroma = build_huffman(&AC_CHROMA_BITS, &ac_chroma_values())?;
+        let mut bw = BitWriter::new();
+        (bw.bytes, bw.acc, bw.nbits) = (std::mem::take(&mut self.bytes), self.pending, self.pending_bits);
+        let end = (mcus_x * mcus_y).min(self.next.saturating_add(budget.max(1)));
+        for mcu in self.next..end {
+            let (mx, my) = (mcu % mcus_x, mcu / mcus_x);
             for (index, component) in comps.iter().enumerate() {
-                let (plane, plane_width) = &planes[index];
+                let (h, v) = (component[1] as usize, component[2] as usize);
+                let (fx, fy) = (hmax / h, vmax / v);
                 let (table_q, dc_table, ac_table) = if index == 0 { (&luma_q, &dc_luma, &ac_luma) } else { (&chroma_q, &dc_chroma, &ac_chroma) };
-                for by in 0..component.v_sampling as usize {
-                    for bx in 0..component.h_sampling as usize {
-                        let ox = (mx * component.h_sampling as usize + bx) * 8;
-                        let oy = (my * component.v_sampling as usize + by) * 8;
+                for by in 0..v {
+                    for bx in 0..h {
+                        let ox = (mx * h + bx) * 8;
+                        let oy = (my * v + by) * 8;
                         let mut block = [0f64; 64];
                         for r in 0..8 {
                             for c in 0..8 {
-                                block[r * 8 + c] = plane[(oy + r) * plane_width + (ox + c)] - 128.0;
+                                let mut sum = 0f64;
+                                for dy in 0..fy {
+                                    for dx in 0..fx {
+                                        let at = (((oy + r) * fy + dy).min(height - 1) * width + ((ox + c) * fx + dx).min(width - 1)) * 4;
+                                        let (yy, cb, cr) = rgb_to_ycbcr(pixels[at], pixels[at + 1], pixels[at + 2]);
+                                        sum += [yy, cb, cr][index];
+                                    }
+                                }
+                                block[r * 8 + c] = sum / (fx * fy) as f64 - 128.0;
                             }
                         }
                         let coeff = fdct_8x8(&block);
@@ -225,16 +221,25 @@ pub fn encode_jpg(snap: &JpgSnapshot, options:&JpgEncodeOptions) -> Result<Vec<u
                         for z in 0..64 {
                             zz[z] = (coeff[ZIGZAG_TO_NATURAL[z]] / table_q[z] as f64).round() as i32;
                         }
-                        encode_block(&mut bw, &zz, &mut dc_pred[index], dc_table, ac_table)?;
+                        encode_block(&mut bw, &zz, &mut self.predictors[index], dc_table, ac_table)?;
                     }
                 }
             }
         }
+        self.next = end;
+        (self.bytes, self.pending, self.pending_bits) = (bw.bytes, bw.acc, bw.nbits);
+        Ok(end == mcus_x * mcus_y)
     }
-    bw.flush();
-    out.extend_from_slice(&bw.bytes);
-    out.extend_from_slice(&[0xFF, 0xD9]);
-    Ok(out)
+
+    /// 🏁️ The complete stream; call once [`Self::advance`] answered `true`.
+    pub fn finish(self) -> Vec<u8> {
+        let mut bw = BitWriter::new();
+        (bw.bytes, bw.acc, bw.nbits) = (self.bytes, self.pending, self.pending_bits);
+        bw.flush();
+        let mut out = bw.bytes;
+        out.extend_from_slice(&[0xFF, 0xD9]);
+        out
+    }
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

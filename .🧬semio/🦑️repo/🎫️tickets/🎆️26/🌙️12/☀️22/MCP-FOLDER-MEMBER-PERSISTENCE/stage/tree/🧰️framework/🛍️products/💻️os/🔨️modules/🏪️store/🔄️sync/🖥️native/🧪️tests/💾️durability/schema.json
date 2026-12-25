@@ -1,0 +1,200 @@
+{
+  "type": "object",
+  "required": [
+    "flush",
+    "archive",
+    "members",
+    "saves"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "flush": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "persistent",
+          "uncertain",
+          "current"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "persistent": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          },
+          "uncertain": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          },
+          "current": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "archive": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "format",
+          "root",
+          "history",
+          "member",
+          "current",
+          "recursive"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "pair",
+              "archive"
+            ]
+          },
+          "root": {
+            "type": "string"
+          },
+          "history": {
+            "type": "string"
+          },
+          "member": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "recursive": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "case",
+          "member",
+          "owner",
+          "stored",
+          "regenerated",
+          "live",
+          "kept"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "case": {
+            "type": "string",
+            "pattern": "^[a-z-]+$"
+          },
+          "member": {
+            "type": "string",
+            "pattern": "^[a-z-]+$"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "stored": {
+            "type": "string",
+            "pattern": "^([0-9]+(\\+[0-9]+)?)?$"
+          },
+          "regenerated": {
+            "type": "string",
+            "pattern": "^([0-9]+(\\+[0-9]+)?)?$"
+          },
+          "live": {
+            "type": "string",
+            "pattern": "^([0-9]+(\\+[0-9]+)?)?$"
+          },
+          "kept": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          }
+        }
+      }
+    },
+    "saves": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "case",
+          "parent",
+          "archive",
+          "refused",
+          "writer",
+          "loads",
+          "write"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "case": {
+            "type": "string",
+            "pattern": "^[a-z-]+$"
+          },
+          "parent": {
+            "enum": [
+              "same",
+              "edited"
+            ]
+          },
+          "archive": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          },
+          "refused": {
+            "enum": [
+              "0",
+              "1"
+            ]
+          },
+          "writer": {
+            "enum": [
+              "current",
+              "stale"
+            ]
+          },
+          "loads": {
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ]
+          },
+          "write": {
+            "enum": [
+              "none",
+              "pair",
+              "archive",
+              "conflict"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

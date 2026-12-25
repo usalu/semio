@@ -62,6 +62,8 @@ pub const ENERGY_SIMULATION_RUN_SETTINGS: [&str; 3] = ["/zoneTimestepMinutes", "
 /// `semio_s_artifact_energy_model_editor_edit` simulation window laws assert the simulation literal still equals the
 /// window's own kind id and body key.
 pub const ENERGY_MODEL_3D_WINDOW_KIND_ID: &str = "energy.model.3d";
+/// ⚡️ The edit mode's simulation tool id.
+pub const ENERGY_SIMULATION_TOOL_ID: &str = "energySimulation";
 pub const ENERGY_SIMULATION_WINDOW_KIND_ID: &str = "energy.simulation";
 pub const ENERGY_RESULTS_WINDOW_KIND_ID: &str = "energy.results";
 const MAXIMUM_CAPTURE_ITEMS: usize = 4_194_304;
@@ -194,10 +196,12 @@ pub enum EnergySimulationRunReason {
     WeatherRunHourMissing,
     /// 🚫️ The model was refused before precompute; carries the id of the object that broke the rule.
     ModelRefused(ModelRule),
+    /// 🔒️ The linked weather artifact is not open, so the host cannot read it.
+    WeatherNotOpen,
 }
 
 impl EnergySimulationRunReason {
-    pub const ALL: [Self; 42] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon)];
+    pub const ALL: [Self; 43] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen];
 
     pub fn code(self) -> u16 {
         Self::ALL.iter().position(|reason| *reason == self).unwrap_or_default() as u16
@@ -228,6 +232,7 @@ impl EnergySimulationRunReason {
             Self::WeatherUnreadable => "weatherUnreadable",
             Self::WeatherChronology => "weatherChronology",
             Self::WeatherRunHourMissing => "weatherRunHourMissing",
+            Self::WeatherNotOpen => "weatherNotOpen",
             Self::ModelRefused(rule) => match rule {
                 ModelRule::CapacityExceeded => "modelCapacityExceeded",
                 ModelRule::DuplicateZone => "modelDuplicateZone",
@@ -259,7 +264,7 @@ impl EnergySimulationRunReason {
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::SteadyStateEstimate | Self::DesignDay | Self::CoarseTimestep | Self::Final | Self::WarmupConverged | Self::WeatherLinked | Self::WeatherDenver | Self::WeatherSynthetic | Self::WeatherHeatingDesign | Self::WeatherCoolingDesign | Self::WeatherStatistics | Self::RunSettings => ToolRunVerdict::Success,
-            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted | Self::WeatherUnresolved | Self::WeatherUnreadable | Self::WeatherChronology | Self::WeatherRunHourMissing | Self::ModelRefused(_) => ToolRunVerdict::Danger,
+            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted | Self::WeatherUnresolved | Self::WeatherUnreadable | Self::WeatherChronology | Self::WeatherRunHourMissing | Self::WeatherNotOpen | Self::ModelRefused(_) => ToolRunVerdict::Danger,
         }
     }
 
@@ -280,6 +285,7 @@ impl EnergySimulationRunReason {
             Self::WeatherCoolingDesign => LocalizedLabel::native("Cooling design condition: constant 35 °C outdoor air with sun from 08 to 17 h, not real weather", "Kühlauslegung: konstant 35 °C Außenluft mit Sonne von 08 bis 17 Uhr, kein echtes Wetter"),
             Self::WeatherStatistics => LocalizedLabel::native("Outdoor air mean {0} °C, minimum {1} °C, maximum {2} °C; direct normal radiation {3} kWh/m²", "Außenluft Mittel {0} °C, Minimum {1} °C, Maximum {2} °C; direkte Normalstrahlung {3} kWh/m²"),
             Self::RunSettings => LocalizedLabel::native("Run settings: zone step {0} min, system step {1} min, {2} warmup days", "Laufeinstellungen: Zonenschritt {0} min, Anlagenschritt {1} min, {2} Einschwingtage"),
+            Self::WeatherNotOpen => LocalizedLabel::native("The weather file is not open: open the linked EPW weather file, then run the simulation again", "Die Wetterdatei ist nicht geöffnet: die verknüpfte EPW-Wetterdatei öffnen und die Simulation erneut ausführen"),
             Self::WeatherUnresolved => LocalizedLabel::native("The linked weather artifact could not be resolved", "Das verknüpfte Wetterartefakt konnte nicht aufgelöst werden"),
             Self::WeatherUnreadable => LocalizedLabel::native("The linked EPW file is not readable simulation weather: check its location, calendar and hourly values", "Die verknüpfte EPW-Datei ist kein lesbares Simulationswetter: Standort, Kalender und Stundenwerte prüfen"),
             Self::WeatherChronology => LocalizedLabel::native("The hourly records of the weather file are not in chronological order", "Die Stundenwerte der Wetterdatei sind nicht chronologisch geordnet"),
@@ -434,6 +440,12 @@ use run_job::EnergyRunCursor;
 pub use run_job::EnergySimulationRunJob;
 
 //#region 🧪️Laws
+#[cfg(test)]
+#[path = "🧪️tests/🎟️effect/🦀️.rs"]
+mod test_support;
+#[cfg(test)]
+pub(crate) use test_support::test_effect;
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

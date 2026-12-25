@@ -5,6 +5,7 @@
  * waited 20 s behind a busy main thread swallowed every later undo without a trace). The watch starts a turn's clock
  * when the lane STARTS the turn, so a command waiting its turn is never reported. */
 
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import contract from "./🔣️.json" with { type: "json" };
 
 //#region 🧬️Contract
@@ -92,6 +93,31 @@ export function createCommandStallWatchV1(clock: CommandStallClockV1, boundMs: n
 }
 //#endregion ⏱️Watch
 
+//#region 🥀️NoProgress
+/** 🥀️ Bounds a guest that keeps answering `more-work` while nothing observable changes: `observe` is called once per turn and answers the quiet milliseconds once they reach the contract's `noProgressBoundMs`, else `undefined`. */
+export function createNoProgressWatchV1(now: () => number, boundMs: number = contract.noProgressBoundMs): { observe(observable: boolean): number | undefined } {
+  let since = now();
+  return Object.freeze({
+    observe(observable: boolean): number | undefined {
+      const at = now();
+      if (observable) since = at;
+      return at - since >= boundMs ? at - since : undefined;
+    },
+  });
+}
+
+/** 🛑️ The bilingual fault text of a turn chain that made no visible progress, naming the step it was stopped at. */
+export function commandNoProgressMessageV1(program: string, operation: string, step: string, quietMs: number): string {
+  const sentence = (locale: string): string =>
+    text(contract.labels.noProgressFault, locale)
+      .replace("{program}", program)
+      .replace("{operation}", operation)
+      .replace("{seconds}", new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(quietMs / 1_000))
+      .replace("{step}", step);
+  return `${contract.noProgressFaultCode}: ${sentence("en")} / ${sentence("de")}`;
+}
+//#endregion 🥀️NoProgress
+
 //#region 🔤️Text
 /** ⏲️ How long a reported stall has held its lane, in seconds, read against the shell's display clock `nowMs`. A stall is
  * only reported once it has held the lane for `boundMs`, so a display clock that has not ticked since the report (the first
@@ -101,7 +127,7 @@ export function commandStallHeldSecondsV1(stall: Pick<CommandStallV1, "startedAt
 }
 
 type FrozenText = Readonly<{ en: string; de: string }>;
-const text = (label: FrozenText, locale: string): string => (locale.startsWith("de") ? label.de : label.en);
+const text = (label: FrozenText, locale: string): string => localizedLabelTextV1(label, locale);
 
 /** 🔤️ The band line for one stall, in the person's language; `commandLabel` is the program's own label of the command
  * (null for an input that is no declared command). */

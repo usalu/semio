@@ -1,0 +1,5 @@
+[
+  { "id": "repinned-outside-the-rectangle", "foreign": { "PinPixel": { "x": 3, "y": 0, "color": 0 } } },
+  { "id": "unpinned-outside-the-rectangle", "foreign": { "UnpinPixel": { "x": 5, "y": 3 } } },
+  { "id": "unpinned-on-a-restricted-pixel-that-released-nothing", "foreign": { "UnpinPixel": { "x": 0, "y": 0 } } }
+]

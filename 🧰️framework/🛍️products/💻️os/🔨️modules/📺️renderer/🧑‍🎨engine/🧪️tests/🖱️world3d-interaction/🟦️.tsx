@@ -178,7 +178,7 @@ function mountHost(pane?: { readonly runtimeKey?: string; readonly surfaceId: st
   const host = view.container.querySelector(".semio-world-3d-host") as HTMLElement;
   const { left, top, width, height } = fixture.viewport;
   host.getBoundingClientRect = () => ({ x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}) }) as DOMRect;
-  return { dispatched, host, meshes: [...host.querySelectorAll("mesh")] as HTMLElement[], unmount: view.unmount };
+  return { dispatched, host, meshes: [...host.querySelectorAll('mesh:not([name="world3d-shadow-catcher"])')] as HTMLElement[], unmount: view.unmount };
 }
 
 const only = (dispatched: readonly Dispatched[], action: string): readonly Dispatched[] => dispatched.filter((entry) => entry.action === action);

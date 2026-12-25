@@ -150,3 +150,10 @@ I found no setting that pauses the cleanup or excludes a store below its cap. Po
 - The first attempt (19:07) failed offline because `~/.cargo` holds no crates; `🐍️build-cache-cleanup.sh` now uses the crate home of the component builds (`/Volumes/SemioBuild/state/b/r/m/cargo/home`), as long as `CARGO_HOME` is not set.
 - The collector patch is in `~/.rb/pg`. The Hub run started at 19:09 and logs the new store and the new cleanup program.
 - Not run: the Rust unit test of the prune change. Not yet shown: reuse in a real build. The store starts empty, so the first build only fills it.
+
+## Hub run 19:09–19:42: no test of the store
+
+- The run never compiled a unit. First attempt: 0 units, ended by SIGTERM after 87 s (sender not recorded; 37 MB could still be granted, 3072 MB were wanted). It then waited 20 minutes for 5 GB of free memory and stopped at 19:42:58 because free disk was below 6 GB.
+- `~/.cache/semio/cas-components` does not exist yet, so nothing was stored or reused there.
+- **Side effect of the switch.** The entry index (`/Volumes/SemioBuild/state/b/r/m/u`) is shared by both stores. The first cleanup with the new, empty store (19:21:02) therefore dropped 678 records whose objects were in the old store. At 19:27 the host's disk guard then removed the remaining 521 MB from the old store. Builds that use the new store would have started cold anyway; a build with the old store now starts cold too.
+- **Rule from this:** every build on `/Volumes/SemioBuild/state` has to use the same store. One build or cleanup there without `🐍️build-store.sh` drops the records of the new store in the same way. Clean solution: one index per store.

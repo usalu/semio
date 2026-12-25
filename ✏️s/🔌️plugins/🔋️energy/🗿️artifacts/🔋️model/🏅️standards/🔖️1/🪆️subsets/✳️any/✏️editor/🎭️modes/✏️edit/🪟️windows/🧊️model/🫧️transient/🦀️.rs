@@ -39,6 +39,6 @@ semio_plugin::window_transient_owners! {
     state: EnergyModelWindowTransient,
     mutation: EnergyModelWindowTransientMutation,
     windows: {
-        EnergyModelWindowTransientOwner => crate::windows::model::WINDOW_KIND_ID,
+        EnergyModelWindowTransientOwner => crate::WINDOW_KIND_ID,
     },
 }

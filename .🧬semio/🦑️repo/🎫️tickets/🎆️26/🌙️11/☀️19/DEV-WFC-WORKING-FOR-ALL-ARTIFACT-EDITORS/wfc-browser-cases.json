@@ -6,7 +6,7 @@
   "steps": [
     106,
     101,
-    107,
+    107,103,
     102
   ],
   "panels": {
@@ -42,6 +42,7 @@
   },
   "variants": [
     {
+      "problemFiles": {"formats": ["png", "jpg", "gif", "bmp", "tiff", "svg", "pdf", "json", "txt"], "sameProblem": ["json", "txt"], "refused": {"name": "scene.obj", "payload": "v 0 0 0", "code": "wfc.bitmap.import.extension", "text": {"en": "scene.obj cannot be opened. Open a PNG, JPEG, GIF, BMP, TIFF, JSON or wfcbitmap text file.", "de": "scene.obj lässt sich nicht öffnen. Eine PNG-, JPEG-, GIF-, BMP-, TIFF-, JSON- oder wfcbitmap-Textdatei öffnen."}}, "broken": {"name": "broken.json", "payload": "{", "code": "wfc.bitmap.import.json", "text": {"en": "The file is no valid bitmap JSON. Open a JSON file of a bitmap. Technical detail: ", "de": "Die Datei ist kein gültiges Bitmap-JSON. Eine JSON-Datei einer Bitmap öffnen. Technische Einzelheit: "}, "parserDetail": true}},
       "variant": "bitmap",
       "port": 6041,
       "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
@@ -194,6 +195,7 @@
       "measure": null
     },
     {
+      "problemFiles": {"formats": ["svg", "png", "pdf", "dxf", "dwg", "json", "txt"], "sameProblem": ["json", "txt"], "refused": {"name": "mesh.obj", "payload": "v 0 0 0", "code": "wfc.grid2d.import.extension", "text": {"en": "mesh.obj cannot be read as a grid. Open a JSON or wfcgrid2d text file.", "de": "mesh.obj lässt sich nicht als Raster lesen. Eine JSON- oder wfcgrid2d-Textdatei öffnen."}}, "broken": {"name": "broken.json", "payload": "{", "code": "wfc.grid2d.import.json", "text": {"en": "The file is no valid grid JSON. Open a JSON file of a grid. Technical detail: ", "de": "Die Datei ist kein gültiges Raster-JSON. Eine JSON-Datei eines Rasters öffnen. Technische Einzelheit: "}, "parserDetail": true}},
       "variant": "grid2d",
       "port": 6042,
       "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
@@ -353,6 +355,7 @@
       "measure": null
     },
     {
+      "problemFiles": {"formats": ["svg", "png", "pdf", "dxf", "dwg", "json", "txt"], "sameProblem": ["json", "txt"], "refused": {"name": "mesh.obj", "payload": "v 0 0 0", "code": "wfc2d.import.extension", "text": {"en": "mesh.obj cannot be read as a board. Open a JSON or wfc2d text file.", "de": "mesh.obj lässt sich nicht als Brett lesen. Eine JSON- oder wfc2d-Textdatei öffnen."}}, "broken": {"name": "broken.json", "payload": "{", "code": "wfc2d.import.json", "text": {"en": "The file is no valid board JSON. Open a JSON file of a board. Technical detail: ", "de": "Die Datei ist kein gültiges Brett-JSON. Eine JSON-Datei eines Bretts öffnen. Technische Einzelheit: "}, "parserDetail": true}},
       "variant": "wfc2d",
       "port": 6043,
       "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
@@ -467,7 +470,7 @@
         },
         "size": "slots"
       },
-      "marquee": null,
+      "marquee": "rectangle",
       "keyboard": {
         "family": "graph",
         "mask": false,
@@ -492,7 +495,7 @@
       "graph": true,
       "graphStatus": null,
       "drag": null,
-      "tree": "{key}",
+      "tree": "slot:{key}",
       "missing": {
         "code": "wfc2d.selection.no-slot",
         "text": {
@@ -590,6 +593,7 @@
       "measure": null
     },
     {
+      "problemFiles": {"formats": ["glb", "gltf", "obj", "stl", "ply", "png", "json", "txt"], "sameProblem": ["json", "txt"], "refused": {"name": "mesh.obj", "payload": "v 0 0 0", "code": "wfc.grid3d.import.extension", "text": {"en": "mesh.obj cannot be read as a problem. Open a JSON or text file of this document.", "de": "mesh.obj lässt sich nicht als Problem lesen. Eine JSON- oder Textdatei dieses Dokuments öffnen."}}, "broken": {"name": "broken.json", "payload": "{", "code": "wfc.grid3d.import.json", "text": {"en": "The file is no valid JSON of this document. Open a JSON file exported from it. Technical detail: ", "de": "Die Datei ist kein gültiges JSON dieses Dokuments. Eine daraus exportierte JSON-Datei öffnen. Technische Einzelheit: "}, "parserDetail": true}},
       "variant": "grid3d",
       "port": 6044,
       "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
@@ -786,6 +790,7 @@
       }
     },
     {
+      "problemFiles": {"formats": ["glb", "gltf", "obj", "stl", "ply", "png", "json", "txt"], "sameProblem": ["json", "txt"], "refused": {"name": "mesh.obj", "payload": "v 0 0 0", "code": "wfc3d.import.extension", "text": {"en": "mesh.obj cannot be read as a problem. Open a JSON or text file of this document.", "de": "mesh.obj lässt sich nicht als Problem lesen. Eine JSON- oder Textdatei dieses Dokuments öffnen."}}, "broken": {"name": "broken.json", "payload": "{", "code": "wfc3d.import.json", "text": {"en": "The file is no valid JSON of this document. Open a JSON file exported from it. Technical detail: ", "de": "Die Datei ist kein gültiges JSON dieses Dokuments. Eine daraus exportierte JSON-Datei öffnen. Technische Einzelheit: "}, "parserDetail": true}},
       "variant": "wfc3d",
       "port": 6045,
       "editor": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
@@ -973,7 +978,7 @@
           },
           {
             "en": "Collapsed",
-            "de": "Festgelegt"
+            "de": "Kollabiert"
           },
           {
             "en": "Candidates",
@@ -990,7 +995,7 @@
         },
         "collapsed": {
           "en": "Collapsed",
-          "de": "Festgelegt"
+          "de": "Kollabiert"
         },
         "decided": {
           "en": "just decided",
@@ -1092,7 +1097,7 @@
         },
         "collapsed": {
           "en": "Collapsed",
-          "de": "Festgelegt"
+          "de": "Kollabiert"
         },
         "pinned": {
           "en": "Pinned",

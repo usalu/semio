@@ -196,6 +196,15 @@ pub enum OpsHeaderLine {
         bytes: u64,
         archive: String,
     },
+    /// 🪆️ A `Members` transition: the composed members' share of one gesture, `payload` the base64 of its encoded bytes.
+    Members {
+        #[dsl(positional)]
+        id: String,
+        actor: semio_framework_value::SharedUtf8,
+        clock: String,
+        after: Vec<String>,
+        payload: String,
+    },
 }
 
 /// 🌿️ A text record explicitly carries zero trunk/unknown or one authored branch identity.

@@ -9,7 +9,6 @@ import {machinePathV1,machineStateDirectoryV1} from "../../../../../../../../�
 import {createInterface} from "node:readline";
 import {ownProcessIdentityV1,processPidExistsV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
-import {liveIdleCollectorV1} from "../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts";
 import {cacheAreaDirectoryV1,cacheLedgerV1,cacheRootDirectoryV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {machinePolicyV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {graphCollectorEnvironmentV1} from "../../../🧹️cache-gc/🚀️launch/🟦️.ts";
@@ -124,7 +123,7 @@ export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;envir
   const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
   if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
   const note=(line:string)=>{if(input.log===undefined)return;try{appendFileSync(input.log,`${new Date((input.now??Date.now)()).toISOString()} ${line}\n`);if(statSync(input.log).size>RECLAIM_LOG_MAXIMUM_BYTES_V1)writeFileSync(input.log,readFileSync(input.log,"utf8").slice(-RECLAIM_LOG_KEEP_BYTES_V1));}catch{}};
-  note(`start ${request.scope} ${request.level} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);
+  note(`start host ${request.level} partition ${request.hostPartition??"?"} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);
   for(const stream of[child.stdout,child.stderr])if(stream!==null)createInterface({input:stream}).on("line",line=>{note(line);request.progress(line);});
   request.spawned(child.pid??0);
    let failure:Error|undefined;
@@ -189,7 +188,6 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
   previous:()=>{try{const value=JSON.parse(readFileSync(state,"utf8")) as unknown;return isDiskWatermarkStateV1(value)?value:undefined;}catch{return undefined;}},
   run:request=>runDiskWatermarkReclaimV1({workspace:input.workspace,environment,log:join(input.wardenDirectory,"disk-watermark.reclaim.log")},request),
   lease:()=>takeDiskWatermarkLeaseV1(lease),
-  idleCollectorAlive:()=>liveIdleCollectorV1(hostCapacityDirectoryV1(environment))!==undefined,
   orphans:{intervalMilliseconds:ORPHAN_STATE_ROOT_POLICY_V1.intervalMilliseconds,sweep:async signal=>{
    const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../../../🧹️cache-gc/🧟️orphan-state-roots/🟦️.ts");
    const rows=await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal,checkout:input.workspace,home,capacity:hostCapacityDirectoryV1(environment),...environment.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:environment.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun:false,signal});

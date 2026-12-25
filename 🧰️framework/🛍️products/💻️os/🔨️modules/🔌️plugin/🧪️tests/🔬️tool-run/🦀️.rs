@@ -175,6 +175,9 @@ pub struct ToyRunJob {
     pub batch_units:u32,
     pub scan:usize,
     pub retraction:Option<u32>,
+    pub restate:bool,
+    pub restating:Option<u32>,
+    pub document:i32,
     pub progress_source:Option<ToolRunProgress>,
     pub counter_source:Option<ToolRunCounter>,
     pub trace_source:Option<semio_framework_tool_run::ToolRunTraceOp>,
@@ -202,6 +205,13 @@ impl Drop for ToyRunJob {
 }
 
 impl ToyRunJob {
+    /// 🔄️ Replaces every unit computed so far by the same units over `base`, a tick of at most 64 units at a time.
+    pub fn restate_over(&mut self, base: i32) {
+        self.base_count = base;
+        self.restate = true;
+        self.restating = Some(self.restating.map_or(self.done, |units| units.max(self.done)));
+    }
+
     pub fn retirement_demand<T:semio_framework_value::retirement::RetireOwned>(owner:&semio_framework_value::retirement::controlled::ControlledRetirement<T>,body:usize)->Result<RetirementDemand,ValueError>{if owner.terminal_is_empty(){return Ok(RetirementDemand{depth:1,..Default::default()})}Ok(owner.next_demand(body)?)}
     pub fn auxiliary_demands(&self,body:usize)->Result<Option<RetirementDemand>,ValueError>{
      let child=if !self.unit.terminal_is_empty(){Some(self.unit.retirement_demands()?)}else if !self.emission.terminal_is_empty(){Some(self.emission.retirement_demands()?)}else if let Some(owner)=self.writer_retirement.as_ref(){Some(Self::retirement_demand(owner,body)?)}else if let Some(owner)=self.progress_retirement.as_ref(){Some(Self::retirement_demand(owner,body)?)}else if self.successor.is_some()||self.progress_source.is_some()||self.counter_source.is_some()||self.trace_source.is_some()||self.payload_source_ready||self.payload_position>0||self.retraction.is_some()||self.phase!=0{Some(RetirementDemand{depth:1,..Default::default()})}else{None};child.map(|mut demand|{demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original Toy auxiliary depth overflow"))?;Ok(demand)}).transpose()
@@ -217,6 +227,7 @@ impl ToyRunJob {
     pub fn run_step<'a>(&'a mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure>{
      let grant=cx.retained_grant();match self.phase{
       0=>{if self.purpose==ToolRunJobPurpose::Revalidate{if self.scan==self.original.provisional_counts.len(){if Self::metadata(cx)?{self.finished=true;self.phase=12;}return Ok(None)}let valid=self.original.provisional_counts[self.scan]==self.base_count.checked_add(self.scan as i32+1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original revalidation count overflow"))?;if Self::metadata(cx)?{if valid{self.scan+=1;}else{self.retraction=Some((self.scan as u32).checked_mul(2).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original revalidation index overflow"))?);self.phase=13;}}return Ok(None)}
+       if self.restate{let result=self.original.writer.admit_original_retraction(0,grant);if Self::receive(cx,result)?{self.restate=false;self.done=0;self.batch_units=0;if self.restating==Some(0){self.phase=1;}}return Ok(None)}
        if self.done>self.target{let result=self.original.writer.admit_original_retraction(self.target.checked_mul(2).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original retarget extent overflow"))?,grant);let complete=Self::receive(cx,result)?;if complete&&cx.retained_progress().copied_items==0&&!Self::metadata(cx)?{return Ok(None)}if complete{self.done=self.target;}return Ok(None)}
        if self.done==self.target{if self.original.writer.is_empty(){return semio_framework_job::JobOutcomeBorrow::admit_complete(cx,None,None).map_err(semio_framework_job::OriginalTurnFailure::from)}if Self::metadata(cx)?{self.phase=1;}return Ok(None)}
        let step_limit = cx.semantic_step_limit();
@@ -224,12 +235,12 @@ impl ToyRunJob {
         if !self.original.writer.is_empty() && Self::metadata(cx)? { self.phase = 1; }
         return Ok(None);
        }
-       let unit=self.done.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original Toy unit overflow"))?;if self.unit.advance(&mut self.original.writer,self.base_count,unit,cx)?{self.done=unit;self.batch_units+=1;if self.batch_units==64||self.done==self.target||step_limit==Some(u64::from(self.done))||self.original.writer.should_flush(){self.phase=1;}}}
+       let unit=self.done.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original Toy unit overflow"))?;if self.unit.advance(&mut self.original.writer,self.base_count,unit,cx)?{self.done=unit;self.batch_units+=1;if self.batch_units==64||self.restating==Some(self.done)||self.done==self.target||step_limit==Some(u64::from(self.done))||self.original.writer.should_flush(){self.phase=1;}}}
       1=>{if Self::metadata(cx)?{self.progress_source=Some(ToolRunProgress{identity:self.original.writer.identity(),sequence:0,state:ToolRunState::Running,stage:0,completed:u64::from(self.done),total:Some(u64::from(self.target)),counters:Vec::new(),units_per_second:0.0,conflicts:0,steps:ToolRunStepRing::new()});self.counter_source=Some(ToolRunCounter{counter:0,value:u64::from(self.resumed_from)});self.phase=2;}}
       2=>{let result=ToolRunTickWriter::admit_original_progress_counter(self.progress_source.as_mut().unwrap(),&mut self.counter_source,grant);if Self::receive(cx,result)?{self.phase=3;}}
       3=>{let result=self.original.writer.admit_original_progress(&mut self.progress_source,grant);if Self::receive(cx,result)?{self.phase=4;}}
       4=>{if !self.payload_source_ready{if grant.maximum_items>0&&grant.maximum_copy_bytes>=4&&grant.maximum_depth>0{self.payload_source=self.done.to_le_bytes();self.payload_source_ready=true;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:4,..Default::default()})?;}}else{let result=self.original.writer.admit_original_payload(&self.payload_source,&mut self.payload_position,grant);if Self::receive(cx,result)?{self.phase=5;}}}
-      5=>{let original=self.emission.advance_preview(&self.original.writer,cx)?;if original.is_some(){self.phase=6;}return Ok(original)}
+      5=>{let original=self.emission.advance_preview(&self.original.writer,cx)?;if original.is_some(){self.phase=6;if !self.restate&&!TOY_STALL.get()&&self.restating.is_some_and(|units|self.done>=units){self.restating=None;}}return Ok(original)}
       6=>{if self.emission.close_in_context(cx)?{self.phase=7;}}
       7=>{if let Some((successor,progress))=self.original.writer.admit_original_successor(grant)?{cx.consume_retained(progress)?;self.successor=Some(successor);self.phase=8;}}
       8=>{if Self::metadata(cx)?{let original=std::mem::replace(&mut self.original.writer,self.successor.take().unwrap());match semio_framework_value::retirement::controlled::ControlledRetirement::new(original){Ok(owner)=>{self.writer_retirement=Some(owner);self.phase=9;},Err((error,original))=>{self.successor=Some(std::mem::replace(&mut self.original.writer,original));return Err(error.into())}}}}
@@ -276,9 +287,33 @@ impl semio_framework_job::InteractiveJob for ToyRunJob {
 /// 🎯️ The toy run job honours the in-place retarget hooks when it is built through
 /// `build_retargetable_tool_run_job`: a rebind restamps its writer, a reconfigure adopts the new target (a lower
 /// one retracts on its next step) and wakes a job that already completed.
-impl ToolRunRetargetableJob<TestConfig> for ToyRunJob {
-    fn rebind(&mut self, identity: ToolRunIdentity) {
+impl ToolRunRetargetableJob<TestConfig, TestSnapshot, TestMutation> for ToyRunJob {
+    fn rebind(&mut self, identity: ToolRunIdentity, base: std::sync::Arc<TestSnapshot>) {
+        TOY_LIVE_LOG.with(|log| log.borrow_mut().push(ToyLive::Rebind(base.count)));
         self.original.writer.rebind(identity);
+        if let Some(successor) = self.successor.as_mut() {
+            successor.rebind(identity);
+        }
+        self.document = base.count;
+        if TOY_RESTATE.get() {
+            self.restate_over(base.count);
+        }
+    }
+
+    fn hold(&mut self, held: &[&TestMutation]) {
+        let values: Vec<i32> = held.iter().filter_map(|mutation| match mutation {
+            TestMutation::SetCount(set) => Some(set.value),
+            TestMutation::SetLabel(_) | TestMutation::SetSlotChildren(_) => None,
+        }).collect();
+        TOY_LIVE_LOG.with(|log| log.borrow_mut().push(ToyLive::Hold(values.clone())));
+        let over = values.last().copied().unwrap_or(self.document);
+        if TOY_RESTATE.get() && over != self.base_count {
+            self.restate_over(over);
+        }
+    }
+
+    fn restating(&self) -> bool {
+        self.restating.is_some()
     }
 
     fn reconfigure(&mut self, identity: ToolRunIdentity, config: std::sync::Arc<TestConfig>) -> bool {
@@ -363,6 +398,22 @@ impl semio_framework_job::InteractiveJob for ToyCompactJob{
  toy_port_job_close!();
 }
 
+/// ✊️ What the resident toy job was told, in order.
+#[doc(hidden)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ToyLive {
+    Rebind(i32),
+    Hold(Vec<i32>),
+}
+
+thread_local! {
+    pub static TOY_LIVE_LOG: std::cell::RefCell<Vec<ToyLive>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// 🔄️ Whether the resident toy job restates its provisional units over what it is rebound to or told is held.
+    pub static TOY_RESTATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// 🪤️ Whether a restating toy job never says it is done.
+    pub static TOY_STALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 thread_local! {
     /// 🪟️ `(tool id, window id, window config present)` of every job request the toy app received on this thread.
     pub static TOY_REQUEST_WINDOWS: std::cell::RefCell<Vec<(String, Option<String>, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -403,7 +454,7 @@ pub fn toy_run_job(request: ToolRunJobRequest<'_, ToyRunApp>) -> ToyRunJob {
         TestMutation::SetLabel(_) | TestMutation::SetSlotChildren(_) => None,
     });
     ToyRunJob {
-        unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,
+        unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,restate:false,restating:None,document:request.snapshot.count,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,
         purpose: request.purpose,
         base_count: request.snapshot.count,
         target: toy_target(&request.config),
@@ -475,7 +526,7 @@ impl ArtifactApp for ToyRunApp {
         registry.register::<ToyWorldWindowConfig>()
     }
 
-    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<TestConfig>>>, Fault> {
+    fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<TestConfig, TestSnapshot, TestMutation>>>, Fault> {
         if request.tool_id != text(&fixture()["retarget"]["toolId"]) {
             return Ok(None);
         }

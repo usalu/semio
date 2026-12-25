@@ -35,3 +35,5 @@ mod append_content_tests_appends_sparse_leaves;
 mod remove_content_tests_drops_the_content;
 #[path = "../../../../../🔪remove-content/🧪️tests/🚫️refuses/🦀️.rs"]
 mod remove_content_tests_refuses_missing_content;
+#[path = "../../../../../🗞️delete-asset/🧪️tests/🧭️refuses-framed/🦀️.rs"]
+mod delete_asset_tests_refuses_framed;

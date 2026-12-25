@@ -1,6 +1,7 @@
 //! 🎛️ The retained command job: payload schema, extent, reduce and the bounded command work.
 
 use super::*;
+use super::model_window::actions as gestures;
 #[path = "../🧮️native-extent/🦀️.rs"]
 mod native_extent;
 use native_extent::native_tree_extent;
@@ -42,7 +43,10 @@ pub(super) fn energy_model_reduce(
     if let Some(camera) = camera_emit(command, _context.and_then(|context| context.view_state.as_deref())) {
         return camera;
     }
-    reduce(command, &ArtifactView::with_operation(snapshot, history, operation.clone()).with_original_tool_run(_context.and_then(|context| context.original_tool_run())))
+    if let Some(results) = results_emit(command, _context.and_then(|context| context.original_tool_run()), _context.and_then(|context| context.view_state.as_deref()), _context.and_then(|context| context.window_config.as_ref()).and_then(|config| config.get::<results_window::config::EnergyResultsWindowConfigOwner>())) {
+        return results;
+    }
+    reduce(command, &ArtifactView::with_operation(snapshot, history, operation.clone()).with_original_tool_run(_context.and_then(|context| context.original_tool_run())), _context.and_then(|context| context.view_state.as_deref()))
 }
 
 pub(super) struct EnergyModelCommandJobFactory {
@@ -95,9 +99,13 @@ const fn energy_publication_contracts() -> [ArtifactToolPublicationContract; ENE
     while index < ENERGY_MODEL_RETAINED_TOOL_IDS.len() {
         let tool = ENERGY_MODEL_RETAINED_TOOL_IDS[index];
         rows[index].tool_id = tool;
-        if tool_id_matches(tool, SET_ACTIVE_EXAMPLE_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_MODEL_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_RESULTS_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::IMPORT_MODEL_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
+        if tool_id_matches(tool, SET_ACTIVE_EXAMPLE_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_MODEL_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_SURFACE_RESULTS_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
         if tool_id_matches(tool, simulation::SET_SETTINGS_ACTION_ID) || tool_id_matches(tool, simulation::SET_RESULT_FIELD_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Config]; }
         if tool_id_matches(tool, model_window::SET_CAMERA_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
+        if tool_id_matches(tool, gestures::POINTER_DOWN_ACTION_ID) || tool_id_matches(tool, gestures::POINTER_UP_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_COMMIT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient]; }
+        if tool_id_matches(tool, gestures::POINTER_MOVE_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_POINT_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_CANCEL_ACTION_ID) || tool_id_matches(tool, gestures::SET_DRAW_HEIGHT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowTransient]; }
+        if tool_id_matches(tool, results_window::SET_VIEW_ACTION_ID) || tool_id_matches(tool, results_window::KEEP_RUN_ACTION_ID) || tool_id_matches(tool, results_window::DISCARD_RUNS_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
+        if tool_id_matches(tool, results_window::EXPORT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
         index += 1;
     }
     rows

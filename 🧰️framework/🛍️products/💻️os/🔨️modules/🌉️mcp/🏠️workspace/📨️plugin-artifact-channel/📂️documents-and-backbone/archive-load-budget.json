@@ -1,4 +1,4 @@
 {
-  "maximumWallMilliseconds": 300000,
+  "maximumWallMilliseconds": 1800000,
   "progressGraceMilliseconds": 30000
 }

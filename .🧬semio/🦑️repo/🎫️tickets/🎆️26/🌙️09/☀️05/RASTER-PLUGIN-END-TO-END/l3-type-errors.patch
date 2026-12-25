@@ -1,0 +1,64 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/🔁️resample/🟦️.ts	2026-12-24 14:16:23
++++ b/🧰️framework/🔨️modules/🔲️pixels/🔁️resample/🟦️.ts	2026-12-24 14:16:23
+@@ -8,7 +8,8 @@
+ export * from "./🧬️schema/🟦️.ts";
+ 
+ export class ResampleError extends Error {
+-  constructor(readonly code: ResampleErrorCode) { super(`resample: ${code}`); }
++  readonly code: ResampleErrorCode;
++  constructor(code: ResampleErrorCode) { super(`resample: ${code}`); this.code = code; }
+ }
+ const fail = (code: ResampleErrorCode): never => { throw new ResampleError(code); };
+ 
+@@ -132,7 +133,14 @@
+   private written = 0;
+   private cancelled = false;
+ 
+-  constructor(private readonly source: readonly [number, number], private readonly destination: readonly [number, number], filter: ResampleFilterV1, private readonly window: ResampleRect) {
++  private readonly source: readonly [number, number];
++  private readonly destination: readonly [number, number];
++  private readonly window: ResampleRect;
++
++  constructor(source: readonly [number, number], destination: readonly [number, number], filter: ResampleFilterV1, window: ResampleRect) {
++    this.source = source;
++    this.destination = destination;
++    this.window = window;
+     extent(source[0], source[1]);
+     extent(destination[0], destination[1]);
+     if (source[0] > destination[0] * MAXIMUM_RESIZE_REDUCTION || source[1] > destination[1] * MAXIMUM_RESIZE_REDUCTION) fail("extent");
+@@ -220,7 +228,14 @@
+   private written = 0;
+   private cancelled = false;
+ 
+-  constructor(private readonly source: readonly [number, number], matrix: MatrixV1, filter: ResampleFilterV1, private readonly kind: SampleKindV1, private readonly window: ResampleRect) {
++  private readonly source: readonly [number, number];
++  private readonly kind: SampleKindV1;
++  private readonly window: ResampleRect;
++
++  constructor(source: readonly [number, number], matrix: MatrixV1, filter: ResampleFilterV1, kind: SampleKindV1, window: ResampleRect) {
++    this.source = source;
++    this.kind = kind;
++    this.window = window;
+     extent(source[0], source[1]);
+     extent(window.width, window.height, "window");
+     const inverse = (this.inverse = invert(matrix));
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts	2026-12-24 14:16:23
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts	2026-12-24 14:16:31
+@@ -14,7 +14,7 @@
+ });
+ import filters from "../🧫️fixtures/filter-options.json";
+ test("session filter choices obey the neutral ranges and independent JSON Schema",()=>{
+-  for(const row of filters.cases){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(true);expect(parseRasterConfig(value)).toEqual(value);}
++  for(const row of filters.cases){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(true);expect(parseRasterConfig(value)).toEqual(value as ReturnType<typeof parseRasterConfig>);}
+   for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+ });
+ const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
+@@ -87,7 +87,7 @@
+   expect(PAINT2D_SCENE_LANES).toEqual<typeof sceneContract.lanes>(sceneContract.lanes);
+   const {spine,laneTexts,assembled}=sceneContract.roundTrip;
+   const restored=paint2dSceneFromLanes(spine as Paint2dScene,new Map(Object.entries(laneTexts)));
+-  expect(restored).toEqual({...assembled,lanes:spine.lanes,paintTarget:paintTarget(assembled.paintTarget)});
++  expect(restored).toEqual({...assembled,lanes:spine.lanes,paintTarget:paintTarget(assembled.paintTarget)} as typeof restored);
+   expect(parsePixelLayerSelectionV1(JSON.parse(restored.pixelSelectionJson!)).spans).toEqual([{start:0,length:2,coverage:255},{start:3,length:1,coverage:128}]);
+   const without={...spine,lanes:spine.lanes.filter(lane=>lane.lane!=="pixelSelection")} as Paint2dScene;
+   expect(paint2dSceneFromLanes(without,new Map(Object.entries(laneTexts).filter(([key])=>!key.endsWith(".pixelSelection")))).pixelSelectionJson).toBeUndefined();

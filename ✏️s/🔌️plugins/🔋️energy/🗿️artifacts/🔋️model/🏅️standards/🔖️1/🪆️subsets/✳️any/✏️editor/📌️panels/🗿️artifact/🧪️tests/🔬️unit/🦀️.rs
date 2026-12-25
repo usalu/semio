@@ -1,10 +1,9 @@
 use super::*;
 use crate::model::Model;
-use crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA;
 use semio_plugin::{TreeWindowRequest, ViewModel};
 
 fn snapshot_of(model: &Model) -> EnergyModelSnapshot {
-    crate::snapshot::energy_snapshot_with_state(ENERGY_MODEL_DOCUMENT_SCHEMA, model, None)
+    EnergyModelSnapshot::from_model(model).expect("admissible fixture model")
 }
 
 /// 🧫️ ANSI/ASHRAE 140 case 600 — one zone, six surfaces, two windows, the material/glazing/gas
@@ -138,7 +137,7 @@ async fn every_zone_surface_and_window_is_a_row_keyed_by_its_entity_id() {
 #[semio_framework_async_macros::async_test]
 async fn the_catalogue_sections_key_their_rows_by_entity_id() {
     let snapshot = demo();
-    let model = &snapshot.model;
+    let model = snapshot.model.read();
     let view = hosted(vec![
         opened(&section_key("materials")),
         opened(&section_key("glazing-materials")),

@@ -3,26 +3,64 @@
 use crate::horizontal::diaphragm;
 use crate::{part_1, part_5};
 use semio_s_plugin_norm_compliance::design_case::DesignCase;
-use semio_s_plugin_norm_compliance::{CheckStatus, QuantityKind};
+use semio_s_plugin_norm_compliance::{CheckStatus, LocalizedCopy, QuantityKind};
 
 #[path = "🧱️retrofit/🦀️.rs"]
 pub mod retrofit;
+
+#[path = "buried-pipe-site-screening.rs"]
+mod buried_pipe_site_screening;
+
+#[path = "buried-pipe-fault-orientation.rs"]
+pub mod buried_pipe_fault_orientation;
+
+#[path = "buried-pipe-ground-wave.rs"]
+pub mod buried_pipe_ground_wave;
+
+#[path = "buried-pipe-fault-displacement.rs"]
+pub mod buried_pipe_fault_displacement;
+
+#[path = "buried-pipe-limit-states.rs"]
+pub mod buried_pipe_limit_states;
+
+#[path = "buried-pipe-fault-design-decision.rs"]
+pub mod buried_pipe_fault_design_decision;
+
+#[path = "buried-pipe-system-classification.rs"]
+pub mod buried_pipe_system_classification;
+
+#[path = "pipe-ultimate-action-risk.rs"]
+pub mod pipe_ultimate_action_risk;
+
+#[path = "buried-pipe-axial-wave-transfer.rs"]
+pub mod buried_pipe_axial_wave_transfer;
+
+#[path = "buried-pipe-transverse-wave-transfer.rs"]
+pub mod buried_pipe_transverse_wave_transfer;
+
+#[path = "buried-pipe-combined-harmonic-strain.rs"]
+pub mod buried_pipe_combined_harmonic_strain;
+
+use semio_s_artifact_norm_en1998_schema_formulas::tank_shell as tank_shell_buckling;
+use semio_s_artifact_norm_en1998_schema_formulas_catalogue_pipe::{pipe_dynamic_model_review, pipe_joint_tightness, pipe_lateral_force_acceleration, pipe_minimum_operating_level, pipe_orthogonal_response, pipe_seismic_analysis, pipe_support_differential_movement, pipe_support_layout_limits, pipe_support_seismic_factor, pipe_system_classification};
+use semio_s_artifact_norm_en1998_schema_formulas_catalogue_tank::{silo_anchor_connection, tank_attachment, tank_base_plate_membrane, tank_base_plate_rotation, tank_bunding, tank_corner_integrity, tank_freeboard};
 
 /// 📏️ One verification row: what is demanded, what is available and the worked steps.
 pub struct Row {
     pub key: &'static str,
     pub en: &'static str,
     pub de: &'static str,
-    pub kind: QuantityKind,
-    pub demand: f64,
-    pub capacity: f64,
-    pub steps: String,
+    pub values: Option<(QuantityKind, f64, f64)>,
+    pub steps: LocalizedCopy,
     pub status: Option<CheckStatus>,
 }
 
 impl Row {
     pub fn new(key: &'static str, en: &'static str, de: &'static str, kind: QuantityKind, demand: f64, capacity: f64, steps: String) -> Self {
-        Self { key, en, de, kind, demand, capacity, steps, status: None }
+        Self { key, en, de, values: Some((kind, demand, capacity)), steps: LocalizedCopy::new(steps.clone(), steps), status: None }
+    }
+    pub fn evidence(key: &'static str, en: &'static str, de: &'static str, status: CheckStatus, steps: LocalizedCopy) -> Self {
+        Self { key, en, de, values: None, steps, status: Some(status) }
     }
     pub fn status(mut self, status: CheckStatus) -> Self {
         self.status = Some(status);
@@ -426,6 +464,46 @@ pub fn pipe_fault_burial(q: &Inputs<'_>) -> Outcome {
     Ok(vec![depth, friction])
 }
 
+/// 🧭️ Reviews the project-selected crossing angle and signed strike-slip projection.
+pub fn pipe_fault_orientation(q: &Inputs<'_>) -> Outcome {
+    if q.t("pipe_orientation_basis").ok() != Some("confirmed")
+        || q.t("pipe_orientation_source").ok().is_none_or(|value| value.trim().is_empty()) {
+        return Ok(vec![pipe_basis("Document the fault crossing and displacement basis", "Verwerfungsquerung und Verschiebungsgrundlage dokumentieren")]);
+    }
+    let fault = q.t("pipe_orientation_fault").unwrap_or("");
+    if !matches!(fault, "strike-slip" | "reverse" | "reverse-strike") {
+        return Ok(vec![pipe_basis("Document the fault movement classification", "Klassifikation der Verwerfungsbewegung dokumentieren")]);
+    }
+    let selected = match q.n("pipe_orientation_angle") {
+        Ok(value) if value.is_finite() && value > 0.0 && value <= 90.0 => value,
+        _ => return Ok(vec![pipe_basis("Document an acute crossing angle to the fault trace", "Spitzen Querungswinkel zur Verwerfungsspur dokumentieren")]),
+    };
+    let mut rows = Vec::new();
+    if matches!(fault, "reverse" | "reverse-strike") {
+        let angle = match q.n("pipe_orientation_practical") {
+            Ok(minimum) if minimum.is_finite() && minimum > 0.0 && minimum <= selected => {
+                let status = if selected == minimum { CheckStatus::Info } else { CheckStatus::Warning };
+                Row::new("angle", "Selected and smallest practical acute crossing angle", "Gewählter und kleinster praktisch möglicher spitzer Querungswinkel", QuantityKind::Dimensionless, selected, minimum,
+                    format!("α = {selected:.3}°; project minimum / Projektminimum = {minimum:.3}°")).status(status)
+            }
+            _ => { let mut row = pipe_basis("Document a consistent project minimum crossing angle", "Plausiblen kleinsten Querungswinkel des Projekts dokumentieren"); row.key = "angle"; row }
+        };
+        rows.push(angle);
+    }
+    if matches!(fault, "strike-slip" | "reverse-strike") {
+        let projection = match q.n("pipe_orientation_strike_projection") {
+            Ok(value) if value.is_finite() => {
+                let status = if value > 0.0 { CheckStatus::Info } else { CheckStatus::Warning };
+                Row::new("strike", "Strike-slip projection promotes tensile elongation", "Blattverschiebungsprojektion begünstigt Zugdehnung", QuantityKind::Length, value, 0.0,
+                    format!("Δu · t = {value:.3} m; positive = elongation / positiv = Dehnung. Project kinematics only; pipe capacity is not assessed / nur Projektkinematik, kein Rohrtragfähigkeitsnachweis.")).status(status)
+            }
+            _ => { let mut row = pipe_basis("Document the signed strike-slip projection", "Vorzeichenbehaftete Projektion der Blattverschiebung dokumentieren"); row.key = "strike"; row }
+        };
+        rows.push(projection);
+    }
+    Ok(rows)
+}
+
 /// 🌾️ Apply the horizontal particulate pressure model to a documented silo wall plane.
 pub fn silo_wall_pressure(q: &Inputs<'_>) -> Outcome {
     use crate::part_4::{SiloPressure, SiloPressureInput, SiloWall, SiloWallSection, granular_silo_pressure};
@@ -524,4 +602,715 @@ pub fn bridge_spatial_effect(q: &Inputs<'_>) -> Outcome {
     let effect = spatial_combined_effect(values[0], values[1], values[2]).ok_or("Enter finite structural effects in consistent units.")?;
     Ok(vec![Row::new("srss", "Combined structural effect", "Überlagerte Auswirkung", kind, effect, 0.0,
         format!("√(EI² + max(|EA|, |EB|)²) = {effect:.6}")).status(CheckStatus::Info)])
+}
+
+/// ⚓ Compare each documented silo connection resistance with 1.25 times the matched anchor resistance.
+pub fn silo_anchor_connections(q: &Inputs<'_>) -> Outcome {
+    let source = q.t("silo_anchor_source").unwrap_or("");
+    let values = silo_anchor_connection::connection_resistances(q.t("silo_anchor_basis").ok() == Some("confirmed"), source, q.n("silo_anchor_resistance").ok(), q.n("silo_anchor_structure").ok(), q.n("silo_anchor_foundation").ok());
+    let row = |key, en, de, value: Option<(f64, f64)>| match value {
+        Some((demand, capacity)) => Row::new(key, en, de, QuantityKind::Force, demand, capacity, format!("1.25 × R_anchor = {demand:.3} N; R_connection = {capacity:.3} N; source/Quelle: {source}.")),
+        None => Row::new(key, en, de, QuantityKind::Force, 0.0, 0.0, "Document the same anchor group, force mode, resistance basis and valid connection resistance. Gleiche Ankergruppe, Kraftrichtung, Widerstandsgrundlage und gültigen Anschlusswiderstand dokumentieren.".into()).status(CheckStatus::UnverifiedBasis),
+    };
+    Ok(vec![
+        row("structure", "Connection to structure", "Anschluss an das Tragwerk", values[0]),
+        row("foundation", "Connection to foundation", "Anschluss an die Gründung", values[1]),
+        Row::new("ductility", "Elasticity and ductility of anchorage", "Elastizität und Duktilität der Verankerung", QuantityKind::Dimensionless, 0.0, 0.0, "Elastic seismic response, ductility and dissipative anchorage are not established by the resistance comparison. Elastisches Verhalten, Duktilität und dissipative Verankerung sind durch den Widerstandsvergleich nicht nachgewiesen.".into()).status(CheckStatus::UnverifiedBasis),
+    ])
+}
+
+/// 🛢️ Compare the matched tank elastic force limit with amplified pipe action.
+pub fn tank_pipe_attachment(q: &Inputs<'_>) -> Outcome {
+    let source = q.t("tank_attachment_source").unwrap_or("");
+    let Some((demand, limit)) = tank_attachment::elastic_limit(q.t("tank_attachment_basis").ok() == Some("confirmed"), source, q.n("tank_attachment_factor").ok(), q.n("tank_attachment_action").ok(), q.n("tank_attachment_elastic").ok()) else {
+        return Ok(vec![Row::new("basis", "Document the matched force, elastic limit and selected national factor", "Zugeordnete Kraft, elastischen Grenzwert und gewählten nationalen Beiwert dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis)]);
+    };
+    Ok(vec![Row::new("elastic", "Amplified pipe force against elastic tank limit", "Überhöhte Rohrleitungskraft gegen elastischen Tankgrenzwert", QuantityKind::Force, demand, limit, format!("γp1 × F = {demand:.3} N; elastic limit = {limit:.3} N; source/Quelle: {source}."))])
+}
+
+/// 🔧 Assesses documented tank piping displacement and yielding under EN 1998-4:2006 §4.5.2.3(1)–(2)P.
+pub fn tank_piping_uls(q: &Inputs<'_>) -> Outcome {
+    let unresolved = || Row::new("evidence", "Document the assessed displacement, selected factor and matched resistances", "Berücksichtigte Verschiebung, gewählten Beiwert und zugeordnete Widerstände dokumentieren", QuantityKind::Force, 0.0, 0.0, String::new()).status(CheckStatus::UnverifiedBasis);
+    let source = q.t("tank_uls_source").unwrap_or("").trim();
+    if source.is_empty() {
+        return Ok(vec![unresolved()]);
+    }
+    let mut rows = Vec::with_capacity(2);
+    let minimum = match q.t("tank_uls_basis").as_deref() {
+        Ok("simplified") => {
+            let Some(minimum) = q.n("tank_uls_anchor_distance").ok().zip(q.n("tank_uls_ground_displacement").ok())
+                .and_then(|(distance, ground)| tank_attachment::minimum_pipe_displacement(distance, ground)) else {
+                return Ok(vec![unresolved()]);
+            };
+            rows.push(Row::new("minimum-displacement", "Minimum imposed relative displacement", "Mindestens anzusetzende Relativverschiebung", QuantityKind::Length, minimum, 0.0,
+                format!("Δ = (x / 500 m) × d_g = {minimum:.6} m; source/Quelle: {source}.")).status(CheckStatus::Info));
+            Some(minimum)
+        }
+        Ok("project") => None,
+        _ => return Ok(vec![unresolved()]),
+    };
+    let applied = q.n("tank_uls_applied_displacement").ok();
+    let result = tank_attachment::piping_connection_uls(source, applied, minimum, q.n("tank_uls_overstrength").ok(), q.n("tank_uls_pipe_resistance").ok(), q.n("tank_uls_connection_resistance").ok());
+    rows.push(match result {
+        Some((demand, limit)) => Row::new("connection-yielding", "Piping overstrength against tank connection yield limit", "Überfestigkeit der Rohrleitung gegen Fließgrenze des Tankanschlusses", QuantityKind::Force, demand, limit,
+            format!("γp2 × R_pipe = {demand:.3} N; R_connection = {limit:.3} N; Δ = {:.6} m; source/Quelle: {source}.", applied.unwrap_or_default())),
+        None => unresolved(),
+    });
+    Ok(rows)
+}
+
+/// ⚗️ Reports separately the secondary containment layout and documented leak-tightness under the enclosed system ULS action.
+pub fn tank_bunding(q: &Inputs<'_>) -> Outcome {
+    use tank_bunding::{Arrangement, Integrity};
+
+    let text = |key| q.t(key).unwrap_or("").trim();
+    let layout_source = text("tank_bund_layout_source");
+    let integrity_source = text("tank_bund_integrity_source");
+    let (arrangement, integrity) = tank_bunding::assess(text("tank_bund_scope"), layout_source, text("tank_bund_layout"),
+        text("tank_bund_consequence"), text("tank_bund_integrity"), integrity_source);
+    let (layout_status, layout_en, layout_de) = match arrangement {
+        Arrangement::Individual => (CheckStatus::Pass, "Individual containment is recorded for every tank in scope.", "Für jeden betroffenen Tank ist eine eigene Sekundärumschließung dokumentiert."),
+        Arrangement::Shared => (CheckStatus::Pass, "The project assessment supports shared containment for this group.", "Die Projektbewertung stützt die gemeinsame Sekundärumschließung dieser Tankgruppe."),
+        Arrangement::Missing => (CheckStatus::Fail, "The documented layout has no containment for the tanks in scope.", "Die dokumentierte Anordnung hat keine Sekundärumschließung für die betroffenen Tanks."),
+        Arrangement::SharedSingle => (CheckStatus::Fail, "The recorded group arrangement does not cover this single tank.", "Die dokumentierte Gruppenanordnung deckt diesen Einzeltank nicht ab."),
+        Arrangement::SharedSevere => (CheckStatus::Fail, "Severe failure consequences require individual containment.", "Bei schwerwiegenden Versagensfolgen ist eine eigene Sekundärumschließung für jeden Tank erforderlich."),
+        Arrangement::Unverified => (CheckStatus::UnverifiedBasis, "Document the tank scope, containment layout and, for shared containment, the consequences of failure.", "Tankumfang, Anordnung der Sekundärumschließung und bei gemeinsamer Umschließung die Versagensfolgen dokumentieren."),
+    };
+    let (integrity_status, integrity_en, integrity_de) = match integrity {
+        Integrity::LeakTight => (CheckStatus::Pass, "The referenced assessment confirms leak-tightness under the enclosed system’s design earthquake at ULS.", "Der angegebene Nachweis bestätigt die Dichtheit beim Bemessungserdbeben des umschlossenen Systems im Grenzzustand der Tragfähigkeit."),
+        Integrity::Leakage => (CheckStatus::Fail, "The referenced ULS assessment reports leakage or loss of integrity.", "Der angegebene Nachweis im Grenzzustand der Tragfähigkeit ergibt Leckage oder Verlust der Integrität."),
+        Integrity::Unverified => (CheckStatus::UnverifiedBasis, "Document a leak-tightness assessment under the enclosed system’s ULS seismic action.", "Dichtheitsnachweis unter der seismischen Einwirkung des umschlossenen Systems im Grenzzustand der Tragfähigkeit dokumentieren."),
+    };
+    let evidence = |en, de, source: &str| if source.is_empty() { LocalizedCopy::new(en, de) }
+        else { LocalizedCopy::new(format!("{en} Source: {source}."), format!("{de} Quelle: {source}.")) };
+    Ok(vec![
+        Row::evidence("arrangement", "Secondary containment arrangement", "Anordnung der Sekundärumschließung", layout_status, evidence(layout_en, layout_de, layout_source)),
+        Row::evidence("integrity", "Seismic leak-tightness", "Dichtheit beim Bemessungserdbeben", integrity_status, evidence(integrity_en, integrity_de, integrity_source)),
+    ])
+}
+
+/// 🧯 Reports tank freeboard against calculated wave height, or the documented eligible protection assessment.
+pub fn tank_freeboard(q: &Inputs<'_>) -> Outcome {
+    use tank_freeboard::Assessment;
+
+    let source = q.t("tank_slosh_source").unwrap_or("").trim();
+    let protection_source = q.t("tank_slosh_protection_source").unwrap_or("").trim();
+    let assessment = tank_freeboard::assess(q.t("tank_slosh_scope").unwrap_or(""), source,
+        q.n("tank_slosh_wave").ok().zip(q.n("tank_slosh_freeboard").ok()),
+        q.t("tank_slosh_protection").unwrap_or(""), protection_source);
+    let row = match assessment {
+        Assessment::Freeboard { wave, available } => {
+            let comparison = Row::new("freeboard", "Wave height against available freeboard", "Wellenhöhe gegen vorhandenes Freibord",
+                QuantityKind::Length, wave, available, format!("d = {wave:.3} m; h = {available:.3} m; source/Quelle: {source}."));
+            if wave == 0.0 { comparison.status(CheckStatus::Info) } else { comparison }
+        }
+        Assessment::Roof => Row::evidence("roof", "Roof uplift protection", "Dachwiderstand gegen Aufwärtsdruck", CheckStatus::Pass,
+            LocalizedCopy::new(format!("The referenced project assessment verifies the roof for the associated uplift pressure. Source: {protection_source}."),
+                format!("Der angegebene Projektnachweis bestätigt den Dachwiderstand gegen den zugehörigen Aufwärtsdruck. Quelle: {protection_source}."))),
+        Assessment::Spillway => Row::evidence("spillway", "Controlled overflow", "Kontrollierter Überlauf", CheckStatus::Pass,
+            LocalizedCopy::new(format!("The referenced project assessment verifies controlled spilling through the overflow. Source: {protection_source}."),
+                format!("Der angegebene Projektnachweis bestätigt die kontrollierte Ableitung über den Überlauf. Quelle: {protection_source}."))),
+        Assessment::Inadequate => Row::evidence("protection", "Reduced-freeboard protection", "Schutz bei reduziertem Freibord", CheckStatus::Fail,
+            LocalizedCopy::new(format!("The assessment reports inadequate protection for the reduced freeboard. Source: {protection_source}."),
+                format!("Der Nachweis ergibt unzureichenden Schutz bei reduziertem Freibord. Quelle: {protection_source}."))),
+        Assessment::Unverified => Row::evidence("basis", "Sloshing assessment evidence", "Nachweisgrundlage zum Schwappen", CheckStatus::UnverifiedBasis,
+            LocalizedCopy::new("Document the spillage consequences, assessed wave height, available freeboard and any permitted alternative design.",
+                "Überlauffolgen, berechnete Wellenhöhe, vorhandenes Freibord und gegebenenfalls die zulässige alternative Konstruktion dokumentieren.")),
+    };
+    Ok(vec![row])
+}
+
+/// 🛡️ Compares panel stresses with the steel tank shell limits for each design pressure extreme.
+pub fn tank_shell_buckling(q: &Inputs<'_>) -> Outcome {
+    let source = q.t("tank_shell_source").unwrap_or("").trim();
+    let number = |key| q.n(key).ok().filter(|value| value.is_finite() && *value >= 0.0);
+    let minimum = number("tank_shell_min_pressure");
+    let maximum = number("tank_shell_max_pressure");
+    let shell = (|| {
+        if source.is_empty() || minimum.zip(maximum).is_some_and(|(min, max)| min > max) {
+            return None;
+        }
+        tank_shell_buckling::Shell::new(number("tank_shell_radius")?, number("tank_shell_thickness")?,
+            number("tank_shell_modulus")?, number("tank_shell_yield_stress")?)
+    })();
+    let elastic = shell.as_ref().and_then(|shell| shell.elastic_limit(minimum?, q.t("tank_shell_quality").ok()?));
+    let plastic = shell.as_ref().and_then(|shell| shell.plastic_limit(maximum?));
+    let comparison = |key, en, de, values: Option<(f64, f64)>, formula: &str, missing: LocalizedCopy| {
+        let Some((stress, limit)) = values else {
+            return Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, missing);
+        };
+        let details = format!("{formula}: σm = {:.3} MPa; σlim = {:.3} MPa", stress / 1e6, limit / 1e6);
+        if limit == 0.0 {
+            let status = if stress == 0.0 { CheckStatus::Pass } else { CheckStatus::Fail };
+            return Row::evidence(key, en, de, status, LocalizedCopy::new(format!("{details}. Source: {source}."),
+                format!("{details}. Quelle: {source}.")));
+        }
+        Row::new(key, en, de, QuantityKind::Stress, stress, limit, format!("{details}. Source/Quelle: {source}."))
+    };
+    Ok(vec![
+        comparison("elastic-buckling", "Elastic shell buckling", "Elastisches Schalenbeulen",
+            number("tank_shell_elastic_demand").zip(elastic), "A.62–A.68",
+            LocalizedCopy::new("Document the cylindrical section, fabrication quality and compressive demand at the minimum seismic pressure. The normalized pressure must be below 5.",
+                "Zylindrischen Schnitt, Ausführungsqualität und Druckbeanspruchung beim kleinsten seismischen Innendruck dokumentieren. Der normierte Innendruck muss unter 5 liegen.")),
+        comparison("elastic-plastic-collapse", "Elastic-plastic shell collapse", "Elastisch-plastisches Schalenversagen",
+            number("tank_shell_plastic_demand").zip(plastic), "A.69",
+            LocalizedCopy::new("Document the cylindrical section and compressive demand at the maximum seismic pressure. The corresponding hoop stress must be within the yield limit.",
+                "Zylindrischen Schnitt und Druckbeanspruchung beim größten seismischen Innendruck dokumentieren. Die resultierende Umfangsspannung darf die Streckgrenze nicht überschreiten.")),
+    ])
+}
+
+/// 🪚️ Compares base-plate hinge rotation with the documented deformation capacity.
+pub fn tank_base_plate_rotation(q: &Inputs<'_>) -> Outcome {
+    use tank_base_plate_rotation::{Assessment, Geometry};
+
+    let basis = q.t("tank_base_plate_basis").unwrap_or("");
+    let source = q.t("tank_base_plate_source").unwrap_or("").trim();
+    let capacity_source = q.t("tank_base_plate_capacity_source").unwrap_or("").trim();
+    let geometry = Geometry {
+        radius: q.n("tank_base_plate_radius").ok(),
+        separation: q.n("tank_base_plate_separation").ok(),
+        uplift: q.n("tank_base_plate_uplift").ok(),
+    };
+    let row = match tank_base_plate_rotation::assess(basis, source, geometry, q.n("tank_base_plate_capacity").ok(), capacity_source) {
+        Assessment::Rotation { demand, capacity, passes } => {
+            let rule = format!("A.61: θ = 2w/L − w/(2R) = {demand:.6} rad; θlim = {capacity:.6} rad.");
+            let details = if basis == "annex-020" {
+                LocalizedCopy::new(format!("{rule} The documented 0.05 steel strain and 2s plastic hinge give 0.20 rad. Source: {source}."),
+                    format!("{rule} Die dokumentierte Stahldehnung 0,05 und Gelenklänge 2s ergeben 0,20 rad. Quelle: {source}."))
+            } else {
+                LocalizedCopy::new(format!("{rule} Uplift assessment: {source}. Rotation capacity: {capacity_source}."),
+                    format!("{rule} Nachweis zum Abheben: {source}. Rotationskapazität: {capacity_source}."))
+            };
+            let mut row = Row::new("hinge-rotation", "Plastic hinge rotation (rad)", "Plastische Gelenkrotation (rad)",
+                QuantityKind::Dimensionless, demand, capacity, String::new())
+                .status(if passes { CheckStatus::Pass } else { CheckStatus::Fail });
+            row.steps = details;
+            row
+        }
+        Assessment::NoUplift => Row::evidence("no-uplift", "No uplift at the assessed tank base", "Kein Abheben am untersuchten Tankboden",
+            CheckStatus::NotApplicable, LocalizedCopy::new(format!("The referenced seismic assessment reports no uplift. Source: {source}."),
+                format!("Der angegebene Erdbebennachweis ergibt kein Abheben. Quelle: {source}."))),
+        Assessment::Unverified => Row::evidence("basis", "Base plate rotation assessment evidence", "Nachweisgrundlage zur Bodenplattenrotation",
+            CheckStatus::UnverifiedBasis, LocalizedCopy::new("Document the unanchored cylindrical steel tank and the partial separation and uplift, or verify absence of uplift. Document the applicable hinge capacity.",
+                "Unverankerten zylindrischen Stahltank und teilweises Abheben dokumentieren oder fehlendes Abheben nachweisen. Maßgebende Gelenkkapazität belegen.")),
+    };
+    Ok(vec![row])
+}
+
+/// 🧱️ Records the seismic stress and strain findings for the tank wall-to-bottom corner.
+pub fn tank_corner_integrity(q: &Inputs<'_>) -> Outcome {
+    use tank_corner_integrity::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let (anchorage, location, analysis, criteria) = (read("tank_corner_anchorage"), read("tank_corner_location"), read("tank_corner_analysis"), read("tank_corner_criteria"));
+    let (stress, strain) = (read("tank_corner_stress"), read("tank_corner_strain"));
+    let disposition = |finding| match finding {
+        "acceptable" => ("meets the criteria", "erfüllt die Kriterien"),
+        "deficient" => ("does not meet the criteria", "erfüllt die Kriterien nicht"),
+        _ => ("unverified", "ungeprüft"),
+    };
+    let (status, basis_complete) = match tank_corner_integrity::assess(anchorage, location, analysis, criteria, stress, strain) {
+        Assessment::Verified => (CheckStatus::Pass, true),
+        Assessment::Deficient => (CheckStatus::Fail, true),
+        Assessment::Incomplete => (CheckStatus::UnverifiedBasis, true),
+        Assessment::UnverifiedBasis => (CheckStatus::UnverifiedBasis, false),
+    };
+    let (stress_en, stress_de) = disposition(stress);
+    let (strain_en, strain_de) = disposition(strain);
+    let explanation = if basis_complete {
+        LocalizedCopy::new(format!("{location}. Stress assessment: {stress_en}. Strain assessment: {strain_en}. Seismic analysis: {analysis}. Acceptance criteria: {criteria}."),
+            format!("{location}. Spannungsbewertung: {stress_de}. Dehnungsbewertung: {strain_de}. Erdbebenberechnung: {analysis}. Beurteilungskriterien: {criteria}."))
+    } else {
+        LocalizedCopy::new("Identify the tank anchorage and corner. Link the seismic analysis and acceptance criteria for both stress and strain at the same connection.",
+            "Tankverankerung und Anschluss angeben. Erdbebenberechnung und Beurteilungskriterien für Spannungen und Dehnungen am selben Anschluss hinterlegen.")
+    };
+    Ok(vec![Row::evidence("corner-integrity", "Seismic corner integrity", "Integrität des Anschlusses beim Erdbeben", status, explanation)])
+}
+
+/// 🛡️ Reports the A.60 membrane estimate or the need for external bending analysis.
+pub fn tank_base_plate_membrane(q: &Inputs<'_>) -> Outcome {
+    use tank_base_plate_membrane::{Assessment, Plate};
+
+    let basis = q.t("tank_plate_membrane_basis").unwrap_or("");
+    let source = q.t("tank_plate_membrane_source").unwrap_or("").trim();
+    let plate = (|| Some(Plate {
+        radius: q.n("tank_plate_membrane_radius").ok()?,
+        separation: q.n("tank_plate_membrane_separation").ok()?,
+        thickness: q.n("tank_plate_membrane_thickness").ok()?,
+        modulus: q.n("tank_plate_membrane_modulus").ok()?,
+        poisson: q.n("tank_plate_membrane_poisson").ok()?,
+        pressure: q.n("tank_plate_membrane_pressure").ok()?,
+    }))();
+    let row = match tank_base_plate_membrane::assess(basis, source, plate) {
+        Assessment::Estimate(stress) => {
+            let rule = format!("A.60: σrb = {:.6} MPa.", stress / 1e6);
+            let mut row = Row::new("radial-membrane", "Radial membrane stress estimate", "Geschätzte radiale Membranspannung",
+                QuantityKind::Stress, stress, 0.0, String::new()).status(CheckStatus::Info);
+            row.steps = LocalizedCopy::new(format!("{rule} Source: {source}."), format!("{rule} Quelle: {source}."));
+            row
+        }
+        Assessment::AnalysisRequired => Row::evidence("bending-model", "Plate bending governs", "Plattenbiegung ist maßgebend", CheckStatus::UnverifiedBasis,
+            LocalizedCopy::new(format!("Use finite-element analysis of the uplifted base plate to evaluate stresses. Source: {source}."),
+                format!("Spannungen der abgehobenen Bodenplatte mit der Finite-Elemente-Methode ermitteln. Quelle: {source}."))),
+        Assessment::Unverified => Row::evidence("basis", "Membrane stress assessment evidence", "Nachweisgrundlage zur Membranspannung", CheckStatus::UnverifiedBasis,
+            LocalizedCopy::new("Document an unanchored cylindrical steel tank, the partial base uplift and the applicable stress model. For A.60, enter the base pressure and plate properties.",
+                "Unverankerten zylindrischen Stahltank, teilweises Abheben des Bodens und maßgebendes Spannungsmodell dokumentieren. Für A.60 Bodendruck und Plattenkennwerte eingeben.")),
+    };
+    Ok(vec![row])
+}
+
+/// 🏗️ Checks the pipeline analysis factor and the corresponding amplified support resistance.
+pub fn pipe_support_seismic_factor(q: &Inputs<'_>) -> Outcome {
+    let source = q.t("pipe_seismic_support_source").unwrap_or("").trim();
+    let number = |key| q.n(key).ok();
+    let assessment = pipe_support_seismic_factor::assess(q.t("pipe_seismic_support_scope").unwrap_or(""), source,
+        number("pipe_seismic_support_radius").zip(number("pipe_seismic_support_thickness")),
+        number("pipe_seismic_support_q"), number("pipe_seismic_support_force"), number("pipe_seismic_support_resistance"));
+    let Some(assessment) = assessment else {
+        return Ok(vec![Row::evidence("basis", "Pipeline and support assessment evidence", "Nachweisgrundlage für Rohrleitung und Auflager",
+            CheckStatus::UnverifiedBasis, LocalizedCopy::new("Document an above-ground non-isolated welded steel pipeline, its radius and wall thickness, and the identified support analysis.",
+                "Oberirdische geschweißte Stahlrohrleitung ohne seismische Isolierung, Radius und Wanddicke sowie die zugehörige Auflagerberechnung dokumentieren."))]);
+    };
+    let maximum = assessment.maximum_q;
+    let pipe = if let Some(selected) = assessment.selected_q {
+        let status = if selected <= maximum { CheckStatus::Pass } else { CheckStatus::Fail };
+        Row::new("pipe-q", "Selected pipeline behaviour factor", "Gewählter Verhaltensbeiwert der Rohrleitung",
+            QuantityKind::Dimensionless, selected, maximum, format!("q = {selected:.3}; qmax = {maximum:.1}; source/Quelle: {source}.")).status(status)
+    } else {
+        Row::evidence("pipe-q", "Selected pipeline behaviour factor", "Gewählter Verhaltensbeiwert der Rohrleitung",
+            CheckStatus::UnverifiedBasis, LocalizedCopy::new(format!("Record the q used in the analysis. The section allows up to {maximum:.1}."),
+                format!("Den in der Berechnung verwendeten Wert q erfassen. Der Querschnitt erlaubt bis zu {maximum:.1}.")))
+    };
+    let mut rows = vec![pipe];
+    if let Some(factor) = assessment.amplification {
+        rows.push(Row::new("support-amplification", "Amplification of the analysed support effect", "Überhöhung der berechneten Auflagerbeanspruchung",
+            QuantityKind::Dimensionless, factor, 0.0, format!("(1 + q)/2 = {factor:.3}; source/Quelle: {source}.")).status(CheckStatus::Info));
+    }
+    let support = if let Some((force, resistance)) = assessment.support {
+        let details = format!("FEd = {:.3} kN; FRd = {:.3} kN; source/Quelle: {source}.", force / 1000.0, resistance / 1000.0);
+        if resistance == 0.0 {
+            let status = if force == 0.0 { CheckStatus::Pass } else { CheckStatus::Fail };
+            Row::evidence("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
+                status, LocalizedCopy::new(details.clone(), details))
+        } else {
+            Row::new("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
+                QuantityKind::Force, force, resistance, details)
+        }
+    } else {
+        Row::evidence("support-resistance", "Amplified support force against design resistance", "Überhöhte Auflagerkraft gegen Bemessungswiderstand",
+            CheckStatus::UnverifiedBasis, LocalizedCopy::new("Use an admissible q and enter the seismic support force and design resistance for the same effect.",
+                "Einen zulässigen Wert q verwenden und die seismische Auflagerkraft und den Bemessungswiderstand für dieselbe Beanspruchung angeben."))
+    };
+    rows.push(support);
+    Ok(rows)
+}
+
+/// 🧭️ EN 1998-4 §5.4.2(4)P–(5)P requires direction combination and conditionally requires spatially varying ground motion.
+pub fn pipe_seismic_analysis(q: &Inputs<'_>) -> Outcome {
+    use pipe_seismic_analysis::Finding;
+
+    let read = |key| q.t(key).unwrap_or("");
+    let reference = read("pipe_seismic_analysis_reference").trim();
+    let (directions, variability) = pipe_seismic_analysis::assess(
+        read("pipe_seismic_analysis_scope"), reference, q.n("pipe_seismic_analysis_length").ok(),
+        read("pipe_seismic_analysis_geology"), read("pipe_seismic_analysis_topography"),
+        read("pipe_seismic_analysis_directions"), read("pipe_seismic_analysis_variability"),
+    );
+    let row = |key, en, de, finding, rule_en, rule_de| {
+        let (status, evidence_en, evidence_de) = match finding {
+            Finding::Included => (CheckStatus::Pass, "Documented in the referenced analysis.", "In der angegebenen Berechnung dokumentiert."),
+            Finding::Omitted => (CheckStatus::Fail, "The referenced analysis omits the required assessment.", "Die vorgeschriebene Untersuchung fehlt in der angegebenen Berechnung."),
+            Finding::Unreviewed => (CheckStatus::UnverifiedBasis, "The required assessment has not been reviewed.", "Die vorgeschriebene Untersuchung wurde noch nicht bewertet."),
+            Finding::UnconfirmedRoute => (CheckStatus::UnverifiedBasis, "Confirm pipeline length and both route conditions.", "Rohrleitungslänge und beide Trassenmerkmale bestätigen."),
+            Finding::MissingBasis => (CheckStatus::UnverifiedBasis, "Identify the above-ground pipeline and its analysis and route evidence.", "Die oberirdische Rohrleitung und ihre Berechnungs- und Trassennachweise bezeichnen."),
+            Finding::OutsideScope => (CheckStatus::NotApplicable, "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."),
+            Finding::NoTrigger => (CheckStatus::NotApplicable, "Length is at most 600 m and both route triggers are absent.", "Die Länge beträgt höchstens 600 m, und beide Trassenmerkmale liegen nicht vor."),
+        };
+        let source = if reference.is_empty() { String::new() } else { format!(" ({reference})") };
+        Row::evidence(key, en, de, status, LocalizedCopy::new(
+            format!("{rule_en} {evidence_en}{source}"),
+            format!("{rule_de} {evidence_de}{source}"),
+        ))
+    };
+    Ok(vec![
+        row("directions", "Orthogonal directions and combined response", "Orthogonale Richtungen und kombinierte Antwort", directions,
+            "Apply the seismic action separately in two orthogonal directions and combine the maximum response according to EN 1998-1 §4.3.3.5.1(2)–(3).",
+            "Die Erdbebeneinwirkung getrennt in zwei orthogonalen Richtungen ansetzen und die maximale Antwort nach EN 1998-1 §4.3.3.5.1(2)–(3) kombinieren."),
+        row("variability", "Spatial variability of ground motion", "Räumliche Veränderlichkeit der Bodenbewegung", variability,
+            "Consider spatial variation when the pipeline exceeds 600 m, crosses a geological discontinuity or encounters marked topographical changes.",
+            "Räumliche Veränderungen berücksichtigen, wenn die Rohrleitung länger als 600 m ist, geologische Diskontinuitäten kreuzt oder ausgeprägte Geländeänderungen aufweist."),
+    ])
+}
+
+/// 🧷️ Reports the differential seismic movement of an identified above-ground pipeline support pair.
+pub fn pipe_support_differential_movement(q: &Inputs<'_>) -> Outcome {
+    use pipe_support_differential_movement::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("");
+    let reference = read("pipe_differential_reference").trim();
+    let number = |key| q.n(key).ok();
+    let assessment = pipe_support_differential_movement::assess(
+        read("pipe_differential_support"), read("pipe_differential_ground"), reference, read("pipe_differential_method"),
+        number("pipe_differential_relative"), number("pipe_differential_first_peak").zip(number("pipe_differential_second_peak")),
+    );
+    let (status, values, steps) = match assessment {
+        Assessment::OutsideScope => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
+            "The pair is outside the support scope of this assessment.", "Das Auflagerpaar liegt außerhalb des Anwendungsbereichs dieses Nachweises.")),
+        Assessment::NoGroundTrigger => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
+            format!("The supports bear directly on the ground. Ground failure and permanent deformation are documented as unlikely ({reference})."),
+            format!("Die Auflager liegen unmittelbar auf dem Baugrund. Bodenversagen und bleibende Verformungen wurden als unwahrscheinlich bewertet ({reference})."))),
+        Assessment::Unverified => (CheckStatus::UnverifiedBasis, None, LocalizedCopy::new(
+            "Identify the supports, assessed direction and reference. For ground supports, assess ground failure and permanent deformation. For separate structures, give the relative response or both absolute peaks in the same direction.",
+            "Auflager, bewertete Richtung und Nachweisquelle angeben. Bei Auflagern auf dem Baugrund Bodenversagen und bleibende Verformungen bewerten. Bei unterschiedlichen Tragwerken die Relativantwort oder beide absoluten Höchstwerte derselben Richtung angeben.")),
+        Assessment::GroundMovement(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
+            format!("Differential movement from the ground displacement assessment ({reference})."),
+            format!("Relativbewegung aus der Bewertung der Baugrundverschiebung ({reference})."))),
+        Assessment::SeismicResponse(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
+            format!("Differential movement from the matched seismic response analysis ({reference})."),
+            format!("Relativbewegung aus der zugehörigen Erdbebenberechnung ({reference})."))),
+        Assessment::AbsoluteEnvelope(value) => (CheckStatus::Info, Some(value), LocalizedCopy::new(
+            format!("Upper bound for the relative component from the sum of the two absolute displacement peaks in the same direction ({reference})."),
+            format!("Obere Schranke der Relativkomponente aus der Summe der beiden absoluten Verschiebungshöchstwerte derselben Richtung ({reference})."))),
+    };
+    Ok(vec![Row {
+        key: "movement", en: "Relative support movement", de: "Relativbewegung der Auflager",
+        values: values.map(|value| (QuantityKind::Length, value, value)), steps, status: Some(status),
+    }])
+}
+
+/// 💧️ Records joint tightness at the governing combined deformation of the minimum operating seismic case.
+pub fn pipe_joint_tightness(q: &Inputs<'_>) -> Outcome {
+    use pipe_joint_tightness::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let references = [read("above_ground_joint_id"), read("above_ground_joint_analysis"), read("above_ground_joint_qualification")];
+    let deformation = q.n("above_ground_joint_axial").ok().zip(q.n("above_ground_joint_rotation").ok());
+    let assessment = pipe_joint_tightness::assess(read("above_ground_joint_scope"), read("above_ground_joint_basis"),
+        references, deformation, read("above_ground_joint_finding"));
+    let (status, evidence_en, evidence_de) = match assessment {
+        Assessment::OutsideScope => (CheckStatus::NotApplicable, "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."),
+        Assessment::MissingCombinedBasis => (CheckStatus::UnverifiedBasis,
+            "Identify the joint and document the governing signed axial displacement and simultaneous rotation, the minimum operating seismic analysis, and the matching tightness evidence.",
+            "Rohrverbindung bezeichnen und die maßgebende vorzeichenbehaftete Axialverschiebung und gleichzeitige Verdrehung, die Erdbebenberechnung für das Mindestbetriebsniveau und den zugehörigen Dichtheitsnachweis dokumentieren."),
+        Assessment::Unreviewed => (CheckStatus::UnverifiedBasis,
+            "Review whether joint damage under the documented combined motion could lead to loss of tightness.",
+            "Bewerten, ob Schäden bei der dokumentierten kombinierten Verformung zu Dichtheitsverlust führen können."),
+        Assessment::Retained => (CheckStatus::Pass, "The referenced evidence confirms that joint tightness is retained.", "Der angegebene Nachweis bestätigt, dass die Rohrverbindung dicht bleibt."),
+        Assessment::Damage => (CheckStatus::Fail, "The referenced evidence identifies damage that could cause loss of tightness.", "Der angegebene Nachweis weist Schäden aus, die zu Dichtheitsverlust führen können."),
+    };
+    let mut explanation = LocalizedCopy::new(evidence_en, evidence_de);
+    if matches!(assessment, Assessment::Unreviewed | Assessment::Retained | Assessment::Damage) {
+        if let Some((axial, rotation)) = deformation {
+            let [joint, analysis, qualification] = references;
+            explanation = LocalizedCopy::new(
+                format!("{evidence_en} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
+                format!("{evidence_de} {joint} ({analysis}, {qualification}), Δ = {axial:.6} m, |θ| = {rotation:.6} rad."),
+            );
+        }
+    }
+    Ok(vec![Row::evidence("tightness", "Tightness under combined deformation", "Dichtheit bei kombinierter Verformung", status, explanation)])
+}
+
+/// 📈️ Reports the applied acceleration for the linear-elastic lateral-force method at a pipeline support.
+pub fn pipe_lateral_force_acceleration(q: &Inputs<'_>) -> Outcome {
+    use pipe_lateral_force_acceleration::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let reference = read("pipe_lateral_force_reference");
+    let justification = read("pipe_lateral_force_justification");
+    let assessment = pipe_lateral_force_acceleration::assess(read("pipe_lateral_force_scope"), reference,
+        read("pipe_lateral_force_method"), q.n("pipe_lateral_force_peak").ok(),
+        q.n("pipe_lateral_force_justified").ok(), justification);
+    let (status, values, steps) = match assessment {
+        Assessment::OutsideScope => (CheckStatus::NotApplicable, None, LocalizedCopy::new(
+            "The case uses a different pipeline scope or analysis method.", "Für den Fall gilt ein anderer Rohrleitungsbereich oder ein anderes Berechnungsverfahren.")),
+        Assessment::Unverified => (CheckStatus::UnverifiedBasis, None, LocalizedCopy::new(
+            "Identify the analyzed support and direction, then provide the governing support spectrum peak or the separately justified project acceleration and its basis.",
+            "Untersuchtes Auflager und Richtung bezeichnen. Dann den maßgebenden Spektralhöchstwert am Auflager oder die gesondert begründete projektbezogene Beschleunigung mit ihrer Grundlage angeben.")),
+        Assessment::SupportSpectrum { peak, applied } => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
+            format!("The accepted support-spectrum value is 1.5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."),
+            format!("Der zulässige Spektralwert am Auflager beträgt 1,5 × {peak:.3} m/s² = {applied:.3} m/s² ({reference})."))),
+        Assessment::ProjectJustified(applied) => (CheckStatus::Info, Some(applied), LocalizedCopy::new(
+            format!("Applied project acceleration from the separate justification ({reference}, {justification})."),
+            format!("Angesetzte Projektbeschleunigung aus der gesonderten Begründung ({reference}, {justification})."))),
+    };
+    Ok(vec![Row {
+        key: "applied-acceleration", en: "Applied lateral acceleration", de: "Angesetzte Horizontalbeschleunigung",
+        values: values.map(|value| (QuantityKind::Acceleration, value, value)), steps, status: Some(status),
+    }])
+}
+
+/// 🧮️ Calculates the envelope for each documented, matching horizontal response component.
+pub fn pipe_orthogonal_response(q: &Inputs<'_>) -> Outcome {
+    use pipe_orthogonal_response::Method;
+
+    let basis = |status, steps| Row::evidence("basis", "Horizontal response basis", "Grundlage der horizontalen Antwort", status, steps);
+    let unknown = || basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+        "Identify the response location and component, the two orthogonal analysis directions, and a combination rule. Enter both effects for at least one component.",
+        "Antwortort und -komponente, beide orthogonalen Berechnungsrichtungen und eine Kombinationsregel angeben. Für mindestens eine Komponente beide Effekte eingeben."));
+    let reference = q.t("pipe_orthogonal_reference").unwrap_or("").trim();
+    let method = match q.t("pipe_orthogonal_method").unwrap_or("") {
+        "outside" => return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The case is outside the scope of separate horizontal pipeline response combination.",
+            "Der Fall liegt außerhalb des Anwendungsbereichs für die getrennte horizontale Antwortkombination der Rohrleitung."))]),
+        "srss" if !reference.is_empty() => Method::Srss,
+        "hundred-thirty" if !reference.is_empty() => Method::HundredThirty,
+        _ => return Ok(vec![unknown()]),
+    };
+    let components = [
+        ("force", "Combined force", "Kombinierte Kraft", QuantityKind::Force, "pipe_orthogonal_force_x", "pipe_orthogonal_force_y"),
+        ("moment", "Combined moment", "Kombiniertes Moment", QuantityKind::Moment, "pipe_orthogonal_moment_x", "pipe_orthogonal_moment_y"),
+        ("displacement", "Combined displacement", "Kombinierte Verschiebung", QuantityKind::Length, "pipe_orthogonal_displacement_x", "pipe_orthogonal_displacement_y"),
+        ("stress", "Combined stress", "Kombinierte Spannung", QuantityKind::Stress, "pipe_orthogonal_stress_x", "pipe_orthogonal_stress_y"),
+        ("strain", "Combined strain", "Kombinierte Dehnung", QuantityKind::Dimensionless, "pipe_orthogonal_strain_x", "pipe_orthogonal_strain_y"),
+    ];
+    let (method_en, method_de) = method.name();
+    let mut rows: Vec<_> = components.into_iter().filter_map(|(key, en, de, kind, x_key, y_key)| {
+        let (x, y) = (q.n(x_key).ok(), q.n(y_key).ok());
+        if x.is_none() && y.is_none() {
+            return None;
+        }
+        let values = x.zip(y).and_then(|(x, y)| method.combine(x, y));
+        Some(match values {
+            Some(value) => Row {
+                key, en, de, values: Some((kind, value, value)), status: Some(CheckStatus::Info),
+                steps: LocalizedCopy::new(format!("{method_en} ({reference})."), format!("{method_de} ({reference}).")),
+            },
+            None => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+                "Both finite, separate directional effects are needed for this response component.",
+                "Für diese Antwortkomponente sind beide endlichen, getrennt ermittelten Richtungseffekte erforderlich.")),
+        })
+    }).collect();
+    if rows.is_empty() {
+        rows.push(unknown());
+    }
+    Ok(rows)
+}
+
+/// 🏗️ Reviews separately the dynamic model capabilities and the applicable pipeline modelling effects.
+pub fn pipe_dynamic_model_review(q: &Inputs<'_>) -> Outcome {
+    use pipe_dynamic_model_review::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let scope = read("pipe_dynamic_model_scope");
+    let reference = read("pipe_dynamic_model_reference");
+    let basis = |status, steps| Row::evidence("basis", "Dynamic model basis", "Grundlage des dynamischen Modells", status, steps);
+    if scope == "outside" {
+        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
+    }
+    if scope != "above-ground" || reference.is_empty() {
+        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the above-ground pipeline and the reviewed revision of its dynamic model.",
+            "Oberirdische Rohrleitung und überprüften Stand des dynamischen Modells bezeichnen."))]);
+    }
+    let factors = [
+        ("stiffness", "System stiffness", "Steifigkeit des Systems", "pipe_dynamic_model_stiffness", None),
+        ("damping", "System damping", "Dämpfung des Systems", "pipe_dynamic_model_damping", None),
+        ("mass", "System mass properties", "Masseneigenschaften des Systems", "pipe_dynamic_model_mass", None),
+        ("degrees-of-freedom", "Dynamic degrees of freedom", "Dynamische Freiheitsgrade", "pipe_dynamic_model_degrees_of_freedom", None),
+        ("foundation", "Foundation and ground flexibility", "Nachgiebigkeit von Gründung und Baugrund", "pipe_dynamic_model_foundation", Some("pipe_dynamic_model_foundation_reason")),
+        ("fluid", "Mass of fluid in the pipe", "Masse des Fluids in der Rohrleitung", "pipe_dynamic_model_fluid", Some("pipe_dynamic_model_fluid_reason")),
+        ("supports", "Dynamic properties of the supporting structures", "Dynamische Eigenschaften der Tragkonstruktionen", "pipe_dynamic_model_supports", Some("pipe_dynamic_model_supports_reason")),
+        ("connections", "Pipe-to-support connection type", "Verbindungsart zwischen Rohrleitung und Tragkonstruktion", "pipe_dynamic_model_connections", Some("pipe_dynamic_model_connections_reason")),
+        ("joints", "Joints in the pipe and between supports", "Rohrverbindungen und Verbindungen zwischen den Auflagern", "pipe_dynamic_model_joints", Some("pipe_dynamic_model_joints_reason")),
+    ];
+    Ok(factors.into_iter().map(|(key, en, de, finding_key, reason_key)| {
+        let factor = pipe_dynamic_model_review::factor(read(finding_key), reason_key.map(read));
+        let (status, evidence_en, evidence_de) = match factor {
+            Assessment::Included => (CheckStatus::Pass, "Represented in the reviewed model.", "Im überprüften Modell berücksichtigt."),
+            Assessment::Omitted => (CheckStatus::Fail, "The reviewed model omits this required aspect.", "Dieser erforderliche Aspekt fehlt im überprüften Modell."),
+            Assessment::Unreviewed => (CheckStatus::UnverifiedBasis, "Confirm how the model represents this aspect.", "Bestätigen, wie das Modell diesen Aspekt berücksichtigt."),
+            Assessment::MissingRationale => (CheckStatus::UnverifiedBasis, "Document why the aspect is inapplicable before excluding it.", "Vor dem Ausschluss begründen, warum dieser Aspekt nicht anwendbar ist."),
+            Assessment::Inapplicable(_) => (CheckStatus::NotApplicable, "The reviewed assessment documents why this aspect is inapplicable.", "Der überprüfte Nachweis begründet, warum dieser Aspekt nicht anwendbar ist."),
+        };
+        let details = match factor {
+            Assessment::Inapplicable(reason) => format!(" ({reference}, {reason})"),
+            _ => format!(" ({reference})"),
+        };
+        Row::evidence(key, en, de, status, LocalizedCopy::new(
+            format!("{evidence_en}{details}"), format!("{evidence_de}{details}"),
+        ))
+    }).collect())
+}
+
+/// 🏭️ Reports the global operating requirement and its separate local acceptance criteria.
+pub fn pipe_minimum_operating_level(q: &Inputs<'_>) -> Outcome {
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let scope = read("pipe_operating_level_scope");
+    let reference = read("pipe_operating_level_reference");
+    let basis = |status, steps| Row::evidence("basis", "Minimum operating assessment basis", "Nachweisgrundlage für das Mindestbetriebsniveau", status, steps);
+    if scope == "outside" {
+        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
+    }
+    if scope != "above-ground" || reference.is_empty() || read("pipe_operating_level_basis") != "confirmed" {
+        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the pipeline, the minimum operating seismic action and the operating criteria applied in the assessment.",
+            "Rohrleitung, seismische Einwirkung beim Mindestbetriebsniveau und im Nachweis verwendete Betriebskriterien bezeichnen."))]);
+    }
+    let echo = |en, de| LocalizedCopy::new(format!("{en} ({reference})."), format!("{de} ({reference})."));
+    let deformation = q.n("pipe_operating_level_deformation").ok().zip(q.n("pipe_operating_level_yield").ok())
+        .and_then(|(demand, yielding)| pipe_minimum_operating_level::deformation_limit(demand, yielding));
+    let deformation_row = match deformation {
+        Some((demand, limit)) => Row {
+            key: "deformation", en: "Global deformation against 1.5 times yield", de: "Gesamtverformung gegenüber der 1,5-fachen Fließverformung",
+            values: Some((QuantityKind::Length, demand, limit)), status: Some(if demand <= limit { CheckStatus::Pass } else { CheckStatus::Fail }),
+            steps: echo("The global deformation criterion is conditional on buckling and equipment operating range", "Das Kriterium für die Gesamtverformung setzt ausreichende Stabilität und die Einhaltung der Betriebsbereiche voraus"),
+        },
+        None => Row::evidence("deformation", "Global deformation against 1.5 times yield", "Gesamtverformung gegenüber der 1,5-fachen Fließverformung",
+            CheckStatus::UnverifiedBasis, echo("Provide corresponding global demand and positive yield deformation", "Zugehörige Gesamtbeanspruchung und positive Fließverformung angeben")),
+    };
+    let (b_status, b_en, b_de) = match read("pipe_operating_level_buckling") {
+        "no-risk" => (CheckStatus::Pass, "The referenced assessment identifies no buckling risk", "Der angegebene Nachweis weist keine Gefahr eines Stabilitätsversagens aus"),
+        "risk" => (CheckStatus::Fail, "The referenced assessment identifies buckling risk", "Der angegebene Nachweis weist eine Gefahr des Stabilitätsversagens aus"),
+        _ => (CheckStatus::UnverifiedBasis, "Document the buckling assessment", "Stabilitätsnachweis dokumentieren"),
+    };
+    let (e_status, e_en, e_de) = match read("pipe_operating_level_equipment") {
+        "within" => (CheckStatus::Pass, "The loads are within the equipment operating range", "Die Beanspruchungen liegen im Betriebsbereich der Betriebsmittel"),
+        "outside-range" => (CheckStatus::Fail, "The loads exceed the equipment operating range", "Die Beanspruchungen überschreiten den Betriebsbereich der Betriebsmittel"),
+        "no-equipment" => (CheckStatus::NotApplicable, "There is no active equipment in the documented scope", "Im dokumentierten Umfang sind keine aktiven Betriebsmittel vorhanden"),
+        _ => (CheckStatus::UnverifiedBasis, "Document equipment loads and their operating ranges", "Beanspruchungen und Betriebsbereiche der Betriebsmittel dokumentieren"),
+    };
+    let (s_status, s_en, s_de) = match read("pipe_operating_level_supply") {
+        "retained" => (CheckStatus::Pass, "The pipeline system maintains supply despite the assessed local damage", "Das Rohrleitungssystem hält die Versorgung trotz der bewerteten örtlichen Schäden aufrecht"),
+        "lost" => (CheckStatus::Fail, "The pipeline system loses its supplying capability", "Das Rohrleitungssystem verliert seine Versorgungsfähigkeit"),
+        _ => (CheckStatus::UnverifiedBasis, "Document supply at system level after the assessed seismic event", "Versorgung durch das Gesamtsystem nach dem bewerteten Erdbeben dokumentieren"),
+    };
+    Ok(vec![deformation_row,
+        Row::evidence("buckling", "Buckling risk", "Gefahr eines Stabilitätsversagens", b_status, echo(b_en, b_de)),
+        Row::evidence("equipment", "Operating range of active equipment", "Betriebsbereich aktiver Betriebsmittel", e_status, echo(e_en, e_de)),
+        Row::evidence("supply", "Post-seismic system supply", "Versorgung durch das Gesamtsystem nach dem Erdbeben", s_status, echo(s_en, s_de)),
+    ])
+}
+
+/// 📏️ Checks strain and individually selected equipment effects against their matching project limits.
+pub fn pipe_support_layout_limits(q: &Inputs<'_>) -> Outcome {
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let scope = read("pipe_layout_scope");
+    let reference = read("pipe_layout_reference");
+    let basis = |status, steps| Row::evidence("basis", "Support arrangement basis", "Grundlage der Auflageranordnung", status, steps);
+    if scope == "outside" {
+        return Ok(vec![basis(CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen."))]);
+    }
+    if scope != "above-ground" || reference.is_empty() {
+        return Ok(vec![basis(CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the above-ground pipeline, support arrangement, affected components and governing seismic analysis.",
+            "Oberirdische Rohrleitung, Auflageranordnung, betroffene Bauteile und maßgebende Erdbebenberechnung bezeichnen."))]);
+    }
+    let pair = |demand, limit| q.n(demand).ok().zip(q.n(limit).ok());
+    let row = |key, en, de, kind, authority, limit_reference, values| match pipe_support_layout_limits::verified_pair(authority, limit_reference, values) {
+        Some((demand, limit)) => Row {
+            key, en, de, values: Some((kind, demand, limit)),
+            status: Some(if demand <= limit { CheckStatus::Pass } else { CheckStatus::Fail }),
+            steps: LocalizedCopy::new(
+                format!("Demand and allowable value for the same component ({reference}, {limit_reference})."),
+                format!("Beanspruchung und zulässiger Wert für dieselbe Komponente ({reference}, {limit_reference})."),
+            ),
+        },
+        None => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Provide the matched demand and allowable value with the facility-owner or manufacturer reference.",
+            "Zugehörige Beanspruchung und zulässigen Wert mit Nachweisquelle des Anlagenbetreibers oder des Herstellers angeben.")),
+    };
+    let strain = row("strain", "Piping strain against allowable strain", "Rohrleitungsdehnung gegenüber zulässiger Dehnung", QuantityKind::Dimensionless,
+        read("pipe_layout_strain_authority"), read("pipe_layout_strain_reference"),
+        pair("pipe_layout_strain_demand", "pipe_layout_strain_limit"));
+    let equipment_scope = read("pipe_layout_equipment_scope");
+    let equipment_authority = read("pipe_layout_equipment_authority");
+    let equipment_reference = read("pipe_layout_equipment_reference");
+    let equipment = |key, en, de, kind, demand, limit| match equipment_scope {
+        "none" => Row::evidence(key, en, de, CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The documented support arrangement has no attached equipment in the assessed scope.",
+            "An die dokumentierte Auflageranordnung sind im bewerteten Umfang keine Betriebsmittel angeschlossen.")),
+        "both" => row(key, en, de, kind, equipment_authority, equipment_reference, pair(demand, limit)),
+        selected @ ("force" | "moment") if selected == key => row(key, en, de, kind, equipment_authority, equipment_reference, pair(demand, limit)),
+        "force" | "moment" => Row::evidence(key, en, de, CheckStatus::NotApplicable, LocalizedCopy::new(
+            "This component is outside the declared load assessment for this case.",
+            "Diese Komponente liegt außerhalb des für diesen Fall festgelegten Belastungsnachweises.")),
+        _ => Row::evidence(key, en, de, CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the attached equipment and load components being assessed.",
+            "Angeschlossene Betriebsmittel und zu bewertende Belastungskomponenten angeben.")),
+    };
+    Ok(vec![strain,
+        equipment("force", "Equipment force against allowable force", "Kraft am Betriebsmittel gegenüber zulässiger Kraft", QuantityKind::Force, "pipe_layout_force_demand", "pipe_layout_force_limit"),
+        equipment("moment", "Equipment moment against allowable moment", "Moment am Betriebsmittel gegenüber zulässigem Moment", QuantityKind::Moment, "pipe_layout_moment_demand", "pipe_layout_moment_limit"),
+    ])
+}
+
+/// 🗺️ Reports the single-line or redundant-network basis for further seismic assessments.
+pub fn pipe_system_classification(q: &Inputs<'_>) -> Outcome {
+    use pipe_system_classification::Assessment;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let reference = read("pipe_system_class_reference");
+    let redundancy_reference = read("pipe_system_class_redundancy_reference");
+    let assessment = pipe_system_classification::classify(read("pipe_system_class_scope"), reference,
+        read("pipe_system_class_influence"), read("pipe_system_class_consequences"),
+        read("pipe_system_class_redundancy"), redundancy_reference);
+    let (key, status, steps) = match assessment {
+        Assessment::OutsideScope => ("outside", CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The pipeline is outside the above-ground scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für oberirdische Rohrleitungen.")),
+        Assessment::Unconfirmed => ("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the system boundary and document both the seismic dependency on other lines and the functional consequences of failure.",
+            "Systemgrenze bezeichnen und sowohl die seismische Abhängigkeit von anderen Leitungen als auch die funktionalen Folgen eines Ausfalls dokumentieren.")),
+        Assessment::ConflictingEvidence => ("conflicting", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            format!("The recorded single-line conditions and redundant-network evidence describe conflicting classifications for the same boundary. Reconcile the references ({reference}, {redundancy_reference})."),
+            format!("Die dokumentierten Voraussetzungen für eine Einzelleitung und der Redundanznachweis ergeben widersprüchliche Einordnungen für dieselbe Systemgrenze. Nachweise abgleichen ({reference}, {redundancy_reference})."))),
+        Assessment::SingleLine => ("single", CheckStatus::Info, LocalizedCopy::new(
+            format!("Single line. Its response is independent of other lines, and failure affects only the functions demanded from this line ({reference})."),
+            format!("Einzelleitung. Ihr Verhalten ist unabhängig von anderen Leitungen, und ihr Ausfall betrifft nur die Funktionen dieser Leitung ({reference})."))),
+        Assessment::RedundantNetwork => ("network", CheckStatus::Info, LocalizedCopy::new(
+            format!("Redundant network. The alternate supply and the assessed failure are documented for the identified system ({reference}, {redundancy_reference})."),
+            format!("Redundantes Netz. Alternative Versorgung und bewerteter Ausfall sind für das bezeichnete System dokumentiert ({reference}, {redundancy_reference})."))),
+        Assessment::NetworkReview => ("network-review", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            format!("The documented dependencies or affected functions require network assessment. Establish the available alternative supply for the assessed failure ({reference})."),
+            format!("Die dokumentierten Abhängigkeiten oder betroffenen Funktionen erfordern eine Netzbewertung. Alternative Versorgung für den bewerteten Ausfall nachweisen ({reference})."))),
+    };
+    Ok(vec![Row::evidence(key, "Seismic system classification", "Einordnung des Systems für den Erdbebenfall", status, steps)])
+}
+
+/// 🌎️ Selects the buried-pipe response route and records the model for each assessed ground hazard.
+pub fn buried_pipe_site_screening(q: &Inputs<'_>) -> Outcome {
+    use buried_pipe_site_screening::Route;
+
+    let read = |key| q.t(key).unwrap_or("").trim();
+    let scope = read("buried_site_screening_scope");
+    let reference = read("buried_site_screening_reference");
+    let route = |key, status, steps| Row::evidence(key, "Buried pipeline response route", "Nachweisweg für die erdverlegte Rohrleitung", status, steps);
+    if scope == "outside" {
+        return Ok(vec![route("outside", CheckStatus::NotApplicable, LocalizedCopy::new(
+            "The pipeline is outside the buried scope.", "Die Rohrleitung liegt außerhalb des Anwendungsbereichs für erdverlegte Rohrleitungen."))]);
+    }
+    if scope != "buried" || reference.is_empty() {
+        return Ok(vec![route("unconfirmed", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
+            "Identify the buried segment and its site investigation.", "Erdverlegten Leitungsabschnitt und zugehörige Standortuntersuchung bezeichnen."))]);
+    }
+    let hazards = [
+        ("fault", "Concentrated displacement at a fault", "Konzentrierte Verschiebung an einer Verwerfung", "buried_site_screening_fault", "buried_site_screening_fault_model"),
+        ("liquefaction", "Liquefaction-induced displacement", "Verschiebung infolge Bodenverflüssigung", "buried_site_screening_liquefaction", "buried_site_screening_liquefaction_model"),
+        ("landslide", "Earthquake-induced landslide", "Erdbebenbedingte Hangrutschung", "buried_site_screening_landslide", "buried_site_screening_landslide_model"),
+        ("lateral", "Lateral spreading", "Seitliches Fließen des Bodens", "buried_site_screening_lateral", "buried_site_screening_lateral_model"),
+        ("other", "Other concentrated or permanent soil deformation", "Weitere konzentrierte oder bleibende Bodenverformung", "buried_site_screening_other", "buried_site_screening_other_model"),
+    ];
+    let (key, status, en, de) = match buried_pipe_site_screening::select(read("buried_site_screening_ground"), hazards.map(|(_, _, _, field, _)| read(field))) {
+        Route::WavePassage => ("wave", CheckStatus::Info, "The documented conditions permit a wave-passage-only assessment. Assess the demand and resistance for that route.", "Die dokumentierten Bedingungen erlauben einen Nachweis nur für den Wellendurchgang. Beanspruchungen und Widerstände für diesen Nachweisweg ermitteln."),
+        Route::SiteAssessment => ("site", CheckStatus::Info, "The documented conditions require a site-specific seismic assessment. Assess credible ground movements and verify the affected segment.", "Die dokumentierten Bedingungen erfordern eine standortspezifische Erdbebenbewertung. Mögliche Bodenbewegungen untersuchen und den betroffenen Abschnitt nachweisen."),
+        Route::Unconfirmed => ("unconfirmed", CheckStatus::UnverifiedBasis, "Confirm soil stability, homogeneity and the applicable ground movements before choosing a response route.", "Vor Wahl des Nachweiswegs Stabilität und Homogenität des Baugrunds sowie die einschlägigen Bodenbewegungen bestätigen."),
+    };
+    let mut rows = vec![route(key, status, LocalizedCopy::new(format!("{en} ({reference})"), format!("{de} ({reference})")))];
+    rows.extend(hazards.map(|(key, en, de, finding_field, model_field)| {
+        let model = read(model_field);
+        let (status, evidence_en, evidence_de) = match read(finding_field) {
+            "excluded" => (CheckStatus::NotApplicable, "Excluded by the site investigation.", "Durch die Standortuntersuchung ausgeschlossen."),
+            "possible" if !model.is_empty() => (CheckStatus::Info, "A site model is identified. Verify the segment against its deformation demands.", "Ein Standortmodell ist bezeichnet. Den Abschnitt gegen die daraus ermittelten Verformungsanforderungen nachweisen."),
+            "possible" => (CheckStatus::UnverifiedBasis, "Identify a site model for the possible movement.", "Standortmodell für die mögliche Bewegung angeben."),
+            _ => (CheckStatus::UnverifiedBasis, "Establish whether the movement is possible at the segment.", "Ermitteln, ob die Bewegung am Leitungsabschnitt möglich ist."),
+        };
+        let details = if status == CheckStatus::Info { format!("{reference}, {model}") } else { reference.into() };
+        Row::evidence(key, en, de, status, LocalizedCopy::new(
+            format!("{evidence_en} ({details})"), format!("{evidence_de} ({details})"),
+        ))
+    }));
+    Ok(rows)
 }

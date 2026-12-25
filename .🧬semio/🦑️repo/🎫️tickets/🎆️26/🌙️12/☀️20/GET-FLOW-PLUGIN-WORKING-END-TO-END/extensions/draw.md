@@ -59,3 +59,15 @@ Staged (`⏳️staged`): path.offset, all booleans, and now path.simplify, array
 `🔀️arrange`, `🛤️paths`, `📐️geometry`, `🧰️values`, `🔷️shapes`, `🔍️inspect`, `📥️import` (all `🦀️.rs`), `🧪️tests/🔬️unit/🦀️.rs`, `🧪️tests/🧫️fixtures/🔣️.json`, `🧪️tests/🧫️fixtures/☝️direct/🔣️.json`, `🧪️tests/🔬️oracle/🟦️.ts`.
 
 In this ticket: this report. `extensions/draw-fixtures.py` is older than the cases file; do not regenerate from it.
+
+## Rust runs (2026-12-24, log `🗑️generated/rust-local/ext-draw.log`)
+
+- Last complete run: 31 tests, 9 passed, 22 failed, all traced cases from dictionaries dropped without retiring (`OrderedMap` ownership rule). Fixed in the extension afterwards; **not yet verified**.
+- `packaged_descriptor_carries_the_registry_manifest` stays red until a component build regenerates `🧩️component/🔣️.json` (20 operators there, 71 in code).
+- Ticket harness `ext-harness/draw/Cargo.toml` lacks `semio-s-plugin-flow-draw-text`, so tests run with the extension's `Cargo.toml`.
+- Newest run stopped outside the extension. Crate `semio-os-infinite-board-dag-host` (lib), 4 errors, file `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🗺️minimap-widget-and-retirement/🦀️.rs`:
+  - line 106: `artifact_retire_struct!` for `DagPointerState` does not list the new field `drop_rows`
+  - line 108: `artifact_retire_struct!(DagPaintState {..})` does not list the new field `marks`
+  - Likely change: add `drop_rows` to the list at line 106 and `marks` to the list at line 108 (owner to confirm; a sync may still be mid-delivery).
+
+- Rerun after the coordinator's `drop_rows`/`marks` fix (06:36–08:04, run `20261224T053653597Z-12044-92tobg`): ended by SIGINT (exit 130) while still compiling dependencies; no compile error, no tests ran. Sender of the signal unknown (not this session).

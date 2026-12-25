@@ -36,6 +36,7 @@
     "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/action-handoff/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/child/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧵️child/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/distribution/packed.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/patch-handoff/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🩹️patch-handoff/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/build/source-freshness/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🔍️freshness/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/plugin/builder/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧬️schema/🔣️.json",

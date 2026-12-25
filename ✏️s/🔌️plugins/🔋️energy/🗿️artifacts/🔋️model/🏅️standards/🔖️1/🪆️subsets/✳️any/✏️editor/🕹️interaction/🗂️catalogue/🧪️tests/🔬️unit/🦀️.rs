@@ -32,7 +32,7 @@ fn apply(snapshot: &EnergyModelSnapshot, steps: &[EnergyModelMutation]) -> Energ
 }
 
 fn created(snapshot: &EnergyModelSnapshot, family: &str, parent: &str) -> EnergyModelSnapshot {
-    let steps = create(&snapshot.model.read(), family, "", parent).unwrap_or_else(|refusal| panic!("{family}: {refusal}"));
+    let steps = create(&snapshot.model.read(), family, "", parent).unwrap_or_else(|refusal| panic!("{family}: {refusal:?}"));
     apply(snapshot, &steps)
 }
 
@@ -82,7 +82,7 @@ fn every_family_is_created_listed_resolved_and_deleted() {
         let target = target_id(family, &row, before);
         let (found, index) = resolve(&view, &target).unwrap_or_else(|| panic!("{key}: {target} resolves"));
         assert_eq!((found.family.as_str(), index), (key, before));
-        let removed = apply(&next, &delete(&view, &target).unwrap_or_else(|refusal| panic!("{key}: {refusal}")));
+        let removed = apply(&next, &delete(&view, &target).unwrap_or_else(|refusal| panic!("{key}: {refusal:?}")));
         assert_eq!(count(&removed.model.read(), key), before, "{key} is deleted");
     }
 }
@@ -105,7 +105,7 @@ fn refusals_follow_the_delete_mutations() {
     for case in law()["refusals"].as_array().unwrap() {
         let refusal = delete(&view, case["target"].as_str().unwrap()).expect_err("still referenced");
         for name in case["names"].as_array().unwrap() {
-            assert!(refusal.en.contains(name.as_str().unwrap()) && refusal.de.contains(name.as_str().unwrap()), "{refusal}");
+            assert!(refusal.en.contains(name.as_str().unwrap()) && refusal.de.contains(name.as_str().unwrap()), "{refusal:?}");
         }
     }
 }
@@ -166,7 +166,7 @@ fn every_library_entry_inserts_cleanly_and_names_its_source() {
         assert!(!item.source.is_empty() && !item.label.en.is_empty() && !item.label.de.is_empty(), "{}", item.item);
         let snapshot = one_zone();
         let zone = ids(&snapshot.model.read(), "zones").next().unwrap().to_string();
-        let steps = library::insert(&snapshot.model.read(), &item.item, &zone, Locale::En).unwrap_or_else(|refusal| panic!("{}: {refusal}", item.item));
+        let steps = library::insert(&snapshot.model.read(), &item.item, &zone, Locale::En).unwrap_or_else(|refusal| panic!("{}: {refusal:?}", item.item));
         let next = apply(&snapshot, &steps);
         assert_eq!(problems::problems(&next.model.read()), Vec::new(), "{}", item.item);
     }

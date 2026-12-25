@@ -1,0 +1,69 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:08:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:08:38
+@@ -497,7 +497,7 @@
+             RasterMutation::CreateLayer(created) => created.parent_id.is_none() && created.index == u32::MAX as usize,
+             _ => false,
+         });
+-        if !appends {
++        if !appends || !mutations.iter().any(|mutation| matches!(mutation, RasterMutation::CreateLayer(_))) {
+             return Ok(false);
+         }
+         semio_s_artifact_raster_raster_import_ingress::image_storage::admit_mutations(snapshot, mutations, locale).map(|_| true)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:08:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:08:39
+@@ -162,3 +162,45 @@
+     a.detach_backbone().await.expect("a releases its backbone");
+     b.detach_backbone().await.expect("b releases its backbone");
+ }
++
++/// 🗄️ Two 3000² photos at once pass admission against the empty document, but only one fits the image budget at publication.
++#[semio_framework_async_macros::async_test]
++async fn a_second_large_photo_is_refused_and_the_document_still_saves() {
++    use semio_plugin::PluginApp;
++    let _turns = semio_plugin::artifact_app_laws::arm_host_worker_turns();
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    rebase_admit(&mut app, "local", &mut identity, 3000).await;
++    rebase_admit(&mut app, "local", &mut identity, 3000).await;
++    rebase_drive(&mut app, "local", &mut identity, 2_000_000).await;
++    assert!(!app.has_pending_typed_operations(), "both imports retire");
++    assert_eq!(rebase_layers(&app), 1, "the first photo is there and the second is refused");
++    store::os_store::text_format::print_document_pack(app.0.stores.store.envelope()).await.expect("the document can be saved");
++}
++
++/// 📄️ A raster JSON import was prepared against the document it read: an edit meanwhile discards it instead of rebasing its ids and expected values.
++#[semio_framework_async_macros::async_test]
++async fn a_json_import_stays_strict_when_the_document_moves() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    for _ in 0..8 {
++        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    }
++    let source = app.snapshot().expect("the source document");
++    let json = semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&source).expect("raster json export");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(source);
++    let payload = format!("data:application/json;base64,{}", semio_framework_io_base64::base64_standard_encode(&json));
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("example.json", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
++    }
++    assert!(app.has_pending_typed_operations(), "the import is admitted");
++    rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert!(!app.has_pending_typed_operations(), "the outdated import retires");
++    assert_eq!(rebase_layers(&app), 9, "the edit holds and no layer of the outdated document arrives");
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:08:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:08:38
+@@ -37,6 +37,7 @@
+ semio-s-artifact-raster-raster-examples = { workspace = true }
+ semio-s-artifact-raster-raster-host = { workspace = true }
+ semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-io-formats = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }

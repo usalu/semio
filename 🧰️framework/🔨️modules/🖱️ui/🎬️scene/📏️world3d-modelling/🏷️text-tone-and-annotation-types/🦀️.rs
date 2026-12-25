@@ -86,6 +86,8 @@ pub struct World3dDimension {
     pub text: World3dText,
     #[serde(default)]
     pub tone: World3dTone,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
 /// 📐️ An angle at `vertex` between two non-zero directions, drawn as an arc of `radius_px` screen pixels.
@@ -101,6 +103,8 @@ pub struct World3dAngle {
     pub text: World3dText,
     #[serde(default)]
     pub tone: World3dTone,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
 fn angle_radius_default() -> f64 {
@@ -120,6 +124,8 @@ pub struct World3dMarker {
     pub text: World3dText,
     #[serde(default)]
     pub tone: World3dTone,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
 /// ⚓️ A text label connected to a world anchor by a leader line; `label_offset_px` displaces the label on screen.
@@ -132,6 +138,8 @@ pub struct World3dLeader {
     pub text: World3dText,
     #[serde(default)]
     pub tone: World3dTone,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
 }
 
 /// 📌️ One annotation of the layer, discriminated on the wire by `kind`.

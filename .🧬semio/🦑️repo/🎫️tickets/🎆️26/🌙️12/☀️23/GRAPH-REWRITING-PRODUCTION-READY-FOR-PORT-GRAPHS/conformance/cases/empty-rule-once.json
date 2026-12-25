@@ -1,0 +1,99 @@
+{
+ "name": "empty-rule-once",
+ "hand": "The only match changes nothing: no step.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {},
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

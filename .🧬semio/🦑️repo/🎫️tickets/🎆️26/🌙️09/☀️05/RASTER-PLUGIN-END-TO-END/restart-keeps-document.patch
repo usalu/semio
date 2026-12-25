@@ -1,0 +1,391 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
+@@ -35,7 +35,7 @@
+   /** 🪦️ Fired with the `trap` report of a live activation: that guest can take no further turn, so its instances are lost. */
+   readonly onActorDead?: (actorId: string, message: string) => void;
+   /** ⚰️ Fired once per activation when its guest reports a terminal Poll failure: every later turn answers `actor-poll.terminal`, whichever caller asks. */
+-  readonly onActorTerminal?: (actorId: string, message: string) => void;
++  readonly onActorTerminal?: (actorId: string, message: string, unfinished: boolean) => void;
+   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
+    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
+    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
+@@ -14,6 +14,7 @@
+   private readonly terminalActorFailures = new WeakMap<Error, ShardActivation>();
+   private readonly reportedTerminalActors = new WeakSet<ShardActivation>();
+   private readonly announcedTerminalActors = new WeakSet<ShardActivation>();
++  private readonly unfinishedCommands = new Set<string>();
+   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
+ 
+   /** 📍 Claims the first accounted terminal Poll failure of this live activation for host reporting. */
+@@ -130,7 +131,11 @@
+       slot.pendingRequestIds.delete(message.requestId);
+       if (entry.kind === "turn" && entry.actorId !== "") this.state.actorsPastFirstTurn.add(entry.actorId);
+       this.recomputeOldestPending(slot);
+-      if (message.ok) entry.resolve(message.value);
++      if (message.ok) {
++        const last = Array.isArray(message.value) ? message.value.at(-1) : message.value;
++        if (entry.kind === "turn" && (last as { status?: { tag?: string } } | undefined)?.status?.tag === "idle") this.unfinishedCommands.delete(entry.actorId);
++        entry.resolve(message.value);
++      }
+       else {
+         const error = graftWorkerStack(entry.actorId, message.error, message.stack, message.type, message.framesBytes, message.retryableLifecycle, message.fault);
+         const terminal = message.terminalActor;
+@@ -140,7 +145,7 @@
+           if (activation) this.terminalActorFailures.set(error, activation);
+           if (activation && !this.announcedTerminalActors.has(activation)) {
+             this.announcedTerminalActors.add(activation);
+-            this.state.onActorTerminal?.(terminal.actorId, error.message);
++            this.state.onActorTerminal?.(terminal.actorId, error.message, this.unfinishedCommands.delete(terminal.actorId));
+           }
+         }
+         entry.reject(error);
+@@ -220,6 +225,7 @@
+       const activationGeneration = message.kind === "turn" || message.kind === "frame" ? message.activationGeneration : undefined;
+       this.state.pending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, slot, startedAtMs, actorId, activationGeneration, kind: message.kind, firstTurn, output });
+       slot.pendingRequestIds.add(requestId);
++      if (message.kind === "turn" && message.commandPage !== undefined) this.unfinishedCommands.add(actorId);
+       if (slot.heartbeat.oldestPendingStartedAtMs === null) slot.heartbeat.oldestPendingStartedAtMs = startedAtMs;
+       try { slot.worker.postMessage(message.kind === "turn" ? { ...message, postedAtEpochMs: hopTraceEpochNowMs() } : message); posted?.(); }
+       catch (error) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
+@@ -6,7 +6,7 @@
+ }>;
+ 
+ /** 💥️ One plugin whose app instance trapped. */
+-export type TrappedPluginV1 = Readonly<{ pluginId: string; actorId: string; message: string; live: boolean; automatic: boolean }>;
++export type TrappedPluginV1 = Readonly<{ pluginId: string; actorId: string; message: string; live: boolean; automatic: boolean; unfinished: boolean }>;
+ 
+ /** 🔁️ Automatic restarts of one plugin in a row before the person is asked, and the quiet time that starts a new row. */
+ export const AUTOMATIC_RESTART_LIMIT_V1 = 3;
+@@ -16,12 +16,13 @@
+ export function createActorTrapRegistryV1(ports: ActorTrapPortsV1) {
+   const trapped = new Map<string, TrappedPluginV1>(), listeners = new Set<(plugin: TrappedPluginV1) => void>();
+   const rows = new Map<string, { count: number; at: number }>();
++  const fresh = new Set<string>();
+   return Object.freeze({
+-    trapped(actorId: string, message: string, automatic = false): void {
++    trapped(actorId: string, message: string, automatic = false, unfinished = false): void {
+       const hosted = ports.pluginOfActor(actorId), pluginId = hosted ?? /^(.+)#\d+$/.exec(actorId)?.[1];
+       const known = trapped.get(actorId);
+       if (pluginId === undefined || (known !== undefined && (known.automatic || !automatic))) return;
+-      const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined, automatic });
++      const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined, automatic, unfinished });
+       trapped.set(actorId, plugin);
+       console.error(`PluginRuntime: plugin.actor-trapped — ${pluginId} (${actorId}): ${message}`);
+       for (const listener of listeners) listener(plugin);
+@@ -36,12 +37,21 @@
+       rows.set(pluginId, { count: count + 1, at: now });
+       return true;
+     },
+-    restart(pluginId: string): boolean {
++    /** 📄️ Whether the restart that just ran was asked to open a new document instead of the previous one; read once. */
++    takeFresh(pluginId: string): boolean {
++      return fresh.delete(pluginId);
++    },
++    restart(pluginId: string, openNew = false): boolean {
++      if (openNew) fresh.add(pluginId);
+       const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId);
+-      for (const { actorId, message } of actors) {
++      for (const { actorId, message, automatic } of actors) {
+         trapped.delete(actorId);
+         const client = ports.client(), index = client.shardIndexFor(actorId);
+         if (index === undefined) continue;
++        if (automatic) {
++          ports.shardLost(index, [actorId]);
++          continue;
++        }
+         const lost = client.terminate(index, `plugin.actor-trapped: ${message}`);
+         client.rebuild(index);
+         ports.shardLost(index, lost);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -242,7 +242,7 @@
+   readonly createWorker: () => ShardWorkerLike;
+   readonly heartbeatTimeoutMs: number;
+   readonly onActorTrap: (actorId: string, message: string) => void;
+-  readonly onActorTerminal: (actorId: string, message: string) => void;
++  readonly onActorTerminal: (actorId: string, message: string, unfinished: boolean) => void;
+   readonly onShardLost: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onLiveness: (shardIndex: number, phase: string | null) => void;
+ } {
+@@ -253,7 +253,7 @@
+     createWorker,
+     heartbeatTimeoutMs: 120_000,
+     onActorTrap: (actorId, message) => pluginActorTraps.trapped(actorId, message),
+-    onActorTerminal: (actorId, message) => pluginActorTraps.trapped(actorId, message, true),
++    onActorTerminal: (actorId, message, unfinished) => pluginActorTraps.trapped(actorId, message, true, unfinished),
+     onShardLost: handlePluginShardLost,
+     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
+   };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/♻️restart-resume/🟦️.ts
+@@ -0,0 +1,12 @@
++/** ♻️ What a restart carries from the dead program instance to its successor. */
++
++/** 📎️ The documents the lost instance had open, each with the reference and bindings that open it again. */
++export function lostDocumentsV1<Entry extends { readonly session: { readonly pluginId: string; readonly instanceId: number } }>(open: ReadonlyMap<string, Entry>, lost: Readonly<{ pluginId: string; instanceId: number }>): readonly Entry[] {
++  return [...open.values()].filter((entry) => entry.session.pluginId === lost.pluginId && entry.session.instanceId === lost.instanceId);
++}
++
++/** 🪟️ Whether the successor continues the previous view: the same app of the same program. Then its view state is taken
++ * over and the layout, windows, active window and tool of the shell are left as they are. */
++export function resumesViewV1(previous: Readonly<{ pluginId: string; app: Readonly<{ id: string }> }> | undefined, pluginId: string, appId: string): boolean {
++  return previous !== undefined && previous.pluginId === pluginId && previous.app.id === appId;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
+@@ -7,6 +7,8 @@
+ import { type LoadedProgramState, resolvePluginCanvasStatus } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { upsertLoadedProgramV1 } from "../../../🐚️Shell/♻️slice-reducers/🟦️.ts";
+ import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
++import { lostDocumentsV1, resumesViewV1 } from "../♻️restart-resume/🟦️.ts";
++import type { ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { EMPTY_APP_LABELS_OVERLAY, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { applyFrameworkLayoutSeed, loadPluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { buildSpacePanelState, panelJsonFromState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+@@ -106,7 +108,7 @@
+    * it (ticket 26/09/02 wave B38 §1.7, fixed in wave B40). A UI-language change is a view-context
+    * update; it must never reach the plugin install graph. */
+   const establishPrimarySession = useCallback(
+-    async (handle: PluginWasmHandle) => {
++    async (handle: PluginWasmHandle, previous?: ActiveSession): Promise<ActiveSession | undefined> => {
+       const manifest = handle.manifest;
+       if (hostConfig) {
+         const hostApps = resolveRequiredHostApps(manifest.apps, hostConfig);
+@@ -125,26 +127,31 @@
+         dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
+         dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
+         dispatch({ type: "SET_ERROR", value: null });
+-        return;
++        return undefined;
+       }
+       const defaultAppId = pluginFilter ? resolvePlaygroundDefaultAppId(catalog, pluginFilter) : undefined;
+-      const primaryApp = resolveBootPrimaryAppV1(manifest.apps, appId, defaultAppId, appRole);
++      const primaryApp = manifest.apps.find((candidate) => resumesViewV1(previous, handle.pluginId, candidate.id)) ?? resolveBootPrimaryAppV1(manifest.apps, appId, defaultAppId, appRole);
+       if (appId !== undefined && primaryApp === undefined) {
+         throw new Error(`primary plugin ${handle.pluginId} does not declare pinned app ${appId}`);
+       }
+-      if (!primaryApp) return;
++      if (!primaryApp) return undefined;
+       const instanceId = await handle.createApp(primaryApp.id);
++      if (previous !== undefined && resumesViewV1(previous, handle.pluginId, primaryApp.id)) {
++        const resumed: ActiveSession = { pluginId: handle.pluginId, instanceId, app: primaryApp, viewState: previous.viewState };
++        dispatch({ type: "SET_SESSION", value: resumed });
++        dispatch({ type: "SET_ERROR", value: null });
++        return resumed;
++      }
+       const seeded = applyFrameworkLayoutSeed(primaryApp.defaultLayout, withLocalizedWindowKindLabels(primaryApp.windowKinds), EMPTY_APP_LABELS_OVERLAY, uiTerminologyRef.current, uiLocaleRef.current);
+       extraWindowInstancesRef.current = seeded.extraInstances;
+       extraWindowCounterRef.current = seeded.extraInstances.length;
+-      dispatch({
+-        type: "SET_SESSION",
+-        value: { pluginId: handle.pluginId, instanceId, app: primaryApp, viewState: { activeModeId: primaryApp.defaultModeId ?? primaryApp.modes[0]?.id } },
+-      });
++      const session: ActiveSession = { pluginId: handle.pluginId, instanceId, app: primaryApp, viewState: { activeModeId: primaryApp.defaultModeId ?? primaryApp.modes[0]?.id } };
++      dispatch({ type: "SET_SESSION", value: session });
+       dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: seeded.extraInstances });
+       dispatch({ type: "SET_SHELL_LAYOUT", value: seeded.modeLayout });
+       dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(seeded.modeLayout) });
+       dispatch({ type: "SET_ERROR", value: null });
++      return session;
+     },
+     [catalog, hostConfig, appId, appRole, pluginFilter, rememberOpenSpaceId],
+   );
+@@ -157,13 +164,13 @@
+    * {@link PluginBootShardLostError} (`plugin.boot.shard-lost`) that names the cause instead of
+    * surfacing a bare `shard 0 terminated`. Every other boot error propagates untouched and unretried. */
+   const establishPrimaryWithShardRetry = useCallback(
+-    async (handle: PluginWasmHandle): Promise<void> => {
++    async (handle: PluginWasmHandle, previous?: ActiveSession): Promise<ActiveSession | undefined> => {
+       try {
+-        await establishPrimarySession(handle);
++        return await establishPrimarySession(handle, previous);
+       } catch (bootError) {
+         if (!isShardLostError(bootError)) throw bootError;
+         try {
+-          await establishPrimarySession(handle);
++          return await establishPrimarySession(handle, previous);
+         } catch (retryError) {
+           if (!isShardLostError(retryError)) throw retryError;
+           throw new PluginBootShardLostError(handle.pluginId, retryError);
+@@ -173,13 +180,13 @@
+     [establishPrimarySession],
+   );
+ 
+-  useEffect(() => pluginActorTraps.subscribe(({ pluginId, automatic }) => {
++  useEffect(() => pluginActorTraps.subscribe(({ pluginId, automatic, unfinished }) => {
+     dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
+     if (!automatic) return;
+     queueMicrotask(() => {
+       if (!pluginActorTraps.admitsAutomaticRestart(pluginId, Date.now()) || !pluginActorTraps.restart(pluginId)) return;
+       dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "running" });
+-      showTransientNoticeRef.current(shellLabel("ui.plugins.recovery.restarted"), "error", `plugin-restarted:${pluginId}`);
++      if (unfinished) showTransientNoticeRef.current(shellLabel("ui.plugins.recovery.lastChangeLost"), "error", `plugin-restarted:${pluginId}`);
+     });
+   }), [dispatch]);
+ 
+@@ -194,7 +201,14 @@
+         dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
+         return;
+       }
+-      void establishPrimaryWithShardRetry(handle).catch((error: unknown) => {
++      const openNew = pluginActorTraps.takeFresh(ours.pluginId);
++      const documents = openNew ? [] : lostDocumentsV1(core.openDocumentSessionsRef.current, ours);
++      void establishPrimaryWithShardRetry(handle, openNew ? undefined : session).then(async (successor) => {
++        if (successor === undefined) return;
++        for (const entry of documents) {
++          await core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { session: successor, plugin: handle, predecessorClientInstanceId: entry.clientInstanceId });
++        }
++      }).catch((error: unknown) => {
+         console.error(`ShellHost: could not re-establish ${ours.pluginId} after a worker loss`, error);
+         dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
+       });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🟦️.tsx
+@@ -164,11 +164,13 @@
+   pluginId,
+   quarantined,
+   onRestart,
++  onOpenNew,
+   onDisable,
+ }: {
+   readonly pluginId: string;
+   readonly quarantined: boolean;
+   readonly onRestart: () => void;
++  readonly onOpenNew: () => void;
+   readonly onDisable: () => void;
+ }) {
+   const message = quarantined ? shellLabel("ui.plugins.recovery.quarantined") : shellLabel("ui.plugins.recovery.crashed");
+@@ -178,6 +180,7 @@
+       <p className="text-sm text-muted-foreground">{message}</p>
+       <SharedBorderRow className="w-fit max-w-full">
+         <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.restartPlugin")} onClick={onRestart} />
++        <Button icon="plus" text={shellLabel("ui.plugins.recovery.openNewDocument")} onClick={onOpenNew} />
+         <Button icon="eye-off" text={shellLabel("ui.plugins.recovery.disablePlugin")} onClick={onDisable} />
+       </SharedBorderRow>
+     </div>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
+@@ -44,6 +44,14 @@
+           quarantined={supervisorState === "quarantined"}
+           onRestart={() => {
+             if (pluginActorTraps.restart(supervisorPluginId!)) {
++              dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "running" });
++              return;
++            }
++            dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "restarting" });
++            void reloadPlugin(supervisorPluginId!);
++          }}
++          onOpenNew={() => {
++            if (pluginActorTraps.restart(supervisorPluginId!, true)) {
+               dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId: supervisorPluginId!, value: "running" });
+               return;
+             }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
+@@ -170,7 +170,8 @@
+       crashed: { label: { normal: "Dieses Plugin wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert.", beginner: "Dieses Programm wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert." } },
+       quarantined: { label: { normal: "Dieses Programm wurde nach wiederholten Abstürzen isoliert.", beginner: "Dieses Programm ist mehrmals abgestürzt und wurde angehalten." } },
+       restartPlugin: { label: { normal: "Plugin neu starten", beginner: "Neu starten" } },
+-      restarted: { label: { normal: "Das Plugin wurde angehalten und neu gestartet. Die letzten Änderungen fehlen möglicherweise – prüfe das Dokument.", beginner: "Das Programm wurde angehalten und neu gestartet. Die letzten Änderungen fehlen vielleicht – schau dir das Dokument an." } },
++      lastChangeLost: { label: { normal: "Deine letzte Änderung konnte nicht gespeichert werden.", beginner: "Deine letzte Änderung ist nicht gespeichert." } },
++      openNewDocument: { label: { normal: "Neues Dokument öffnen", beginner: "Neu anfangen" } },
+       disablePlugin: { label: { normal: "Plugin deaktivieren", beginner: "Programm ausschalten" } },
+     },
+   },
+@@ -437,7 +438,8 @@
+       crashed: { label: { normal: "This plugin stopped. The document is safe up to the last saved change.", beginner: "This program stopped. The document is safe up to the last saved change." } },
+       quarantined: { label: { normal: "This program was quarantined after repeated crashes.", beginner: "This program crashed several times and was stopped." } },
+       restartPlugin: { label: { normal: "Restart plugin", beginner: "Restart" } },
+-      restarted: { label: { normal: "The plugin stopped and was restarted. Your latest changes may be missing – check the document.", beginner: "The program stopped and was restarted. Your latest changes may be missing – check the document." } },
++      lastChangeLost: { label: { normal: "Your last change could not be saved.", beginner: "Your last change was not saved." } },
++      openNewDocument: { label: { normal: "Open a new document", beginner: "Start new" } },
+       disablePlugin: { label: { normal: "Disable Plugin", beginner: "Turn program off" } },
+     },
+   },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -364,9 +364,10 @@
+       readonly recovery: {
+         readonly title: UiLabelValue;
+         readonly crashed: UiLabelValue;
+-        readonly restarted: UiLabelValue;
++        readonly lastChangeLost: UiLabelValue;
++        readonly openNewDocument: UiLabelValue;
+         readonly quarantined: UiLabelValue;
+-        readonly restartApp: UiLabelValue;
++        readonly restartPlugin: UiLabelValue;
+         readonly disablePlugin: UiLabelValue;
+       };
+     };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
+@@ -60,3 +60,14 @@
+   registry.trapped("remodel#1", "worker fault");
+   expect(seen).toEqual([false, true]);
+ });
++
++test("an automatic restart loses only the dead actor, so other programs on the worker stay", () => {
++  const { calls, registry } = fixture();
++  registry.trapped("remodel#1", "terminal", true);
++  expect(registry.restart("remodel")).toBe(true);
++  expect(calls).toEqual([["lost", 2, ["remodel#1"]]]);
++  expect(registry.takeFresh("remodel")).toBe(false);
++  registry.trapped("remodel#1", "terminal", true);
++  registry.restart("remodel", true);
++  expect([registry.takeFresh("remodel"), registry.takeFresh("remodel")]).toEqual([true, false]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/♻️restart-resume/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,10 @@
++import { expect, test } from "bun:test";
++import { lostDocumentsV1, resumesViewV1 } from "../🟦️.ts";
++
++test("only the lost instance's documents are opened again, and only the same app resumes its view", () => {
++  const entry = (pluginId: string, instanceId: number, name: string) => ({ name, session: { pluginId, instanceId } });
++  const open = new Map([["a", entry("raster", 1, "a")], ["b", entry("raster", 2, "b")], ["c", entry("other", 1, "c")]]);
++  expect(lostDocumentsV1(open, { pluginId: "raster", instanceId: 1 }).map((lost) => lost.name)).toEqual(["a"]);
++  const previous = { pluginId: "raster", app: { id: "editor" } };
++  expect([resumesViewV1(previous, "raster", "editor"), resumesViewV1(previous, "raster", "viewer"), resumesViewV1(undefined, "raster", "editor")]).toEqual([true, false, false]);
++});
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts
+@@ -30,3 +30,35 @@
+   expect(restarted).toEqual([true]);
+   client.disposeAll();
+ });
++
++test("in the middle of work only the command that never reached idle counts as unfinished", async () => {
++  const { ShardClient, OwnedResidentLedger } = shardClientTestDependenciesV1();
++  const budget = { fuel: 1000, wallMs: 4, memoryBytes: 1 << 20, uiNodes: 100, mailboxLen: 16, maxEffects: 8, maxPatchBytes: 1 << 16, maxFrames: 8 };
++  const run = async (finishLast: boolean): Promise<boolean[]> => {
++    const worker = { sent: [] as any[], onmessage: null as ((event: { data: unknown }) => void) | null, onerror: null, onmessageerror: null, postMessage(message: unknown) { this.sent.push(message); }, terminate() {}, deliver(message: unknown) { this.onmessage!({ data: message }); } };
++    const unfinished: boolean[] = [];
++    const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker as any, onActorTerminal: (_actor, _message, lost) => unfinished.push(lost) });
++    const settle = async () => { for (let hop = 0; hop < 32; hop++) await Promise.resolve(); };
++    const activated = client.activate("captured", "https://fixture.invalid/actor.js", [], budget);
++    await settle();
++    worker.deliver({ kind: "result", requestId: worker.sent.at(-1).requestId, ok: true, value: undefined });
++    await activated;
++    const command = async (status: "idle" | "more-work") => {
++      const turn = client.turn("captured", [], budget, { bytes: new Uint8Array(1) } as any);
++      await settle();
++      worker.deliver({ kind: "result", requestId: worker.sent.at(-1).requestId, ok: true, value: { status: { tag: status } } });
++      await turn;
++    };
++    await command("idle");
++    if (!finishLast) await command("more-work");
++    const failing = client.turn("captured", [], budget).then(() => "resolved", () => "refused");
++    await settle();
++    const request = worker.sent.at(-1);
++    worker.deliver({ kind: "result", requestId: request.requestId, ok: false, error: "trap", terminalActor: { actorId: "captured", activationGeneration: request.activationGeneration } });
++    expect(await failing).toBe("refused");
++    client.disposeAll();
++    return unfinished;
++  };
++  expect(await run(true)).toEqual([false]);
++  expect(await run(false)).toEqual([true]);
++});

@@ -240,6 +240,7 @@ semio-s-artifact-energy-model-mut-lighting-gain-emission = { workspace = true }
 semio-s-artifact-energy-model-mut-load-center = { workspace = true }
 semio-s-artifact-energy-model-mut-material = { workspace = true }
 semio-s-artifact-energy-model-mut-model = { workspace = true }
+semio-s-artifact-energy-model-mut-model-weather = { workspace = true }
 semio-s-artifact-energy-model-mut-model-simulation = { workspace = true }
 semio-s-artifact-energy-model-mut-outdoor-air = { workspace = true }
 semio-s-artifact-energy-model-mut-people-gain = { workspace = true }
@@ -269,6 +270,7 @@ semio-s-artifact-energy-model-mut-ventilation = { workspace = true }
 semio-s-artifact-energy-model-mut-water-system = { workspace = true }
 semio-s-artifact-energy-model-mut-week-schedule = { workspace = true }
 semio-s-artifact-energy-model-mut-window-layer = { workspace = true }
+semio-s-artifact-energy-model-mut-window-layer-gas = { workspace = true }
 semio-s-artifact-energy-model-mut-window-layer-optics = { workspace = true }
 semio-s-artifact-energy-model-mut-layer-optics-visible = { workspace = true }
 semio-s-artifact-energy-model-mut-year-schedule = { workspace = true }

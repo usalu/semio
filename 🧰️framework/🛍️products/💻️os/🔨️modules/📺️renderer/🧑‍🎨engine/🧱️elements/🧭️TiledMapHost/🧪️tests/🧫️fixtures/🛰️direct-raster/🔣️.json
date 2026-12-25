@@ -1,0 +1,9 @@
+{
+  "routes": { "/osm": "https://tiles.example/{z}/{x}/{y}.png" },
+  "visible": { "z": 3, "x": 4, "y": 2, "key": "3/4/2" },
+  "nearby": { "z": 3, "x": 5, "y": 2, "key": "3/5/2" },
+  "cases": [
+    { "name": "a proxied raster route looks ahead and reloads on retry", "direct": false, "requests": [["/osm/3/4/2.png", "default"], ["/osm/3/4/2.png", "reload"], ["/osm/3/5/2.png", "default"], ["/vt/3/4/2.pbf", "default"], ["/vt/3/4/2.pbf", "reload"], ["/vt/3/5/2.pbf", "default"]] },
+    { "name": "a direct raster upstream gets the viewed tiles only and no cache bypass", "direct": true, "requests": [["https://tiles.example/3/4/2.png", "default"], ["https://tiles.example/3/4/2.png", "default"], ["/vt/3/4/2.pbf", "default"], ["/vt/3/4/2.pbf", "reload"], ["/vt/3/5/2.pbf", "default"]] }
+  ]
+}

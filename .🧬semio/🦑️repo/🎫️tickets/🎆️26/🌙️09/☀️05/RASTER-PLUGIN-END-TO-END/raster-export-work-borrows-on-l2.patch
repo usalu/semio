@@ -1,0 +1,20 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
+@@ -38,7 +38,7 @@
+  pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}
+  pub fn format(&self)->ImageExportFormat{self.format}
+  /// 🗂️ Work for a whole-file export through a stdio leaf.
+- pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
++ pub fn document(kind:DocumentExport)->Self{let mut work=Self::default();work.document_kind=Some(kind);work}
+  /// 🫥️ Whether a composed pixel is not opaque.
+  pub fn transparent(&self)->bool{self.transparent}
+  pub fn filename(&self)->&'static str{self.document_kind.map_or_else(||self.format.filename(),|kind|kind.file().0)}
+@@ -199,7 +199,7 @@
+     }
+     Ok(RetainedCloneStep::Progress(progress))
+  }
+- pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let data=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoded();self.done=encoded&&data.pending.is_empty();self.phase=if self.done{7}else if encoded||data.pending.len()>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
++ pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let page=self.data.as_mut().unwrap().page.take().unwrap();let encoded=self.encoded();let pending=self.data.as_ref().unwrap().pending.len();self.done=encoded&&pending==0;self.phase=if self.done{7}else if encoded||pending>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
+  pub fn cancel(&mut self){self.closing=true;if let Some(scale)=self.scale.as_mut(){scale.cancel()}if let Some(composite)=self.composite.as_mut(){composite.cancel()}}
+  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(composite)=self.composite.as_ref(){return composite.close_demands(body)}self.retirement.next_owner_demands::<ExportData>(self.data.is_some(),&None,body)}
+  pub fn close_step(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {

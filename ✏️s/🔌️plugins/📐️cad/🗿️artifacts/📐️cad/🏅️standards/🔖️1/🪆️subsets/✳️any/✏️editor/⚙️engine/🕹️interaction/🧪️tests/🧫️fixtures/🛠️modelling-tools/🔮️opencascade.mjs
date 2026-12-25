@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 const require = createRequire(join(process.cwd(), "✏️s/package.json"));
 const entry = require.resolve("brepjs-opencascade");
 const oc = await (await import(entry)).default({ wasmBinary: readFileSync(join(dirname(entry), "brepjs_single.wasm")), locateFile: (file) => join(dirname(entry), file) });
-const { cases } = JSON.parse(readFileSync(join(import.meta.dirname, "🔣️.json"), "utf8"));
+const { cases, exact } = JSON.parse(readFileSync(join(import.meta.dirname, "🔣️.json"), "utf8"));
 
 const make = (name, ...args) => {
   const known = [...Array.from({ length: 30 }, (_, index) => `${name}_${index + 1}`), name].filter((key) => oc[key]);
@@ -131,6 +131,14 @@ const square = () => rectangle(0, 0, 4, 4);
 const plane = () => faceOf(rectangle(0, 0, 4, 4, 1));
 const window = () => prism(faceOf(rectangle(1, 1, 3, 3, -5)), [0, 0, 10]);
 
+// OpenCASCADE mitres nothing there, so its rounded offset is measured and its four round corners replaced by sharp ones.
+const turnedNotch = (reach) => {
+  const arc = make("GC_MakeArcOfCircle", point([3, 2, 0]), point([2, 1.5, 0]), point([1, 2, 0])).Value();
+  const notch = make("BRepBuilderAPI_MakeEdge", new oc.Handle_Geom_Curve_2(arc.get())).Edge();
+  const wire = wireOf([edge([0, 0, 0], [4, 0, 0]), edge([4, 0, 0], [4, 2, 0]), edge([4, 2, 0], [3, 2, 0]), notch, edge([1, 2, 0], [0, 2, 0]), edge([0, 2, 0], [0, 0, 0])]);
+  return ["length", offset(wire, reach, true), (8 - 2 * PI) * reach];
+};
+
 const bodies = {
   "shell with the top open": () => ["volume", hollow([[0, 0, 1]])],
   "closed shell": () => ["volume", hollow([])],
@@ -141,6 +149,7 @@ const bodies = {
   "revolve a face a quarter": () => ["volume", revolve(faceOf(polyline([[1, 0, 0], [2, 0, 0], [2, 0, 1], [1, 0, 1]])), PI / 2)],
   "revolve a line into a cylinder": () => ["area", revolve(edge([1, 0, 0], [1, 0, 2]), 2 * PI)],
   "revolve a slant into a cone": () => ["area", revolve(edge([1, 0, 0], [2, 0, 1]), 2 * PI)],
+  "revolve a wide arc into a dome": () => ["area", revolve(make("BRepBuilderAPI_MakeEdge", make("gp_Circ", make("gp_Ax2", point([0, 0, 0]), make("gp_Dir", 0, -1, 0), make("gp_Dir", 0, 0, -1)), 20), 0, PI).Edge(), 2 * PI)],
   "pipe along a line": () => ["volume", make("BRepOffsetAPI_MakePipe", polyline([[0, 0, 0], [0, 0, 5]], false), faceOf(wireOf([make("BRepBuilderAPI_MakeEdge", make("gp_Circ", frame([0, 0, 0]), 0.5)).Edge()]))).Shape()],
   cone: () => ["volume", new oc.BRepPrimAPI_MakeCone_3(frame([10, 0, 0]), 1, 0, 3).Shape()],
   "truncated cone": () => ["volume", new oc.BRepPrimAPI_MakeCone_3(frame([10, 0, 0]), 2, 1, 3).Shape()],
@@ -166,6 +175,8 @@ const bodies = {
   "offset outward round": () => ["length", offset(square(), 0.5, true)],
   "offset falls apart into two": () => ["length", offset(polyline([[0, 0, 0], [6, 0, 0], [6, 4, 0], [3.5, 4, 0], [3.5, 1, 0], [2.5, 1, 0], [2.5, 4, 0], [0, 4, 0]]), -0.75, false)],
   "offset of a spline": () => ["length", offset(wireOf([bezierEdge()]), -0.5, false, true)],
+  "offset past a collapsing arc": () => turnedNotch(1.25),
+  "offset beyond the mitre of an arc": () => turnedNotch(1.1),
   "surface with a hole": () => ["area", cut(faceOf(square()), window())],
   "trim by a line": () => ["area", common(plane(), block([2, -1, 0], [10, 10, 10]))],
   "trim a hole out": () => ["area", cut(plane(), window())],
@@ -181,13 +192,44 @@ for (const { name, expect } of cases) {
     continue;
   }
   try {
-    const [kind, shape] = bodies[name]();
-    const actual = measure(shape, kind);
+    const [kind, shape, correction = 0] = bodies[name]();
+    const actual = measure(shape, kind) + correction;
     const wanted = expect[kind === "curve" ? "length" : kind];
     compared += 1;
     if (Math.abs(actual - wanted) > (expect.tolerance ?? 1e-6) * Math.max(1, wanted)) {
       failed += 1;
       console.log(`${name}: ${kind} ${actual}, expected ${wanted}`);
+    }
+  } catch (error) {
+    failed += 1;
+    console.log(`${name}: ${error.message ?? error}`);
+  }
+}
+const ring = (center, major, minor) => new oc.BRepPrimAPI_MakeTorus_5(frame(center), major, minor).Shape();
+const sphere = (center, radius) => new oc.BRepPrimAPI_MakeSphere_5(point(center), radius).Shape();
+const grownShape = (shape, distance) => {
+  const maker = make("BRepOffsetAPI_MakeOffsetShape");
+  maker.PerformByJoin(shape, distance, 1e-7, oc.BRepOffset_Mode.BRepOffset_Skin, false, false, oc.GeomAbs_JoinType.GeomAbs_Intersection, false, progress());
+  return maker.Shape();
+};
+const rounds = {
+  "a cylinder stands on its origin": () => cylinder([10, 10, 0], 2, 3),
+  "a sphere lies about its origin": () => sphere([-10, 0, 2], 1.5),
+  "a grown cylinder": () => grownShape(cylinder([10, 10, 0], 2, 3), 0.5),
+  "a shrunk sphere": () => grownShape(sphere([-10, 0, 2], 1.5), -0.5),
+  "a ring of a few millimetres": () => ring([0, 0, 0], 0.004, 0.001),
+  "a ring of hundreds of metres": () => ring([300, 200, 5], 150, 2),
+};
+for (const { name, bounds } of exact.cases) {
+  compared += 1;
+  try {
+    const box = make("Bnd_Box");
+    call(oc.BRepBndLib, "AddOptimal", rounds[name](), box, false, false);
+    const found = [box.CornerMin(), box.CornerMax()].map((corner) => [corner.X(), corner.Y(), corner.Z()]);
+    const size = Math.max(...bounds[1].map((high, axis) => high - bounds[0][axis]));
+    if (found.some((corner, side) => corner.some((value, axis) => Math.abs(value - bounds[side][axis]) > 1e-6 * size + 2e-7))) {
+      failed += 1;
+      console.log(`${name}: bounds ${JSON.stringify(found)}, expected ${JSON.stringify(bounds)}`);
     }
   } catch (error) {
     failed += 1;

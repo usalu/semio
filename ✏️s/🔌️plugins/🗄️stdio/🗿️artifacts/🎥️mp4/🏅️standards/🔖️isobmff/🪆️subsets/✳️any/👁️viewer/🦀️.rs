@@ -111,3 +111,12 @@ pub fn create_mp4_viewer() -> semio_plugin::AppDefinition {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::Mp4Viewer>>(super::create_mp4_viewer).await;
+    }
+}

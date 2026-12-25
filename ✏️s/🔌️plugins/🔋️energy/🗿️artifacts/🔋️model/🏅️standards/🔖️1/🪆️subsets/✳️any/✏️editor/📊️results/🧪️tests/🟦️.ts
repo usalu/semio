@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import{readFileSync}from"node:fs";
 import{resolve}from"node:path";
 import{Database}from"bun:sqlite";
-import Ajv from"ajv/dist/2020";
+import Ajv from"ajv";
 import{IndexedEnergyResults,RESULT_FIELDS,RESULT_BANDS}from"../🟦️.ts";
 import small from"../🔎️indexed/🧪️tests/🧫️fixtures/🔣️.json";
 import{PayloadReadView,validatePayloadUpdate,validatePayloadContinuation,type PayloadIndexedSource,type PayloadUpdate}from"@semio-tech/framework/tool-run/payload/stream";

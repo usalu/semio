@@ -12,7 +12,7 @@ pub const COMPONENT_GRAMMAR_SEMIO: &str = include_str!("📖️.grammar.semio");
 pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.grammar.semio");
 //#endregion 📖️SemioGrammar
 
-use crate::schema::snapshot::{BitmapColor, BitmapHeuristic, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestrictedPixel, BitmapRestart, BitmapRestartKind, BitmapSnapshot, BitmapSolver};
+use crate::schema::snapshot::{BitmapColor, BitmapHeuristic, BitmapInput, BitmapOutputSpec, BitmapOverlappingModel, BitmapPinnedPixel, BitmapRestrictedPixel, BitmapRestart, BitmapRestartKind, BitmapSnapshot, BitmapSolver, ordered_pins, ordered_restrictions};
 
 //#region 🔖️Examples
 /// 📄️ The two authored bitmap problems this subset ships, in their own `.wfcbitmap` DSL.
@@ -186,8 +186,8 @@ pub fn bitmap_document_from_dsl(parsed: BitmapSnapshotDsl) -> Result<BitmapSnaps
         input: BitmapInput { width: parsed.input_width, height: parsed.input_height, palette: parsed.palette.iter().map(color_from_dsl).collect(), pixels: decode_pixel_text(&parsed.input_pixels)? },
         output: BitmapOutputSpec { width: parsed.output_width, height: parsed.output_height, periodic: parsed.output_periodic },
         model: BitmapOverlappingModel { pattern_size: parsed.pattern_size, symmetry: parsed.symmetry, periodic_input: parsed.periodic_input, ground: parsed.ground },
-        pinned: parsed.pinned.iter().map(pin_from_dsl).collect(),
-        restricted: parsed.restricted.iter().map(|row| BitmapRestrictedPixel { x: row.x, y: row.y, color: row.color }).collect(),
+        pinned: ordered_pins(parsed.pinned.iter().map(pin_from_dsl).collect()),
+        restricted: ordered_restrictions(parsed.restricted.iter().map(|row| BitmapRestrictedPixel { x: row.x, y: row.y, color: row.color }).collect()),
     })
 }
 
@@ -364,7 +364,7 @@ pub fn construct_native_record(record:&semio_framework_dsl_record::RecordValue,n
             native.checkpoint()?;
             native.charge(parsed.input_pixels.len()/4*3)?;
             let pixels=decode_pixel_text(&parsed.input_pixels)?;
-            Ok(BitmapSnapshot{solver,schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned,restricted})
+            Ok(BitmapSnapshot{solver,schema:parsed.schema,seed:parsed.seed,input:BitmapInput{width:parsed.input_width,height:parsed.input_height,palette,pixels},output:BitmapOutputSpec{width:parsed.output_width,height:parsed.output_height,periodic:parsed.output_periodic},model:BitmapOverlappingModel{pattern_size:parsed.pattern_size,symmetry:parsed.symmetry,periodic_input:parsed.periodic_input,ground:parsed.ground},pinned:ordered_pins(pinned),restricted:ordered_restrictions(restricted)})
         })
     }
 
@@ -433,6 +433,25 @@ pub fn bitmap_json_bind<T: semio_framework_value::FromValue>(value: semio_framew
         }
     }
     semio_framework_value::FromValue::from_value(decode(value)?)
+}
+
+/// 🧾️ The pins and restrictions a text file lists, exactly as listed.
+pub fn listed_rows(text: &str) -> Result<(Vec<BitmapPinnedPixel>, Vec<BitmapRestrictedPixel>), semio_framework_diagnostic::TextError> {
+    let parsed = <BitmapSnapshotDsl as pack::snapshot::ArtifactDsl>::parse_dsl(text)?;
+    Ok((parsed.pinned.iter().map(pin_from_dsl).collect(), parsed.restricted.iter().map(|row| BitmapRestrictedPixel { x: row.x, y: row.y, color: row.color }).collect()))
+}
+
+/// 🧾️ The pins and restrictions a JSON file lists, exactly as listed.
+pub fn listed_json_rows(text: &str) -> Result<(Vec<BitmapPinnedPixel>, Vec<BitmapRestrictedPixel>), semio_framework_value::ValueError> {
+    bitmap_json_decode::<ListedRows>(text).map(|rows| (rows.pinned, rows.restricted))
+}
+
+#[derive(semio_framework_value_derive::FromValue)]
+struct ListedRows {
+    #[value(default)]
+    pinned: Vec<BitmapPinnedPixel>,
+    #[value(default)]
+    restricted: Vec<BitmapRestrictedPixel>,
 }
 
 /// 📖️ Parses physical JSON independently from the semantic intrinsic byte binder.

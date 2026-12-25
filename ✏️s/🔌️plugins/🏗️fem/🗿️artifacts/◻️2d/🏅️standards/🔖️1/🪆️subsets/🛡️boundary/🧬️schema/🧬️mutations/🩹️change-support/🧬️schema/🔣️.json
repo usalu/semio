@@ -467,6 +467,86 @@
             },
             "widget": "toggle"
           }
+        },
+        "springTx": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Tx",
+              "de": "Feder Tx"
+            }
+          }
+        },
+        "springTy": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Ty",
+              "de": "Feder Ty"
+            }
+          }
+        },
+        "springRz": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Rz",
+              "de": "Feder Rz"
+            }
+          }
+        },
+        "edgeRegionId": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Region",
+              "de": "Fläche"
+            },
+            "ref": {
+              "kind": "region",
+              "domain": "fem2d",
+              "granularity": "region"
+            }
+          }
+        },
+        "edgeIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Edge",
+              "de": "Kante"
+            }
+          }
+        },
+        "edgeEndNodeId": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "End node",
+              "de": "Endknoten"
+            },
+            "ref": {
+              "kind": "node",
+              "domain": "fem2d",
+              "granularity": "node"
+            }
+          }
         }
       },
       "x-semio-ui": {

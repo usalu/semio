@@ -1,0 +1,11 @@
+--- a/📜️script.ts
++++ b/📜️script.ts
+@@ -187,7 +187,7 @@
+         };
+         if (birthGuarded) return dispatch(birthCapacity, undefined);
+         const orchestrator = args[3] === "react" ? residentOrchestratorMegabytesV1(args, process.memoryUsage().rss / 1048576) : undefined;
+-        if (orchestrator !== undefined) return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
++        if (orchestrator !== undefined && typeof withOrchestratorCapacityV1 === "function") return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
+         if (rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null || args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
+         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
+         });

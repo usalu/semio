@@ -1,5 +1,5 @@
 /** 🍔️ The shell's menu bar: menubar roles, the keyboard moves between menus, rows carry the keys in force and the device remembers hiding it. */
-import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { createShellScope, formatKeybindingShortcut, ShellScopeProvider } from "@semio-tech/ui-react";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { createMemoryStoragePort, menuBarV1 } from "@semio-tech/framework";
 import { createElement as h } from "react";
@@ -45,6 +45,16 @@ describe("shell menu bar", () => {
     expect(file!.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("keeps open left panels off the navbar's start for as long as it stands there", () => {
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const root = document.createElement("div");
+    scope.rootRef.current = root;
+    const view = render(h(ShellScopeProvider, { scope, children: h(ShellMenuBar, { items, app: null, locale: "en", terminology: "native" }) }));
+    expect(root.style.getPropertyValue("--navbar-leading-band")).toBe("0px");
+    view.unmount();
+    expect(root.style.getPropertyValue("--navbar-leading-band")).toBe("");
+  });
+
   it("folds into one menu button with a submenu per menu on narrow and mobile layouts", () => {
     const view = render(h(ShellScopeProvider, { scope: createShellScope({ storage: createMemoryStoragePort(), initialLocale: "de" }), children: h(ShellMenuBar, { items, app: null, locale: "de", terminology: "native", mobile: true }) }));
     expect(view.container.querySelector("[role='menubar']")).toBeNull();
@@ -71,7 +81,8 @@ describe("shell menu bar", () => {
     ]);
     const edit = menuBarV1([{ id: "undo", category: "history" }, { id: "group", category: "selection" }])[0]!;
     const rows = menuBarRows(edit, entries, new Map([["group", "mod+g"]]));
-    expect(rows.map((row) => [row.id, row.separator ?? false, row.shortcut])).toEqual([["undo", false, "mod+z"], ["menu-bar.edit.separator.1", true, undefined], ["group", false, "mod+g"]]);
+    expect(rows.map((row) => [row.id, row.separator ?? false, row.shortcut])).toEqual([["undo", false, formatKeybindingShortcut("mod+z")], ["menu-bar.edit.separator.1", true, undefined], ["group", false, formatKeybindingShortcut("mod+g")]]);
+    expect(rows.map((row) => row.shortcut ?? "").join(" "), "keys a person can read, not the declared binding").not.toMatch(/mod|\+shift/u);
     rows[0]!.onSelect!(new Event("select"));
     expect(select).toHaveBeenCalledTimes(1);
   });

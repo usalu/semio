@@ -244,6 +244,26 @@ function wireEffectPayloadToFriendly(effect: WireVariant, decodePackValue: (byte
         },
       };
     }
+    case "request-media-frames": {
+      const text = (camel: string, kebab: string): string => pstr(camel) || pstr(kebab);
+      const count = (camel: string, kebab: string): number => Number(some(params[camel] ?? params[kebab]) ?? 0);
+      const payload = poptstr("payload");
+      return {
+        requestMediaFrames: {
+          req: num("req"),
+          accept: pstr("accept"),
+          frameAction: text("frameAction", "frame-action"),
+          doneAction: text("doneAction", "done-action"),
+          fallbackAction: text("fallbackAction", "fallback-action"),
+          sampleStride: count("sampleStride", "sample-stride"),
+          maxFrames: count("maxFrames", "max-frames"),
+          maxLongEdgePx: count("maxLongEdgePx", "max-long-edge-px"),
+          fpsHint: count("fpsHint", "fps-hint"),
+          ...(payload === undefined ? {} : { payload }),
+          ...(some(params.args) == null ? {} : { args: ppack("args") }),
+        },
+      };
+    }
     case "dispatch-action":
       return { dispatchAction: { req: num("req"), action: pstr("action"), args: ppack("args"), delayMs: pnum("delayMs") } };
     case "send-message": {

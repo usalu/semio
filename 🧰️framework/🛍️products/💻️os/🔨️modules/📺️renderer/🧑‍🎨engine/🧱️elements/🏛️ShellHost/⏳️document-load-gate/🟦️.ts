@@ -22,6 +22,8 @@ export function documentLoadWaitPolicyV1(actionId: string, kind: string | undefi
 export type DocumentLoadGateV1 = {
   readonly begin: (pluginId: string, instanceId: number) => () => void;
   readonly loading: (pluginId: string, instanceId: number) => boolean;
+  /** 🪦️ Forgets the loads of an instance that is gone and lets the inputs parked behind them go. */
+  readonly retire: (pluginId: string, instanceId: number) => void;
   readonly captureActive: (pluginId: string, instanceId: number) => (() => boolean) | null;
   readonly deferred: (pluginId: string, instanceId: number) => number;
   /** 🛑️ Whether the person asked to cancel the load now running: it stops showing as loading at once, while the program still retires what it held. */
@@ -59,6 +61,12 @@ export function createDocumentLoadGateV1(capacity: number = DOCUMENT_LOAD_DEFER_
       };
     },
     loading: (pluginId, instanceId) => (slots.get(key(pluginId, instanceId))?.loads ?? 0) > 0,
+    retire: (pluginId, instanceId) => {
+      const id = key(pluginId, instanceId), slot = slots.get(id);
+      slots.delete(id);
+      stopping.delete(id);
+      for (const waiter of slot?.waiters.splice(0) ?? []) waiter.resolve();
+    },
     captureActive: (pluginId, instanceId) => {
       const id = key(pluginId, instanceId), slot = slots.get(id);
       if (!slot || slot.loads !== 1 || stopping.has(id)) return null;

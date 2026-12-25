@@ -18,6 +18,46 @@ pub mod serializers {
     #[path = "."]
     pub mod artifacts {
         #[path = "."]
+        pub mod gltf {
+            #[path = "."]
+            pub mod v2_0 {
+                #[path = "🧵️serializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod obj {
+            #[path = "."]
+            pub mod v3_0 {
+                #[path = "🧵️serializers/🗿️artifacts/🗽️obj/🔖️3.0/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod stl {
+            #[path = "."]
+            pub mod v_ascii {
+                #[path = "🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod ply {
+            #[path = "."]
+            pub mod v1_0 {
+                #[path = "🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod png {
+            #[path = "."]
+            pub mod v1_2 {
+                #[path = "🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
         pub mod json {
             #[path = "."]
             pub mod v_rfc8259 {

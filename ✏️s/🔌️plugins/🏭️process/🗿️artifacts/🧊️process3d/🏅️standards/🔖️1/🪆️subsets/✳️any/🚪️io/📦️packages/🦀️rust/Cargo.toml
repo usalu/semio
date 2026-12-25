@@ -31,19 +31,29 @@ semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
 semio-s-artifact-process-process3d-model-diff = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true }
+semio-s-artifact-stdio-dwg-geometry = { workspace = true }
+semio-s-artifact-stdio-dwg-read = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
+semio-s-artifact-stdio-gltf-model = { workspace = true }
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-export = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-import = { workspace = true }
 semio-s-artifact-stdio-gltf-formats = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/📜️formats/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-obj = { workspace = true }
-semio-s-artifact-stdio-semio-base = { workspace = true }
-semio-s-artifact-stdio-semio-brep = { workspace = true }
-semio-s-artifact-stdio-semio-flow = { workspace = true }
-semio-s-artifact-stdio-semio-mesh = { workspace = true }
 semio-s-artifact-stdio-step = { workspace = true }
 semio-s-artifact-stdio-stl = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+dxf = "0.6"
+gltf = { version = "1.4.1", default-features = false, features = ["import", "utils"] }
+json = "0.12"
+ply-rs = "0.1"
+png = "0.18"
+ruststep = "0.4"
+stl_io = "0.8"
+tobj = "4"
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

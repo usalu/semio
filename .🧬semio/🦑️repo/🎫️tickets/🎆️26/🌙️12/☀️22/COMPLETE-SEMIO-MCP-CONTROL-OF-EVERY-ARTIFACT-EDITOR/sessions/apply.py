@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """🛋️ The `sessions` state part and the `view_get` facet that shows it, into the build copy, after the targets step:
-python3 apply.py (safe to run twice; --list prints the touched files). Nothing is written unless every anchor fits."""
+python3 apply.py, `--root .` for the live tree (safe to run twice; --list prints the touched files). Nothing is written unless every anchor fits."""
 import os, re, shutil, sys
 
 os.chdir('/Users/ueli/Documents/semio')
@@ -40,5 +40,7 @@ for path, text in writes.items():
     print('wrote', path)
 for path in NEW:
     os.makedirs(os.path.dirname(COPY + path), exist_ok=True)
+    if os.path.exists(COPY + path) and os.path.samefile(path, COPY + path):
+        continue
     shutil.copyfile(path, COPY + path)
     print('copied', path)

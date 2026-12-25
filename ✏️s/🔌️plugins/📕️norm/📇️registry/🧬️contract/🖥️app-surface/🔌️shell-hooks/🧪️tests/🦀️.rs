@@ -3,6 +3,7 @@ use crate::accessibility::focus_order::Region;
 use crate::viewport3d::config::DeviceClass;
 use semio_framework::{ShellDeviceSignal, ShellHookCause, ShellHookDriver, ShellHookRegistry};
 use std::sync::Arc;
+use std::sync::PoisonError;
 
 fn request(app_id: &str, width_px: u32, touch: bool, has_selection: bool, prefs: Option<String>) -> ShellLayoutRequest {
     ShellLayoutRequest { app_id: app_id.to_owned(), mode_id: String::new(), signal: ShellDeviceSignal { width_px, touch }, cause: ShellHookCause::Resize, prefs, has_selection, lang: "en".to_owned() }
@@ -14,6 +15,27 @@ fn key(scope: &str, key: &str, ctrl: bool, alt: bool, shift: bool) -> ShellKeyEv
 
 const EDITOR: &str = "s.norm-eurocode-structural.en1993#editor";
 const VIEWER: &str = "s.norm-eurocode-structural.en1993#viewer";
+
+#[test]
+fn every_view_action_of_the_fixture_becomes_its_view_call() {
+    use semio_framework_value::DslValue;
+    let fixture: DslValue = semio_framework_pack_json::from_json_str(include_str!("🧫️fixtures/🚏️view-calls.json"), JsonMemberPolicy::Reject).expect("fixture");
+    let rows = |name: &str| fixture.get(name).and_then(DslValue::as_array).expect("rows").to_vec();
+    let action_of = |row: &DslValue| row.get("action").and_then(DslValue::as_str).expect("action").to_owned();
+    for row in rows("calls") {
+        let (action, call) = (action_of(&row), row.get("call").expect("call"));
+        let (act, text, number) = view_action_call(&action, row.get("args")).expect("a view action").expect("fitting arguments");
+        assert_eq!(Some(act.as_str()), call.get("act").and_then(DslValue::as_str), "{action}");
+        assert_eq!(text.as_deref(), call.get("text").and_then(DslValue::as_str), "{action}");
+        assert_eq!(number, call.get("number").and_then(DslValue::as_f64), "{action}");
+    }
+    for row in rows("refused") {
+        assert!(view_action_call(&action_of(&row), row.get("args")).expect("a view action").is_err(), "{row:?}");
+    }
+    for action in rows("foreign") {
+        assert!(view_action_call(action.as_str().expect("id"), None).is_none(), "{action:?}");
+    }
+}
 
 #[test]
 fn the_hook_chooses_the_named_layout_of_the_device_class() {
@@ -88,11 +110,11 @@ fn the_shortcut_map_runs_through_the_hook_in_its_scope() {
     assert_eq!(hooks.handle_key(&key("norm-global", "d", true, false, false)), ShellKeyOutcome::Action { action: "norm.shortcut.duplicate".to_owned() });
     assert_eq!(hooks.handle_key(&key("norm-global", "Delete", false, false, false)), ShellKeyOutcome::Action { action: "norm.shortcut.delete".to_owned() });
     assert_eq!(hooks.handle_key(&key("norm-viewport", "a", true, false, false)), ShellKeyOutcome::Ignored, "a window without an interaction domain has nothing to select");
-    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowLeft", false, false, false)), ShellKeyOutcome::Action { action: "norm.handle.arrow-left.normal".to_owned() });
-    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowUp", false, true, false)), ShellKeyOutcome::Action { action: "norm.handle.arrow-up.fine".to_owned() });
-    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowDown", false, false, true)), ShellKeyOutcome::Action { action: "norm.handle.arrow-down.large".to_owned() });
-    assert_eq!(hooks.handle_key(&key("norm-handle", "Enter", false, false, false)), ShellKeyOutcome::Action { action: "norm.handle.enter.normal".to_owned() });
-    assert_eq!(hooks.handle_key(&key("norm-handle", "Escape", false, false, false)), ShellKeyOutcome::Action { action: "norm.handle.escape.normal".to_owned() });
+    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowLeft", false, false, false)), ShellKeyOutcome::Ignored);
+    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowUp", false, true, false)), ShellKeyOutcome::Ignored);
+    assert_eq!(hooks.handle_key(&key("norm-handle", "ArrowDown", false, false, true)), ShellKeyOutcome::Ignored);
+    assert_eq!(hooks.handle_key(&key("norm-handle", "Enter", false, false, false)), ShellKeyOutcome::Ignored);
+    assert_eq!(hooks.handle_key(&key("norm-handle", "Escape", false, false, false)), ShellKeyOutcome::Action { action: "clearPreview".to_owned() });
     assert_eq!(hooks.handle_key(&key("norm-viewport", "q", false, false, false)), ShellKeyOutcome::Ignored);
 }
 
@@ -114,8 +136,11 @@ fn every_documented_shortcut_reaches_its_shell_or_grip_walk_outcome() {
             HostRoute::History(_) => assert_eq!(outcome, ShellKeyOutcome::Ignored, "{shortcut:?}"),
             HostRoute::SelectAll => assert_eq!(outcome, ShellKeyOutcome::verb(semio_framework::SELECT_ALL_ACTION_ID, [("granularities".to_owned(), "member,plate,shell,solid,fastener,support,load,surface,group".to_owned())]), "{shortcut:?}"),
             HostRoute::FocusWindow(region) => assert_eq!(outcome, expected_focus_verb("en1993", region), "{shortcut:?}"),
-            HostRoute::Local if matches!(&shortcut.action, ShortcutAction::CycleHandle { .. } | ShortcutAction::CycleGripInEntity { .. }) => assert_eq!(outcome, ShellKeyOutcome::Ignored, "{shortcut:?}: no grip walk is active"),
-            HostRoute::ViewAct(_) | HostRoute::Entity(_) | HostRoute::Local => assert!(matches!(&outcome, ShellKeyOutcome::Action { action } if action.starts_with("norm.")), "{shortcut:?} -> {outcome:?}"),
+            HostRoute::ViewAct(_) | HostRoute::Entity(_) | HostRoute::Local => match outcome {
+                ShellKeyOutcome::Action { action } => assert!(action == "clearPreview" || shortcut_action_definitions().iter().any(|definition| definition.id == action), "{shortcut:?} -> {action}"),
+                ShellKeyOutcome::Verb { .. } => assert!(matches!(shortcut.action, ShortcutAction::CycleRegion { .. } | ShortcutAction::ToggleSceneAsList | ShortcutAction::ClearSelection | ShortcutAction::NudgeHandle { .. }), "{shortcut:?}"),
+                _ => assert!(view_act_of(&shortcut_action_id(&shortcut.action)).is_none(), "{shortcut:?} has a view action"),
+            },
         }
     }
 }
@@ -173,11 +198,8 @@ fn every_answered_action_is_declared_by_the_viewport_window_with_both_languages(
             Scope::Viewport => "norm-en1993-viewport",
             Scope::Handle => "norm-en1993-handle",
         };
-        let ShellKeyOutcome::Action { action } = NormShellHooks.handle_key(&ShellKeyEvent { scope: scope.to_owned(), key: shortcut.chord.key.to_owned(), ctrl: shortcut.chord.ctrl, alt: shortcut.chord.alt, shift: shortcut.chord.shift, meta: false }) else {
-            assert!(matches!(shortcut_route(&shortcut_action_id(&shortcut.action)), HostRoute::History(_) | HostRoute::SelectAll | HostRoute::FocusWindow(_)) || matches!(&shortcut.action, ShortcutAction::CycleHandle { .. } | ShortcutAction::CycleGripInEntity { .. } | ShortcutAction::EnterHandles), "{shortcut:?} has a shell verb, history or grip-walk outcome");
-            continue;
-        };
-        assert!(declared.iter().any(|definition| definition.id == action), "{action} is not declared");
+        let ShellKeyOutcome::Action { action } = NormShellHooks.handle_key(&ShellKeyEvent { scope: scope.to_owned(), key: shortcut.chord.key.to_owned(), ctrl: shortcut.chord.ctrl, alt: shortcut.chord.alt, shift: shortcut.chord.shift, meta: false }) else { continue };
+        assert!(action == "clearPreview" || declared.iter().any(|definition| definition.id == action), "{action} is not declared");
         assert!(!shortcut.label.en.is_empty() && !shortcut.label.de.is_empty());
     }
     let mut ids: Vec<&str> = declared.iter().map(|definition| definition.id.as_str()).collect();
@@ -240,7 +262,9 @@ fn enter_starts_the_grip_walk_tab_and_ctrl_arrow_move_it_and_escape_ends_it() {
     assert_eq!(focused_grip(domain).as_deref(), Some("a.height"));
     assert_eq!(hooks.handle_key(&ShellKeyEvent { scope: window.to_owned(), key: "ArrowUp".to_owned(), ctrl: false, alt: false, shift: false, meta: true }), ShellKeyOutcome::Consumed, "Command acts as Ctrl");
     assert_eq!(focused_grip(domain).as_deref(), Some("a.length"));
-    assert_eq!(press("ArrowRight", false, false), ShellKeyOutcome::Action { action: "norm.handle.arrow-right.normal".to_owned() }, "plain arrows stay nudges");
+    let nudge = |shift: bool| ShellKeyOutcome::verb("setFields", [("handle", "a.length"), ("nudge", "ArrowRight")].into_iter().chain(shift.then_some(("shift", "true"))).map(|(name, value)| (name.to_owned(), value.to_owned())));
+    assert_eq!(press("ArrowRight", false, false), nudge(false), "a plain arrow moves the field of the focused grip by one step");
+    assert_eq!(press("ArrowRight", false, true), nudge(true), "Shift takes the large step");
     assert_eq!(focused_grip(domain).as_deref(), Some("a.length"));
     for _ in 0..2 {
         assert_eq!(press("Tab", false, false), ShellKeyOutcome::Consumed);
@@ -249,7 +273,7 @@ fn enter_starts_the_grip_walk_tab_and_ctrl_arrow_move_it_and_escape_ends_it() {
     assert_eq!(press("Tab", false, false), ShellKeyOutcome::Ignored, "past the last grip the walk ends");
     assert_eq!(focused_grip(domain), None);
     assert_eq!(press("Enter", false, false), ShellKeyOutcome::Consumed);
-    assert_eq!(press("Escape", false, false), ShellKeyOutcome::Action { action: "norm.handle.escape.normal".to_owned() }, "Escape still cancels the open change");
+    assert_eq!(press("Escape", false, false), ShellKeyOutcome::Action { action: "clearPreview".to_owned() }, "Escape still cancels the open change");
     assert_eq!(focused_grip(domain), None, "and returns the keyboard to the viewport");
 }
 
@@ -289,7 +313,7 @@ fn a_long_press_in_the_viewport_opens_the_edit_menu_through_an_action_the_window
     let closed = view_event(view_act_of(TOUCH_MENU_CLOSE).expect("close").0, None, view_act_of(TOUCH_MENU_CLOSE).map(|(_, number)| number)).expect("an event");
     assert!(!lane.apply(closed).view.menu);
     let framed = view_event(view_act_of(TOUCH_FRAME_SELECTION).expect("frame").0, None, view_act_of(TOUCH_FRAME_SELECTION).map(|(_, number)| number)).expect("an event");
-    assert!(NormTransient::default().apply(framed).view.frame, "the double tap frames the selection in the view lane");
+    assert!(NormTransient::default().apply(framed).view.frame.is_some(), "the double tap frames the selection in the view lane");
     assert_eq!(view_act_of("norm.shortcut.next-check").map(|(act, _)| act), Some(VIEW_ACTION_STEP_CHECK), "the stepping shortcuts keep their route");
     assert_eq!(view_act_of("norm.shortcut.copy"), None);
 }
@@ -421,4 +445,45 @@ mod modes {
         assert!(workspace.app_disagreement(false, "design", &modes, &named[1..]).is_some_and(|text| text.contains("missing")));
         assert!(workspace.app_disagreement(true, "design", &modes, &named).is_some_and(|text| text.contains("shell hook")), "an unregistered viewer gets no answer");
     }
+}
+
+#[test]
+fn the_grip_keys_answer_as_the_language_agnostic_fixture_states() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json")).expect("fixture");
+    let keys = &fixture["keys"];
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_owned();
+    let (window, domain) = (text(&keys["scope"]), text(&keys["domain"]));
+    note_grips(&domain, keys["grips"].as_array().expect("grips").iter().map(|row| grip(&text(&row["id"]), &text(&row["entity"]))).collect());
+    set_focused_grip(&domain, None);
+    for step in keys["steps"].as_array().expect("steps") {
+        let held = |name: &str| step[name].as_bool().unwrap_or(false);
+        let outcome = NormShellHooks.handle_key(&ShellKeyEvent { scope: window.clone(), key: text(&step["key"]), ctrl: held("ctrl"), alt: held("alt"), shift: held("shift"), meta: held("meta") });
+        let said = match outcome {
+            ShellKeyOutcome::Ignored => "ignored".to_owned(),
+            ShellKeyOutcome::Consumed => "consumed".to_owned(),
+            ShellKeyOutcome::Action { action } => format!("action:{action}"),
+            ShellKeyOutcome::Verb { action, args } => args.iter().fold(format!("verb:{action}"), |said, (name, value)| format!("{said} {name}={value}")),
+            ShellKeyOutcome::Select { .. } => "select".to_owned(),
+        };
+        assert_eq!(said, text(&step["expect"]), "{step}");
+        assert_eq!(focused_grip(&domain), step["focus"].as_str().map(str::to_owned), "{step}");
+    }
+}
+
+#[test]
+fn page_keys_walk_the_selection_over_the_entities_of_the_drawn_scene() {
+    let domain = "norm.en1997";
+    let drawn = |selected: &[&str]| {
+        let entities = [("B1", "member"), ("P1", "plate")];
+        SCENE_OPTIONS.lock().unwrap_or_else(PoisonError::into_inner).insert(domain.to_owned(), SceneOptions { entities: entities.iter().map(|(id, granularity)| ((*id).to_owned(), *granularity)).collect(), selected: selected.iter().map(|id| (*id).to_owned()).collect() });
+    };
+    let press = |key: &str| NormShellHooks.handle_key(&ShellKeyEvent { scope: "norm-en1997-viewport".to_owned(), key: key.to_owned(), ..ShellKeyEvent::default() });
+    let selects = |id: &str, granularity: &str| ShellKeyOutcome::Select { domain_id: domain.to_owned(), targets: vec![ShellSelectTarget { granularity: granularity.to_owned(), id: id.to_owned() }], merge: "replace".to_owned() };
+    drawn(&[]);
+    assert_eq!(press("PageDown"), selects("B1", "member"));
+    assert_eq!(press("PageUp"), selects("P1", "plate"));
+    drawn(&["B1"]);
+    assert_eq!(press("PageDown"), selects("P1", "plate"));
+    drawn(&["P1"]);
+    assert_eq!(press("PageDown"), selects("B1", "member"), "wraps");
 }

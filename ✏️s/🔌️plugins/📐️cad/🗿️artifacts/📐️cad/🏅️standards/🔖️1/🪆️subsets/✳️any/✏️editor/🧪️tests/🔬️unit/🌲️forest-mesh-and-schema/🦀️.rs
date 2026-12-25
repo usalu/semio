@@ -134,15 +134,14 @@ async fn a_selecting_tool_draws_no_pick_candidates() {
 #[semio_framework_async_macros::async_test]
 async fn world_fit_revision_follows_the_document_not_object_poses() {
     let document = forest_play_scene();
-    let scene = forest_working_scene();
-    let base = edit::world_fit_revision(&document, CadPaneId::Building, &scene.building_objects);
-    let mut moved = scene.building_objects.clone();
-    moved[0].origin = [12.0, -3.0, 0.5];
-    assert_eq!(edit::world_fit_revision(&document, CadPaneId::Building, &moved), base, "a transform edit must not re-arm the auto-fit");
-    assert_ne!(edit::world_fit_revision(&document, CadPaneId::Energy, &scene.energy_objects), base, "each pane frames its own content");
+    let base = edit::world_fit_revision(&document, CadPaneId::Building);
+    let mut edited = document.clone();
+    edited.nodes.clear();
+    assert_eq!(edit::world_fit_revision(&edited, CadPaneId::Building), base, "editing the content must not re-arm the auto-fit");
+    assert_ne!(edit::world_fit_revision(&document, CadPaneId::Energy), base, "each pane frames its own content");
     let mut other = document.clone();
     other.id = "another-document".into();
-    assert_ne!(edit::world_fit_revision(&other, CadPaneId::Building, &scene.building_objects), base, "opening another document frames again");
+    assert_ne!(edit::world_fit_revision(&other, CadPaneId::Building), base, "opening another document frames again");
 }
 
 #[semio_framework_async_macros::async_test]

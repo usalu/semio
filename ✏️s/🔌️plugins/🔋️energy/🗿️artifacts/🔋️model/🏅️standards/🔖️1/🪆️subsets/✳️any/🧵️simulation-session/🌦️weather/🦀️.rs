@@ -48,6 +48,8 @@ pub(super) struct LinkedWeather {
     diagnosis: Option<super::EnergySimulationRunReason>,
 }
 
+/// 🔒️ The browser host answers `link-read.target-unavailable` for an artifact that is not open; a native host has no link reader wired.
+fn not_open(fault: &semio_framework::Fault) -> bool { &*fault.message == "link-read.target-unavailable" || matches!(&*fault.code.0, "not-wired" | "not_wired") }
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 fn metadata<T>() -> RetirementDemand { RetirementDemand { copy_bytes: size_of::<T>(), depth: 1, ..Default::default() } }
 fn funds(grant: RetainedCloneGrant, demand: RetirementDemand) -> bool { semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) }
@@ -84,7 +86,7 @@ impl LinkedWeather {
                 port.wait();
                 if let Some(reply) = self.receiver.as_mut().unwrap().take_original(cx)? {
                     port.wake();
-                    match reply { Ok(wire) => self.owned.wire = Some(wire), Err(fault) => { self.owned.fault = Some(fault); return Err(invalid("the bound weather artifact could not be resolved").into()); } }
+                    match reply { Ok(wire) => self.owned.wire = Some(wire), Err(fault) => { if not_open(&fault) { self.diagnosis = Some(super::EnergySimulationRunReason::WeatherNotOpen); } self.owned.fault = Some(fault); return Err(invalid("the bound weather artifact could not be resolved").into()); } }
                     self.phase = 1;
                 } else if !self.receiver.as_ref().unwrap().is_pending() {
                     port.wake();

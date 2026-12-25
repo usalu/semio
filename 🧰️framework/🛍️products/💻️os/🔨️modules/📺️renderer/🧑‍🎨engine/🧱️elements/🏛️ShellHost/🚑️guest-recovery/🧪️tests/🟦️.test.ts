@@ -1,0 +1,153 @@
+/** 🚑️ Restarting a dead guest: order of the steps, the crash limit (with SQLite's window count as the independent oracle), superseded starts. */
+import { DatabaseSync } from "node:sqlite";
+import Ajv from "ajv";
+import { describe, expect, it } from "vitest";
+import { GUEST_CRASH_LIMIT_V1, GUEST_CRASH_WINDOW_MS_V1, GuestEditReplaysV1, GuestRecoveryV1, GuestUnwrittenEditsV1, guestEditGuardV1, guestRecoveryTextV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
+import schema from "../🧬️schema/🔣️.json";
+import fixture from "../🧫️fixtures/⏱️crash-timelines/🔣️.json";
+
+type Document = GuestRecoveryDocumentV1 & { readonly id: string };
+
+const named = (document: Omit<Document, "key">): Document => ({ ...document, key: document.id });
+
+const harness = (documents: readonly Document[] = [named({ id: "house", unsaved: false })], overrides: Partial<GuestRecoveryPortV1<Document>> = {}) => {
+  const log: string[] = [], statuses: GuestRecoveryStatusV1[] = [], clock = { ms: 0 };
+  let next = 1, open = [...documents];
+  const port: GuestRecoveryPortV1<Document> = {
+    documents: () => open,
+    close: (document) => { log.push(`close ${document.id}`); open = open.filter((other) => other !== document); },
+    create: async () => { next += 1; log.push(`create ${next}`); return next; },
+    destroy: async (id) => void log.push(`destroy ${id}`),
+    adopt: (previous, id) => void log.push(`adopt ${previous}>${id}`),
+    reopen: async (document, id) => { log.push(`reopen ${document.id} ${id}`); open.push(document); return true; },
+    ...overrides,
+  };
+  const recovery = new GuestRecoveryV1<Document>((status) => statuses.push(status), () => clock.ms);
+  return { log, statuses, clock, port, recovery, phases: () => statuses.map((status) => status.phase) };
+};
+
+describe("guest recovery", () => {
+  it("closes the dead instance's documents, starts a successor, adopts it and reopens them", async () => {
+    const { log, phases, port, recovery } = harness();
+    await recovery.lost("bim#editor", 1, port);
+    expect(log).toEqual(["close house", "create 2", "adopt 1>2", "reopen house 2"]);
+    expect(phases()).toEqual(["restarting", "restarted"]);
+  });
+
+  it("says before the document is back whether one will be, so nothing else fills or saves the new instance", async () => {
+    for (const documents of [[named({ id: "house", unsaved: false })], []]) {
+      const told: boolean[] = [];
+      const { port, recovery } = harness(documents, { adopt: (_previous, _id, reopens) => void told.push(reopens) });
+      await recovery.lost("bim#editor", 1, port);
+      expect(told).toEqual([documents.length > 0]);
+    }
+  });
+
+  it("follows the shared crash timelines, and SQLite counts the same crashes within the window", async () => {
+    expect(new Ajv({ strict: true }).compile(schema)(fixture)).toBe(true);
+    const database = new DatabaseSync(":memory:");
+    for (const timeline of fixture.cases) {
+      database.exec("DROP TABLE IF EXISTS crash; CREATE TABLE crash(at INTEGER)");
+      const { clock, statuses, port, recovery } = harness();
+      let instance = 1;
+      const phases: string[] = [], oracle: string[] = [];
+      for (const at of timeline.crashesMs) {
+        clock.ms = at;
+        await recovery.lost("bim#editor", instance, port);
+        instance += 1;
+        phases.push(statuses.at(-1)!.phase);
+        database.prepare("INSERT INTO crash VALUES (?)").run(at);
+        const row = database.prepare("SELECT count(*) AS n FROM crash WHERE ? - at < ?").get(at, GUEST_CRASH_WINDOW_MS_V1) as { n: number };
+        oracle.push(row.n < GUEST_CRASH_LIMIT_V1 ? "restarted" : "stopped");
+      }
+      expect(phases, timeline.name).toEqual(timeline.phases);
+      expect(oracle, timeline.name).toEqual(timeline.phases);
+    }
+    database.close();
+  });
+
+  it("keeps the last archive for a copy and another try when the successor dies before it holds one", async () => {
+    const archive = new Uint8Array([4, 2]);
+    const { statuses, port, recovery, clock } = harness([named({ id: "house", unsaved: false, archive })]);
+    const bare = { ...port, documents: (id: number) => port.documents(id).map(({ archive: _, ...document }) => (id === 1 ? { ...document, archive } : document)) };
+    await recovery.lost("bim#editor#session", 1, bare);
+    clock.ms = 1;
+    await recovery.lost("bim#editor#session", 2, bare);
+    expect(statuses.at(-1)).toMatchObject({ phase: "stopped", archive });
+    expect(recovery.documents("bim#editor#session")[0]?.archive).toEqual(archive);
+  });
+
+  it("counts and restarts a second program beside the main one on its own", async () => {
+    const main = harness(), second = harness([named({ id: "plan", unsaved: false })]);
+    const statuses: GuestRecoveryStatusV1[] = [];
+    const recovery = new GuestRecoveryV1<Document>((status) => statuses.push(status), () => 0);
+    await Promise.all([recovery.lost("bim#editor#session", 1, main.port), recovery.lost("bim#editor#spawned-1", 1, second.port)]);
+    expect(second.log).toEqual(["close plan", "create 2", "adopt 1>2", "reopen plan 2"]);
+    expect(main.log).toEqual(["close house", "create 2", "adopt 1>2", "reopen house 2"]);
+    expect(statuses.filter((status) => status.phase === "restarted").map((status) => status.key).sort()).toEqual(["bim#editor#session", "bim#editor#spawned-1"]);
+  });
+
+  it("pauses editing while a program is not bound again, when it stopped, and when a document cannot be written", () => {
+    expect(guestEditGuardV1(["restarted"], [undefined])).toBeNull();
+    expect(guestEditGuardV1(["restarted", "restarting"], [])).toBe("restarting");
+    expect(guestEditGuardV1(["restarting", "stopped"], [])).toBe("stopped");
+    expect(guestEditGuardV1([], [undefined, "folder-write-failed"])).toBe("unwritable");
+    expect(guestEditGuardV1([], ["edit-not-stored"])).toBe("unwritable");
+    expect(guestEditGuardV1([], ["external-divergence"])).toBeNull();
+  });
+
+  it("stops after a start that fails, keeps the documents and the archive, and starts again on request", async () => {
+    let broken = true;
+    const archive = new Uint8Array([1, 2, 3]);
+    const { log, statuses, port, recovery, phases } = harness([named({ id: "house", unsaved: true, archive })]);
+    const create = port.create;
+    const failing = { ...port, create: async () => { if (broken) throw new Error("trap on open"); return create(); } };
+    await recovery.lost("bim#editor", 1, failing);
+    expect(phases()).toEqual(["restarting", "stopped"]);
+    expect(statuses.at(-1)).toMatchObject({ unsaved: true, archive });
+    broken = false;
+    await recovery.retry("bim#editor");
+    expect(phases().slice(-2)).toEqual(["restarting", "restarted"]);
+    expect(log).toEqual(["close house", "create 2", "adopt 1>2", "reopen house 2"]);
+  });
+
+  it("destroys a successor that a newer crash made obsolete and never adopts it", async () => {
+    let release!: (id: number) => void;
+    const { log, port, recovery, phases } = harness([], { create: () => new Promise<number>((resolve) => { release = resolve; }) });
+    const first = recovery.lost("bim#editor", 1, port);
+    await recovery.lost("bim#editor", 1, port);
+    release(2);
+    await first;
+    expect(log).toEqual(["destroy 2"]);
+    expect(phases()).toEqual(["restarting", "stopped"]);
+  });
+
+  it("keeps an edit until the journal wrote it", () => {
+    const edits = new GuestUnwrittenEditsV1();
+    edits.sent(Uint8Array.of(1));
+    edits.status(0);
+    expect(edits.messages()).toEqual([Uint8Array.of(1)]);
+    edits.status(1);
+    edits.sent(Uint8Array.of(2));
+    edits.status(0);
+    expect(edits.messages()).toEqual([Uint8Array.of(2)]);
+  });
+
+  it("gives a successor the unwritten edits once, and again to the next successor until they are written", () => {
+    const replays = new GuestEditReplaysV1(), received: Uint8Array[] = [];
+    replays.keep("house", [Uint8Array.of(7)]);
+    replays.written("house");
+    replays.deliver("house", (edit) => received.push(edit));
+    replays.deliver("house", (edit) => received.push(edit));
+    expect(received).toEqual([Uint8Array.of(7)]);
+    expect(replays.edits("house")).toEqual([Uint8Array.of(7)]);
+    replays.written("house");
+    expect(replays.edits("house")).toEqual([]);
+  });
+
+  it("speaks German and English", () => {
+    expect(guestRecoveryTextV1("de-CH").retry).toBe("Erneut versuchen");
+    expect(guestRecoveryTextV1("en").saveCopy).toBe("Save a copy");
+    expect(Object.keys(guestRecoveryTextV1("de"))).toEqual(Object.keys(guestRecoveryTextV1("en")));
+  });
+});

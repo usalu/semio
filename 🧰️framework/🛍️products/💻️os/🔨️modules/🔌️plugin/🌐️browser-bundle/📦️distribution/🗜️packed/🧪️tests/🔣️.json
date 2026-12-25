@@ -1,0 +1,33 @@
+{
+  "moduleHex": "0061736d010000000105016000017f0302010007070103616e7300000a06010400412a0b",
+  "result": 42,
+  "paddingBytes": 6000,
+  "partBytes": 1024,
+  "minimumPackedBytes": 512,
+  "core": "🔌️plugin-modules/answer/answer.core.wasm",
+  "untouched": ["🔌️plugin-modules/answer/answer.core2.wasm", "index.html"],
+  "faults": [
+    { "damage": "missing", "code": "missing" },
+    { "damage": "flipped", "code": "corrupt" },
+    { "damage": "truncated", "code": "incomplete" }
+  ],
+  "resume": { "brokenPart": 1, "deliveredBytes": 400, "parallelParts": 3 },
+  "unsupported": {
+    "en": "This browser cannot run the editors. They work in Chrome and Edge 137, Firefox 153, Safari and iOS 27, or newer.",
+    "de": "Dieser Browser kann die Editoren nicht ausführen. Sie laufen in Chrome und Edge 137, Firefox 153, Safari und iOS 27 oder neuer."
+  },
+  "support": [
+    { "without": [], "answer": "full" },
+    { "without": ["jspi"], "answer": "none" },
+    { "without": ["decompression"], "answer": "none" },
+    { "without": ["moduleWorkers"], "answer": "none" },
+    { "without": ["indexedDB"], "answer": "unsaved" },
+    { "without": ["locks"], "answer": "unsaved" },
+    { "without": ["blockedStorage"], "answer": "unsaved" },
+    { "without": ["jspi", "indexedDB"], "answer": "none" }
+  ],
+  "notice": {
+    "en": { "title": "Preparing the program", "status": "Loading", "button": "Cancel", "failed": "A part of the program is missing on the server: a.gz.001", "retry": "Try again" },
+    "de": { "title": "Programm wird bereitgestellt", "status": "Wird geladen", "button": "Abbrechen", "failed": "Ein Teil des Programms fehlt auf dem Server: a.gz.001", "retry": "Erneut versuchen" }
+  }
+}

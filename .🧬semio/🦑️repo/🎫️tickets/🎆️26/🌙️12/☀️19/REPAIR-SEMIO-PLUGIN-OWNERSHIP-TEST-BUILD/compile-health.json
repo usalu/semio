@@ -4,15 +4,14 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261219T0000",
- "origin": "g1-m03",
- "atMs": 1797664598660,
- "digest": "459f28f67110a455",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m20",
+ "atMs": 1798124414221,
+ "digest": "1024e1ccd6dc88eb",
  "firstError": {
-  "code": "E0004",
   "target": "lib:semio_plugin_ownership",
-  "message": "non-exhaustive patterns: `&original_failure::PluginLifecyclePrimary::Original(_)` not covered",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../⚠️failure/🧪️tests/🦀️.rs",
-  "line": 11
+  "message": "couldn't read `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../🧪️tests/🧫️fixtures/lifecycle-batch.json`: No such file or directory (os error 2)",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/../🦀️.rs",
+  "line": 705
  }
 }

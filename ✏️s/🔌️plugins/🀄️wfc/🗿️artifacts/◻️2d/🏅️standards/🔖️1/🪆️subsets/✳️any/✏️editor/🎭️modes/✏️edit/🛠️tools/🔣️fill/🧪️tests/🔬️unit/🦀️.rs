@@ -543,3 +543,24 @@ fn a_contradiction_mark_fits_the_count_of_its_step() {
     assert!(marked > 0, "the ring must publish at least one contradiction");
     assert!(taken_back > 0, "the ring must publish at least one rewound contradiction");
 }
+
+/// ⚠️ A search that cannot complete the slots it was asked to keep ends with the contradiction that names them.
+#[test]
+fn kept_slots_that_cannot_be_completed_are_named_by_the_contradiction() {
+    let mut document = hex_ring::document();
+    let media = document.tiles[0].media.clone();
+    document.slots = ["x", "y"].map(|id| crate::schema::snapshot::Wfc2dSlot { id: id.into(), x: if id == "x" { 0.0 } else { 3.0 }, y: 0.0, width: 2.0, height: 2.0, pinned_tile_id: None, allowed_tile_ids: Vec::new() }).to_vec();
+    document.edges = vec![crate::schema::snapshot::Wfc2dSlotEdge { id: "x-y".into(), from_slot_id: "x".into(), to_slot_id: "y".into(), relation: crate::schema::snapshot::WFC_2D_DEFAULT_RELATION.into() }];
+    document.tiles = ["a", "b"].map(|id| crate::schema::snapshot::Wfc2dTile { id: id.into(), label: None, weight: 1.0, media: media.clone() }).to_vec();
+    document.rules = vec![crate::schema::snapshot::Wfc2dRule { id: "a-b".into(), tile_a_id: "a".into(), tile_b_id: "b".into(), relation: None, allowed: true }];
+    let instance = 9_001;
+    Wfc2dSolveSession::ask(instance, None, Some(([7; 32], ["x", "y"].map(|id| (id.to_string(), "a".to_string())).into())));
+    let mut job = Wfc2dFillRunJob::new(ToolRunIdentity::new(ToolRunId { app_instance_id: instance, run: 1 }, [7; 32]), Arc::new(document), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    let reason = (0..500_000).find_map(|_| match drive_once(&mut job, &mut driver, 8) {
+        Stepped::Tick(bytes) => ToolRunTick::decode(&bytes).expect("tick decodes").steps.first().map(|step| step.reason),
+        _ => None,
+    });
+    driver.close(&mut job);
+    assert_eq!(reason, Some(FillRunReason::KeptContradiction.code()));
+}

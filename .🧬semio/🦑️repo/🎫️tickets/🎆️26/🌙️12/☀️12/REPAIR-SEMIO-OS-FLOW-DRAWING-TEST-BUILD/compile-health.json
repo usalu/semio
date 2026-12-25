@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "tree-20261212T1200",
- "origin": "g1-server",
- "atMs": 1797102675051,
- "digest": "dc86e821cb2c4b9a",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m07",
+ "atMs": 1798121354274,
+ "digest": "29b15ba8df149b05",
  "firstError": {
-  "code": "E0433",
+  "code": "E0382",
   "target": "lib:semio_os_flow_drawing",
-  "message": "cannot find module or crate `usvg` in this scope",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs",
-  "line": 411
+  "message": "use of moved value: `start`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️geometry/🦀️.rs",
+  "line": 252
  }
 }

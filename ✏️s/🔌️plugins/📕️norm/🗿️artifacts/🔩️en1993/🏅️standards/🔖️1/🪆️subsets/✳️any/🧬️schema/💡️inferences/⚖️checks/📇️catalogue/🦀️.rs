@@ -171,6 +171,10 @@ pub fn catalogue_demo_cases() -> Vec<CaseRow> {
 mod thermal_plate_tests;
 
 #[cfg(test)]
+#[path = "🧪️tests/critical-temperature.rs"]
+mod critical_temperature_tests;
+
+#[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 

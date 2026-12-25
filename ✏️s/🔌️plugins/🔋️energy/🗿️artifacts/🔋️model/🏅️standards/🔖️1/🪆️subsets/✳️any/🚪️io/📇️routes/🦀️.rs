@@ -1,10 +1,12 @@
 //! 🚪️ Every foreign hop of `s.energy.model`: files (JSON, TXT, ZIP, IDF, epJSON) and the semio `model`, `mesh`, `brep` and `table` hubs.
 
-use crate::export::semio::{brep::brep_of, building::model_of, loss, mesh::mesh_of, plain_model, table::table_of, unwritten_by_epjson};
+use crate::export::report::warnings;
+use crate::export::semio::{brep::brep_of, building::model_of, mesh::mesh_of, table::table_of};
 use crate::import::semio::{building::energy_of as energy_of_model, mesh::energy_of as energy_of_mesh};
 use crate::snapshot::EnergyModelSnapshot as Snapshot;
 use pack::snapshot::{ArtifactDsl, ArtifactPack};
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+use semio_framework_diagnostic::notice::Noticed;
 use semio_framework_diagnostic::Diagnostic;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_os_kernel::io::io_mechanism::{deserializer_entry, serializer_entry, ArchiveChildren, Deserializer, IoEntry, IoRunControl, Serializer};
@@ -101,42 +103,27 @@ export_route!(IntoTable, TABLE, Lossy, |from| pack::<SemioTableSnapshot>(table_o
 
 export_route!(IntoJson, JSON, Exact, |from| text(crate::export::json::serialize_bytes(from).map_err(invalid)?));
 import_route!(FromJson, JSON, Exact, |payload| {
-    let document = semio_framework_pack_json::parse_bytes(bytes(payload), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| IoError::from_value_error(error.into_value_error()))?;
-    if matches!(&document, semio_framework_pack_json::Value::Object(root) if root.get("Version").is_some() && root.get("model").is_none()) {
-        from_epjson(bytes(payload))
-    } else {
-        crate::import::json::deserialize_bytes(bytes(payload)).map(IoOutcome::clean).map_err(invalid)
-    }
+    crate::import::any::deserialize_json(bytes(payload)).map(noticed).map_err(invalid)
 });
 export_route!(IntoTxt, TXT, Exact, |from| Ok(IoOutcome::clean(IoPayload::Text(from.print_dsl()))));
-import_route!(FromTxt, TXT, Exact, |payload| crate::import::txt::deserialize_bytes(bytes(payload)).map(IoOutcome::clean).map_err(invalid));
+import_route!(FromTxt, TXT, Exact, |payload| crate::import::txt::deserialize_bytes(bytes(payload)).map(noticed).map_err(invalid));
 export_route!(IntoZip, ZIP, Exact, |from| crate::export::zip::serialize_bytes(from).map(|bytes| IoOutcome::clean(IoPayload::Binary(bytes))).map_err(invalid));
 import_route!(FromZip, ZIP, Exact, |payload| crate::import::zip::deserialize_bytes(bytes(payload)).map(IoOutcome::clean).map_err(invalid));
 
-fn energyplus_losses(from: &Snapshot) -> Result<Vec<Diagnostic>, IoError> {
-    let model = plain_model(from).map_err(IoError::from_value_error)?;
-    let mut diagnostics = unwritten_by_epjson(&model);
-    let encoded = crate::export::epjson::encode_model_with_diagnostics(&model).1;
-    diagnostics.extend(encoded.iter().map(|diagnostic| loss("energy.epjson.lossy", format!("{}: {} ({})", diagnostic.code, diagnostic.message, diagnostic.subject))));
-    Ok(diagnostics)
-}
-
-fn from_epjson(source: &[u8]) -> IoResult<Snapshot> {
-    let import = crate::import::epjson::import_bytes(source).map_err(invalid)?;
-    let diagnostics = import.diagnostics.iter().map(|diagnostic| loss("energy.epjson.not-imported", format!("{}: {} ({})", diagnostic.code, diagnostic.message, diagnostic.subject))).collect();
-    Ok(IoOutcome { value: Snapshot::from_model(&import.model).map_err(IoError::from_value_error)?, diagnostics })
+fn noticed(read: Noticed<Snapshot>) -> IoOutcome<Snapshot> {
+    IoOutcome { diagnostics: warnings(&read.notices), value: read.value }
 }
 
 export_route!(IntoIdf, IDF, Lossy, |from| {
-    let idf = crate::export::idf::serialize(from).map_err(invalid)?;
-    Ok(IoOutcome { value: IoPayload::Text(idf), diagnostics: energyplus_losses(from)? })
+    let written = crate::export::idf::serialize_noticed(from).map_err(invalid)?;
+    Ok(IoOutcome { value: IoPayload::Text(written.value), diagnostics: warnings(&written.notices) })
 });
-import_route!(FromIdf, IDF, Semantic, |payload| crate::import::idf::deserialize_bytes(bytes(payload)).map(IoOutcome::clean).map_err(invalid));
+import_route!(FromIdf, IDF, Semantic, |payload| crate::import::idf::deserialize_bytes(bytes(payload)).map(noticed).map_err(invalid));
 export_route!(IntoEpjson, EPJSON, Lossy, |from| {
-    let epjson = crate::export::epjson::serialize_bytes(from).map_err(invalid)?;
-    Ok(IoOutcome { value: text(epjson)?.value, diagnostics: energyplus_losses(from)? })
+    let written = crate::export::epjson::serialize_bytes_noticed(from).map_err(invalid)?;
+    Ok(IoOutcome { value: text(written.value)?.value, diagnostics: warnings(&written.notices) })
 });
-import_route!(FromEpjson, EPJSON, Lossy, |payload| from_epjson(bytes(payload)));
+import_route!(FromEpjson, EPJSON, Lossy, |payload| crate::import::epjson::deserialize_bytes(bytes(payload)).map(noticed).map_err(invalid));
 
 /// 🗂️ Every registered hop, exports first, then imports.
 pub fn entries() -> &'static [IoEntry] {

@@ -227,5 +227,5 @@ pub type Wfc2dSnapshotText = String;
 //#endregion 🚚️Carrier
 
 #[path="🛬️native/🦀️.rs"]
-mod controlled_native;
+pub(crate) mod controlled_native;
 pub(crate)use controlled_native::{decode_sqlite_snapshot_native,encode_sqlite_snapshot_native};

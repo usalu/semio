@@ -8,5 +8,5 @@
   "filename": "remodeling-snapshot.pack",
   "streamName": "snapshot-current-state-witness",
   "cancelAfterTurns": [0, 1],
-  "bulk": { "streams": 64, "nameBytes": 512, "turnFuel": 65536, "maximumPolls": 100000 }
+  "bulk": { "streams": 64, "nameBytes": 512, "turnFuel": 65536, "maximumPolls": 48 }
 }

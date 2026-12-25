@@ -37,3 +37,12 @@ The other ticket found that g1-server republishes old copies of about 200 files 
 - **Saving publishes.** At 03:36 a two-line edit here replaced g1-m21's newer, unpublished Layout `🚪️io/🦀️.rs`. Restored from a copy fetched minutes earlier. Before editing a file another machine may be working on, read its copy (`fetch-from-origin.py <origin> <folder>` takes paths on stdin) and merge first.
 - Layout io manifest, root and vector scene merged from both sides; `ArtifactNativeSnapshot` added for `LayoutSnapshot`. Check pending.
 - Folder event log: compiles, 8 of 9 tests pass. Open, not from this ticket: `an_acknowledged_edit_writes_bytes_that_do_not_depend_on_the_document` (557 against 559 bytes per edit).
+
+## 2026-12-24, 06:00: overwrites without a conflict entry
+`silent-overwrites.py` compares the last version this machine published (14 h, `.rs`, `.toml`, `.ts`; Layout excluded, its session did that itself) with the disk. 119 files are fine, 16 had missing lines.
+- Merged, both sides kept, NOT compiled: block 2d io, semio cad import and export, semio model import and export, remodeling root, BIM model io, puzzle 3d routes, wfc bitmap io.
+- Nothing to do: equation io (g1-m21 merged our rows and moved the helpers to `🧿️hubs`), remodeling import and export mirrors.
+- Still open: writer and presentation `🚪️io/🟦️.ts` (TypeScript mirrors lack the hub rows), writer inferences mirror (tests), stdio `🚚️carrier/🦀️.rs` (g1-m22 changed 21 of our lines; read before touching).
+
+## Layout, confirmed by its session
+All Layout crates compile with their tests (`cargo check --tests`), including `layout-io`. The test run is in progress. Afterwards: regenerate the hub descriptor; frame groups are not started.

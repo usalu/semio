@@ -1,0 +1,16 @@
+{
+  "camera": { "lon": 8.5, "lat": 47.4, "scale": 20000, "width": 400, "height": 300 },
+  "descriptor": {
+    "overlays": {
+      "positions": [{ "id": "position-1", "label": "Harbour", "coordinates": [[8.5, 47.4]] }],
+      "routes": [{ "id": "route-1", "coordinates": [[8.49, 47.39], [8.52, 47.41]] }],
+      "regions": [{ "id": "region-1", "coordinates": [[8.4, 47.3], [8.6, 47.3], [8.6, 47.5]] }]
+    },
+    "policy": { "overlays": [{ "id": "regions", "geometry": "area", "granularity": "region" }, { "id": "routes", "geometry": "line", "granularity": "route" }, { "id": "positions", "geometry": "point", "granularity": "position" }] }
+  },
+  "drags": [
+    { "kind": "position", "collection": "positions", "featureId": "position-1", "from": [200, 150], "to": [260, 120], "anchor": [8.5, 47.4] },
+    { "kind": "route", "collection": "routes", "featureId": "route-1", "from": [210, 140], "to": [180, 190], "anchor": [8.49, 47.39] },
+    { "kind": "region", "collection": "regions", "featureId": "region-1", "from": [100, 100], "to": [140, 100], "anchor": [8.4, 47.3] }
+  ]
+}

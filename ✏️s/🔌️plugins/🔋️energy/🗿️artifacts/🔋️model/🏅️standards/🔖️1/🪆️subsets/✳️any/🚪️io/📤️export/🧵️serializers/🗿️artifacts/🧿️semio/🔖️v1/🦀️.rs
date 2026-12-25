@@ -132,22 +132,3 @@ pub fn newell(ring: &[[f64; 3]]) -> Option<[f64; 3]> {
     let length = (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
     (length > 1e-12).then(|| [normal[0] / length, normal[1] / length, normal[2] / length])
 }
-
-/// 🧾️ What the EnergyPlus subset of the epJSON and IDF codec never writes, one diagnostic per kind.
-pub fn unwritten_by_epjson(model: &Model) -> Vec<Diagnostic> {
-    const WRITTEN: [&str; 6] = ["energy.hub.materials-dropped", "energy.hub.constructions-dropped", "energy.hub.people-dropped", "energy.hub.lighting-dropped", "energy.hub.equipment-dropped", "energy.hub.schedules-dropped"];
-    const PARTLY: [&str; 6] = ["energy.hub.thermostats-dropped", "energy.hub.hvac-dropped", "energy.hub.infiltration-dropped", "energy.hub.outputs-dropped", "energy.hub.sizing-dropped", "energy.hub.site-dropped"];
-    let mut diagnostics: Vec<Diagnostic> = physics_losses(model).into_iter().filter(|diagnostic| {
-        let code = diagnostic.code.as_str();
-        !WRITTEN.contains(&code) && !PARTLY.contains(&code) && code != "energy.hub.run-settings-dropped"
-    }).collect();
-    let unwritten = [
-        ("spaces", model.spaces.len()),
-        ("humidistats and setpoint managers", model.humidistats.len() + model.setpoint_managers.len()),
-        ("zone equipment assignments, air loops, plant loops and outdoor air systems", model.zone_equipment.len() + model.air_loops.len() + model.plant_loops.len() + model.outdoor_air_systems.len()),
-        ("mechanical ventilations and airflow networks", model.mechanical_ventilations.len() + usize::from(model.airflow_network.is_some())),
-        ("annual schedules", model.schedules.annual.len()),
-    ];
-    diagnostics.extend(unwritten.iter().filter(|(_, count)| *count > 0).map(|(what, count)| loss("energy.epjson.unwritten", format!("{count} {what} are not written"))));
-    diagnostics
-}

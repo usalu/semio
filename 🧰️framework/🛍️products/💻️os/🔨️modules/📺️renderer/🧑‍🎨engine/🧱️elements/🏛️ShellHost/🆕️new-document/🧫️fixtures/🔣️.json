@@ -1,0 +1,13 @@
+{
+  "commandId": "os.newDocument",
+  "category": "open",
+  "chord": "alt+n",
+  "label": {
+    "en": "New",
+    "de": "Neu"
+  },
+  "untitled": {
+    "en": "Untitled",
+    "de": "Unbenannt"
+  }
+}

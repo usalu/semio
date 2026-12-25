@@ -100,3 +100,7 @@ async fn noop_command_round_trips_and_never_mutates() {
     assert!(refused.is_err(), "a viewer declares no command, so the typed channel must refuse it instead of routing it: {refused:?}");
     assert_eq!(app.snapshot().expect("snapshot"), before, "the viewer's document must come through the refusal untouched");
 }
+
+#[cfg(test)]
+#[path = "../🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

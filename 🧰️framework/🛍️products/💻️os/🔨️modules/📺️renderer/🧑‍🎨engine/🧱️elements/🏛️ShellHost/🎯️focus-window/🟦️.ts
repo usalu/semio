@@ -4,6 +4,7 @@
  *
  * 🔗️ Rust twin: `📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs` (`resolve_device_window_kind`) and `🪟️layouts/🦀️.rs`. */
 import { FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, type ShellLocale } from "@semio-tech/framework";
+import type { WindowLayoutNode, WindowLayoutPanel, WindowLayoutSplitNode, WindowLayoutWindowNode } from "@semio-tech/ui-layout";
 import { shellLabelTextV1 } from "../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 
 /** 📱️ The layout family the shell presents. */
@@ -29,6 +30,21 @@ type LayoutNodeV1 = Readonly<{ windowKindId?: string; children?: readonly Layout
 export function windowKindIdsOfLayoutV1(layout: Readonly<{ root: unknown }>): readonly string[] {
   const walk = (node: LayoutNodeV1): readonly string[] => (node.windowKindId === undefined ? (node.children ?? []).flatMap(walk) : [node.windowKindId]);
   return walk(layout.root as LayoutNodeV1);
+}
+
+/** 🪟️ The layout with a closed window open again at the right of the current one: it takes the share the app's default layout gives it (an even one when that layout lacks it) and the windows already open keep their proportions. */
+export function openedWindowLayoutV1(layout: WindowLayoutNode, window: WindowLayoutWindowNode, declared: WindowLayoutNode): WindowLayoutNode {
+  const sharesOf = (children: readonly WindowLayoutPanel[]): readonly number[] => {
+    const sizes = children.map((child) => child.size ?? 1 / children.length);
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    return sizes.map((size) => size / total);
+  };
+  const panel = (node: WindowLayoutNode): WindowLayoutPanel => (node.kind === "window" ? { kind: "stack", activeWindowId: node.instanceId ?? node.windowKindId, children: [node] } : node);
+  const row = layout.kind === "split" && layout.axis === "horizontal" ? layout.children : [panel(layout)];
+  const place = declared.kind === "split" && declared.axis === "horizontal" ? declared.children.findIndex((child) => windowKindIdsOfLayoutV1({ root: child }).includes(window.windowKindId)) : -1;
+  const share = place < 0 ? 1 / (row.length + 1) : Math.min(0.5, Math.max(0.1, sharesOf((declared as WindowLayoutSplitNode).children)[place]!));
+  const shares = sharesOf(row);
+  return { ...(layout.kind === "split" && layout.axis === "horizontal" ? layout : { kind: "split" as const, axis: "horizontal" as const }), children: [...row.map((child, index) => ({ ...child, size: shares[index]! * (1 - share) })), { ...panel(window), size: share }] };
 }
 
 /** 🪟️ The window kinds the layout `device` presents holds: the named layout whose id is the device id or ends in `-<device id>` (`norm-visual-mobile`), or `null` when the app declares none for the device, which leaves every declared kind available. */

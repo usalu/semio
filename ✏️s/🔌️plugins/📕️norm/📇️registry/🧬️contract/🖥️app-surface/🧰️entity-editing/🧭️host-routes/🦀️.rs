@@ -66,12 +66,9 @@ fn route_of(action: &ShortcutAction) -> HostRoute {
         | ShortcutAction::NudgeHandle { .. }
         | ShortcutAction::CycleHandle { .. }
         | ShortcutAction::CycleGripInEntity { .. }
-        | ShortcutAction::ConfirmHandle
         | ShortcutAction::CancelHandle
         | ShortcutAction::ToggleSceneAsList
-        | ShortcutAction::SearchCatalogue
-        | ShortcutAction::ClearSelection
-        | ShortcutAction::Help => HostRoute::Local,
+        | ShortcutAction::ClearSelection => HostRoute::Local,
     }
 }
 

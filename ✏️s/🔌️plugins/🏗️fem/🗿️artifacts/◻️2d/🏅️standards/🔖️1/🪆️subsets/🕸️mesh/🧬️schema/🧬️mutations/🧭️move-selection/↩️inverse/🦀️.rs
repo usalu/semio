@@ -9,7 +9,7 @@ pub fn inverse<Op: From<ChangeNode> + From<ChangeRegion>>(payload: &MoveSelectio
     let outcome = super::diff::diff(payload, base);
     let negative = protocol::ColdDiffAlgebra::inverse(outcome.diff(), base);
     let nodes = negative.nodes.into_iter().flat_map(|delta| delta.modified).map(|row| Op::from(ChangeNode { id: row.id, patch: row.patch }));
-    let regions = negative.regions.into_iter().flat_map(|delta| delta.modified).map(|row| Op::from(ChangeRegion { id: row.id, patch: row.patch }));
+    let regions = negative.regions.into_iter().flat_map(|delta| delta.modified).map(|row| Op::from(ChangeRegion::fields(row.id, row.patch)));
     let mut rows: Vec<_> = nodes.chain(regions).collect();
     rows.reverse();
     Ok(rows)

@@ -1,14 +1,14 @@
 {
- "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (macOS holds every open of a network volume until its consent prompt is answered); `blocks-at-stat` never answers (a hard mount whose server is gone). `workerBound`: probing `distinctRoots` different roots one after another keeps at most `maximumIdleProbeWorkers` probe threads (the value of the store gate policy), and the thread of a root whose probe is still blocked is never ended.",
+ "description": "Probes of the store root: the worker that lists it, the state of the root and what the probe reports. `blocks-after-stat` answers the stat and never lists (a loaded server or link, or an open the system holds); `blocks-at-stat` never answers (a hard mount whose server is gone). `workerBound`: probing `distinctRoots` different roots one after another keeps at most `maximumIdleProbeWorkers` probe threads (the value of the store gate policy), and the thread of a root whose probe is still blocked is never ended.",
  "deadlineMilliseconds": 200,
  "limitMilliseconds": 3000,
- "concurrent": {"blocked":"waiting-for-consent","recovered":"ok"},
- "blockedOpen": {"status":0,"access":"waiting-for-consent"},
- "workerBound": {"maximumIdleProbeWorkers":4,"distinctRoots":12,"blockedStaysShared":"waiting-for-consent"},
+ "concurrent": {"blocked":"slow","recovered":"ok"},
+ "blockedOpen": {"status":0,"access":"slow"},
+ "workerBound": {"maximumIdleProbeWorkers":4,"distinctRoots":12,"blockedStaysShared":"slow"},
  "cases": [
   {"name": "a listed directory", "root": "directory", "worker": "normal", "expect": "ok"},
   {"name": "a missing mount", "root": "missing", "worker": "normal", "expect": "missing"},
-  {"name": "a volume that waits for consent", "root": "directory", "worker": "blocks-after-stat", "expect": "waiting-for-consent"},
+  {"name": "a volume whose listing does not return in time", "root": "directory", "worker": "blocks-after-stat", "expect": "slow"},
   {"name": "a server that does not answer", "root": "directory", "worker": "blocks-at-stat", "expect": "stalled"}
  ]
 }

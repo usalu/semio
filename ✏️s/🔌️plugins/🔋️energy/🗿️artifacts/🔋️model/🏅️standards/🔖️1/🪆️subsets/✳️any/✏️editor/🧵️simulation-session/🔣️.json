@@ -524,6 +524,14 @@
         ],
         "en": "The outline of window {0} is not a polygon in the plane of its surface",
         "de": "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"
+      },
+      {
+        "code": 42,
+        "id": "weatherNotOpen",
+        "verdict": "danger",
+        "args": [],
+        "en": "The weather file is not open: open the linked EPW weather file, then run the simulation again",
+        "de": "Die Wetterdatei ist nicht geöffnet: die verknüpfte EPW-Wetterdatei öffnen und die Simulation erneut ausführen"
       }
     ],
     "receiving": {

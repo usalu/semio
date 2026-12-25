@@ -231,3 +231,23 @@ collapsing by hand is what several people do at the same time. Adding must not c
 order is settled the same way on every replica. All other kinds ("target is gone" as `Error`) behave like every other artifact in the
 repository; their right place is the store (blocker g1-m20-620), the list per editor is in `close-and-history.md`.
 Known limit in bitmap: colors are addressed by index, so an edit merged after a palette change can hit another color.
+
+## ⏯️ A new request while a solve is running or paused (24 December)
+
+One rule for all five editors; a request is never dropped silently.
+
+1. There is one fill run per document view. Solve, Collapse Selected and the fill tools of the run panel and the toolbar all address that run; none starts a second one beside it, from whichever window they are used.
+2. **Collapse Selected** while a run is live or paused: the run takes the new selection, keeps every slot that is shown as decided, and goes on. Slots outside the selection that are not decided stay open.
+3. **Solve** while a run is paused: it goes on where it stands. If the run was limited to a selection, it widens to all slots and keeps what is shown as decided.
+4. If the kept slots cannot be completed, the run ends with the usual contradiction message, which names keeping the shown slots as the possible reason and offers a new solve.
+5. A changed document or setting restarts the run on the new document; a paused run stays paused.
+6. While a cancelled run is still closing, a request is answered with a notice in the person's language (closing, try again in a moment).
+7. What is shown is what counts: window, inspector, Keep, export and the kept slots of rule 2 and 3 read the same state.
+
+### The run panel, toolbar and chords from another window (24 December, web shell)
+
+- How it was: `toolRunStart` carried the focused window (keyboard chord) or none (panel button, then the focused window), and the guest admits a read-only run per tool and window, so a second run could start. Pause, resume, step and abort name the run (`runId`, else the primary run) and always reached it.
+- Now (`🛠️ShellHelpers/⏯️tool-run-window`, applied in the input funnel to every `toolRunStart`, also the editors' own effects): the target is the window of the program's last start of that tool while it is open; else the dispatching window if it is of the first open kind in `run.windows`; else the first open instance of that kind; no declared kind open, or a mutating run: unchanged.
+- A `toolRunStart` of the editor's own effects goes through the same rule (`⚡️host-effects`); a window of the first declared kind that the program names itself is taken as it is.
+- An editor declares `ToolRunDefinition.windows` with the run's home window kind first. All five do; no Rust change.
+- Not covered: the window that holds a live run is closed and another one is open (the new start opens a second run); the wgpu shell; grid3d's second tool `collapse_selected` is its own lane beside `fill`.

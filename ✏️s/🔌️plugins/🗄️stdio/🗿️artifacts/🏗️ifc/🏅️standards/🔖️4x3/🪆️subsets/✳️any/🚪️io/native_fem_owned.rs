@@ -246,6 +246,7 @@ impl<'a> Graph<'a> {
                 Some("PASCAL") => ("PRESSUREUNIT", [-1, 1, -2, 0, 0, 0, 0], 1.),
                 Some("GRAM") => ("MASSUNIT", [0, 1, 0, 0, 0, 0, 0], 0.001),
                 Some("NEWTON") => ("FORCEUNIT", [1, 1, -2, 0, 0, 0, 0], 1.),
+                Some("KELVIN") => ("THERMODYNAMICTEMPERATUREUNIT", [0, 0, 0, 0, 1, 0, 0], 1.),
                 _ => return Err(unsupported("SI analytical unit is outside native admission")),
             };
             if unit.args.get(1).and_then(IfcValue::as_enum) != Some(tag) {
@@ -296,6 +297,7 @@ impl<'a> Graph<'a> {
             Some("MASSDENSITYUNIT") => [-3, 1, 0, 0, 0, 0, 0],
             Some("MOMENTOFINERTIAUNIT") => [4, 0, 0, 0, 0, 0, 0],
             Some("TORQUEUNIT") => [2, 1, -2, 0, 0, 0, 0],
+            Some("THERMALEXPANSIONCOEFFICIENTUNIT") => [0, 0, 0, 0, -1, 0, 0],
             _ => return Err(unsupported("derived analytical unit tag is outside native admission")),
         };
         if dimensions != expected || !scale.is_finite() || scale <= 0. {
@@ -379,6 +381,31 @@ fn definition<'a>(graph: &Graph<'a>, kind: u8, target: u64, name: &str, owner: &
         found = Some(value.id);
     }
     graph.entity(found.ok_or_else(|| invalid("necessary analytical canonical definition is absent"))?, owner)
+}
+/// 🌡️ The mechanical property set's expansion coefficient of one material, `0.0` when the source states none.
+fn thermal_expansion(graph: &Graph<'_>, material: u64, owner: &mut Owner<'_, '_>) -> Result<f64, ValueError> {
+    let mut found = None;
+    for entry in graph.rows(4, material) {
+        let row = &graph.source.entities[entry.index];
+        work(owner, 24)?;
+        if row.args.first().and_then(IfcValue::as_str) != Some("Pset_MaterialMechanical") {
+            continue;
+        }
+        for value in list(row.args.get(2))? {
+            let property = graph.at(Some(value), owner)?;
+            work(owner, 27)?;
+            if property.args.first().and_then(IfcValue::as_str) == Some("ThermalExpansionCoefficient")
+                && found.replace(graph.measure(property, "IFCTHERMALEXPANSIONCOEFFICIENTMEASURE", [0, 0, 0, 0, -1, 0, 0], owner)?).is_some()
+            {
+                return Err(invalid("analytical thermal expansion coefficient is repeated"));
+            }
+        }
+    }
+    let alpha = found.unwrap_or(0.);
+    if alpha < 0. {
+        return Err(invalid("analytical thermal expansion coefficient is negative"));
+    }
+    Ok(alpha)
 }
 fn engineering(graph: &Graph<'_>, definition: &IfcEntity, index: usize, name: &str, kind: &str, dimensions: [i32; 7], owner: &mut Owner<'_, '_>) -> Result<f64, ValueError> {
     let p = graph.property(definition, index, name, owner)?;
@@ -711,7 +738,7 @@ fn nodes(source: &IfcSnapshot, frame: &mut Projection, owner: &mut Owner<'_, '_>
             count += usize::from(*v);
         }
         work(owner, size_of::<FemSupport>())?;
-        *support = Some(FemSupport { id: String::new(), node_id: String::new(), fixed: Vec::new() });
+        *support = Some(FemSupport { id: String::new(), node_id: String::new(), fixed: Vec::new(), spring: Default::default(), face: Default::default() });
         let v = support.as_mut().unwrap();
         v.id = copy(key(entity.id, &mut [0; 23]), owner)?;
         v.node_id = copy(key(entity.id, &mut [0; 23]), owner)?;
@@ -752,8 +779,9 @@ fn definitions(source: &IfcSnapshot, frame: &mut Projection, owner: &mut Owner<'
         if e <= 0. || g <= 0. || rho <= 0. || nu <= -1. || nu >= 0.5 {
             return Err(invalid("analytical isotropic material is outside physical bounds"));
         }
+        let alpha = thermal_expansion(&graph, *id, owner)?;
         work(owner, size_of::<FemMaterialValue>())?;
-        *material = Some(FemMaterialValue { id: String::new(), name: String::new(), e, g, nu, rho });
+        *material = Some(FemMaterialValue { id: String::new(), name: String::new(), e, g, nu, rho, alpha });
         let m = material.as_mut().unwrap();
         m.id = copy(key(*id, &mut [0; 23]), owner)?;
         m.name = copy(row.args.first().and_then(IfcValue::as_str).unwrap_or(""), owner)?;

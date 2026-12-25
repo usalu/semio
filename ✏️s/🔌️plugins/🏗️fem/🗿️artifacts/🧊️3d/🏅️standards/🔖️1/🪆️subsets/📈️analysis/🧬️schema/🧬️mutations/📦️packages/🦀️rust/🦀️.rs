@@ -19,6 +19,16 @@ pub mod standards {
                 pub mod schema {
                     #[path = "."]
                     pub mod mutations {
+                        #[path = "../../🩹️change-analysis-settings/🦀️.rs"]
+                        pub mod change_analysis_settings;
+                        #[path = "../../🩹️change-mesh-settings/🦀️.rs"]
+                        pub mod change_mesh_settings;
+                        #[path = "../../🧩️create-mesh-size/🦀️.rs"]
+                        pub mod create_mesh_size;
+                        #[path = "../../🩹️change-mesh-size/🦀️.rs"]
+                        pub mod change_mesh_size;
+                        #[path = "../../🗑️delete-mesh-size/🦀️.rs"]
+                        pub mod delete_mesh_size;
                         #[path = "."]
                         pub mod update_analysis_settings {
                             #[path = "../../🎛️update-analysis-settings/🦀️.rs"]

@@ -262,7 +262,6 @@ impl EnergyJobAuthority {
             return Ok(false);
         }
         let Some((fragment, length)) = fragment else {
-            context.consume_fuel(1);
             if builder.staged_page_len().is_some() {
                 let turn = builder.commit_staged_page_funded(context);
                 energy_post(context, turn).map_err(backing)?;
@@ -287,14 +286,14 @@ impl EnergyJobAuthority {
             energy_post(context, turn).map_err(backing)?;
             return Ok(false);
         }
-        context.consume_fuel(1);
         if builder.staged_page_remaining() < length {
             let turn = builder.commit_staged_page_funded(context);
             energy_post(context, turn).map_err(backing)?;
             return Ok(false);
         }
         let turn = builder.write_staged_source_funded(context, &fragment[..length]);
-        if energy_post(context, turn).map_err(backing)? {
+        let written = energy_post(context, turn).map_err(backing)?;
+        if written {
             build.field = build.field.checked_add(1).ok_or(EnergyWireRejection::Items)?;
         }
         Ok(false)
@@ -313,7 +312,6 @@ impl EnergyJobAuthority {
 
     pub(super) fn drive_wire_publication(&mut self, context: &mut StepContext<'_>) -> Option<EnergyRun> {
         if self.builder_retiring.is_some() {
-            context.consume_fuel(1);
             let demand = match self.builder_retiring.as_deref().map(energy_builder_demand) { Some(Ok(demand)) => demand, _ => return Some(Self::fault()) };
             let builder = &mut self.builder_retiring;
             return match crate::retirement::energy_effect_step(context, demand, |effect| energy_builder_close(builder, effect)) {
@@ -322,7 +320,6 @@ impl EnergyJobAuthority {
             };
         }
         if let Some(retiring) = self.publication.retiring_preview.as_mut() {
-            context.consume_fuel(1);
             let demand = match retiring.retirement_demands() { Ok(demand) => demand, Err(_) => return Some(Self::fault()) };
             match crate::retirement::energy_effect_step(context, demand, |effect| retiring.close_step(effect)) {
                 Ok(_) => { if retiring.terminal_is_empty() { self.publication.retiring_preview = None; } return Some(EnergyRun::Yield); },

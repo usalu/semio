@@ -14,7 +14,7 @@ type DeclarationV1=Readonly<{project:string;configs:readonly string[];exact?:Rea
 /** 🗂️ Project declarations observed during one selection. */
 export type VitestDeclarationCacheV1=Map<string,DeclarationV1|null>;
 
-/** 📍️ Lists the projects that declare Vitest configs and may own a file, nearest first: at each directory from the file upward the project sitting there and the project at each declared location below it (a module whose TypeScript package holds the config of the tests beside the module tree), each with its declared configs (project-relative). A project that declares none is not listed.
+/** 📍️ Lists the projects that declare Vitest configs and may own a file, nearest first: at each directory from the file upward the project sitting there and the project at each declared location below it (a module whose TypeScript package holds the config of the tests beside the module tree), then, walking upward again, the project at each declared target location (a product whose React or other target package holds the config of tests that lie outside the target), so a target project never takes a file from a package project, each with its declared configs (project-relative). A project that declares none is not listed.
  * @see ../../../../🧬️schema/📋️project/🔣️.json */
 export function testFileVitestDeclarationsV1(root:string,file:string,rules:Pick<TestFilePolicyV1,"vitest">,cache:VitestDeclarationCacheV1=new Map(),foreign:boolean=true):readonly DeclarationV1[]{
  const found:DeclarationV1[]=[],visited=new Set<string>();
@@ -40,8 +40,8 @@ export function testFileVitestDeclarationsV1(root:string,file:string,rules:Pick<
   const declaration={project,configs:Object.freeze(configs),...(exact.size?{exact}:{})};
   cache.set(project,declaration);found.push(declaration);
  };
- for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
-  for(const location of rules.vitest.projectLocations)declare(unix.normalize(unix.join(directory,location)));
+ for(const locations of [rules.vitest.projectLocations,rules.vitest.targetLocations])for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
+  for(const location of locations)declare(unix.normalize(unix.join(directory,location)));
   if(directory==="."||directory==="/")break;
  }
  if(foreign)for(const project of (rules.vitest as {foreignProjects?:readonly string[]}).foreignProjects??[])declare(unix.normalize(project));

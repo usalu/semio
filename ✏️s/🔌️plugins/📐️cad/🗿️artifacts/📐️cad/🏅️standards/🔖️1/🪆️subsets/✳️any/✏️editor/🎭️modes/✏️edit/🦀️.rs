@@ -20,6 +20,8 @@ pub mod options {
 }
 #[path = "🗒️annotations/🦀️.rs"]
 pub mod annotations;
+#[path = "🗂️catalogue/🦀️.rs"]
+pub mod catalogue;
 #[path = "."]
 pub mod windows {
     #[path = "🪟️windows/🎚️config/🦀️.rs"]
@@ -36,7 +38,7 @@ pub mod windows {
 //#endregion 🧩️Modules
 
 use semio_s_artifact_cad_cad_config::CadDislocateOptions;
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, computing_text, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_to_world, preview_viewport, readout_rows, state_prompt, takes_release, tool_pick, Mark, PreviewAnnotation, Tone};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, computing_text, ignored_hint, line, keyed_transitions, list_interactions_for_model_definition, offered_values, preview_to_world, preview_viewport, readout_rows, state_prompt, takes_release, tool_pick, Mark, PreviewAnnotation, Tone};
 use semio_s_artifact_cad_cad_picking as picking;
 use semio_s_artifact_cad_cad_typology::{presented_model_definition_ids, resolve_typology_style};
 use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
@@ -241,16 +243,12 @@ pub fn world_meshes_json_cached(pane: CadPaneId, genesis: Option<&std::sync::Arc
 }
 //#endregion 🔖️MeshLaneCache
 
-/// 🎯️ Document identity for the pane's auto-fit: the host frames the content once per revision and
-/// never takes a user-moved camera back, so this must follow the DOCUMENT (which example is open and
-/// which objects its pane holds), not the object poses a transform edits.
-pub fn world_fit_revision(document: &CadSnapshot, pane: CadPaneId, objects: &[CadObject]) -> u32 {
+/// 🎯️ Document identity for the pane's auto-fit: the host frames the content once per revision, so the view moves by
+/// itself only when another document or example opens — never after an object is created, deleted, hidden or moved.
+pub fn world_fit_revision(document: &CadSnapshot, pane: CadPaneId) -> u32 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     document.id.hash(&mut hasher);
     pane.model_definition_id().hash(&mut hasher);
-    for object in objects {
-        object.id.hash(&mut hasher);
-    }
     (hasher.finish() >> 32) as u32
 }
 
@@ -265,6 +263,17 @@ fn dsl_object_upsert(entries: &mut Vec<(String, DslValue)>, key: &str, value: Ds
     }
 }
 
+/// 🧩️ The object a selected id belongs to: the id itself, or the owner of a component id
+/// `<object>.<vertex|edge|face>.<index>[~…]`.
+fn owner_id<'a>(id: &'a str, objects: &[CadObject]) -> &'a str {
+    let stem = id.split('~').next().unwrap_or(id);
+    let Some((stem, _)) = stem.rsplit_once('.') else { return id };
+    match stem.rsplit_once('.') {
+        Some((object_id, "vertex" | "edge" | "face")) if !objects.iter().any(|object| object.id == id) => object_id,
+        _ => id,
+    }
+}
+
 /// 🕹️ The scene's selection lane: the `"cad"` domain's selected/hovered ids RESTRICTED TO THIS PANE's
 /// objects, plus the dislocate gumball and engagement flags. The four panes share one domain, but
 /// `World3dHost` reads the lane's `hoveredId` as "the target THIS pane is publishing" (its
@@ -273,9 +282,10 @@ fn dsl_object_upsert(entries: &mut Vec<(String, DslValue)>, key: &str, value: Ds
 pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadObject], active_utility: Option<&str>, options: CadDislocateOptions) -> String {
     let runtime = &view.runtime;
     let wanted: std::collections::HashSet<&str> = view.interaction.ids.iter().chain(&view.interaction.hovered_ids).map(String::as_str).collect();
-    let held: std::collections::HashMap<&str, &CadObject> = if wanted.is_empty() { Default::default() } else { objects.iter().filter(|object| wanted.contains(object.id.as_str())).map(|object| (object.id.as_str(), object)).collect() };
-    let owned = |id: &String| held.contains_key(id.as_str());
-    let ids: Vec<String> = view.interaction.ids.iter().filter(|id| owned(id) && runtime.view.shows(id)).cloned().collect();
+    let owners: std::collections::HashSet<&str> = wanted.iter().map(|id| owner_id(id, objects)).collect();
+    let held: std::collections::HashMap<&str, &CadObject> = if owners.is_empty() { Default::default() } else { objects.iter().filter(|object| owners.contains(object.id.as_str())).map(|object| (object.id.as_str(), object)).collect() };
+    let owned = |id: &String| held.contains_key(owner_id(id, objects));
+    let ids: Vec<String> = view.interaction.ids.iter().filter(|id| owned(id) && runtime.view.shows(owner_id(id, objects))).cloned().collect();
     let hovered = view.interaction.hovered_ids.iter().find(|id| owned(id)).map(String::as_str);
     let mut value: DslValue = semio_framework_pack_json::from_json_str(&world3d_selection_json("rectangle", &ids, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| DslValue::object(Vec::new()));
     if let DslValue::Object(entries) = &mut value {
@@ -452,7 +462,7 @@ fn scene_lanes(view: &CadPlayView, pane: CadPaneId) -> std::rc::Rc<SceneLanes> {
     }
     SCENE_LANES_BUILT.set(SCENE_LANES_BUILT.get() + 1);
     let mut shown = cad_presented_objects(&composed.objects, &view.document.layers);
-    let fit = world_fit_revision(&view.document, pane, &shown);
+    let fit = world_fit_revision(&view.document, pane);
     shown.retain(|object| view.runtime.view.shows(&object.id));
     let (objects, geometry) = (shown.as_slice(), composed.geometry(pane));
     let mut lanes = SceneLanes {
@@ -539,7 +549,7 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
     let (section, pick_filter) = (window.section(), window.pick_granularity());
     scene.modelling_options = (section.is_some() || pick_filter.is_some()).then(|| World3dModellingOptions { pick_filter, section, highlight: None });
     scene.domain_id = Some(CAD_INTERACTION_DOMAIN.into());
-    scene.domain_granularity_id = Some(CAD_WORLD_PICK_GRANULARITY.into());
+    scene.domain_granularity_id = Some(window.pick_component().unwrap_or(CAD_WORLD_PICK_GRANULARITY).into());
     let name = match pane {
         CadPaneId::Shape => semio_plugin::surface_name(locale, "Shape view", "Formansicht"),
         CadPaneId::Building => semio_plugin::surface_name(locale, "Building view", "Gebäudeansicht"),
@@ -657,7 +667,7 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
     let picked = pane_session.and_then(tool_pick).map(|(_, picked)| WindowEngagementStatus { id: "cad-picked".into(), text: format!("{}: {}", labels.picked.as_str(), picked.len()) });
     let key_hints = pane_session.map(|_| WindowEngagementStatus { id: "cad-keys".into(), text: possible_engagements.iter().filter_map(|possible| Some(format!("{} {}", line::key_caps(possible.detail.as_deref()?), possible.label))).collect::<Vec<_>>().join(" · ") }).filter(|hint| !hint.text.is_empty());
     let step_text = pane_session.map_or_else(
-        || CadStep::parse(&runtime.engagement_step).map_or_else(|| runtime.engagement_step.clone(), |step| step.words(labels, terminology, locale)),
+        || CadStep::parse(&runtime.engagement_step).unwrap_or(CadStep::Idle).words(labels, terminology, locale),
         |session| {
             let prompt = state_prompt(session, terminology, locale);
             complaint.as_ref().map_or_else(|| prompt.clone(), |complaint| format!("{complaint} · {prompt}"))
@@ -677,15 +687,15 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
             on_abort: Some(cad_action("engagementAbort", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string()))])))),
         }),
         control: None,
-        controls: None,
+        controls: Some(vec![catalogue::cad_window_catalogue_state(pane_session.map(|session| session.interaction_id.as_str()), selected_count, terminology, locale)]),
         status: Some(
-            [
-                WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) },
-                WindowEngagementStatus { id: "engagement-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) },
-            ]
-            .into_iter()
+            (!session_active)
+                .then(|| WindowEngagementStatus { id: "cad-status".into(), text: format!("{selected_count} {}", labels.selected.as_str()) })
+                .into_iter()
+            .chain([WindowEngagementStatus { id: "engagement-step".into(), text: format!("{}: {step_text}", labels.step.as_str()) }])
             .chain(response)
             .chain(picked)
+            .chain(pane_session.and_then(|session| ignored_hint(session, locale)).map(|text| WindowEngagementStatus { id: "cad-ignored".into(), text }))
             .chain(pane_session.and_then(|session| computing_text(session, locale)).map(|text| WindowEngagementStatus { id: "cad-computing".into(), text }))
             .chain(pane_session.into_iter().flat_map(|session| readout_rows(session, terminology, locale)).map(|row| {
                 let mark = match row.tone {

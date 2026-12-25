@@ -209,6 +209,11 @@ impl DomainRecords {
         true
     }
 
+    /// 🧷️ The cells with exactly one candidate left, each with that tile.
+    pub fn singletons(&self) -> Vec<(u32, u32)> {
+        self.narrowed.iter().filter(|(_, domain)| domain.count_ones() == 1).filter_map(|(index, domain)| domain.iter_ones().next().map(|tile| (*index, tile.get()))).collect()
+    }
+
     /// 🎯️ How many recorded cells have exactly one candidate left.
     pub fn decided(&self) -> usize {
         self.decided

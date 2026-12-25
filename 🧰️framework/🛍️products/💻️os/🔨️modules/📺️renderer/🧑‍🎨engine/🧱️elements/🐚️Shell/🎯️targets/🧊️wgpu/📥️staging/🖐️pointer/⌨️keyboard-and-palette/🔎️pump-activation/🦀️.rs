@@ -164,6 +164,12 @@ impl<'ctx> PointerCtx<'ctx> {
         }
         semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
         let surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds, surface.controller_id.as_str())).collect::<Vec<_>>();
+        if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_insert_drop_action(x, y, &drag.drag_data, &surfaces) {
+            semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
+            self.surfaces.clear_world3d_catalogue_drop_previews();
+            self.as_actions().dispatch_action(action).await?;
+            return Ok(());
+        }
         if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_flow_widget_drop_action(x, y, &drag.drag_data, &surfaces) {
             semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
             self.surfaces.clear_world3d_catalogue_drop_previews();

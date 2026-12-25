@@ -147,6 +147,19 @@ fn set_panel_size_rejects_invalid_values() {
 
 /// 🧾️ Verifies all authored case inputs and reducer outputs against the committed fixtures.
 /// The independent TypeScript reducer checks the same language-neutral specimens.
+/// 🔢️ The canonical number form of the shell fixtures (RFC 8785): an integral number is written without a fraction, as JavaScript writes it, so Rust and TypeScript read the same values.
+fn canonical(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => match number.as_f64().filter(|float| number.is_f64() && float.fract() == 0.0 && float.abs() < 9.0e15) {
+            Some(float) => serde_json::Value::from(float as i64),
+            None => serde_json::Value::Number(number),
+        },
+        serde_json::Value::Array(items) => items.into_iter().map(canonical).collect(),
+        serde_json::Value::Object(fields) => serde_json::Value::Object(fields.into_iter().map(|(key, field)| (key, canonical(field))).collect()),
+        other => other,
+    }
+}
+
 #[test]
 fn constructed_cases_match_committed_fixtures() {
     use std::fs;
@@ -192,13 +205,13 @@ fn constructed_cases_match_committed_fixtures() {
     let assert_ok = |name: &str, state: ShellState, command: ShellCommand| {
         let (result_state, result_events) = reduce(&state, &command, 1_700_000_000_000).expect(name);
         let fixture = FixtureOk { name, state: &state, command: &command, expected: FixtureOkExpected { state: &result_state, events: &result_events } };
-        assert_eq!(&serde_json::to_value(&fixture).expect("serialize"), fixtures.get(name).expect(name), "fixture {name}");
+        assert_eq!(canonical(serde_json::to_value(&fixture).expect("serialize")), canonical(fixtures.get(name).expect(name).clone()), "fixture {name}");
         assert!(compared.borrow_mut().insert(name.to_owned()), "duplicate case {name}");
     };
     let assert_err = |name: &str, state: ShellState, command: ShellCommand| {
         let error = reduce(&state, &command, 1_700_000_000_000).expect_err(name);
         let fixture = FixtureErr { name, state: &state, command: &command, expected: FixtureErrExpected { error: &error } };
-        assert_eq!(&serde_json::to_value(&fixture).expect("serialize"), fixtures.get(name).expect(name), "fixture {name}");
+        assert_eq!(canonical(serde_json::to_value(&fixture).expect("serialize")), canonical(fixtures.get(name).expect(name).clone()), "fixture {name}");
         assert!(compared.borrow_mut().insert(name.to_owned()), "duplicate case {name}");
     };
 
@@ -418,13 +431,13 @@ fn fixtures_produce_expected_output() {
         if let Some(expected_error) = fixture.expected.get("error") {
             let error = outcome.expect_err(&format!("{}: expected error", fixture.name));
             let actual_error = serde_json::to_value(&error).expect("serialize error");
-            assert_eq!(&actual_error, expected_error, "fixture {} error mismatch", fixture.name);
+            assert_eq!(canonical(actual_error), canonical(expected_error.clone()), "fixture {} error mismatch", fixture.name);
         } else {
             let (state, events) = outcome.unwrap_or_else(|e| panic!("{}: expected ok, got {e:?}", fixture.name));
             let expected_state = fixture.expected.get("state").cloned().expect("expected.state");
             let expected_events = fixture.expected.get("events").cloned().expect("expected.events");
-            assert_eq!(serde_json::to_value(&state).expect("serialize state"), expected_state, "fixture {} state mismatch", fixture.name);
-            assert_eq!(serde_json::to_value(&events).expect("serialize events"), expected_events, "fixture {} events mismatch", fixture.name);
+            assert_eq!(canonical(serde_json::to_value(&state).expect("serialize state")), canonical(expected_state), "fixture {} state mismatch", fixture.name);
+            assert_eq!(canonical(serde_json::to_value(&events).expect("serialize events")), canonical(expected_events), "fixture {} events mismatch", fixture.name);
         }
         checked += 1;
     }

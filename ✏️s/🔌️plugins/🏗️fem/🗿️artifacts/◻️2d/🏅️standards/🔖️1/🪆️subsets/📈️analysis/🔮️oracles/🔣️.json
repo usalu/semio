@@ -31,10 +31,90 @@
               "directoryName": "🚫️denies"
             }
           ]
+        },
+        {
+          "mutationId": "change-analysis-settings",
+          "sourceMutationDirectoryName": "🩹️change-analysis-settings",
+          "mutationDirectoryName": "🩹️change-analysis-settings",
+          "scenarios": [
+            {
+              "id": "applies-change-analysis-settings-efc540",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "denies-change-analysis-settings-d45d0e",
+              "directoryName": "🚫️denies"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-mesh-settings",
+          "sourceMutationDirectoryName": "🩹️change-mesh-settings",
+          "mutationDirectoryName": "🩹️change-mesh-settings",
+          "scenarios": [
+            {
+              "id": "applies-change-mesh-settings-a2e69e",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "denies-change-mesh-settings-2cffed",
+              "directoryName": "🚫️denies"
+            }
+          ]
+        },
+        {
+          "mutationId": "create-mesh-size",
+          "sourceMutationDirectoryName": "🧩️create-mesh-size",
+          "mutationDirectoryName": "🧩️create-mesh-size",
+          "scenarios": [
+            {
+              "id": "applies-create-mesh-size-7c4662",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "denies-create-mesh-size-e79363",
+              "directoryName": "🚫️denies"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-mesh-size",
+          "sourceMutationDirectoryName": "🩹️change-mesh-size",
+          "mutationDirectoryName": "🩹️change-mesh-size",
+          "scenarios": [
+            {
+              "id": "applies-change-mesh-size-cfd142",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "denies-change-mesh-size-126afd",
+              "directoryName": "🚫️denies"
+            }
+          ]
+        },
+        {
+          "mutationId": "delete-mesh-size",
+          "sourceMutationDirectoryName": "🗑️delete-mesh-size",
+          "mutationDirectoryName": "🗑️delete-mesh-size",
+          "scenarios": [
+            {
+              "id": "applies-delete-mesh-size-013291",
+              "directoryName": "✅️applies"
+            },
+            {
+              "id": "denies-delete-mesh-size-7842af",
+              "directoryName": "🚫️denies"
+            }
+          ]
         }
       ],
       "kinds": [
-        "update-analysis-settings"
+        "update-analysis-settings",
+        "change-analysis-settings",
+        "change-mesh-settings",
+        "create-mesh-size",
+        "change-mesh-size",
+        "delete-mesh-size"
       ]
     }
   ],

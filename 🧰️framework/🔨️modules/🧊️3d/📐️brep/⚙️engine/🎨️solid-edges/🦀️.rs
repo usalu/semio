@@ -2,7 +2,7 @@
 //! allows before it is built. The blend itself is [`BrepOperation::FilletEdges`] or [`BrepOperation::ChamferEdges`].
 
 use super::*;
-use semio_framework_3d_brep_offset::blend::{blend_allowance, borders_outline, drawn_distance};
+use semio_framework_3d_brep_offset::blend::{blend_allowance, borders_outline, drawn_distance, tangent_chain};
 pub use semio_framework_3d_brep_offset::blend::{BlendReason, BlendShape, EdgeBlendAnalysis, EdgeBlendPoint, EdgeBlendRefusal};
 
 impl Brep {
@@ -42,6 +42,22 @@ impl Brep {
             }
         }
         Ok(None)
+    }
+
+    /// 🔗️ `edges` of `solid` followed by every sharp edge that runs tangentially out of them.
+    pub fn tangent_chain_sync(&mut self, solid: &GeometryHandle, edges: &[GeometryHandle]) -> Result<Vec<GeometryHandle>, BrepError> {
+        let picked = edges.iter().map(|edge| self.native.edge_id(edge)).collect::<Result<Vec<_>, _>>()?;
+        let (chain, added) = tangent_chain(&self.native.body, self.native.solid_id(solid)?, &picked).map_err(|error| BrepError::InvalidInput(error.to_string()))?;
+        let mut out = edges.to_vec();
+        if added > 0 {
+            for handle in self.deconstruct_sync(solid)?.edges {
+                let id = self.native.edge_id(&handle)?;
+                if chain.contains(&id) && !picked.contains(&id) {
+                    out.push(handle);
+                }
+            }
+        }
+        Ok(out)
     }
 
     /// 🧭️ What a blend of `edges` of `solid` allows, or why they cannot be blended. Nothing is built.

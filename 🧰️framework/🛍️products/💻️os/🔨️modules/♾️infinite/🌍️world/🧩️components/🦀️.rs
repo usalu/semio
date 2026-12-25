@@ -393,6 +393,9 @@ pub struct WorldOverlayState {
     pub face_overlay_applied_revision: u64,
 
     pub face_overlay_applied_draw_generation: u64,
+
+    /// ♿️ Key, role, text and politeness of every terrain overlay painted this frame.
+    pub terrain_accessibility: Vec<(&'static str, &'static str, String, bool)>,
 }
 
 /// 🧩️ World3d trace component: tool run trace layer.
@@ -620,6 +623,7 @@ impl WorldOverlayState {
             face_overlay_colors: [None; 3],
             scalar_field_status: World3dScalarFieldStatus::None,
             refused_instance_count: None,
+            terrain_accessibility: Vec::new(),
             sub_element_paint: WorldSubElementPaint::default(),
             face_overlay_applied_revision: u64::MAX,
             face_overlay_applied_draw_generation: u64::MAX,

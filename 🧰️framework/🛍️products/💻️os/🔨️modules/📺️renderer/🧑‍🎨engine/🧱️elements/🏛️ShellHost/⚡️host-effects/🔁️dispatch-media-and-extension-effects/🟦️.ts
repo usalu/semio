@@ -13,6 +13,8 @@ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦�
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { dispatchInvokeExtensionEffect } from "../../🔌️extension-runtime/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
+import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
 
 /** 🔂️ Schedules the program's self re-dispatch through the host continuation scheduler. */
 export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
@@ -29,8 +31,25 @@ export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRe
   }
   const current = () => isCurrentEffectOwner(effectOwner);
   const dispatch = makeEffectDispatchOne(pluginEntry, baseSession, applyDeferredResponse, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
-  scheduleDispatchAction(dispatchActionId, dispatchArgs as Record<string, unknown> | undefined, delayMs, async (action, args) => {
+  const toolRunStartArgs = (args: Record<string, unknown> | undefined) => {
+    const view = resolvedTargetViewState(baseSession);
+    const named = typeof args?.windowId === "string" ? args.windowId : undefined;
+    const requested = named ?? view.windowId ?? view.focusedWindowId;
+    const windowId = toolRunStartWindowV1({
+      app: baseSession.app,
+      toolId: args?.toolId,
+      activeToolId: view.activeToolId,
+      activeUtilityId: requested === undefined ? undefined : view.activeUtilityByWindowId?.[requested],
+      windows: view.windowInstances ?? [],
+      requested,
+      held: toolRunWindowsOfV1(pluginEntry.handle, baseSession.instanceId),
+      chosen: named !== undefined,
+    });
+    return windowId === undefined ? args : { ...args, windowId };
+  };
+  scheduleDispatchAction(dispatchActionId, dispatchArgs as Record<string, unknown> | undefined, delayMs, async (action, requestedArgs) => {
     if (!current()) return;
+    const args = action === TOOL_RUN_START_ACTION_ID ? toolRunStartArgs(requestedArgs) : requestedArgs;
     const gate = documentLoadGateRef.current;
     if (gate.loading(baseSession.pluginId, baseSession.instanceId)) {
       if (action === TIME_TRAVEL_VERBS.cancelReplay) return dispatch(action, args);

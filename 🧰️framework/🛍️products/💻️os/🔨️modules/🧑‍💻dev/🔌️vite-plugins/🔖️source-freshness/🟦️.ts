@@ -98,7 +98,7 @@ export function semioPlaygroundReactRefreshCoherenceVitePlugin() {
     transformIndexHtml: {
       order: "post" as const,
       handler(html: string, ctx: { readonly server?: { readonly config: { readonly base?: string; readonly server: { readonly hmr?: unknown } } } }) {
-        if (ctx.server?.config.server.hmr === false) return;
+        if (!ctx.server || ctx.server.config.server.hmr === false) return;
         if (html.includes("injectIntoGlobalHook")) return;
         const base = ctx.server?.config.base ?? "/";
         return [{ tag: "script", attrs: { type: "module" }, children: semioReactRefreshPreambleScript(base) }];

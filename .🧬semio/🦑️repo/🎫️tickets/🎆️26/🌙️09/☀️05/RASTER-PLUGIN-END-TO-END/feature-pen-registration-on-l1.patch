@@ -1,0 +1,57 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_plugin::WindowLayout;
+ 
+ pub const RASTER_PLAY_MODE_EDIT: &str = "edit";
+-pub const RASTER_TOOLS: [&str; 23] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape", "zoomCanvas"];
++pub const RASTER_TOOLS: [&str; 24] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectPen", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape", "zoomCanvas"];
+ 
+ /// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
+ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
+@@ -19,6 +19,7 @@
+     ("selectMarquee", ["Marquee Select", "Rahmenauswahl"], "square-dashed", "m"),
+     ("selectEllipse", ["Ellipse Select", "Ellipsenauswahl"], "circle", "o"),
+     ("selectLasso", ["Lasso Select", "Lassoauswahl"], "lasso", "l"),
++    ("selectPen", ["Pen", "Zeichenstift"], "pen-tool", "shift+p"),
+     ("selectWand", ["Wand Select", "Zauberstabauswahl"], "magnet", "w"),
+     ("paintBrush", ["Brush", "Pinsel"], "paintbrush", "b"),
+     ("paintPencil", ["Pencil", "Bleistift"], "pencil", "p"),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+@@ -11,7 +11,7 @@
+         "paintBucket" => vec![fill::measure(config, labels, true), target::measure(config, labels)],
+         "paintMagicEraser" => vec![fill::measure(config, labels, false), paint_tools::magic_eraser(config, labels), target::measure(config, labels)],
+         "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
+-        "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
++        "selectMarquee" | "selectEllipse" | "selectLasso" | "selectPen" => vec![selection::measure(config, labels), target::measure(config, labels)],
+         "sampleColor" => vec![target::measure(config, labels)],
+         "paintPencil" => vec![paint_tools::pencil(config, labels), paint_tools::presets(config, labels), target::measure(config, labels)],
+         "paintGradient" => vec![paint_tools::gradient(config, labels), target::measure(config, labels)],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
+@@ -6,6 +6,7 @@
+   "selectMarquee",
+   "selectEllipse",
+   "selectLasso",
++  "selectPen",
+   "selectWand",
+   "paintBrush",
+   "paintPencil",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
+@@ -72,6 +72,14 @@
+     ]
+   ],
+   [
++    "selectPen",
++    [
++      "setSelectionRadius",
++      "setPaintTarget",
++      "setMaskValue"
++    ]
++  ],
++  [
+     "sampleColor",
+     [
+       "setPaintTarget",

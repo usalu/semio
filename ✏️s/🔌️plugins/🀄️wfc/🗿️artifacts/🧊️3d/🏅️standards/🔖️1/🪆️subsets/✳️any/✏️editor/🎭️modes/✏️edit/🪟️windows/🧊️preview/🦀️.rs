@@ -369,13 +369,25 @@ pub struct OrbitPose {
     pub distance: f64,
 }
 
+/// 📐️ How close to straight above or below an orbit looks: short of the pole, where the heading is lost.
+const PITCH_LIMIT: f64 = std::f64::consts::FRAC_PI_2 - 1e-4;
+
+impl OrbitPose {
+    /// 📷️ The orbit that puts the camera at `position` looking at `target`; the inverse of [`orbit_camera_json`].
+    pub fn looking(position: [f64; 3], target: [f64; 3]) -> Self {
+        let [x, y, z] = [0, 1, 2].map(|axis| position[axis] - target[axis]);
+        let across = x.hypot(y);
+        Self { target, yaw: x.atan2(-y), pitch: z.atan2(across), distance: across.hypot(z) }
+    }
+}
+
 /// 🎥️ The camera of an authored orbit — position on the sphere of `distance` around `target`, +z up — or the framing pose
 /// while no orbit is authored. Pitch is held short of the poles so the up vector never degenerates.
 pub fn orbit_camera_json(document: &Wfc3dSnapshot, orbit: &OrbitPose) -> String {
     if !(orbit.distance.is_finite() && orbit.distance > 0.0) {
         return camera_json(document, 1.0);
     }
-    let pitch = orbit.pitch.clamp(-1.5, 1.5);
+    let pitch = orbit.pitch.clamp(-PITCH_LIMIT, PITCH_LIMIT);
     let direction = [pitch.cos() * orbit.yaw.sin(), -pitch.cos() * orbit.yaw.cos(), pitch.sin()];
     let position = [orbit.target[0] + direction[0] * orbit.distance, orbit.target[1] + direction[1] * orbit.distance, orbit.target[2] + direction[2] * orbit.distance];
     world3d_camera_projection_json(position, orbit.target, Some([0.0, 0.0, 1.0]), 1.0, &WorldProjectionConfig::default())

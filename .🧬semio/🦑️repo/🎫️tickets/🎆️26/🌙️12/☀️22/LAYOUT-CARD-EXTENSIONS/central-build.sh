@@ -9,7 +9,7 @@ cd "$ROOT" || exit 1
 LAYOUT="✏️s/🔌️plugins/📏️layout"
 MANIFEST="$LAYOUT/🗿️artifacts/📏️layout/Cargo.toml"
 LOG="$HERE/🗑️generated/central-$VERB-$(date +%H%M%S).log"; ln -sf "$LOG" "$HERE/🗑️generated/central-latest.log"
-names() { find "$LAYOUT" -name Cargo.toml -not -path '*/node_modules/*' -exec grep -hm1 '^name' {} + | cut -d'"' -f2 | grep '^semio-s-artifact-layout-' | sort -u; }
+names() { find "$LAYOUT" -name Cargo.toml -not -path '*/node_modules/*' -exec grep -hm1 '^name' {} + | cut -d'"' -f2 | grep '^semio-s-artifact-layout-' | grep -v 'layout-layout-page-drawing$' | sort -u; }
 ALL=$*
 [ -n "$ALL" ] || ALL=$(names)
 FLAGS=$(for p in $ALL; do printf ' -p %s' "$p"; done)

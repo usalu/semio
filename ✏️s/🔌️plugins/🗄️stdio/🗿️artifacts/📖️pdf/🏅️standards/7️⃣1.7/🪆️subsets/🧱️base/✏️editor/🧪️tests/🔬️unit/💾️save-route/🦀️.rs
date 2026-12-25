@@ -239,6 +239,7 @@ async fn cancelling_an_opened_pdf_save_midway_publishes_nothing_and_keeps_the_ba
     let revision = app.document_base_revision().unwrap();
     let document = app.document_identity().unwrap();
     app.bind_instance_id(meta.instance_id).await;
+    app.media.media_poll_budget_us = 0;
     let (fuel, grant) = (laws::OriginalFixtureCaller::turn_fuel(), scope.cx().retained_grant());
     let mut submitted = None;
     for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {

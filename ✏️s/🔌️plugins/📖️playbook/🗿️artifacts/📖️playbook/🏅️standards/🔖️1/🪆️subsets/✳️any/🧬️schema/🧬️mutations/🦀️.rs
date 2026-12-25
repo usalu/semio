@@ -99,6 +99,11 @@ pub use crate::schema::snapshot::PlaybookSnapshot;
 
 pub const PLAYBOOK_ARTIFACT_SCHEMA_ID: &str = "s.playbook.playbook";
 
+/// 📥️ The stdio kinds a playbook is read from.
+pub const PLAYBOOK_IMPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.txt"];
+/// 📤️ The stdio kinds a playbook is written to.
+pub const PLAYBOOK_EXPORT_STDIO_KINDS: &[&str] = &["stdio.docx", "stdio.html", "stdio.json", "stdio.md", "stdio.pdf", "stdio.txt"];
+
 /// 🪪️ Ticket 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1/§7.4 — the canonical
 /// `(artifact_kind, standard, subset)` coordinate for this artifact's `✳️any` subset, at the ARTIFACT
 /// level (not under `✏️editor`/`👁️viewer`) so the viewer can read it without ever importing through
@@ -129,8 +134,8 @@ pub fn artifact_kind() -> ArtifactKindSpec {
         schema: PLAYBOOK_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec![],
-        import_stdio_kinds: vec![],
+        export_stdio_kinds: PLAYBOOK_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: PLAYBOOK_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

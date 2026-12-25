@@ -354,6 +354,20 @@ impl ActivationPhase {
 /// as `CANCELLED`.
 pub const ACTIVATION_CANCELLED_FAULT_CODE: &str = "job.cancelled";
 
+thread_local! {
+    static DEFERRABLE_CALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// 🎫️ Marks this worker thread's call as one that outlives its answer as a job, so its bounds are the job's.
+pub fn mark_call_deferrable() {
+    DEFERRABLE_CALL.with(|deferrable| deferrable.set(true));
+}
+
+/// 🎫️ Whether this thread runs a call that is answered with a job handle once it takes long.
+pub fn call_is_deferrable() -> bool {
+    DEFERRABLE_CALL.with(std::cell::Cell::get)
+}
+
 /// 🎚️ Progress and cancellation for one session activation. Every interruptible phase boundary is a
 /// [`ActivationScope::checkpoint`]; a phase with measurable size (hashing) reports its fraction.
 pub struct ActivationScope {
@@ -844,6 +858,8 @@ pub fn map_fault(fault: &Fault) -> GatewayError {
         ACTIVATION_CANCELLED_FAULT_CODE => GatewayError::new(GatewayErrorCode::Cancelled, fault.message.clone()),
         code if code == store::sync::DocumentLinkStatus::AccessRevoked.code() => GatewayError::new(GatewayErrorCode::PermissionDenied, fault.message.clone()),
         code if code == store::sync::DocumentLinkStatus::LinkExpired.code() => GatewayError::new(GatewayErrorCode::PluginUnavailable, fault.message.clone()),
+        "app.message" => GatewayError::new(GatewayErrorCode::PreconditionFailed, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code })),
+        code if code.ends_with(".unknown") => GatewayError::new(GatewayErrorCode::NotFound, fault.message.clone()).with_details(serde_json::json!({ "faultCode": fault.code })),
         _ => GatewayError::new(GatewayErrorCode::Internal, fault.message.clone()),
     }
 }
@@ -951,7 +967,7 @@ impl MockInstanceState {
     }
 
     pub fn revision(&self) -> RevisionStamp {
-        RevisionStamp { artifact_id: self.artifact_id.clone(), head_edit_id: format!("edit-{}", self.head_edit_id), cursor: format!("gen-{}", self.generation) }
+        RevisionStamp { artifact_id: self.artifact_id.clone(), head_edit_id: format!("edit-{}", self.head_edit_id), cursor: format!("gen-{}", self.generation), line: None }
     }
 
     /// 💡️ Scripted exactly like every other arm of this in-memory store: an inference on an [Design notes](README.md#source-notes-582).

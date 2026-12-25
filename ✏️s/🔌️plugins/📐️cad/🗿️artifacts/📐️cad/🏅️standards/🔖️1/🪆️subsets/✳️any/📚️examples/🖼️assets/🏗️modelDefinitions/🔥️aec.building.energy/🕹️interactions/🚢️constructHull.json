@@ -2151,12 +2151,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Hull, storeys: {storeys}. Type the storey height or press Enter",
-                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben oder Enter drücken"
+                "en": "Hull, storeys: {storeys}. Type the storey height, then click or press Enter",
+                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Hull, storeys: {storeys}. Type the storey height or press Enter",
-                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben oder Enter drücken"
+                "en": "Hull, storeys: {storeys}. Type the storey height, then click or press Enter",
+                "de": "Hülle, Geschosse: {storeys}. Geschosshöhe eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {

@@ -1523,12 +1523,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Mark the attached sides, then press Enter",
-                "de": "Angebaute Seiten markieren, dann Enter drücken"
+                "en": "Mark the attached sides, then click or press Enter",
+                "de": "Angebaute Seiten markieren, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Mark the attached sides, then press Enter",
-                "de": "Angebaute Seiten markieren, dann Enter drücken"
+                "en": "Mark the attached sides, then click or press Enter",
+                "de": "Angebaute Seiten markieren, dann klicken oder Enter drücken"
               }
             },
             "position": {

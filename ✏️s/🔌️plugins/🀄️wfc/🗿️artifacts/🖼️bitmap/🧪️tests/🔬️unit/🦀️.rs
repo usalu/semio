@@ -309,6 +309,33 @@ mod mount_contract {
         }
     }
 
+    /// 🚪️ The foreign entries are exactly the declared stdio kinds (txt may travel over the text carrier) plus the image hub, each
+    /// once per direction, so a conversion nobody registers is noticed.
+    #[test]
+    fn the_io_declaration_registers_exactly_the_declared_conversions() {
+        use semio_os_kernel::io::io_mechanism::IoEntryDirection;
+        let io = crate::standards::v1::subsets::any::io::io();
+        for (direction, declared) in [(IoEntryDirection::Import, crate::standards::v1::subsets::any::io::import_stdio_kinds()), (IoEntryDirection::Export, crate::standards::v1::subsets::any::io::export_stdio_kinds())] {
+            let mut registered: Vec<String> = io
+                .entries
+                .iter()
+                .filter(|entry| entry.direction == direction)
+                .map(|entry| {
+                    let foreign = if direction == IoEntryDirection::Import { entry.from } else { entry.into };
+                    match foreign.artifact_kind {
+                        "framework.io.text" => "stdio.txt".to_string(),
+                        "s.stdio.semio" => format!("stdio.semio.{}", foreign.subset.0),
+                        kind => kind.trim_start_matches("s.").to_string(),
+                    }
+                })
+                .collect();
+            registered.sort();
+            let mut expected: Vec<String> = declared.iter().map(|kind| kind.to_string()).chain(["stdio.semio.image".to_string()]).collect();
+            expected.sort();
+            assert_eq!(registered, expected, "{direction:?}");
+        }
+    }
+
     #[test]
     fn the_mutation_vocabulary_is_the_committed_one() {
         assert_eq!(crate::mutations::KINDS.to_vec(), strings(&contract(), "mutationKinds"));

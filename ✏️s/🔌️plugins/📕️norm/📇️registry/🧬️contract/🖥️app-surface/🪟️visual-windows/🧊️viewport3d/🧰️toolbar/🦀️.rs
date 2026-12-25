@@ -1,6 +1,7 @@
 //! 🧰️ The viewport toolbar and window panel: field picker and playback transport above the `world-3d` surface, the one place every Eurocode viewport window renders its dynamics. See the viewport3d crate.
 
-use crate::viewport3d::config::{Lang, Viewport3dWindowConfig};
+use crate::viewport3d::config::{CameraPreset, ColourRamp, Lang, SectionPlane, Viewport3dWindowConfig};
+use semio_framework_value::{DslValue, FromValue};
 use crate::viewport3d::fields;
 use crate::lane_overlays::{apply, LaneOverlays};
 use crate::ViewLane;
@@ -8,7 +9,7 @@ use crate::viewport3d::lowering::{lower_dynamic, ViewportInputs};
 use crate::viewport3d::measure::MeasureState;
 use crate::viewport3d::parts::BasicTessellator;
 use crate::viewport3d::playback::{self, PlaybackState, ACTION_SEEK, ACTION_SELECT_TRACK, ACTION_SET_ACTIVE_FIELD, ACTION_SET_SPEED, ACTION_STEP, ACTION_TOGGLE_PLAY};
-use semio_s_plugin_norm_structural_scene::{Handle, LocalizedCopy, StructuralScene};
+use semio_s_plugin_norm_structural_scene::{Handle, LocalizedCopy, StructuralScene, Vec3};
 use crate::viewport3d::window::render_viewport_page;
 use crate::*;
 
@@ -34,6 +35,15 @@ impl ViewportView<'_> {
         let mut config = self.config.clone();
         config.active_field = self.lane.active_field.clone().or(config.active_field);
         config.playback_speed = self.lane.speed;
+        if let Some(preset) = self.lane.camera.preset.as_ref().and_then(|preset| CameraPreset::from_value(DslValue::String(preset.clone())).ok()) {
+            config.preset = preset;
+        }
+        if let Some(ramp) = self.lane.colour_map.as_ref().and_then(|ramp| ColourRamp::from_value(DslValue::String(ramp.clone())).ok()) {
+            config.ramp = ramp;
+        }
+        config.hidden_layers.extend(self.lane.hidden_layers.iter().cloned());
+        config.deformation_scale = self.lane.deformation_scale.unwrap_or(config.deformation_scale);
+        config.section = self.lane.section.map(|height| SectionPlane { origin: Vec3::new(0.0, 0.0, height), normal: Vec3::new(0.0, 0.0, 1.0), cap: true }).or(config.section);
         let playback = match self.lane.track.as_deref().and_then(|id| playback::find(&scene.tracks, id)) {
             Some(track) => {
                 let selected = PlaybackState { track: Some(track.id.clone()), playing: self.lane.playing, clock: self.lane.clock, ..PlaybackState::default() };
@@ -128,10 +138,9 @@ fn playback_row(scene: &StructuralScene, view: &ViewportView, index: usize, loca
         let transport = if state.playing { chrome("Pause", "Anhalten", locale) } else { chrome("Play", "Abspielen", locale) };
         return row(controller_id, "norm-viewport.play".into(), format!("{transport} · {readout}"), ACTION_TOGGLE_PLAY, None, None);
     }
-    let steps = [("back", "Step back", "Schritt zurück", -1), ("forward", "Step forward", "Schritt vor", 1)];
+    let steps = [("back", "Step back", "Schritt zurück", -1.0), ("forward", "Step forward", "Schritt vor", 1.0)];
     if let Some((id, en, de, direction)) = steps.get(index - 1).copied() {
-        let target = playback::reduce(state, &scene.tracks, speed, &playback::PlaybackCommand::Step(direction)).value;
-        return row(controller_id, format!("norm-viewport.step-{id}"), chrome(en, de, locale), ACTION_STEP, None, Some(target));
+        return row(controller_id, format!("norm-viewport.step-{id}"), chrome(en, de, locale), ACTION_STEP, None, Some(direction));
     }
     let index = index - PLAYBACK_TRANSPORT_ROWS;
     if let Some(key) = track.keyframes.get(index) {
@@ -206,14 +215,14 @@ pub fn render_toolbar(scene: &StructuralScene, view: &ViewportView, locale: Loca
 pub const VIEWPORT_TOUCH_ID: &str = "norm-viewport-touch";
 
 /// ✋️ The nudge buttons of the grips of the selection, what tap-to-nudge devices edit a handle with: per grip a minus and a plus row that nudge the bound field by one schema step (Shift and Alt scale are the keyboard's). A row carries the flat gesture that commits the nudged parameter in one `setFields` (the pointer drag's commit, freed from snapping so a step never snaps back), and says the current value as its description; a grip at its limit gets a row that says so. `focused` narrows the list to one grip.
-pub fn nudge_rows(handles: &[Handle], focused: Option<&str>, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
-    use crate::accessibility::published_nodes::rest_parameter;
+pub fn nudge_rows(handles: &[Handle], rests: &std::collections::BTreeMap<String, f64>, focused: Option<&str>, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
+    use crate::accessibility::published_nodes::rest_among;
     use crate::accessibility::screen_reader::handle_value_text;
     use crate::direct_manipulation::{nudge, Modifiers};
     let lang = Lang::of(locale);
     let mut rows = Vec::new();
     for handle in handles.iter().filter(|handle| focused.map_or(true, |id| id == handle.id)) {
-        let at = rest_parameter(handle);
+        let at = rest_among(rests, handle);
         let name = text_of(&handle.accessible_name, locale);
         let value = handle_value_text(handle, at, lang);
         for (id, sign, direction) in [("minus", "\u{2212}", -1.0), ("plus", "+", 1.0)] {
@@ -234,7 +243,7 @@ pub fn nudge_rows(handles: &[Handle], focused: Option<&str>, locale: Locale, con
 /// 🖐️ The touch controls of the viewport panel of a live editor: the Edit menu while the view lane holds it open ([`render_touch_menu`] over the entries the published selection, clip and governing check allow, with a row that closes it; its accessibility nodes are published for the screen reader; the shell hook closes it on an outside tap or Escape) and, on a device whose profile asks for nudge buttons, the nudge rows of the selected grips. The tree is a touch tree: every row is at least 44 px tall. `None` when neither applies.
 pub fn render_touch_controls(view: &ViewportView, device: Option<crate::viewport3d::config::DeviceClass>, domain_id: &str, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Option<BuiltNode>> {
     let nudges = match device {
-        Some(class) if crate::device_profiles::device_profile(class).nudge_buttons => nudge_rows(&view.lanes.handles, view.lanes.focused.as_deref(), locale, controller_id)?,
+        Some(class) if crate::device_profiles::device_profile(class).nudge_buttons => nudge_rows(&view.lanes.handles, &view.lanes.rests, view.lanes.focused.as_deref(), locale, controller_id)?,
         _ => Vec::new(),
     };
     crate::note_touch_menu(domain_id, view.lane.menu);
@@ -291,10 +300,16 @@ pub fn lowered_viewport(scene: &StructuralScene, view: &ViewportView, selected: 
     let measure = MeasureState::default();
     let inputs = ViewportInputs { config: &view.config, selected, hovered: None, measure: &measure, lang };
     let mut lowered = apply(lower_dynamic(scene, &inputs, &view.playback, &BasicTessellator::default()), scene, &view.lanes);
-    if view.lane.check.is_some() || view.lane.frame {
-        let ids: Vec<String> = selected.iter().filter_map(|address| match crate::viewport3d::picking::resolve(scene, address) { Some(crate::viewport3d::picking::PickTarget::Entity { entity, .. }) => Some(entity.id), _ => None }).collect();
-        lowered.camera = crate::viewport3d::camera::fit_selection(scene, &ids, view.config.preset);
+    let ids = || selected.iter().filter_map(|address| match crate::viewport3d::picking::resolve(scene, address) { Some(crate::viewport3d::picking::PickTarget::Entity { entity, .. }) => Some(entity.id), _ => None }).collect::<Vec<String>>();
+    match view.lane.frame.as_deref() {
+        Some("selection") => lowered.camera = crate::viewport3d::camera::fit_selection(scene, &ids(), view.config.preset),
+        Some("worst") => lowered.camera = crate::viewport3d::camera::fit_worst(scene, view.config.preset),
+        Some(_) => {}
+        None if view.lane.check.is_some() => lowered.camera = crate::viewport3d::camera::fit_selection(scene, &ids(), view.config.preset),
+        None => {}
     }
+    let camera = &view.lane.camera;
+    lowered.camera = crate::viewport3d::camera::adjust(lowered.camera, camera.yaw, camera.pitch, camera.pan_x, camera.pan_y, camera.zoom.unwrap_or(1.0));
     lowered
 }
 
@@ -322,7 +337,7 @@ fn viewport_node_count(node: &BuiltNode) -> usize {
 pub fn render_viewport_panel(body_key: &str, scene: &StructuralScene, view: &ViewportView, selected: &[String], domain_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let lang = Lang::of(locale);
     let view = &view.resolved(scene);
-    publish_viewport_access(domain_id, scene, selected, &view.lanes.handles, lang);
+    publish_viewport_access(domain_id, scene, selected, &view.lanes.handles, &view.lanes.rests, lang);
     let lowered = lowered_viewport(scene, view, selected, lang);
     let (toolbar, toolbar_nodes) = render_toolbar(scene, view, locale, controller_id)?;
     let mut children: Vec<BuiltNode> = toolbar.into_iter().collect();

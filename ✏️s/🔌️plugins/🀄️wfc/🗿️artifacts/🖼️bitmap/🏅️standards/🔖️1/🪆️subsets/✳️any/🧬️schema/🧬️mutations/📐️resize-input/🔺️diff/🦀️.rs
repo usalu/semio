@@ -11,16 +11,16 @@ use crate::schema::snapshot::{BitmapSnapshot, BITMAP_MAX_EDGE};
 
 pub fn diff(payload: &super::ResizeInput, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
     if payload.width == 0 || payload.height == 0 {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "An input bitmap may not have a zero edge.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::INPUT_ZERO_EDGE.with(&[]).to_string(), ["input".to_string()]);
     }
     if payload.width > BITMAP_MAX_EDGE || payload.height > BITMAP_MAX_EDGE {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("An input edge may not exceed {BITMAP_MAX_EDGE}."), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::INPUT_EDGE_LIMIT.with(&[&BITMAP_MAX_EDGE]).to_string(), ["input".to_string()]);
     }
     if base.input.width == payload.width && base.input.height == payload.height {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("The input is already {}×{}.", payload.width, payload.height));
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::INPUT_SIZE_HELD.with(&[&payload.width, &payload.height]).to_string());
     }
     if base.input.indices().is_none() {
-        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", "The base input pixel buffer does not decode.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", crate::schema::snapshot::messages::BASE_UNDECODABLE.with(&[]).to_string(), ["input".to_string()]);
     }
     protocol::MutationOutcome::new(BitmapDiff { input: BitmapInputPatch { size: Some(BitmapSize { width: payload.width, height: payload.height }), writes: Vec::new() }, ..Default::default() })
 }

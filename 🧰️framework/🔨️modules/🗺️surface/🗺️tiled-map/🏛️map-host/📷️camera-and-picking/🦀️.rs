@@ -647,7 +647,7 @@ impl MapHost {
             };
             let world = projection::lonlat_to_world(lon, lat);
             self.camera.x = world.x;
-            self.camera.y = world.y;
+            self.camera.y = -world.y;
             self.camera.zoom = (self.camera.zoom * 1.75).clamp(min_zoom, max_zoom);
         } else {
             if coordinates.len() < 2 {
@@ -666,7 +666,7 @@ impl MapHost {
             }
             let fit = |pixels: f64, span: f64| pixels * 0.55 / span.max(f64::EPSILON);
             self.camera.x = (min_x + max_x) * 0.5;
-            self.camera.y = (min_y + max_y) * 0.5;
+            self.camera.y = -(min_y + max_y) * 0.5;
             self.camera.zoom = fit(self.viewport.width as f64, max_x - min_x).min(fit(self.viewport.height as f64, max_y - min_y)).min(FOCUS_ZOOM_MAX).clamp(min_zoom, max_zoom);
         }
         self.clamp_camera_to_world();

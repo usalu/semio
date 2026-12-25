@@ -26,6 +26,8 @@ import {REMODELING_MUTATION_TAGS, applyRemodelingMutation, remodelingMutationOut
 import {decodeRemodelingMutation} from "../../../🚪️io/📝️text/🧬️mutations/🔣️json/🟦️.ts";
 import {remodelingArtifactFromSnapshot, remodelingArtifactToSnapshot} from "../../🟦️.ts";
 import { remodelingSnapshotFromDslText } from "../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🟦️.ts";
+import {Matrix4,Quaternion,Vector3} from "three";
+import regionCorners from "../../../🧪️tests/🧫️fixtures/🧊️region-corners/🔣️.json";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -310,3 +312,21 @@ describe("QC export portable report", () => {
     expect(fixture.filename).toBe("remodeling-qc-report.json");
   });
 });
+
+//#region 🧊️Region corners
+/** 🔁️ A three.js quaternion from the stored `(w, x, y, z)` order. */
+const quaternion=([w,x,y,z]:number[]):Quaternion=>new Quaternion(x,y,z,w);
+
+/** 🌍️ Corner `index` in the world: bit 0, 1 and 2 select the positive side along the box axes x, y and z. */
+const corner=(index:number):number[]=>{
+  const {placement,region}=regionCorners;
+  const box=new Matrix4().compose(new Vector3(...region.center),quaternion(region.rotationWxyz),new Vector3(1,1,1));
+  const world=new Matrix4().compose(new Vector3(...placement.translation),quaternion(placement.rotationWxyz),new Vector3(placement.scale,placement.scale,placement.scale));
+  return new Vector3(...region.halfExtents.map((extent,axis)=>(index&(1<<axis)?extent:-extent))).applyMatrix4(box).applyMatrix4(world).toArray();
+};
+
+describe("region world corners",()=>{it("agree between the committed fixture and three.js",()=>{
+  expect(regionCorners.corners).toHaveLength(8);
+  regionCorners.corners.forEach((expected,index)=>corner(index).forEach((value,axis)=>expect(value).toBeCloseTo(expected[axis]!,9)));
+});});
+//#endregion 🧊️Region corners

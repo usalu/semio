@@ -42,7 +42,7 @@ use semio_s_artifact_cad_cad_interaction_commits::{commit_command_finish, commit
 #[cfg(test)]
 use semio_framework_3d_brep_engine::{BrepKernel, CurvePiece};
 
-pub use semio_s_artifact_cad_cad_interaction_commits::{quantities::exact_measures, CommitOutcome, CommitRefusal, CommitScene, CreatedObject, Measurement, Quantity, RefusalReason, Replacement};
+pub use semio_s_artifact_cad_cad_interaction_commits::{quantities::exact_measures, quantities::surface_area, CommitOutcome, CommitRefusal, CommitScene, Copied, CreatedObject, Measurement, Quantity, RefusalReason, Replacement};
 pub use typed::{fold_name, mark_value, named_value, offered_values, remember_value, step_value, typed_value, value_names, value_title, NamedValue, OfferedValue, TypedValue};
 #[cfg(test)]
 use typed::offered_scalar_entries;
@@ -585,10 +585,25 @@ pub fn takes_release(session: &CadEngagementScratch) -> bool {
     compiled_by_id(&session.interaction_id).is_some_and(|compiled| compiled.spec.machine.states.iter().any(|state| state.release.is_some()))
 }
 
-/// 👇️ The pointer goes down: a click as always, remembering the place for a drag that may follow.
+/// 🏁️ Whether a click finishes the current step: it takes no point and no operand of its own, and its confirm leads to
+/// the tool's commit. A step that only moves or types a value is finished by clicking as well as by Enter.
+pub fn click_confirms(session: &CadEngagementScratch) -> bool {
+    let Some(compiled) = compiled_by_id(&session.interaction_id) else { return false };
+    compiled.state(&session.state).is_some_and(|state| {
+        let commits = |target: &str| compiled.spec.commit.from_states.iter().any(|from| from == target) || compiled.state(target).is_some_and(|state| state.r#final);
+        state.selection.is_none()
+            && !state.on.iter().any(|handler| matches!(handler.event.as_str(), "pointer.down" | "selection.changed"))
+            && state.on.iter().filter(|handler| handler.event == "confirm").flat_map(|handler| handler.transitions.iter()).any(|transition| transition.target.as_deref().is_some_and(|target| commits(target)))
+    })
+}
+
+/// 👇️ The pointer goes down: a click as always, which also confirms a step only Enter would otherwise finish (see
+/// [`click_confirms`]), remembering the place for a drag that may follow.
 pub fn press(session: &mut CadEngagementScratch, pointer: &Pointer) -> bool {
     session.context.0.remove(POINTER_PRESS);
-    let reacted = click(session, pointer.payload().as_ref());
+    let confirms = click_confirms(session);
+    let moved = click(session, pointer.payload().as_ref());
+    let reacted = (confirms && apply_event(session, "confirm", None)) || moved;
     if let Some(point) = pointer.point.filter(|_| takes_release(session)) {
         session.context.0.insert(POINTER_PRESS.into(), vec3_json(point));
         return true;
@@ -822,6 +837,25 @@ pub fn outdated_pointer(session: &CadEngagementScratch, revision: Option<f64>) -
     revision.is_some_and(|named| named != f64::from(pointer_revision(session)))
 }
 
+/// 🎯️ The point a click names in the current step when it was measured on a preview that no longer holds: its own ray
+/// (`origin` and `direction` in the working plane's frame) meets the step's drag axis at the closest point, else the working
+/// plane. `None` where the ray runs along the axis or never reaches the plane.
+pub fn point_on_ray(session: &CadEngagementScratch, origin: [f64; 3], direction: [f64; 3]) -> Option<[f64; 3]> {
+    let direction = scene::unit(direction)?;
+    match pointer_axis(session) {
+        Some((base, axis)) => {
+            let between = scene::sub(base, origin);
+            let aligned = scene::dot(axis, direction);
+            let spread = 1.0 - aligned * aligned;
+            (spread > 1e-9).then(|| scene::add(base, scene::scale(axis, (aligned * scene::dot(direction, between) - scene::dot(axis, between)) / spread)))
+        }
+        None => {
+            let reach = -origin[2] / direction[2];
+            (direction[2].abs() > 1e-9 && reach >= 0.0).then(|| scene::add(origin, scene::scale(direction, reach)))
+        }
+    }
+}
+
 /// 📍️ The drag axis of the session's state as origin and unit direction, where the state declares one.
 pub fn pointer_axis(session: &CadEngagementScratch) -> Option<([f64; 3], [f64; 3])> {
     pointer_axis_of(compiled_by_id(&session.interaction_id)?, session)
@@ -1020,16 +1054,80 @@ fn selection_record(scene: &CommitScene, index: Option<&SceneIndex>, id: &str) -
     DslValue::object(fields)
 }
 
+/// 🚫️ The context field that counts the selected things the current state does not take.
+const IGNORED_PICKS: &str = "ignoredPicks";
+
+/// 🎯️ Whether a state that accepts `accept` takes the target `record`: by its kind, where a surface also counts as a shell.
+/// A tool that rounds or cuts edges takes a face only as a face of a solid, never a whole surface, which is no curve.
+fn takes(accept: &[String], blends: bool, record: &DslValue) -> bool {
+    let Some(kind) = record.get("kind").and_then(DslValue::as_str) else { return false };
+    if blends && kind == "face" && record.get("owner").is_none() {
+        return false;
+    }
+    accept.is_empty() || accept.iter().any(|accepted| accepted == kind || (kind == "face" && accepted == "shell"))
+}
+
 /// 🎯️ Feeds the framework selection into the session as one `selection.changed` event (targets = the domain's
-/// objects as `{ id, kind, min, max }` records), only where the current state declares that handler.
+/// objects as `{ id, kind, min, max }` records), only where the current state declares that handler. What the state does
+/// not take is left out and counted for [`ignored_hint`].
 pub fn inject_selection(session: &mut CadEngagementScratch, scene: &CommitScene, ids: &[String]) -> bool {
+    session.context.0.remove(IGNORED_PICKS);
     if ids.is_empty() || !accepts_selection(session) {
         return false;
     }
+    let Some(compiled) = compiled_by_id(&session.interaction_id) else { return false };
+    let accept = compiled.state(&session.state).and_then(|state| state.selection.as_ref()).map(|selection| selection.accept.clone()).unwrap_or_default();
+    let blends = compiled.edge_blend.is_some();
     let index = session.scene.0.clone();
-    prepare_blend(session, ids, |shape| edge_blends::analyse(scene, ids, shape));
-    let targets = DslValue::Array(ids.iter().map(|id| selection_record(scene, index.as_deref(), id)).collect());
-    apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), targets)])))
+    let (mut taken, mut records, mut solids) = (Vec::new(), Vec::new(), false);
+    for id in ids {
+        let record = selection_record(scene, index.as_deref(), id);
+        if takes(&accept, blends, &record) {
+            taken.push(id.clone());
+            records.push(record);
+        } else {
+            solids |= record.get("kind").and_then(DslValue::as_str) == Some("solid");
+        }
+    }
+    let ignored = ids.len() - taken.len();
+    if ignored > 0 {
+        session.context.0.insert(IGNORED_PICKS.into(), DslValue::object([("state".to_string(), DslValue::String(session.state.clone())), ("count".to_string(), DslValue::uint(ignored as u64)), ("solidEdges".to_string(), DslValue::Bool(blends && solids))]));
+    }
+    if taken.is_empty() {
+        return false;
+    }
+    prepare_blend(session, &taken, |shape| edge_blends::analyse(scene, &taken, shape));
+    apply_event(session, "selection.changed", Some(&DslValue::object([("targets".to_string(), DslValue::Array(records))])))
+}
+
+/// 💡️ The words that say the current state left selected things out: what to pick instead of a selected solid, else how
+/// many were not fitting.
+pub fn ignored_hint(session: &CadEngagementScratch, locale: Locale) -> Option<String> {
+    let held = session.context.0.get(IGNORED_PICKS).filter(|held| held.get("state").and_then(DslValue::as_str) == Some(session.state.as_str()) && tool_picks(session).is_empty())?;
+    let german = locale == Locale::De;
+    if held.get("solidEdges").and_then(DslValue::as_bool) == Some(true) {
+        return Some(if german { "Wähle Kanten des Körpers" } else { "Pick edges of the solid" }.to_string());
+    }
+    let count = held.get("count").and_then(DslValue::as_f64)?;
+    Some(match (german, count > 1.5) {
+        (true, true) => format!("{count} ausgewählte Objekte passen nicht zu diesem Schritt"),
+        (true, false) => "Das ausgewählte Objekt passt nicht zu diesem Schritt".to_string(),
+        (false, true) => format!("{count} selected objects do not fit this step"),
+        (false, false) => "The selected object does not fit this step".to_string(),
+    })
+}
+
+/// 💤️ Whether the session has nothing left to do: it rests where only `start` leads on, as after a cancel, a commit or a
+/// refused start. Such a session is no running tool and nobody is shown it.
+pub fn is_dormant(session: &CadEngagementScratch) -> bool {
+    compiled_by_id(&session.interaction_id).is_some_and(|compiled| {
+        session.state == compiled.spec.machine.initial && compiled.state(&session.state).is_some_and(|state| !state.r#final && state.on.iter().all(|handler| handler.event == "start"))
+    })
+}
+
+/// 🔤️ Whether `id` names a transition of some tool, so that it is never taken for typed text.
+pub fn is_transition_event(id: &str) -> bool {
+    id.starts_with("value.") || parsed_specs().iter().any(|(_, spec)| spec.machine.states.iter().any(|state| state.on.iter().any(|handler| handler.event == id)))
 }
 
 /// 📞️ The caller a committed callee returns to: its saved context with the call's `outputs` evaluated against the

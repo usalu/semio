@@ -1,0 +1,1371 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -430,6 +430,7 @@
+             .keybinding("[", "decreaseBrushSize")
+             .keybinding("x", "swapColors")
+             .keybinding_with_args("shift+y", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("symmetry".into())), ("value".into(), semio_framework_value::DslValue::String("next".into()))]))
++            .keybinding_with_args("shift+q", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("quickMask".into())), ("value".into(), semio_framework_value::DslValue::String("toggle".into()))]))
+             .keybinding_with_args("shift+f", "fillSelection", semio_framework_value::DslValue::Object(vec![("layerId".into(), semio_framework_value::DslValue::String(String::new())), ("source".into(), semio_framework_value::DslValue::String("pattern".into()))]))
+             .keybinding_with_args("escape", "setFilterParameter", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(String::new())), ("value".into(), semio_framework_value::DslValue::Null)]));
+     let builder = crate::modes::edit::RASTER_TOOL_DEFINITIONS.iter().fold(builder, |builder, (id, name, icon, keys)| {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
+@@ -34,6 +34,7 @@
+   ],
+   "arguments": [
+     { "keys": "shift+y", "action": "setPaintTool", "name": "symmetry", "value": "next" },
++    { "keys": "shift+q", "action": "setPaintTool", "name": "quickMask", "value": "toggle" },
+     { "keys": "shift+f", "action": "fillSelection" }
+   ],
+   "framework": [
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
+@@ -4,7 +4,7 @@
+ //! coverage: the neighbourhood is zero and the tiles of the stroke are independent.
+ 
+ use semio_framework_pixels::editing::{stroke_bounds, stroke_segment_coverage, PixelAlphaBrush};
+-use semio_framework_pixels_tiles::Rect;
++pub use semio_framework_pixels_tiles::Rect;
+ 
+ /// 📚️ The most points of one stroke.
+ pub const MAXIMUM_POINTS: usize = 131_072;
+@@ -101,6 +101,92 @@
+     Some(spans)
+ }
+ 
++/// 🧩️ The selection of a `width × height` image after the disjoint `windows` were repainted: the runs outside them are
++/// those of `before`, the pixels inside them read from the windows.
++pub fn splice(before: Option<&[Span]>, (width, height): (u32, u32), windows: &[(Rect, Vec<u8>)]) -> Option<Vec<Span>> {
++    let full = [Span { start: 0, length: width * height, coverage: 255 }];
++    let before = before.unwrap_or(&full);
++    let mut lines: Vec<(u32, &[u8])> = windows.iter().flat_map(|(rect, window)| window.chunks_exact(rect.width as usize).enumerate().map(move |(row, line)| ((rect.y + row as u32) * width + rect.x, line))).collect();
++    lines.sort_unstable_by_key(|(start, _)| *start);
++    let mut spans: Vec<Span> = Vec::new();
++    let mut push = |start: u32, length: u32, coverage: u8| {
++        if length == 0 || coverage == 0 {
++            return;
++        }
++        match spans.last_mut().filter(|span| span.coverage == coverage && span.start + span.length == start) {
++            Some(span) => span.length += length,
++            None => spans.push(Span { start, length, coverage }),
++        }
++    };
++    let (mut next, mut from) = (0, 0);
++    let mut keep = |from: u32, to: u32, push: &mut dyn FnMut(u32, u32, u8)| {
++        while let Some(span) = before.get(next).filter(|span| span.start < to) {
++            let end = span.start + span.length;
++            let start = span.start.max(from);
++            push(start, end.min(to).saturating_sub(start), span.coverage);
++            if end > to {
++                break;
++            }
++            next += 1;
++        }
++    };
++    for (start, line) in lines {
++        keep(from, start, &mut push);
++        for (at, coverage) in line.iter().enumerate() {
++            push(start + at as u32, 1, *coverage);
++        }
++        from = start + line.len() as u32;
++    }
++    keep(from, width * height, &mut push);
++    (spans != full).then_some(spans)
++}
++
++/// 🪣️ A bucket click on the quick mask, run in slices: the connected pixels whose coverage lies within `tolerance` of the
++/// seed's take `value`.
++pub struct Flood {
++    plane: Vec<u8>,
++    seen: Vec<bool>,
++    queue: Vec<u32>,
++    width: u32,
++    seed: u8,
++    tolerance: u8,
++    value: u8,
++}
++
++impl Flood {
++    pub fn new(plane: Vec<u8>, width: u32, (x, y): (u32, u32), tolerance: u8, value: u8) -> Result<Self, QuickMaskError> {
++        if width == 0 || plane.len() % width as usize != 0 || x >= width || y >= plane.len() as u32 / width {
++            return Err(QuickMaskError::Samples);
++        }
++        let at = y * width + x;
++        let mut seen = vec![false; plane.len()];
++        seen[at as usize] = true;
++        let seed = plane[at as usize];
++        Ok(Self { seen, queue: vec![at], width, seed, tolerance, value, plane })
++    }
++
++    /// 🪜️ Visits at most `pixels` pixels; answers whether the flood is complete.
++    pub fn step(&mut self, pixels: usize) -> bool {
++        for _ in 0..pixels {
++            let Some(at) = self.queue.pop() else { break };
++            self.plane[at as usize] = self.value;
++            let column = at % self.width;
++            let beside = [(column > 0).then(|| at - 1), (column + 1 < self.width).then(|| at + 1), at.checked_sub(self.width), Some(at + self.width)];
++            for near in beside.into_iter().flatten() {
++                if (near as usize) < self.plane.len() && !self.seen[near as usize] && self.plane[near as usize].abs_diff(self.seed) <= self.tolerance {
++                    self.seen[near as usize] = true;
++                    self.queue.push(near);
++                }
++            }
++        }
++        self.queue.is_empty()
++    }
++
++    pub fn plane(&self) -> &[u8] {
++        &self.plane
++    }
++}
++
+ /// 🌗️ The RGBA8 overlay of a coverage window: `tint` where nothing is selected, fading out as the coverage grows.
+ pub fn overlay(window: &[u8], tint: [u8; 4]) -> Vec<u8> {
+     window.iter().flat_map(|coverage| [tint[0], tint[1], tint[2], ((u32::from(tint[3]) * (255 - u32::from(*coverage)) + 127) / 255) as u8]).collect()
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts
+@@ -71,6 +71,54 @@
+   return spans;
+ }
+ 
++/** 🧩️ The selection of a `width × height` image after the disjoint `windows` were repainted: the runs outside them are
++ * those of `before`, the pixels inside them read from the windows. */
++export function spliceSelection(before: readonly CoverageSpan[] | null, width: number, height: number, windows: readonly { rect: CoverRect; coverage: Uint8Array }[]): CoverageSpan[] | null {
++  const kept = before ?? [{ start: 0, length: width * height, coverage: 255 }];
++  const lines = windows.flatMap(({ rect, coverage }) => Array.from({ length: rect.height }, (_, row) => ({ start: (rect.y + row) * width + rect.x, line: coverage.subarray(row * rect.width, (row + 1) * rect.width) }))).sort((left, right) => left.start - right.start);
++  const spans: CoverageSpan[] = [];
++  const push = (start: number, length: number, coverage: number) => {
++    if (length <= 0 || coverage === 0) return;
++    const last = spans.at(-1);
++    if (last && last.coverage === coverage && last.start + last.length === start) last.length += length;
++    else spans.push({ start, length, coverage });
++  };
++  let next = 0, from = 0;
++  const keep = (to: number) => {
++    for (let span = kept[next]; span && span.start < to; span = kept[next]) {
++      const end = span.start + span.length, start = Math.max(span.start, from);
++      push(start, Math.min(end, to) - start, span.coverage);
++      if (end > to) break;
++      next++;
++    }
++  };
++  for (const { start, line } of lines) {
++    keep(start);
++    line.forEach((coverage, at) => push(start + at, 1, coverage));
++    from = start + line.length;
++  }
++  keep(width * height);
++  return spans.length === 1 && spans[0]!.start === 0 && spans[0]!.length === width * height && spans[0]!.coverage === 255 ? null : spans;
++}
++
++/** 🪣️ A bucket click on the quick mask: the connected pixels of `plane` within `tolerance` of the seed's coverage take `value`. */
++export function floodQuickMask(plane: Uint8Array, width: number, [x, y]: readonly [number, number], tolerance: number, value: number): Uint8Array {
++  if (width <= 0 || plane.length % width !== 0 || x < 0 || x >= width || y < 0 || y >= plane.length / width) throw new RangeError("samples");
++  const out = plane.slice(), seen = new Uint8Array(plane.length), seed = plane[y * width + x]!;
++  const queue = [y * width + x];
++  seen[queue[0]!] = 1;
++  while (queue.length) {
++    const at = queue.pop()!, column = at % width;
++    out[at] = value;
++    for (const near of [column > 0 ? at - 1 : -1, column + 1 < width ? at + 1 : -1, at - width, at + width]) {
++      if (near < 0 || near >= plane.length || seen[near] || Math.abs(plane[near]! - seed) > tolerance) continue;
++      seen[near] = 1;
++      queue.push(near);
++    }
++  }
++  return out;
++}
++
+ /** 🌗️ The RGBA8 overlay of a coverage window: `tint` where nothing is selected, fading out as the coverage grows. */
+ export function quickMaskOverlay(window: Uint8Array, tint: readonly [number, number, number, number]): Uint8Array {
+   const out = new Uint8Array(window.length * 4);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs
+@@ -1,4 +1,4 @@
+-use super::{overlay, paint, plane, selection, touched_tiles, Span};
++use super::{overlay, paint, plane, selection, splice, touched_tiles, Flood, Span};
+ use semio_framework_pixels::editing::{paint_stroke_in_place, PixelAlphaBrush, PixelOperation};
+ use semio_framework_pixels::RasterImage;
+ use semio_framework_pixels_tiles::Rect;
+@@ -74,3 +74,41 @@
+     paint_stroke_in_place(&mut image, &PixelOperation::AlphaStroke(stroke), None).unwrap();
+     assert_eq!(image.pixels.chunks_exact(4).map(|pixel| pixel[3]).collect::<Vec<_>>(), whole);
+ }
++
++#[test]
++fn a_stroke_repaints_only_the_tiles_it_touches_and_splices_them_into_the_selection() {
++    let fixture = fixture();
++    let case = &fixture["splice"];
++    let (width, height) = (number(&case["width"]), number(&case["height"]));
++    let rect = Rect { x: 0, y: 0, width, height };
++    for (points, touched) in [(&case["points"], &case["touched"]), (&case["across"]["points"], &case["across"]["touched"])] {
++        let mut stroke = case.clone();
++        stroke["points"] = points.clone();
++        let stroke = brush(&stroke);
++        let tiles = touched_tiles(&stroke, width, height).unwrap();
++        assert_eq!(tiles.len(), number(touched) as usize);
++        let windows: Vec<(Rect, Vec<u8>)> = tiles
++            .into_iter()
++            .map(|tile| {
++                let mut window = plane(None, width, tile);
++                paint(&mut window, tile, (width, height), &stroke).unwrap();
++                (tile, window)
++            })
++            .collect();
++        let mut whole = plane(None, width, rect);
++        paint(&mut whole, rect, (width, height), &stroke).unwrap();
++        assert_eq!(splice(None, (width, height), &windows), selection(&whole));
++    }
++    assert_eq!(splice(None, (width, height), &[]), None);
++}
++
++#[test]
++fn a_bucket_click_fills_the_connected_coverage_within_the_tolerance() {
++    let fixture = fixture();
++    let case = &fixture["flood"];
++    let bytes = |value: &Value| value.as_array().unwrap().iter().map(|byte| number(byte) as u8).collect::<Vec<_>>();
++    let seed = (number(&case["seed"][0]), number(&case["seed"][1]));
++    let mut flood = Flood::new(bytes(&case["plane"]), number(&case["width"]), seed, number(&case["tolerance"]) as u8, number(&case["value"]) as u8).unwrap();
++    while !flood.step(2) {}
++    assert_eq!(flood.plane(), bytes(&case["after"]));
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🟦️.ts
+@@ -4,7 +4,7 @@
+ import Ajv from "ajv";
+ import sharp from "sharp";
+ 
+-import { coveragePlane, paintQuickMask, planeSelection, quickMaskOverlay, quickMaskTiles, type QuickMaskStroke } from "../🟦️.ts";
++import { coveragePlane, floodQuickMask, paintQuickMask, planeSelection, quickMaskOverlay, quickMaskTiles, spliceSelection, type QuickMaskStroke } from "../🟦️.ts";
+ import { applyStroke } from "../../✍️editing/🟦️.ts";
+ import { EditJob, EncodeJob, ReadJob, type TiledImageRefV1 } from "../../🧱️tiles/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json";
+@@ -89,3 +89,24 @@
+   applyStroke(image, stroke.points, stroke);
+   expect(image.pixels).toEqual(rgba(whole));
+ });
++
++test("a stroke repaints only the tiles it touches and splices them into the selection", () => {
++  const { width, height, touched, across } = fixture.splice, whole = { x: 0, y: 0, width, height };
++  for (const [points, count] of [[fixture.splice.points, touched], [across.points, across.touched]] as const) {
++    const stroke = brush({ ...fixture.splice, points });
++    const tiles = quickMaskTiles(stroke, width, height);
++    expect(tiles.length).toBe(count);
++    const windows = tiles.map((rect) => {
++      const coverage = coveragePlane(null, width, rect);
++      paintQuickMask(coverage, rect, width, height, stroke);
++      return { rect, coverage };
++    });
++    expect(spliceSelection(null, width, height, windows)).toEqual(planeSelection(painted(coveragePlane(null, width, whole), width, height, stroke)));
++  }
++  expect(spliceSelection(null, width, height, [])).toBeNull();
++});
++
++test("a bucket click fills the connected coverage within the tolerance", () => {
++  const { width, plane, seed, tolerance, value, after } = fixture.flood;
++  expect(Array.from(floodQuickMask(Uint8Array.from(plane), width, seed as [number, number], tolerance, value))).toEqual(after);
++});
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🧫️fixtures/🔣️.json
+@@ -8,5 +8,7 @@
+   ],
+   "overlay": {"coverage":[0,1,127,128,254,255],"tint":[255,0,0,128],"rgba":[255,0,0,128,255,0,0,127,255,0,0,64,255,0,0,64,255,0,0,1,255,0,0,0]},
+   "tiled": { "width": 400, "height": 300, "value": 255, "size": 41, "opacity": 0.75, "hardness": 0.5, "points": [[20, 30], [250, 140], [130, 260], [390, 10]] },
+-  "reference": { "width": 300, "height": 220, "background": 80, "size": 36, "opacity": 0.5, "points": [[40, 50], [220, 60], [120, 180]] }
++  "reference": { "width": 300, "height": 220, "background": 80, "size": 36, "opacity": 0.5, "points": [[40, 50], [220, 60], [120, 180]] },
++  "splice": { "width": 700, "height": 600, "value": 0, "size": 20, "opacity": 1, "hardness": 1, "points": [[30, 40], [100, 60]], "touched": 1, "across": { "points": [[200, 40], [600, 40]], "touched": 4 } },
++  "flood": { "width": 4, "height": 3, "plane": [255, 255, 0, 255, 0, 255, 0, 255, 0, 255, 255, 250], "seed": [0, 0], "tolerance": 10, "value": 7, "after": [7, 7, 0, 7, 0, 7, 0, 7, 0, 7, 7, 7] }
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust/Cargo.toml
+@@ -1,10 +1,9 @@
+-[workspace]
+-
+ [package]
++workspace = "../../../../../.."
+ name = "semio-framework-pixels-quick-mask"
+ version = "0.1.0"
+ edition = "2021"
+-rust-version = "1.95"
++rust-version.workspace = true
+ description = "Editing a selection by painting on its coverage, one tile at a time"
+ 
+ [package.metadata.semio]
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -697,6 +697,7 @@
+     "🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧭️tile-cover/📦️packages/🦀️rust",
++    "🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🪞️symmetry/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧶️pattern/📦️packages/🦀️rust",
+     "🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -97,6 +97,7 @@
+     "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🧭️tile-cover/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🪞️symmetry/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🧶️pattern/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -271,6 +271,9 @@
+ [workspace.dependencies.semio-framework-pixels]
+ path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-pixels-quick-mask]
++path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-pixels-symmetry]
+ path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/🪞️symmetry/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ [dependencies]
+ semio-framework-job = { workspace = true }
+ semio-framework-pixels = { workspace = true }
++semio-framework-pixels-quick-mask = { workspace = true }
+ semio-framework-tool-machine = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-os-kernel = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🦀️.rs
+@@ -14,6 +14,7 @@
+ #[path="🪪️admission/🦀️.rs"]mod admission;
+ pub use admission::{admit_press,command_is_edit,command_withdrawn,named,withdraw_waiting,Named};
+ #[path="🪞️symmetry/🦀️.rs"]mod symmetry;
++#[path="🎭️quick-mask/🦀️.rs"]mod quick_mask;
+ pub use symmetry::session_symmetry;
+ pub use parts::{planned_parts,CommitStep,StrokeCommit};
+ use samples::StrokeColumns;
+@@ -50,6 +51,7 @@
+ 
+ #[derive(Default)]
+ pub struct PaintStrokeWork{
++    mask:quick_mask::QuickMaskWork,
+     construction:OriginalConstructionAdmission,request:Option<PaintStroke>,columns:StrokeColumns,operation:ManuallyDrop<Option<RasterStrokeDraft>>,commit:Option<StrokeCommit>,instance:u32,actor:Option<protocol::ActorId>,transaction:Option<protocol::TransactionRef>,tool:Option<String>,clock:Option<protocol::HybridLogicalTimestamp>,window:ManuallyDrop<Option<transient::RasterCompositeWindowTransientMutation>>,addressed:ManuallyDrop<Option<semio_plugin::WindowTransientMutation>>,rows:Vec<RasterMutation>,windows:Vec<semio_plugin::WindowTransientMutation>,phase:Option<GesturePhase>,stage:u8,old_cursor:usize,append_cursor:usize,full:bool,fresh_from:usize,refused:bool,tail_cursor:usize,tail:Vec<RasterStrokePoint>,count:usize,part:usize,part_points:Vec<RasterStrokePoint>,split:Vec<Vec<RasterStrokePoint>>,spent:Vec<RasterStrokePoint>,page:ManuallyDrop<Option<ArcLease<Vec<RasterStrokePoint>>>>,pages:Vec<RasterStrokePage>,continuing:bool,preserve:bool,keep_open:bool,has_doc:bool,want_window:bool,snapshot_binding:usize,config_binding:usize,window_binding:usize,closing:bool,garbage:ManuallyDrop<Option<StrokeGarbage>>,retirement:ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,held:Option<held::HeldStroke>,notice:Option<String>,retried:bool,
+ }
+ fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+@@ -187,7 +189,7 @@
+     fn keep_held(&mut self,fault:&Fault)->bool{let instance=self.instance;let Some(held)=self.held.as_mut()else{return false};if !held::room(instance,&held.press){return false;}held.fault=fault.message.clone();held.cause=fault.param("cause").map(str::to_owned);true}
+     /// ✅️ The held form of a stroke whose pixels are all stored: a retried one is forgotten once it is published.
+     fn settle_held(&mut self){if self.retried{if let Some(held)=self.held.as_ref(){with_presses(|ledger|ledger.accept(self.instance,&held.press,&held.transaction.id));}}else if let Some(held)=self.held.take(){held::discard(self.instance,&held.press);}}
+-    fn begin_closing(&mut self){if self.closing{return;}self.closing=true;if let Some(held)=self.held.take(){held::release(self.instance,&held.press);}*self.garbage=Some(StrokeGarbage{construction_failure:None,request:self.request.take(),samples:self.columns.take_points(),operation:self.operation.take(),actor:self.actor.take(),transaction:self.transaction.take(),tool:self.tool.take(),window:self.window.take(),addressed:self.addressed.take(),rows:std::mem::take(&mut self.rows),windows:std::mem::take(&mut self.windows),tail:std::mem::take(&mut self.tail),part_points:std::mem::take(&mut self.part_points),split:std::mem::take(&mut self.split),spent:std::mem::take(&mut self.spent),page:self.page.take(),pages:std::mem::take(&mut self.pages)});}
++    fn begin_closing(&mut self){if self.closing{return;}self.closing=true;self.mask=Default::default();if let Some(held)=self.held.take(){held::release(self.instance,&held.press);}*self.garbage=Some(StrokeGarbage{construction_failure:None,request:self.request.take(),samples:self.columns.take_points(),operation:self.operation.take(),actor:self.actor.take(),transaction:self.transaction.take(),tool:self.tool.take(),window:self.window.take(),addressed:self.addressed.take(),rows:std::mem::take(&mut self.rows),windows:std::mem::take(&mut self.windows),tail:std::mem::take(&mut self.tail),part_points:std::mem::take(&mut self.part_points),split:std::mem::take(&mut self.split),spent:std::mem::take(&mut self.spent),page:self.page.take(),pages:std::mem::take(&mut self.pages)});}
+     fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.construction.failure_untaken(){let demand=self.construction.take_failure_demand();return Ok(RetirementDemand{copy_bytes:demand.copy_bytes,depth:demand.depth,..Default::default()})}if let Some(commit)=self.commit.as_ref(){let mut demand=commit.close_demand(body)?;demand.depth=demand.depth.max(1);return Ok(demand)}if let Some(owner)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(owner,body);}if self.garbage.is_some(){return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.garbage);}Ok(self.construction.close_demand())}
+     fn close_one(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.begin_closing();if self.retirement.is_some(){store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement,body,effect)}else{let turn=store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.garbage,&mut self.retirement,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})}}
+     fn owned_is_empty(&self)->bool{self.closing&&self.commit.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
+@@ -223,6 +225,15 @@
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+         if cx.is_cancelled(){return Err(invalid("raster stroke was cancelled").into());}if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}self.bind(input)?;let grant=cx.retained_grant();let demand=<Self as ArtifactCommandWork<A>>::work_demands(self,input,grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}let maximum=cx.fuel_remaining().min(1024)as usize;
+         match self.stage{
++            0 if self.request()?.tool.starts_with(quick_mask::TOOL_PREFIX)=>{self.stage=40;posted(cx,fixed(size_of::<u8>()))?;},
++            40=>{
++                let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;
++                let rows=self.mask.step(self.instance,payload,input.snapshot,input.config)?;
++                posted(cx,fixed(size_of::<u8>()))?;
++                let Some(rows)=rows else{return Ok(ArtifactCommandWorkStep::Progress{stage:"stroke-mask",preview:COMPUTE});};
++                self.stage=19;
++                return Ok(ArtifactCommandWorkStep::Complete(if rows.is_empty(){Emit::default()}else{Emit::config(rows)}));
++            },
+             0=>{let payload=self.request()?;if payload.xs.len()!=payload.ys.len()||payload.xs.len()>RASTER_STROKE_MAXIMUM_POINTS||payload.layer_id.len()>4096||payload.tool.len()>16||payload.gesture.as_ref().is_some_and(|value|value.len()>4096)||input.operation.authoring_seed.len()>4096{return Err(invalid("raster.paint.points-invalid").into());}self.instance=input.operation.app_instance_id;self.stage=1;posted(cx,fixed(size_of::<(usize,usize,usize,u8)>()))?;},
+             1=>{let count=self.request()?.xs.len();let step=receive_original_retained_work(cx,self.columns.reserve(count,grant))?;if matches!(step,RetainedCloneStep::Complete(_)){self.stage=2;}},
+             2=>{let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;let turn=self.columns.advance(&payload.xs,&payload.ys,payload.ps.as_deref(),maximum,grant,&mut||!cx.should_yield()&&!cx.is_cancelled());let result=turn.result.map(|(done,p)|if done{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)});if matches!(receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?,RetainedCloneStep::Complete(_)){self.stage=3;}},
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,202 @@
++//! 🎭️ Strokes on the quick mask: they change the pixel selection of the session and never the document. The brush and the
++//! pencil paint the mask (deselect), the eraser removes it (select), a bucket fills the connected coverage. A brush
++//! repaints one touched tile per turn; the whole stroke publishes one selection and keeps one undo step in memory.
++
++use semio_framework_pixels::editing::PixelAlphaBrush;
++use semio_framework_pixels_quick_mask::{paint, plane, selection, splice, touched_tiles, Flood, Rect, Span};
++use semio_framework_job::OriginalTurnFailure;
++use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::{raster_fault, PaintStroke};
++use semio_s_artifact_raster_raster_editor_session::config::{RasterConfig, RasterConfigMutation, SetPixelSelectionEdit};
++use semio_s_artifact_raster_raster_editor_session::selection::RasterPixelSelection;
++use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_raster_raster_model::{asset_extent, find_layer, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans};
++use std::cell::RefCell;
++
++/// 🏷️ The tool names of the quick mask start with this.
++pub const TOOL_PREFIX: &str = "quickMask";
++/// 📚️ The undo steps one app instance keeps.
++pub const HISTORY: usize = 16;
++const PIXELS_PER_TURN: usize = 1 << 16;
++
++type Coverage = Option<Vec<Span>>;
++
++struct Step {
++    instance: u32,
++    layer: String,
++    target: String,
++    extent: (u32, u32),
++    before: Coverage,
++    after: Coverage,
++}
++
++#[derive(Default)]
++struct History {
++    undo: Vec<Step>,
++    redo: Vec<Step>,
++}
++
++thread_local! {
++    static HISTORIES: RefCell<History> = const { RefCell::new(History { undo: Vec::new(), redo: Vec::new() }) };
++}
++
++enum Paint {
++    Brush { brush: PixelAlphaBrush, tiles: Vec<Rect>, windows: Vec<(Rect, Vec<u8>)> },
++    Bucket(Flood),
++}
++
++struct Job {
++    extent: (u32, u32),
++    before: Coverage,
++    paint: Paint,
++}
++
++/// 🧵️ The resumable state of one quick mask dispatch.
++#[derive(Default)]
++pub struct QuickMaskWork {
++    job: Option<Job>,
++}
++
++fn extent(layer: &str, target: &str, snapshot: &RasterSnapshot) -> Option<(u32, u32)> {
++    let (key, width, height) = match (target, find_layer(&snapshot.layers, layer)?) {
++        ("pixels", RasterLayerNode::Pixel { image_key, width, height, .. }) => (image_key, width.unwrap_or(512), height.unwrap_or(512)),
++        ("mask", RasterLayerNode::Pixel { mask: Some(mask), width, height, .. }) => (&mask.image_key, mask.width.unwrap_or(width.unwrap_or(512)), mask.height.unwrap_or(height.unwrap_or(512))),
++        ("mask", RasterLayerNode::Group { mask: Some(mask), .. }) => (&mask.image_key, mask.width.unwrap_or(512), mask.height.unwrap_or(512)),
++        _ => return None,
++    };
++    match key {
++        Some(key) => asset_extent(snapshot.assets.get(key)?).ok(),
++        None => Some((width, height)),
++    }
++}
++
++fn current(config: &RasterConfig, layer: &str, target: &str, extent: (u32, u32)) -> Coverage {
++    let selected = config.pixel_selection.as_ref().filter(|selected| selected.layer_id == layer && selected.target == target && (selected.width, selected.height) == extent)?;
++    Some(selected.spans.iter().map(|span| Span { start: span.start, length: span.length, coverage: span.coverage.min(255) as u8 }).collect())
++}
++
++fn publication(layer: &str, target: &str, (width, height): (u32, u32), coverage: &Coverage) -> Result<Vec<RasterConfigMutation>, OriginalTurnFailure> {
++    let selection = match coverage {
++        None => None,
++        Some(spans) => {
++            let rows = spans.iter().map(|span| RasterSelectionSpan { start: span.start, length: span.length, coverage: u32::from(span.coverage) });
++            Some(RasterPixelSelection { layer_id: layer.to_string(), target: target.to_string(), width, height, spans: RasterSelectionSpans::from_rows(rows)? })
++        }
++    };
++    Ok(vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection })])
++}
++
++/// ↩️ Moves the newest step of `instance` to the other stack and answers the coverage to publish; a step whose result is no
++/// longer the selection forgets the instance's history.
++fn travel(instance: u32, layer: &str, target: &str, extent: (u32, u32), held: &Coverage, back: bool) -> Option<Coverage> {
++    HISTORIES.with_borrow_mut(|history| {
++        let (from, to) = if back { (&mut history.undo, &mut history.redo) } else { (&mut history.redo, &mut history.undo) };
++        let at = from.iter().rposition(|step| step.instance == instance)?;
++        let step = from.remove(at);
++        let (expected, next) = if back { (&step.after, &step.before) } else { (&step.before, &step.after) };
++        if step.layer != layer || step.target != target || step.extent != extent || expected != held {
++            from.retain(|step| step.instance != instance);
++            to.retain(|step| step.instance != instance);
++            return None;
++        }
++        let next = next.clone();
++        to.push(step);
++        Some(next)
++    })
++}
++
++fn record(step: Step) {
++    HISTORIES.with_borrow_mut(|history| {
++        let instance = step.instance;
++        history.redo.retain(|step| step.instance != instance);
++        history.undo.push(step);
++        if history.undo.iter().filter(|step| step.instance == instance).count() > HISTORY {
++            if let Some(oldest) = history.undo.iter().position(|step| step.instance == instance) {
++                history.undo.remove(oldest);
++            }
++        }
++    });
++}
++
++impl QuickMaskWork {
++    fn start(payload: &PaintStroke, config: &RasterConfig, extent: (u32, u32), before: &Coverage) -> Result<Paint, OriginalTurnFailure> {
++        let invalid = || OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid"));
++        let points: Vec<[f64; 2]> = payload.xs.iter().zip(&payload.ys).map(|(x, y)| [*x, *y]).collect();
++        if payload.xs.len() != payload.ys.len() || points.is_empty() {
++            return Err(invalid());
++        }
++        let (width, height) = extent;
++        let alpha = match payload.tool.as_str() {
++            "quickMaskBrush" | "quickMaskPencil" | "quickMaskFill" => 0,
++            "quickMaskEraser" | "quickMaskUnfill" => 255,
++            _ => return Err(raster_fault("raster.paint.tool-invalid").into()),
++        };
++        if matches!(payload.tool.as_str(), "quickMaskFill" | "quickMaskUnfill") {
++            let [x, y] = points[0];
++            if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
++                return Err(invalid());
++            }
++            let coverage = plane(before.as_deref(), width, Rect { x: 0, y: 0, width, height });
++            let flood = Flood::new(coverage, width, (x as u32, y as u32), config.fill_tolerance.min(255) as u8, alpha).map_err(|_| invalid())?;
++            return Ok(Paint::Bucket(flood));
++        }
++        let hardness = if payload.tool == "quickMaskPencil" { 1.0 } else { config.brush_hardness };
++        let brush = PixelAlphaBrush { points, size: config.brush_size, opacity: config.brush_opacity, hardness, alpha, pen: None };
++        let tiles = touched_tiles(&brush, width, height).map_err(|_| invalid())?;
++        Ok(Paint::Brush { brush, tiles, windows: Vec::new() })
++    }
++
++    /// 🪜️ One turn: `None` while there is more to paint, else the config rows to publish (none when nothing changed).
++    pub fn step(&mut self, instance: u32, payload: &PaintStroke, snapshot: &RasterSnapshot, config: &RasterConfig) -> Result<Option<Vec<RasterConfigMutation>>, OriginalTurnFailure> {
++        let (layer, target) = (payload.layer_id.as_str(), config.paint_target.as_str());
++        let Some(extent) = extent(layer, target, snapshot) else { return Err(raster_fault("raster.paint.target-missing").into()) };
++        let Some(job) = self.job.as_mut() else {
++            let before = current(config, layer, target, extent);
++            let back = payload.tool == "quickMaskUndo";
++            if back || payload.tool == "quickMaskRedo" {
++                return match travel(instance, layer, target, extent, &before, back) {
++                    Some(coverage) => publication(layer, target, extent, &coverage).map(Some),
++                    None => Ok(Some(Vec::new())),
++                };
++            }
++            let paint = Self::start(payload, config, extent, &before)?;
++            self.job = Some(Job { extent, before, paint });
++            return Ok(None);
++        };
++        if job.extent != extent {
++            return Err(raster_fault("raster.selection.extent-changed").into());
++        }
++        let (width, height) = extent;
++        let after = match &mut job.paint {
++            Paint::Brush { brush, tiles, windows } => {
++                if let Some(tile) = tiles.get(windows.len()).copied() {
++                    let mut window = plane(job.before.as_deref(), width, tile);
++                    paint(&mut window, tile, extent, brush).map_err(|_| OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid")))?;
++                    windows.push((tile, window));
++                    return Ok(None);
++                }
++                splice(job.before.as_deref(), (width, height), windows)
++            }
++            Paint::Bucket(flood) => {
++                if !flood.step(PIXELS_PER_TURN) {
++                    return Ok(None);
++                }
++                selection(flood.plane())
++            }
++        };
++        let before = self.job.take().and_then(|job| job.before);
++        Self::finish(instance, layer, target, extent, before, after)
++    }
++
++    fn finish(instance: u32, layer: &str, target: &str, extent: (u32, u32), before: Coverage, after: Coverage) -> Result<Option<Vec<RasterConfigMutation>>, OriginalTurnFailure> {
++        if before == after {
++            return Ok(Some(Vec::new()));
++        }
++        let rows = publication(layer, target, extent, &after)?;
++        record(Step { instance, layer: layer.to_string(), target: target.to_string(), extent, before, after });
++        Ok(Some(rows))
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🎭️quick-mask/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
+@@ -80,10 +80,12 @@
+     pub pattern_offset_x: i32,
+     #[state(config)]
+     pub pattern_offset_y: i32,
++    #[state(config)]
++    pub quick_mask: bool,
+ }
+ 
+ impl Default for RasterPaintTools {
+-    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), pressure_size: true, pressure_opacity: false, brush_presets: String::new(), magic_contiguous: true, stroke_width: 4, stroke_position: "center".into(), stroke_opacity: 100, symmetry: "none".into(), symmetry_count: 6, symmetry_mirrored: false, symmetry_center: String::new(), fill_source: "color".into(), pattern: String::new(), pattern_scale: 1, pattern_offset_x: 0, pattern_offset_y: 0 } }
++    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), pressure_size: true, pressure_opacity: false, brush_presets: String::new(), magic_contiguous: true, stroke_width: 4, stroke_position: "center".into(), stroke_opacity: 100, symmetry: "none".into(), symmetry_count: 6, symmetry_mirrored: false, symmetry_center: String::new(), fill_source: "color".into(), pattern: String::new(), pattern_scale: 1, pattern_offset_x: 0, pattern_offset_y: 0, quick_mask: false } }
+ }
+ 
+ semio_s_artifact_raster_raster_model::raster_native_default!(RasterPaintTools);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity","symmetry","symmetryCount","symmetryMirrored","symmetryCenter","fillSource","pattern","patternScale","patternOffsetX","patternOffsetY"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"pressureSize":{"type":"boolean"},"pressureOpacity":{"type":"boolean"},"brushPresets":{"type":"string","pattern":"^$|^(\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40})(\\n\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40}){0,23}$"},"magicContiguous":{"type":"boolean"},"strokeWidth":{"type":"integer","minimum":1,"maximum":256},"strokePosition":{"enum":["inside","center","outside"]},"strokeOpacity":{"type":"integer","minimum":1,"maximum":100},"symmetry":{"enum":["none","vertical","horizontal","both","radial"]},"symmetryCount":{"type":"integer","minimum":2,"maximum":32},"symmetryMirrored":{"type":"boolean"},"symmetryCenter":{"type":"string","pattern":"^$|^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$"},"fillSource":{"enum":["color","pattern"]},"pattern":{"type":"string","pattern":"^$|^[0-9a-f]{64}:[1-9][0-9]*x[1-9][0-9]*( [0-9]+){4}$"},"patternScale":{"type":"integer","minimum":1,"maximum":16},"patternOffsetX":{"type":"integer","minimum":-16384,"maximum":16384},"patternOffsetY":{"type":"integer","minimum":-16384,"maximum":16384}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity","symmetry","symmetryCount","symmetryMirrored","symmetryCenter","fillSource","pattern","patternScale","patternOffsetX","patternOffsetY", "quickMask"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"pressureSize":{"type":"boolean"},"pressureOpacity":{"type":"boolean"},"brushPresets":{"type":"string","pattern":"^$|^(\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40})(\\n\\d{2,6}:\\d{1,4}:\\d{1,4}:[0-3]:[^\\n]{1,40}){0,23}$"},"magicContiguous":{"type":"boolean"},"strokeWidth":{"type":"integer","minimum":1,"maximum":256},"strokePosition":{"enum":["inside","center","outside"]},"strokeOpacity":{"type":"integer","minimum":1,"maximum":100},"symmetry":{"enum":["none","vertical","horizontal","both","radial"]},"symmetryCount":{"type":"integer","minimum":2,"maximum":32},"symmetryMirrored":{"type":"boolean"},"symmetryCenter":{"type":"string","pattern":"^$|^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$"},"fillSource":{"enum":["color","pattern"]},"pattern":{"type":"string","pattern":"^$|^[0-9a-f]{64}:[1-9][0-9]*x[1-9][0-9]*( [0-9]+){4}$"},"patternScale":{"type":"integer","minimum":1,"maximum":16},"patternOffsetX":{"type":"integer","minimum":-16384,"maximum":16384},"patternOffsetY":{"type":"integer","minimum":-16384,"maximum":16384},"quickMask": { "type": "boolean" }}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+@@ -38,6 +38,7 @@
+   patternScale: Int! @state(class: CONFIG)
+   patternOffsetX: Int! @state(class: CONFIG)
+   patternOffsetY: Int! @state(class: CONFIG)
++  quickMask: Boolean! @state(class: CONFIG)
+   magicContiguous: Boolean! @state(class: CONFIG)
+   pressureSize: Boolean! @state(class: CONFIG)
+   pressureOpacity: Boolean! @state(class: CONFIG)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+@@ -648,7 +648,7 @@
+     "RasterPaintTools": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "pressureSize", "pressureOpacity", "brushPresets", "magicContiguous", "strokeWidth", "strokePosition", "strokeOpacity", "symmetry", "symmetryCount", "symmetryMirrored", "symmetryCenter", "fillSource", "pattern", "patternScale", "patternOffsetX", "patternOffsetY"],
++      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "pressureSize", "pressureOpacity", "brushPresets", "magicContiguous", "strokeWidth", "strokePosition", "strokeOpacity", "symmetry", "symmetryCount", "symmetryMirrored", "symmetryCenter", "fillSource", "pattern", "patternScale", "patternOffsetX", "patternOffsetY", "quickMask"],
+       "properties": {
+         "gradientShape": { "type": "string", "enum": ["linear", "radial"] },
+         "gradientDither": { "type": "boolean" },
+@@ -667,6 +667,7 @@
+         "patternScale": { "type": "integer", "minimum": 1, "maximum": 16 },
+         "patternOffsetX": { "type": "integer", "minimum": -16384, "maximum": 16384 },
+         "patternOffsetY": { "type": "integer", "minimum": -16384, "maximum": 16384 },
++        "quickMask": { "type": "boolean" },
+         "symmetryCenter": { "type": "string", "pattern": "^$|^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$" },
+         "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" },
+         "magicContiguous": { "type": "boolean" },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+@@ -161,10 +161,10 @@
+ }
+ 
+ /** 🖌️ Gradient shape, dithering and custom stops, and the tonal range of dodge and burn. */
+-export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;pressureSize:boolean;pressureOpacity:boolean;brushPresets:string;magicContiguous:boolean;strokeWidth:number;strokePosition:"inside"|"center"|"outside";strokeOpacity:number;symmetry:"none"|"vertical"|"horizontal"|"both"|"radial";symmetryCount:number;symmetryMirrored:boolean;symmetryCenter:string;fillSource:"color"|"pattern";pattern:string;patternScale:number;patternOffsetX:number;patternOffsetY:number}
++export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;pressureSize:boolean;pressureOpacity:boolean;brushPresets:string;magicContiguous:boolean;strokeWidth:number;strokePosition:"inside"|"center"|"outside";strokeOpacity:number;symmetry:"none"|"vertical"|"horizontal"|"both"|"radial";symmetryCount:number;symmetryMirrored:boolean;symmetryCenter:string;fillSource:"color"|"pattern";pattern:string;patternScale:number;patternOffsetX:number;patternOffsetY:number;quickMask:boolean}
+ 
+ /** 🧮️ Validates the gradient and retouch settings. */
+ export function parseRasterPaintTools(value:unknown,at="$"):RasterPaintTools {
+-  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity","symmetry","symmetryCount","symmetryMirrored","symmetryCenter","fillSource","pattern","patternScale","patternOffsetX","patternOffsetY"]);
+-  return {fillSource:rasterRasterConfigGuardMember(row.fillSource,`${at}.fillSource`,["color","pattern"]),pattern:rasterRasterConfigGuardString(row.pattern,`${at}.pattern`,{pattern:"^$|^[0-9a-f]{64}:[1-9][0-9]*x[1-9][0-9]*( [0-9]+){4}$"}),patternScale:rasterRasterConfigGuardInteger(row.patternScale,`${at}.patternScale`,{minimum:1,maximum:16}),patternOffsetX:rasterRasterConfigGuardInteger(row.patternOffsetX,`${at}.patternOffsetX`,{minimum:-16384,maximum:16384}),patternOffsetY:rasterRasterConfigGuardInteger(row.patternOffsetY,`${at}.patternOffsetY`,{minimum:-16384,maximum:16384}),symmetry:rasterRasterConfigGuardMember(row.symmetry,`${at}.symmetry`,["none","vertical","horizontal","both","radial"]),symmetryCount:rasterRasterConfigGuardInteger(row.symmetryCount,`${at}.symmetryCount`,{minimum:2,maximum:32}),symmetryMirrored:rasterRasterConfigGuardBoolean(row.symmetryMirrored,`${at}.symmetryMirrored`),symmetryCenter:rasterRasterConfigGuardString(row.symmetryCenter,`${at}.symmetryCenter`,{pattern:"^$|^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$"}),strokeWidth:rasterRasterConfigGuardInteger(row.strokeWidth,`${at}.strokeWidth`,{minimum:1,maximum:256}),strokePosition:rasterRasterConfigGuardMember(row.strokePosition,`${at}.strokePosition`,["inside","center","outside"]),strokeOpacity:rasterRasterConfigGuardInteger(row.strokeOpacity,`${at}.strokeOpacity`,{minimum:1,maximum:100}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),pressureSize:rasterRasterConfigGuardBoolean(row.pressureSize,`${at}.pressureSize`),pressureOpacity:rasterRasterConfigGuardBoolean(row.pressureOpacity,`${at}.pressureOpacity`),brushPresets:rasterRasterConfigGuardString(row.brushPresets,`${at}.brushPresets`)};
++  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","pressureSize","pressureOpacity","brushPresets","magicContiguous","strokeWidth","strokePosition","strokeOpacity","symmetry","symmetryCount","symmetryMirrored","symmetryCenter","fillSource","pattern","patternScale","patternOffsetX","patternOffsetY","quickMask"]);
++  return {quickMask:rasterRasterConfigGuardBoolean(row.quickMask,`${at}.quickMask`),fillSource:rasterRasterConfigGuardMember(row.fillSource,`${at}.fillSource`,["color","pattern"]),pattern:rasterRasterConfigGuardString(row.pattern,`${at}.pattern`,{pattern:"^$|^[0-9a-f]{64}:[1-9][0-9]*x[1-9][0-9]*( [0-9]+){4}$"}),patternScale:rasterRasterConfigGuardInteger(row.patternScale,`${at}.patternScale`,{minimum:1,maximum:16}),patternOffsetX:rasterRasterConfigGuardInteger(row.patternOffsetX,`${at}.patternOffsetX`,{minimum:-16384,maximum:16384}),patternOffsetY:rasterRasterConfigGuardInteger(row.patternOffsetY,`${at}.patternOffsetY`,{minimum:-16384,maximum:16384}),symmetry:rasterRasterConfigGuardMember(row.symmetry,`${at}.symmetry`,["none","vertical","horizontal","both","radial"]),symmetryCount:rasterRasterConfigGuardInteger(row.symmetryCount,`${at}.symmetryCount`,{minimum:2,maximum:32}),symmetryMirrored:rasterRasterConfigGuardBoolean(row.symmetryMirrored,`${at}.symmetryMirrored`),symmetryCenter:rasterRasterConfigGuardString(row.symmetryCenter,`${at}.symmetryCenter`,{pattern:"^$|^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$"}),strokeWidth:rasterRasterConfigGuardInteger(row.strokeWidth,`${at}.strokeWidth`,{minimum:1,maximum:256}),strokePosition:rasterRasterConfigGuardMember(row.strokePosition,`${at}.strokePosition`,["inside","center","outside"]),strokeOpacity:rasterRasterConfigGuardInteger(row.strokeOpacity,`${at}.strokeOpacity`,{minimum:1,maximum:100}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),pressureSize:rasterRasterConfigGuardBoolean(row.pressureSize,`${at}.pressureSize`),pressureOpacity:rasterRasterConfigGuardBoolean(row.pressureOpacity,`${at}.pressureOpacity`),brushPresets:rasterRasterConfigGuardString(row.brushPresets,`${at}.brushPresets`)};
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+@@ -60,6 +60,7 @@
+   uint32 pattern_scale = 21;
+   int32 pattern_offset_x = 22;
+   int32 pattern_offset_y = 23;
++  bool quick_mask = 24;
+ }
+ 
+ message RasterSizeOptions {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
+@@ -18,7 +18,7 @@
+   for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+ });
+ const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
+-const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true,autoSelect:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",pressureSize:true,pressureOpacity:false,brushPresets:"",magicContiguous:true,strokeWidth:4,strokePosition:"center" as const,strokeOpacity:100,symmetry:"none" as const,symmetryCount:6,symmetryMirrored:false,symmetryCenter:"",fillSource:"color" as const,pattern:"",patternScale:1,patternOffsetX:0,patternOffsetY:0}});
++const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true,autoSelect:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",pressureSize:true,pressureOpacity:false,brushPresets:"",magicContiguous:true,strokeWidth:4,strokePosition:"center" as const,strokeOpacity:100,symmetry:"none" as const,symmetryCount:6,symmetryMirrored:false,symmetryCenter:"",fillSource:"color" as const,pattern:"",patternScale:1,patternOffsetX:0,patternOffsetY:0,quickMask:false}});
+ for(const row of fixture.cases) test(`brush style ${row.color} at hardness ${row.hardness}`,async()=>{
+   const value=config(row.color,row.hardness);
+   expect(validate(value)).toBe(true);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! `resetStops`), or of symmetry painting: `symmetry` (`toggle`, `next` or a mode), `symmetryCount`, `symmetryMirrored`,
+ //! `symmetryCenter` (`x,y` in canvas units, empty for the canvas centre), `symmetryCenterX`, `symmetryCenterY`; or of the
+ //! pattern fill: `definePattern` (from the pixel selection), `clearPattern`, `fillSource` (`color` or `pattern`),
+-//! `patternScale`, `patternOffsetX`, `patternOffsetY`. Session state only.
++//! `patternScale`, `patternOffsetX`, `patternOffsetY`; or the `quickMask` mode (`toggle`, `on` or `off`). Session state only.
+ 
+ use crate::config::{all_brush_presets, automatic_preset_name, delete_brush_preset, save_brush_preset, stepped_brush_preset, brush_preset_edits, current_brush, gradient_stops_text, resolved_gradient_stops, parse_symmetry_center, RASTER_SYMMETRY_SETTINGS, RasterConfig, RasterConfigMutation, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+@@ -143,6 +143,10 @@
+             mode => mode.to_string(),
+         },
+         "fillSource" => tools.fill_source = payload.value.as_str()?.to_string(),
++        "quickMask" => tools.quick_mask = match payload.value.as_str() {
++            Some("toggle") => !tools.quick_mask,
++            _ => switch(&payload.value)?,
++        },
+         "clearPattern" => (tools.pattern, tools.fill_source) = (String::new(), "color".into()),
+         "patternScale" => tools.pattern_scale = whole(&payload.value)?,
+         "patternOffsetX" => tools.pattern_offset_x = signed(&payload.value)?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -19,6 +19,7 @@
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
++import {drawQuickMaskStroke,paintQuickMaskOverlay,quickMaskArgs,quickMaskHistory,quickMaskTool,type QuickMaskTool} from "./🎭️quick-mask/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+ import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
+@@ -51,6 +52,8 @@
+     gradientStart: "Gradient start",
+     gradientEnd: "Gradient end",
+     gradientDegenerate: "Move the gradient end away from its start",
++    quickMaskOn: "Quick mask: the brush paints the red mask, the eraser removes it, the bucket fills. Undo takes back one mask stroke.",
++    quickMaskPixels: "This tool edits pixels. Leave the quick mask to use it",
+   },
+   de: {
+     imageEditor: "Bildeditor",
+@@ -78,6 +81,8 @@
+     gradientStart: "Verlaufsanfang",
+     gradientEnd: "Verlaufsende",
+     gradientDegenerate: "Das Verlaufsende vom Anfang weg bewegen",
++    quickMaskOn: "Schnellmaske: Der Pinsel malt die rote Maske, der Radierer entfernt sie, der Farbeimer füllt. Rückgängig nimmt einen Maskenstrich zurück.",
++    quickMaskPixels: "Dieses Werkzeug bearbeitet Pixel. Zum Verwenden die Schnellmaske verlassen",
+   },
+ } as const;
+ /** 🌊️ How many new samples a stroke gathers before it streams them as one `paintStroke{phase:"stream"}` tick — the wgpu
+@@ -149,6 +154,9 @@
+   const text=locale && labels[locale];
+   const layers=useMemo(()=>{try{return (target==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson);}catch{return [];}},[documentJson,assetExtentsJson,target]);
+   const tool=surfaceTools.get(activeUtility)??"layers";
++  const quickMask=paintTools.quickMask===true;
++  const maskStroke=useRef<{pointerId:number|null;tool:QuickMaskTool;layerId:string;points:PixelPoint[]}|null>(null);
++  const sentMaskStrokes=useRef(new Set<{tool:QuickMaskTool;points:PixelPoint[]}>());
+   const color=brushColor;
+   const setColor=(value:string)=>dispatch("setBrushColor",{value});
+   const [coverage,setCoverage]=useState<{key:string;mask:Uint8Array}>();
+@@ -469,14 +477,14 @@
+       const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+       const ctx=canvas.getContext("2d");if(!ctx) return;
+       const image=ctx.createImageData(w,h),alpha=ctx.createImageData(w,h);
+-      try{await paintSelectionOverlay(mask,w,image.data,alpha.data,{signal:controller.signal});}catch{return;}
++      try{await paintSelectionOverlay(mask,w,image.data,alpha.data,{signal:controller.signal});if(quickMask)await paintQuickMaskOverlay(mask,image.data,controller.signal);}catch{return;}
+       if(controller.signal.aborted) return;
+       const coverageCanvas=document.createElement("canvas");coverageCanvas.width=w;coverageCanvas.height=h;
+       coverageCanvas.getContext("2d")?.putImageData(alpha,0,0);clip.current=coverageCanvas;
+       ctx.putImageData(image,0,0);setMaskCanvas(canvas);
+     })();
+     return ()=>controller.abort();
+-  },[mask,active?.width,active?.height]);
++  },[mask,active?.width,active?.height,quickMask]);
+   const sampled=isRetouchTool(tool)&&target==="pixels";
+   const sourceData=sampled&&active?.imageKey?paint2dAssetPicture(parsePaint2dAssets(assetsJson)[active.imageKey]):undefined;
+   const rebuilt=sampled&&active?previewStack(documentJson,active.id):null;
+@@ -688,6 +696,7 @@
+     ctx.lineWidth=1/view.zoom;
+     ctx.strokeStyle="#ffffff";ctx.setLineDash([4/view.zoom,4/view.zoom]);
+     if(maskCanvas) {ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas,0,0);}
++    for(const stroke of [...sentMaskStrokes.current,...(maskStroke.current?[maskStroke.current]:[])])drawQuickMaskStroke(ctx,stroke,brushSize,brushOpacity);
+     if(!freehand && tool!=="gradient" && path.length) {
+       ctx.beginPath();
+       const start=path[0]!,end=path[path.length-1]!;
+@@ -711,7 +720,7 @@
+   };
+   useEffect(()=>{draw.current(true);},[active,cursor,anchor,maskCanvas,tool,color,target,maskValue,brushSize,brushOpacity,brushHardness,paintTools,viewportVersion,camera.current?.x,camera.current?.y,camera.current?.zoom]);
+ 
+-  const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
++  const cancel=()=>{maskStroke.current=null;gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
+   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
+     if(!active?.visible || !selectionReady || working.current || submitted.current) return;
+     working.current=true;
+@@ -742,6 +751,11 @@
+     } catch(cause) {if(mounted.current){if(!press)setError(cause instanceof Error?cause.message:String(cause));else if(resends.rejected(press,style())){drop(previews.remove(press));tellLost(1);setError(cause instanceof Error?cause.message:String(cause));}else flushResends();}}
+     finally {editing.current-=1;submitted.current=editing.current>0;if(mounted.current&&editing.current===0)setPending(false);}
+   };
++  const sendMaskStroke=async(stroke:{tool:QuickMaskTool;layerId:string;points:PixelPoint[]})=>{
++    sentMaskStrokes.current.add(stroke);schedulePaint(true);
++    try{await dispatchEdit("paintStroke",quickMaskArgs(stroke.tool,stroke.layerId,stroke.points));}
++    finally{sentMaskStrokes.current.delete(stroke);if(mounted.current)schedulePaint(true);}
++  };
+   const gestureMerge=(event:Pick<PointerEvent|KeyboardEvent,"shiftKey"|"altKey"|"ctrlKey"|"metaKey">):SelectionMerge=>{
+     const subtract=event.altKey||event.ctrlKey||event.metaKey;
+     if(event.shiftKey)return subtract?"intersect":"add";
+@@ -762,9 +776,11 @@
+     if(event.pointerType==="pen"&&event.pressure>0)samplePressure.set(point,event.pressure);
+     return point;
+   };
+-  const pick=async(point:PixelPoint,signal:AbortSignal)=>{
++  const pick=async(point:PixelPoint,signal:AbortSignal,alt=false)=>{
+     if(!active) return;
+     const x=Math.floor(point[0]),y=Math.floor(point[1]);
++    const fill=quickMask&&tool==="bucket"?quickMaskTool(tool,alt):null;
++    if(fill){if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await sendMaskStroke({tool:fill,layerId:active.id,points:[point]});return;}
+     if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
+     if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
+     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
+@@ -781,8 +797,10 @@
+     if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
+     if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}return false;}
+     if(!active||!keyboardExtent) return false;
++    const masked=quickMask?quickMaskTool(tool,event.altKey):null;
+     const refused=(at:PixelCursor|null):boolean=>{
+-      const reason:ToolRefusal|null=toolRefusal(tool,active,target,retouchSource.current);
++      if(masked===false){setHint(text?.quickMaskPixels??"");return true;}
++      const reason:ToolRefusal|null=masked?null:toolRefusal(tool,active,target,retouchSource.current);
+       setHint(reason?text?.[reason]??"":"");
+       if(reason&&at)setCursor(at);
+       return reason!==null;
+@@ -829,6 +847,7 @@
+     if(isStrokeTool(tool)) {
+       if(refused(at)) return true;
+       const layerId=active.id,stroke=tool,path=keyboardStrokePath(stroke,at,anchor);
++      if(masked){void sendMaskStroke({tool:masked,layerId,points:path.slice()});return true;}
+       let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),gesture:nextPress()};
+       if(isRetouchTool(stroke)) {
+         const source=usesSource(stroke)?alignSource(retouchSource.current!,path[0]):null;
+@@ -864,6 +883,12 @@
+       try {retouchSource.current=setRetouchSource(active.id,localPoint(event));setAnnouncement(text?.sourceSet??"");schedulePaint(true);} catch(cause) {setError(String(cause));}
+       return;
+     }
++    const masked=quickMask?quickMaskTool(tool,event.altKey):null;
++    if(masked===false){setHint(text?.quickMaskPixels??"");return;}
++    if(masked){
++      if(tool==="bucket"){void run(signal=>pick(localPoint(event),signal,event.altKey));return;}
++      maskStroke.current={pointerId:event.pointerId,tool:masked,layerId:active.id,points:[localPoint(event)]};schedulePaint(false);return;
++    }
+     const refusal=toolRefusal(tool,active,target,retouchSource.current);
+     if(refusal) {setHint(text?.[refusal]??"");return;}
+     if(pointer.current!==null) {cancel();return;}
+@@ -895,6 +920,12 @@
+       const view=camera.current;
+       moveCamera({...view,x:view.x-(event.clientX-pan.current[0])/view.zoom,y:view.y-(event.clientY-pan.current[1])/view.zoom},false);
+       pan.current=[event.clientX,event.clientY];return;
++    }
++    const painting=maskStroke.current;
++    if(painting&&painting.pointerId===event.pointerId){
++      const point=localPoint(event);
++      if(painting.points.length<STROKE_POINT_CAP){painting.points.push(point);schedulePaint(false);}
++      return;
+     }
+     if(pointer.current!==event.pointerId) return;
+     try {
+@@ -926,6 +957,12 @@
+     modifiers.current=event;
+     const verdict=navigation.up(event.pointerId);
+     if(verdict.kind!=="single" || pan.current) {pan.current=null;cancel();return;}
++    const painted=maskStroke.current;
++    if(painted&&painted.pointerId===event.pointerId){
++      maskStroke.current=null;
++      if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
++      void sendMaskStroke(painted);return;
++    }
+     if(pointer.current!==event.pointerId || !active) return;
+     const path=points.current;
+     try {
+@@ -1011,15 +1048,17 @@
+       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
+       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
+       onKeyDown={event=>{
++        const travel=quickMask?quickMaskHistory(event):null;
++        if(travel){event.preventDefault();event.stopPropagation();if(active)void dispatchEdit("paintStroke",{layerId:active.id,tool:travel,xs:[],ys:[]});return;}
+         if(keyboardPaint(event)) return;
+         if(event.code==="Space"){event.preventDefault();space.current=true;}
+         if(!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+           if(event.key==="["||event.key==="]"){event.preventDefault();dispatch("setBrushSize",{value:Math.max(1,Math.min(2048,brushSize+(event.key==="["?-1:1)))});}
+         }
+-        if(event.key==="Escape"){event.preventDefault();setAnchor(null);if(working.current||pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;setCursor(null);setAnnouncement(text.cancelled);schedulePaint(true);}else clearSelection();}
++        if(event.key==="Escape"){event.preventDefault();setAnchor(null);if(working.current||pointer.current!==null||maskStroke.current)cancel();else if(gradient.current){gradient.current=null;setCursor(null);setAnnouncement(text.cancelled);schedulePaint(true);}else clearSelection();}
+         if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="a"&&active){event.preventDefault();event.stopPropagation();selectAll();}
+         if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="d"){event.preventDefault();event.stopPropagation();clearSelection();}
+-        if(target==="pixels"&&(event.key==="Delete"||event.key==="Backspace")){event.preventDefault();event.stopPropagation();filterImage("clear");}
++        if(target==="pixels"&&!quickMask&&(event.key==="Delete"||event.key==="Backspace")){event.preventDefault();event.stopPropagation();filterImage("clear");}
+       }}/>
+     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+     {pending && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{text.pending}</p>}
+@@ -1027,6 +1066,7 @@
+       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
+     )}
+     {message && <p role="status" className="sr-only">{message}</p>}
++    {quickMask && <p role="status" data-quick-mask="" className="pointer-events-none absolute left-0 top-0 z-40 text-xs">{text.quickMaskOn}</p>}
+     {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
+     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
+     </>}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🟦️.ts
+@@ -0,0 +1,57 @@
++/** 🎭️ Quick mask on the React canvas: which dispatch a tool makes while the mask is edited, the red overlay of the
++ * selection and the preview of the stroke in flight. The pixels of the selection are computed by the editor. */
++import { quickMaskOverlay } from "../../../../../../../../../🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts";
++import type { PixelPoint } from "@semio-tech/framework/pixels/editing";
++
++export const QUICK_MASK_TINT = [255, 0, 0, 128] as const;
++const OVERLAY_PIXELS_PER_TURN = 1 << 18;
++
++export type QuickMaskTool = "quickMaskBrush" | "quickMaskPencil" | "quickMaskEraser" | "quickMaskFill" | "quickMaskUnfill";
++
++/** 🖌️ The quick mask tool of a canvas tool: the brush and the pencil paint the mask, the eraser removes it, the bucket
++ * fills it and with Alt removes it; `null` for a tool that selects, navigates or samples, and `false` for one that would
++ * edit pixels. */
++export function quickMaskTool(tool: string, alt: boolean): QuickMaskTool | null | false {
++  if (tool === "brush") return "quickMaskBrush";
++  if (tool === "pencil") return "quickMaskPencil";
++  if (tool === "eraser") return "quickMaskEraser";
++  if (tool === "bucket") return alt ? "quickMaskUnfill" : "quickMaskFill";
++  return ["clone", "heal", "smudge", "dodge", "burn", "gradient", "magicEraser"].includes(tool) ? false : null;
++}
++
++export function quickMaskArgs(tool: QuickMaskTool, layerId: string, path: readonly PixelPoint[]): { layerId: string; tool: QuickMaskTool; xs: number[]; ys: number[] } {
++  return { layerId, tool, xs: path.map((point) => point[0]), ys: path.map((point) => point[1]) };
++}
++
++/** ↩️ The quick mask history a key asks for, `null` for every other key. */
++export function quickMaskHistory(event: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): "quickMaskUndo" | "quickMaskRedo" | null {
++  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "z") return null;
++  return event.shiftKey ? "quickMaskRedo" : "quickMaskUndo";
++}
++
++/** 🌗️ Writes the red overlay of `coverage` into `rgba` in slices, so a large canvas stays responsive. */
++export async function paintQuickMaskOverlay(coverage: Uint8Array, rgba: Uint8ClampedArray, signal: AbortSignal): Promise<void> {
++  for (let at = 0; at < coverage.length; at += OVERLAY_PIXELS_PER_TURN) {
++    signal.throwIfAborted();
++    rgba.set(quickMaskOverlay(coverage.subarray(at, at + OVERLAY_PIXELS_PER_TURN), QUICK_MASK_TINT), at * 4);
++    await new Promise((resolve) => setTimeout(resolve, 0));
++  }
++}
++
++/** ✍️ Draws the stroke in flight over the layer: red where it paints the mask, white where it removes it. */
++export function drawQuickMaskStroke(context: CanvasRenderingContext2D, stroke: { tool: QuickMaskTool; points: readonly PixelPoint[] }, size: number, opacity: number): void {
++  const [first, ...rest] = stroke.points;
++  if (!first) return;
++  context.save();
++  context.globalAlpha = opacity * 0.5;
++  context.strokeStyle = stroke.tool === "quickMaskEraser" ? "#ffffff" : "#ff0000";
++  context.lineWidth = stroke.tool === "quickMaskPencil" ? Math.max(1, Math.round(size)) : size;
++  context.lineCap = "round";
++  context.lineJoin = "round";
++  context.setLineDash([]);
++  context.beginPath();
++  context.moveTo(first[0], first[1]);
++  for (const point of rest.length ? rest : [first]) context.lineTo(point[0], point[1]);
++  context.stroke();
++  context.restore();
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🧪️tests/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🧪️ The quick mask dispatches of the React canvas and its sliced overlay, against the kernel's overlay. */
++import { expect, test } from "bun:test";
++import { quickMaskOverlay } from "../../../../../../../../../../🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts";
++import { paintQuickMaskOverlay, quickMaskArgs, quickMaskHistory, quickMaskTool, QUICK_MASK_TINT } from "../🟦️.ts";
++
++test("tools map to quick mask strokes, pixel tools are withheld and selection tools stay", () => {
++  expect([quickMaskTool("brush", false), quickMaskTool("pencil", false), quickMaskTool("eraser", false), quickMaskTool("bucket", false), quickMaskTool("bucket", true)]).toEqual(["quickMaskBrush", "quickMaskPencil", "quickMaskEraser", "quickMaskFill", "quickMaskUnfill"]);
++  expect([quickMaskTool("gradient", false), quickMaskTool("clone", false), quickMaskTool("magicEraser", false)]).toEqual([false, false, false]);
++  expect([quickMaskTool("rectangle", false), quickMaskTool("wand", false), quickMaskTool("hand", false)]).toEqual([null, null, null]);
++});
++
++test("a stroke sends its columns and undo keys send the quick mask history", () => {
++  expect(quickMaskArgs("quickMaskBrush", "a", [[1, 2], [3, 4]])).toEqual({ layerId: "a", tool: "quickMaskBrush", xs: [1, 3], ys: [2, 4] });
++  const key = (overrides: object) => ({ key: "z", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...overrides });
++  expect([quickMaskHistory(key({ ctrlKey: true })), quickMaskHistory(key({ metaKey: true, shiftKey: true, key: "Z" })), quickMaskHistory(key({})), quickMaskHistory(key({ ctrlKey: true, key: "y" }))]).toEqual(["quickMaskUndo", "quickMaskRedo", null, null]);
++});
++
++test("the sliced overlay equals the whole one", async () => {
++  const coverage = Uint8Array.from({ length: (1 << 18) + 5 }, (_, at) => at % 256), rgba = new Uint8ClampedArray(coverage.length * 4);
++  await paintQuickMaskOverlay(coverage, rgba, new AbortController().signal);
++  expect(Buffer.from(rgba.buffer).equals(Buffer.from(quickMaskOverlay(coverage, QUICK_MASK_TINT)))).toBe(true);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -14,6 +14,7 @@
+   readonly shapeKind: "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon";
+   readonly shapeSides: number;
+   readonly symmetry?: PublishedSymmetry;
++  readonly quickMask?: boolean;
+ };
+ export type Point = readonly [number, number];
+ export type RetouchSource = { readonly layerId: string; readonly point: Point; readonly offset: Point | null };
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
+@@ -43,7 +43,7 @@
+ /** 🖌️ A 2D paint surface scene payload — mirrors the wasm `componentScene` node's `paint2d` field. */
+ export type Paint2dImageGrid={readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly bilinear:boolean};
+ export type Paint2dSymmetry={readonly mode:"vertical"|"horizontal"|"both"|"radial";readonly count:number;readonly mirrored:boolean;readonly center:readonly [number,number]};
+-export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number;readonly symmetry?:Paint2dSymmetry};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean;readonly autoSelect:boolean}};
++export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number;readonly quickMask?:boolean;readonly symmetry?:Paint2dSymmetry};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean;readonly autoSelect:boolean}};
+ export type Paint2dScene = {
+   readonly documentSyncJson: string;
+   readonly assetsJson: string;
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
+@@ -100,6 +100,9 @@
+     pub shape_sides:u32,
+     #[serde(default,skip_serializing_if="Option::is_none")]
+     pub symmetry:Option<Paint2dSymmetry>,
++    /// 🎭️ While on, the canvas shows the selection as a red overlay and strokes paint the selection.
++    #[serde(default,skip_serializing_if="std::ops::Not::not")]
++    pub quick_mask:bool,
+ }
+ 
+ /// 🪞️ Symmetry painting while it is on: the mode, the radial segments and the centre in canvas units.
+@@ -131,7 +134,7 @@
+ }
+ 
+ impl Default for Paint2dPaintTools {
+-    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,symmetry:None}}
++    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,symmetry:None,quick_mask:false}}
+ }
+ 
+ impl Paint2dPaintTools {
+@@ -162,13 +165,13 @@
+ }
+ impl ToValue for Paint2dPaintTools {
+     fn to_value(&self)->DslValue{
+-        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);if let Some(symmetry)=&self.symmetry{value_push(&mut entries,"symmetry",symmetry);}DslValue::Object(entries)
++        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);if let Some(symmetry)=&self.symmetry{value_push(&mut entries,"symmetry",symmetry);}if self.quick_mask{value_push(&mut entries,"quickMask",&self.quick_mask);}DslValue::Object(entries)
+     }
+ }
+ impl FromValue for Paint2dPaintTools {
+     fn from_value(value:DslValue)->Result<Self,ValueError>{
+-        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","symmetry"])?;
+-        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,symmetry:value_decode_default(&entries,"symmetry",||None)?};
++        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","symmetry","quickMask"])?;
++        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,symmetry:value_decode_default(&entries,"symmetry",||None)?,quick_mask:value_decode_default(&entries,"quickMask",||false)?};
+         if !tools.valid(){return Err(editing_error("invalid paint tool options"));}
+         Ok(tools)
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
+@@ -21,6 +21,7 @@
+         "tonalRange": {"enum": ["shadows", "midtones", "highlights", "all"]},
+         "shapeKind": {"enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"]},
+         "shapeSides": {"type": "integer", "minimum": 3, "maximum": 64},
++        "quickMask": {"type": "boolean"},
+         "symmetry": {
+           "type": "object", "additionalProperties": false, "required": ["mode", "count", "mirrored", "center"],
+           "properties": {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎚️paint2d-editing/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎚️paint2d-editing/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+   "options": {"filterKind": "gamma", "filterAmount": 1.8, "imageGrid": {"x": 2, "y": 3, "width": 5, "height": 4, "bilinear": false}},
+   "initial": {"filterKind": "brightness", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 512, "height": 512, "bilinear": true}},
+-  "edge": {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "symmetry": {"mode": "radial", "count": 5, "mirrored": true, "center": [-4, 2.5]}}},
++  "edge": {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "symmetry": {"mode": "radial", "count": 5, "mirrored": true, "center": [-4, 2.5]}, "quickMask": true}},
+   "invalid": [
+     {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "symmetry": {"mode": "radial", "count": 33, "mirrored": false, "center": [0, 0]}}},
+     {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "conic", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3}},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
+@@ -76,6 +76,7 @@
+ /// 🖌️ The gradient and retouch settings both paint hosts read, the stops already resolved against the session colours.
+ fn paint_tools(runtime: &RasterConfig, document: &RasterSnapshot) -> semio_plugin::Paint2dPaintTools {
+     semio_plugin::Paint2dPaintTools {
++        quick_mask: runtime.paint_tools.quick_mask,
+         gradient_shape: runtime.paint_tools.gradient_shape.clone(),
+         gradient_dither: runtime.paint_tools.gradient_dither,
+         gradient_stops: crate::config::resolved_gradient_stops(runtime).into_iter().map(|(at, color)| semio_plugin::Paint2dGradientStop { at, color: format!("#{:08x}", u32::from_be_bytes(color)) }).collect(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -34,6 +34,8 @@
+ mod view_aids;
+ #[path = "🪞️symmetry/🦀️.rs"]
+ mod symmetry;
++#[path = "🎭️quick-mask/🦀️.rs"]
++mod quick_mask;
+ #[path = "🧶️pattern/🦀️.rs"]
+ mod pattern;
+ #[path = "🎛️parameters/🦀️.rs"]
+@@ -313,9 +315,10 @@
+         let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+         document_rows = [view_aids::render(document, runtime, labels)?, canvas_rows, image_rows];
+     }
++    let quick_mask_rows = quick_mask::render(runtime, selected_ids, labels)?;
+     let symmetry_rows = if colored { symmetry::render(runtime, labels)? } else { Vec::new() };
+     let pattern_rows = if colored { pattern::render(runtime, selected_ids, labels)? } else { Vec::new() };
+-    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &symmetry_rows, &pattern_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
++    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &quick_mask_rows, &symmetry_rows, &pattern_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+     let mut room = ui::UI_DOCUMENT_NODES.saturating_sub(used);
+     if let Some(first) = move_source {
+         for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
+@@ -337,6 +340,7 @@
+         ("mask", labels.mask_section, true, mask_rows),
+         ("actions", labels.layer_actions, true, action_rows),
+         ("colors", labels.colors_section, true, color_rows),
++        ("quick-mask", labels.quick_mask, runtime.paint_tools.quick_mask, quick_mask_rows),
+         ("symmetry", labels.symmetry, false, symmetry_rows),
+         ("pattern", labels.pattern_section, false, pattern_rows),
+         ("adjustment", labels.adjustment_layer, true, parameter_rows),
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,25 @@
++//! 🎭️ Quick mask: the switch, what the tools do while it is on, and the undo and redo of its strokes.
++use super::*;
++
++/// 🎛️ The rows of the quick mask section; the history rows need the layer whose selection the strokes edit.
++pub(super) fn render(config: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++    let on = config.paint_tools.quick_mask;
++    let item = |key: &str, label: LabelText| -> UiAssemblyResult<_> { ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity()) };
++    let toggle = raster_action("setPaintTool", Some(ui_value_map([("name", ui_value_text("quickMask")?), ("value", ui_value_text("toggle")?)])?))?;
++    let mut switch = item("quick-mask-toggle", labels.quick_mask_edit)?;
++    if on {
++        switch = switch.description(text("✓")?);
++    }
++    let mut rows = vec![switch.target(activation_target(toggle)?).try_build().map_err(|_| capacity())?];
++    if !on {
++        return Ok(rows);
++    }
++    rows.push(item("quick-mask-hint", labels.quick_mask_paint)?.description(text(labels.quick_mask_hint.as_str())?).try_build().map_err(|_| capacity())?);
++    if let Some(layer) = selected_ids.first() {
++        for (key, label, tool) in [("quick-mask-undo", labels.quick_mask_undo, "quickMaskUndo"), ("quick-mask-redo", labels.quick_mask_redo, "quickMaskRedo")] {
++            let args = ui_value_map([("layerId", ui_value_text(layer)?), ("tool", ui_value_text(tool)?), ("xs", ui_value_list([])?), ("ys", ui_value_list([])?)])?;
++            rows.push(item(key, label)?.target(activation_target(raster_action("paintStroke", Some(args))?)?).try_build().map_err(|_| capacity())?);
++        }
++    }
++    Ok(rows)
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -194,6 +194,12 @@
+         pattern_offset_y: native_en "Pattern offset Y", native_de "Musterversatz Y", reuse_en "Pattern offset Y", reuse_de "Musterversatz Y";
+         pattern_fill: native_en "Fill with Pattern", native_de "Mit Muster füllen", reuse_en "Fill with Pattern", reuse_de "Mit Muster füllen";
+         pattern_section: native_en "Pattern fill", native_de "Musterfüllung", reuse_en "Pattern fill", reuse_de "Musterfüllung";
++        quick_mask: native_en "Quick mask", native_de "Schnellmaske", reuse_en "Quick mask", reuse_de "Schnellmaske";
++        quick_mask_edit: native_en "Edit selection as quick mask", native_de "Auswahl als Schnellmaske bearbeiten", reuse_en "Edit selection as quick mask", reuse_de "Auswahl als Schnellmaske bearbeiten";
++        quick_mask_paint: native_en "Painting the mask", native_de "Maske malen", reuse_en "Painting the mask", reuse_de "Maske malen";
++        quick_mask_hint: native_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", native_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.", reuse_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", reuse_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.";
++        quick_mask_undo: native_en "Undo mask stroke", native_de "Maskenstrich rückgängig", reuse_en "Undo mask stroke", reuse_de "Maskenstrich rückgängig";
++        quick_mask_redo: native_en "Redo mask stroke", native_de "Maskenstrich wiederholen", reuse_en "Redo mask stroke", reuse_de "Maskenstrich wiederholen";
+         symmetry: native_en "Symmetry", native_de "Symmetrie", reuse_en "Symmetry", reuse_de "Symmetrie";
+         symmetry_off: native_en "Off", native_de "Aus", reuse_en "Off", reuse_de "Aus";
+         symmetry_vertical: native_en "Vertical axis", native_de "Senkrechte Achse", reuse_en "Vertical axis", reuse_de "Senkrechte Achse";
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+@@ -134,6 +134,8 @@
+     hidden: Vec<String>,
+     punched: Option<(String, Option<String>)>,
+     edit: Option<TransformEdit>,
++    pub(super) quick_mask: bool,
++    quick_mask_shown: Option<((String, (u32, u32), Option<String>), Arc<canvas::RasterImage>)>,
+ }
+ 
+ fn find<'a>(layers: &'a [LayerNode], id: &str, parent: Affine) -> Option<(Affine, &'a LayerNode)> {
+@@ -222,6 +224,29 @@
+ }
+ 
+ impl RasterHost {
++    /// 🎭️ While the quick mask is on, strokes paint the selection and it shows as a red overlay; `true` when it changed.
++    pub fn set_quick_mask(&mut self, on: bool) -> bool {
++        std::mem::replace(&mut self.transform.quick_mask, on) != on
++    }
++
++    /// 🌗️ Draws the overlay of the selected layer's selection, remade when the layer, its extent or the selection changes.
++    pub(super) fn draw_quick_mask(&mut self, scene: &mut Scene, camera: Affine) {
++        if !self.transform.quick_mask { return; }
++        let Some(id) = self.selected_ids.first() else { return };
++        let Some((world, extent)) = super::gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true) else { return };
++        let key = (id.clone(), extent, self.transform.selection_json.clone());
++        if self.transform.quick_mask_shown.as_ref().is_none_or(|shown| shown.0 != key) {
++            let selection = key.2.as_deref().and_then(|json| serde_json::from_str::<SelectionJson>(json).ok()).filter(|selection| selection.layer_id == key.0 && (selection.width, selection.height) == extent);
++            let spans: Option<Vec<_>> = selection.map(|selection| selection.spans.iter().map(|span| semio_framework_pixels_quick_mask::Span { start: span.start as u32, length: span.length as u32, coverage: span.coverage }).collect());
++            let coverage = semio_framework_pixels_quick_mask::plane(spans.as_deref(), extent.0, semio_framework_pixels_quick_mask::Rect { x: 0, y: 0, width: extent.0, height: extent.1 });
++            let pixels = semio_framework_pixels_quick_mask::overlay(&coverage, [255, 0, 0, 128]);
++            self.transform.quick_mask_shown = Some((key, Arc::new(canvas::RasterImage::rgba8(extent.0, extent.1, Arc::new(pixels)))));
++        }
++        if let Some((_, image)) = &self.transform.quick_mask_shown {
++            raster::draw_image_arc(scene, image, camera * world);
++        }
++    }
++
+     /// ✂️ The published pixel selection the transform tools move; `true` when it changed.
+     /// 🎯️ The coverage a stroke on `target` of layer `id`, `width` by `height` pixels, is clipped to; `None` without a
+     /// pixel selection on exactly that image.
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -122,10 +122,15 @@
+ /// the other arguments of its one action, which holds 16 KiB of strings.
+ pub(super) const RETOUCH_PATH_BYTES:usize=15*1024;
+ 
++/// 🎭️ The quick mask stroke a canvas tool makes; `None` for a tool that would edit pixels.
++pub(super) fn quick_mask_tool(tool:&str,alt:bool)->Option<&'static str>{match tool{"brush"=>Some("quickMaskBrush"),"pencil"=>Some("quickMaskPencil"),"eraser"=>Some("quickMaskEraser"),"bucket"=>Some(if alt{"quickMaskUnfill"}else{"quickMaskFill"}),_=>None}}
++
+ impl PaintGesture {
+     pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
+         let id=host.selected_ids.first()?;
+-        let (matrix,extent)=target(host,&host.document.layers,id,Affine::IDENTITY,false)?;
++        let masked=host.transform.quick_mask;
++        let tool=if masked{quick_mask_tool(tool,false)?}else{tool};
++        let (matrix,extent)=target(host,&host.document.layers,id,Affine::IDENTITY,masked)?;
+         let inverse=inverted(matrix)?;
+         let mut gesture=Self{command:PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points:Vec::new(),pressures:Vec::new(),params:host.edit_params(tool),phase:None,reason:None,press:next_press()},world:matrix,inverse,extent,points:Vec::with_capacity(STROKE_POINT_CAP),pressures:Vec::with_capacity(STROKE_POINT_CAP),sent:0,live:None,settled:0,full:false,spacing:(f64::from(host.brush_size)/8.0).max(1.0),retouch:None};gesture.push(point,host.pointer_pressure);gesture.live=host.live_stroke(tool,id,extent);if let Some(live)=gesture.live.as_mut(){live.mirror(host.layer_symmetry(inverse));}if let (Some(live),Some(&first))=(gesture.live.as_mut(),gesture.points.first()){live.extend(first);}Some(gesture)
+     }
+@@ -145,7 +150,7 @@
+         let Some(mut gesture)=Self::begin(host,point,"brush") else {return Self::locked_edit(host,point,"bucket")};
+         let [x,y]=*gesture.points.first()?;
+         if !(x>=0.0&&y>=0.0&&x<f64::from(gesture.extent.0)&&y<f64::from(gesture.extent.1)){return None;}
+-        gesture.command.tool="bucket";
++        gesture.command.tool=if host.transform.quick_mask{quick_mask_tool("bucket",host.pointer_alt())?}else{"bucket"};
+         gesture.command.points=std::mem::take(&mut gesture.points);
+         gesture.command.pressures=std::mem::take(&mut gesture.pressures);
+         Some(gesture.command)
+@@ -153,18 +158,21 @@
+ 
+     /// 🧽️ One magic eraser click, placed like a bucket click.
+     pub fn magic_click(host:&RasterHost,point:Point)->Option<PaintEditCommand>{
++        if host.transform.quick_mask{return None;}
+         Self::click(host,point).map(|mut command|{command.tool="magic";command})
+     }
+ 
+     /// 🎯️ Whether the gesture still holds: the same layer selected, its same target paintable at the same pixel grid.
+     pub fn matches(&self,host:&RasterHost)->bool{
+-        host.selected_ids.first()==Some(&self.command.layer_id)&&host.paint_target==self.command.target&&target(host,&host.document.layers,&self.command.layer_id,Affine::IDENTITY,false).is_some_and(|(world,extent)|world.as_coeffs()==self.world.as_coeffs()&&extent==self.extent)
++        host.selected_ids.first()==Some(&self.command.layer_id)&&host.paint_target==self.command.target&&target(host,&host.document.layers,&self.command.layer_id,Affine::IDENTITY,host.transform.quick_mask).is_some_and(|(world,extent)|world.as_coeffs()==self.world.as_coeffs()&&extent==self.extent)
+     }
+ 
+     /// ⌨️ A keyboard edit on the selected layer's target: `points` already in the target image's pixels, whole and un-streamed like a pointer click.
+     pub fn keyboard_edit(host:&RasterHost,tool:&'static str,points:Vec<[f64;2]>)->Option<PaintEditCommand>{
+         let id=host.selected_ids.first()?;
+-        target(host,&host.document.layers,id,Affine::IDENTITY,false)?;
++        let masked=host.transform.quick_mask;
++        let tool=if masked{quick_mask_tool(tool,false)?}else{tool};
++        target(host,&host.document.layers,id,Affine::IDENTITY,masked)?;
+         Some(PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,pressures:vec![255;points.len()],points,params:host.edit_params(tool),phase:None,reason:None,press:next_press()})
+     }
+ 
+@@ -238,7 +246,7 @@
+ 
+     /// 🌊️ Whether the stroke streams its samples while it is drawn: brush, pencil and eraser do, a retouch stroke and a gradient
+     /// are one dispatch on release.
+-    fn streams(&self)->bool{self.command.params==EditParams::None}
++    fn streams(&self)->bool{self.command.params==EditParams::None&&!self.command.tool.starts_with("quickMask")}
+ 
+     pub fn close_step(&mut self)->bool{
+         if self.points.pop().is_some()||self.pressures.pop().is_some(){return false;}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
+@@ -144,6 +144,8 @@
+             "clone" | "heal" | "dodge" => grey(255, 96),
+             "burn" => grey(0, 96),
+             "smudge" => grey(128, 96),
++            "quickMaskEraser" => grey(255, alpha / 2),
++            "quickMaskBrush" | "quickMaskPencil" => Color::from_rgba8(255, 0, 0, alpha / 2),
+             _ if self.paint_target == PaintTarget::Mask => grey(if tool == "eraser" { 0 } else { self.mask_value }, alpha),
+             "eraser" => self.theme_clear.multiply_alpha(self.brush_opacity),
+             _ => Color::from_rgba8(self.brush_color[0], self.brush_color[1], self.brush_color[2], alpha),
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -252,7 +252,7 @@
+     fn release_paint_gesture(&mut self) {
+         let Some(mut gesture) = self.paint_gesture.take() else { return };
+         let finished = gesture.finish();
+-        if finished.is_some() { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
++        if finished.is_some() && !gesture.command.tool.starts_with("quickMask") { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
+         self.paint_edit = match (self.paint_edit.take(), finished) {
+             (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.press == release.press => {
+                 release.points.splice(0..0, pending.points);
+@@ -407,6 +407,7 @@
+             raster::draw_image_arc(&mut scene,image,world);
+         }
+         let transforming = self.show_selection_chrome && matches!(self.composite.view, compositing::View::Composite);
++        if self.show_selection_chrome { self.draw_quick_mask(&mut scene, cam); }
+         if transforming { self.transform_preview(&mut scene); }
+         self.append_canvas_frame(&mut scene);
+         if !matches!(self.composite.view,compositing::View::Mask(_)){self.append_selection_chrome(&mut scene,cam,&self.document.layers);}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,7 @@
+ semio-framework-pixels-adjust = { path = "../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }
+ semio-framework-pixels-resample = { path = "../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+ semio-framework-pixels-symmetry = { path = "../../../../🔲️pixels/🪞️symmetry/📦️packages/🦀️rust" }
++semio-framework-pixels-quick-mask = { path = "../../../../🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust" }
+ ui_styling = { path = "../../../../🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
+ semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transform-gesture/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-snapping = { path = "../../🧲️snapping/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+@@ -1100,6 +1100,25 @@
+     Ok(true)
+ }
+ 
++/// ↩️ Publishes the undo or redo of one quick mask stroke, a `paintStroke` without samples.
++fn write_quick_mask_history(scene: &UiComponentSceneNode, layer: &str, tool: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "paintStroke", "surfaceId", &scene.surface_id, "layerId", layer, "tool", tool, "xs", "ys"])?;
++    let mut batch = input.reserve_actions(1, bytes)?;
++    batch.action(&scene.controller_id, "paintStroke", bytes, |builder| {
++        builder.begin_object(None)?;
++        builder.string(Some("surfaceId"), &scene.surface_id)?;
++        builder.string(Some("layerId"), layer)?;
++        builder.string(Some("tool"), tool)?;
++        for axis in ["xs", "ys"] {
++            builder.begin_array(Some(axis))?;
++            builder.end_container()?;
++        }
++        builder.end_container()
++    })?;
++    batch.publish()?;
++    Ok(())
++}
++
+ /** ⌨️ One key press on a focused paint-2d surface — the pixel cursor, stamp, keyboard marquee and camera keys of React's `keyboardPaint`. The cursor announcement is read back from the host's [`semio_framework_surface::paint::PixelKeyboard`]. Returns whether the surface took the key.
+  *
+  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `keyboardPaint` */
+@@ -1120,6 +1139,12 @@
+         batch.publish()?;
+         return Ok(true);
+     }
++    if paint.editing_options.paint_tools.quick_mask && (key.ctrl || key.meta) && !key.alt && key.key.eq_ignore_ascii_case("z") {
++        let layers: Vec<String> = serde_json::from_str(&paint.selection_json).unwrap_or_default();
++        let Some(layer) = layers.first() else { return Ok(false) };
++        write_quick_mask_history(scene, layer, if key.shift { "quickMaskRedo" } else { "quickMaskUndo" }, input)?;
++        return Ok(true);
++    }
+     if let Some(handled) = chips::chip_key(scene, &key, locale, input)? {
+         return Ok(handled);
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -91,6 +91,7 @@
+     }
+     changed |= host.set_pixel_selection(paint.pixel_selection_json.as_deref());
+     let tools = &paint.editing_options.paint_tools;
++    changed |= host.set_quick_mask(tools.quick_mask);
+     let stops: Vec<(u32, [u8; 4])> = tools.gradient_stops.iter().filter_map(|stop| u32::from_str_radix(stop.color.trim_start_matches('#'), 16).ok().map(|rgba| (stop.at, rgba.to_be_bytes()))).collect();
+     changed |= host.set_paint_tool_options(tools.gradient_shape == "radial", tools.gradient_dither, &stops, &tools.tonal_range);
+     changed |= host.set_shape_kind(&tools.shape_kind);
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🧪️tests/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,38 @@
++//! 🧪️ Each quick mask stroke is one undo step of its instance, bounded, and forgotten once the selection moved elsewhere.
++use super::{record, travel, Coverage, Step, HISTORY};
++use semio_framework_pixels_quick_mask::Span;
++
++fn coverage(length: u32) -> Coverage {
++    Some(vec![Span { start: 0, length, coverage: 255 }])
++}
++
++fn stroke(instance: u32, from: u32) -> Step {
++    Step { instance, layer: "layer".into(), target: "pixels".into(), extent: (8, 8), before: coverage(from), after: coverage(from + 1) }
++}
++
++fn back(instance: u32, held: u32, undo: bool) -> Option<Coverage> {
++    travel(instance, "layer", "pixels", (8, 8), &coverage(held), undo)
++}
++
++#[test]
++fn strokes_undo_and_redo_one_at_a_time_and_stay_within_the_bound() {
++    for from in 0..=HISTORY as u32 {
++        record(stroke(7, from));
++    }
++    let last = HISTORY as u32 + 1;
++    assert_eq!(back(7, last, true), Some(coverage(last - 1)));
++    assert_eq!(back(7, last - 1, false), Some(coverage(last)));
++    for undone in 0..HISTORY as u32 {
++        assert_eq!(back(7, last - undone, true), Some(coverage(last - undone - 1)), "{undone}");
++    }
++    assert_eq!(back(7, 1, true), None);
++}
++
++#[test]
++fn a_selection_changed_elsewhere_forgets_the_history_of_that_instance_only() {
++    record(stroke(1, 2));
++    record(stroke(2, 2));
++    assert_eq!(back(1, 40, true), None);
++    assert_eq!(back(1, 3, true), None);
++    assert_eq!(back(2, 3, true), Some(coverage(2)));
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-commands/🦀️.rs
+@@ -21,7 +21,8 @@
+         use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+         use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
+-        /// 🖌️ One stroke dispatch as both hosts send it: the layer, the tool (`brush`, `pencil` or `eraser`) and the samples in the target
++        /// 🖌️ One stroke dispatch as both hosts send it: the layer, the tool (`brush`, `pencil` or `eraser`; on the quick mask
++        /// `quickMaskBrush`, `quickMaskPencil`, `quickMaskEraser`, `quickMaskFill`, `quickMaskUnfill`, `quickMaskUndo` or `quickMaskRedo`) and the samples in the target
+         /// image's pixels, in drawing order, split into their x and y columns; `phase` places it in the streamed stroke `gesture`
+         /// names (`stream`, `commit`, `abort` with a `reason`; absent: the whole stroke at once).
+         #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]

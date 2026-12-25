@@ -12,7 +12,8 @@ use super::*;
 /// and their optional inline header slider. Utility-scoped groups belong to the utility rail.
 /// See `🧑‍🎨engine/🧫️fixtures/📏️window-measures/🔣️.json`.
 pub fn window_measures_overlay_records(window_id: &str, measures: &[WindowMeasure], active_utility_id: Option<&str>) -> Result<Option<Vec<ui_contract::UiNodeRecord>>, String> {
-    let partition = semio_ui_declaration::layout::partition_window_measures(measures, active_utility_id)
+    let measures: Vec<WindowMeasure> = measures.iter().filter(|measure| !matches!(measure, WindowMeasure::Group { id, .. } if id == semio_ui_declaration::layout::CATALOGUE_MEASURE_ID)).cloned().collect();
+    let partition = semio_ui_declaration::layout::partition_window_measures(&measures, active_utility_id)
         .map_err(|measure| format!("window '{window_id}' authored more than {} measures, refused at {measure:?}", semio_ui_declaration::layout::WINDOW_MEASURE_PARTITION_CAPACITY))?;
     if partition.general.is_empty() {
         return Ok(None);
@@ -231,6 +232,14 @@ impl WindowState {
             if !windows.contains(&window_id) {
                 continue;
             }
+            let published = measures.get(&window_id).into_iter().flatten().find_map(|measure| match measure {
+                WindowMeasure::Group { id, children, .. } if id == semio_ui_declaration::layout::CATALOGUE_MEASURE_ID => Some(children.clone()),
+                _ => None,
+            });
+            match published {
+                Some(categories) => self.window_catalogues.insert(window_id.clone(), categories),
+                None => self.window_catalogues.remove(&window_id),
+            };
             let surface = window_measures_surface_id(&window_id);
             match self.publish_window_measures(&window_id, &surface, measures.get(&window_id).map_or(&[], Vec::as_slice)) {
                 Ok(Some(document)) => {

@@ -8,12 +8,12 @@
 //! the number of frames played (the browser's tick period tripled inside a minute), and each amend
 //! displaces three owners into the partition's fixed retirement queue. A transient partition is one
 //! root behind an `Arc` with no history at all — the exact tier for an unbounded stream of frames.
-//! The transport SETTINGS (speed, loop mode, waveform, play/pause) and the RESTING phase the slider
-//! seeks stay in [`semio_s_fem_app_surface::FemResultsAnimation`] inside each window config; the clock exists
-//! only while the window plays, and the tick that finds the transport stopped parks the clock's phase back
-//! into the config and clears it.
+//! The durable transport SETTINGS (speed, loop mode, waveform) stay in [`semio_s_fem_app_surface::FemPlaybackSettings`]
+//! inside each window config; phase, play/pause and direction are this clock and never reach a persisted store.
 
 use semio_s_fem_app_surface::FemLoopMode;
+
+use semio_s_fem_app_surface::FemPlaybackSettings;
 
 use semio_s_fem_app_surface::FemResultsAnimation;
 
@@ -34,40 +34,37 @@ pub const WINDOW_KIND_ID: &str = super::WINDOW_KIND_ID;
 
 //#region 🔖️Clock
 impl FemPlaybackClock {
-    /// ▶️ The clock a run starts from: the transport's resting phase and direction.
-    pub fn from_settings(settings: &FemResultsAnimation) -> Self {
-        Self { phase: settings.phase, reverse: settings.reverse }
+    /// 🛌️ A window that never played: stopped at the full deformation, travelling forward.
+    pub const REST: Self = Self { phase: 1.0, playing: false, reverse: false };
+
+    /// 📸️ The clock a drawn playback frame stands at.
+    pub fn of(animation: &FemResultsAnimation) -> Self {
+        Self { phase: animation.phase, playing: animation.playing, reverse: animation.reverse }
     }
 
-    /// ⏱️ The clock one fixed frame later under the transport's loop mode, and whether the run goes
-    /// on: `Once` parks at 1 and ends the run; `PingPong` bounces off both ends by flipping `reverse`
-    /// (`speed` never goes negative); `Loop` wraps.
-    pub fn advanced(&self, settings: &FemResultsAnimation, seconds: f64) -> (Self, bool) {
+    /// 🎞️ The frame the results window draws: this clock under the durable settings.
+    pub fn drawn_with(&self, settings: FemPlaybackSettings) -> FemResultsAnimation {
+        FemResultsAnimation::compose(settings, self.phase, self.playing, self.reverse)
+    }
+
+    /// ⏱️ The clock one fixed frame later, travelling in its direction under the loop mode, and whether
+    /// the run goes on: `Once` parks on the end it reaches; `PingPong` reflects off both ends by flipping
+    /// `reverse` (`speed` never goes negative); `Loop` wraps.
+    pub fn advanced(&self, settings: &FemPlaybackSettings, seconds: f64) -> (Self, bool) {
         let step = settings.speed.clamp(ANIMATION_SPEED_MINIMUM, ANIMATION_SPEED_MAXIMUM) * seconds;
+        let travelled = self.phase + if self.reverse { -step } else { step };
         match settings.loop_mode {
-            FemLoopMode::Loop => (Self { phase: (self.phase + step).rem_euclid(1.0), reverse: self.reverse }, true),
+            FemLoopMode::Loop => (Self { phase: travelled.rem_euclid(1.0), ..*self }, true),
             FemLoopMode::Once => {
-                let phase = self.phase + step;
-                (Self { phase: phase.min(1.0), reverse: self.reverse }, phase < 1.0)
+                let running = if self.reverse { travelled > 0.0 } else { travelled < 1.0 };
+                (Self { phase: travelled.clamp(0.0, 1.0), playing: running, ..*self }, running)
             }
             FemLoopMode::PingPong => {
-                let phase = if self.reverse { self.phase - step } else { self.phase + step };
-                let next = if phase > 1.0 {
-                    Self { phase: (2.0 - phase).clamp(0.0, 1.0), reverse: true }
-                } else if phase < 0.0 {
-                    Self { phase: (-phase).clamp(0.0, 1.0), reverse: false }
-                } else {
-                    Self { phase, reverse: self.reverse }
-                };
-                (next, true)
+                let unfolded = ((if self.reverse { 2.0 - self.phase } else { self.phase }) + step).rem_euclid(2.0);
+                let reverse = unfolded > 1.0;
+                (Self { phase: if reverse { 2.0 - unfolded } else { unfolded }, reverse, ..*self }, true)
             }
         }
-    }
-
-    /// 🎞️ The transport settings with this clock's phase and direction folded in — what the results
-    /// window DRAWS while the clock runs, and what the parking tick writes back as the resting state.
-    pub fn parked_into(&self, settings: &FemResultsAnimation) -> FemResultsAnimation {
-        FemResultsAnimation { phase: self.phase, reverse: self.reverse, ..*settings }
     }
 }
 //#endregion 🔖️Clock

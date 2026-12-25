@@ -11,17 +11,18 @@ import { windowHostEventHandlersV1 } from "../../🧱️elements/🏛️ShellHos
 
 type Forwarded = { readonly controllerId: string; readonly action: string; readonly args?: unknown };
 
-function pane(windowId: string) {
+function pane(windowId: string, gestureMayBeOpen: () => boolean = () => true) {
   const forwarded: Forwarded[] = [];
-  const handlers = windowHostEventHandlersV1("s.test@1/*#editor", windowId, (action) => void forwarded.push(action as Forwarded));
+  const handlers = windowHostEventHandlersV1("s.test@1/*#editor", windowId, (action) => void forwarded.push(action as Forwarded), gestureMayBeOpen);
   const root = document.createElement("div");
   const inner = document.createElement("button");
   root.append(inner);
   const outside = document.createElement("button");
   document.body.append(root, outside);
   const focus = (relatedTarget: EventTarget | null) => handlers.onBlur?.({ currentTarget: root, relatedTarget } as never);
-  const pointer = (name: "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture", pointerId: number) => handlers[name]?.({ pointerId } as never);
-  return { forwarded, focus, pointer, root, inner, outside };
+  const pointer = (name: "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture", pointerId: number) => handlers[name]?.({ pointerId } as never);
+  const key = (name: "onKeyDownCapture" | "onKeyUpCapture", pressed: string) => handlers[name]?.({ key: pressed, code: pressed } as never);
+  return { forwarded, focus, pointer, key, root, inner, outside };
 }
 
 describe("📨️ window host events", () => {
@@ -53,6 +54,27 @@ describe("📨️ window host events", () => {
       expect(forwarded.length - count, test.target).toBe(Number(test.blur));
     }
     menu.remove();
+  });
+
+  it("says nothing about a blur while no gesture can be open", () => {
+    const { forwarded, focus, pointer, key, outside } = pane("idle", () => false);
+    focus(outside);
+    pointer("onPointerDownCapture", 1);
+    pointer("onPointerUpCapture", 1);
+    key("onKeyDownCapture", "KeyA");
+    key("onKeyUpCapture", "KeyA");
+    key("onKeyDownCapture", "Tab");
+    focus(outside);
+    expect(forwarded).toEqual([]);
+  });
+
+  it.each(["pointer", "key", "surface", "shell"] as const)("ends an open gesture on blur when the %s says one can be open", (stated) => {
+    const { forwarded, focus, pointer, key, inner, outside } = pane(`open-${stated}`, () => stated === "shell");
+    if (stated === "pointer") pointer("onPointerDownCapture", 7);
+    if (stated === "key") key("onKeyDownCapture", "Space");
+    if (stated === "surface") inner.setAttribute("data-gesture-open", "");
+    focus(outside);
+    expect(forwarded.map((action) => action.args)).toEqual([{ windowId: `open-${stated}`, kind: "blur" }]);
   });
 
   it("forwards a lost capture unless the pane's own pointerup released it", () => {

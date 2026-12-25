@@ -1,0 +1,586 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-24 05:23:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/⚙️job/🦀️.rs	2026-12-24 05:26:17
+@@ -1,14 +1,14 @@
+ //! ⚙️ The host-bound job under both commands, free of the app: one bounded action per step, one blob request in flight.
+-use std::collections::{BTreeMap, VecDeque};
+-use std::sync::Arc;
++use std::collections::{BTreeMap, BTreeSet, VecDeque};
+ 
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+-use semio_framework_pixels_tiles::{blob_links, image_link, EncodeJob, ReadJob, Rect, TileHash, TileLink, TiledImageRef};
++use semio_framework_pixels_tiles::{blob_links, image_link, EncodeJob, TileHash, TileLink};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::blob_port::{BlobOrder, BlobTransfer};
+ use semio_plugin::host::Host;
+ use semio_plugin::{MediaClass, MediaForm, MediaType};
+-use semio_s_artifact_raster_raster_model::{semio_image_from_rgba8, RasterImageContentHash, RasterTileAsset, SemioImageSnapshot};
++use semio_s_artifact_raster_raster_host_pixel_pipeline::{ImageSettlement, ImageState, ResidentTiles};
++use semio_s_artifact_raster_raster_model::RasterAssetChild;
+ 
+ /// 🖼️ One image of the document as contiguous RGBA8.
+ pub struct TileImage {
+@@ -17,21 +17,6 @@
+     pub rgba: Vec<u8>,
+ }
+ 
+-/// 🧱️ One image the document names by its tile root and whose pixels have not arrived.
+-pub struct StoredImage {
+-    pub child_id: String,
+-    pub reference: protocol::ImageReference,
+-    pub tiles: Arc<RasterTileAsset>,
+-}
+-
+-/// 📖️ A walked tree on its way into its asset: decoded tile by tile, checked against the child id, then kept.
+-struct Arrival {
+-    image: StoredImage,
+-    missed: usize,
+-    read: Option<(ReadJob, Vec<u8>)>,
+-    check: Option<(Arc<SemioImageSnapshot>, RasterImageContentHash)>,
+-}
+-
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum TileDirection {
+     Store,
+@@ -60,36 +45,38 @@
+     checked: bool,
+     count: usize,
+     missed: usize,
+-    stored: VecDeque<StoredImage>,
+-    arrival: Option<Arrival>,
++    settlement: ImageSettlement,
++    resident: ResidentTiles,
++    fetching: Option<TileHash>,
++    absent: BTreeSet<TileHash>,
+ }
+ 
+ fn refused(message: &'static str) -> OriginalTurnFailure {
+     semio_plugin::Fault::from(message).into()
+ }
+ 
+-const HASH_STEP_BYTES: usize = 32_768;
+-
+-fn stored_reference(image: &StoredImage) -> TiledImageRef {
+-    let stored = image.reference;
+-    TiledImageRef { width: stored.width, height: stored.height, root: stored.root }
+-}
+-
+ fn hex(hash: &[u8]) -> String {
+     hash.iter().map(|byte| format!("{byte:02x}")).collect()
+ }
+ 
+ impl ImageTileJob {
+     pub fn new(direction: TileDirection, images: Vec<TileImage>) -> Self {
+-        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0, missed: 0, stored: VecDeque::new(), arrival: None }
++        Self { direction, images: images.into(), encoding: None, blobs: BTreeMap::new(), writes: VecDeque::new(), walk: Vec::new(), transfer: BlobTransfer::default(), asked: None, outgoing: None, address: None, checked: false, count: 0, missed: 0, settlement: ImageSettlement::default(), resident: ResidentTiles::default(), fetching: None, absent: BTreeSet::new() }
+     }
+ 
+-    /// 🧱️ The images a load walks from their stored roots, after the inline ones.
+-    pub fn with_stored(mut self, stored: Vec<StoredImage>) -> Self {
+-        self.stored = stored.into();
++    /// 🧱️ The assets a load brings the pixels of, after the inline images.
++    pub fn with_assets<'a>(mut self, assets: impl IntoIterator<Item = &'a RasterAssetChild>) -> Self {
++        for asset in assets {
++            self.settlement.begin(asset, &self.resident);
++        }
+         self
+     }
+ 
++    /// 📋️ The state of every image the load was asked for.
++    pub fn states(&self) -> Vec<(String, ImageState)> {
++        self.settlement.states().collect()
++    }
++
+     /// 👣️ One bounded action: advance the request in flight, issue the next one, or encode one more tile.
+     pub fn step(&mut self, host: &Host, cx: &mut StepContext<'_>) -> Result<TileStep, OriginalTurnFailure> {
+         if !self.transfer.is_idle() {
+@@ -132,50 +119,23 @@
+         } else if let Some(image) = self.images.pop_front() {
+             let job = EncodeJob::new(image.width, image.height).map_err(|_| refused("raster.tiles.invalid-image"))?;
+             self.encoding = Some((image, job));
+-        } else if let Some(arrival) = self.arrival.take() {
+-            self.arrival = self.arrive(arrival)?;
+-        } else if let Some(image) = self.stored.pop_front() {
+-            self.walk.push(image_link(&stored_reference(&image)));
+-            self.arrival = Some(Arrival { image, missed: self.missed, read: None, check: None });
++        } else if let Some(child_id) = self.settlement.next(&self.resident) {
++            self.settlement.settle(&child_id, &mut self.resident, 1);
++        } else if let Some(hash) = self.resident.wanted().find(|hash| !self.absent.contains(hash)) {
++            let mut address = Some(hex(&hash));
++            if self.transfer.send(host, BlobOrder::Load { hash: &mut address }, cx)? {
++                self.fetching = Some(hash);
++            }
++            return Ok(TileStep::Advanced);
+         } else {
+-            return Ok(TileStep::Done { blobs: self.count, missed: self.missed });
++            let unsettled = self.settlement.states().filter(|(_, state)| *state != ImageState::Ready).count();
++            return Ok(TileStep::Done { blobs: self.count, missed: self.missed + unsettled });
+         }
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+         cx.consume_fuel(1);
+         Ok(TileStep::Advanced)
+     }
+ 
+-    /// 🧩️ One tile or hash step of a walked image; `None` once its pixels are kept or a blob of it was missing.
+-    fn arrive(&mut self, mut arrival: Arrival) -> Result<Option<Arrival>, OriginalTurnFailure> {
+-        if arrival.missed != self.missed {
+-            return Ok(None);
+-        }
+-        let reference = stored_reference(&arrival.image);
+-        let invalid = || refused("raster.tiles.malformed");
+-        if let Some((image, mut hash)) = arrival.check.take() {
+-            if !hash.advance(&image, HASH_STEP_BYTES).map_err(|_| invalid())?.done {
+-                arrival.check = Some((image, hash));
+-                return Ok(Some(arrival));
+-            }
+-            let digest = hash.finish().ok_or_else(invalid)?;
+-            if arrival.image.child_id.starts_with("raster-asset-") && !arrival.image.child_id.ends_with(&hex(&digest)) {
+-                return Err(refused("raster.tiles.content-mismatch"));
+-            }
+-            arrival.image.tiles.arrive(image).map_err(|_| invalid())?;
+-            return Ok(None);
+-        }
+-        if arrival.read.is_none() {
+-            let job = ReadJob::new(reference, Rect { x: 0, y: 0, width: reference.width, height: reference.height }).map_err(|_| invalid())?;
+-            arrival.read = Some((job, vec![0; reference.width as usize * reference.height as usize * 4]));
+-        }
+-        let Some((job, rgba)) = arrival.read.as_mut() else { return Err(invalid()) };
+-        if job.step(rgba, &self.blobs, 1).map_err(|_| invalid())?.done {
+-            let (_, rgba) = arrival.read.take().ok_or_else(invalid)?;
+-            arrival.check = Some((Arc::new(semio_image_from_rgba8(reference.width, reference.height, rgba)), RasterImageContentHash::new()));
+-        }
+-        Ok(Some(arrival))
+-    }
+-
+     fn advance_transfer(&mut self, host: &Host, cx: &mut StepContext<'_>) -> Result<TileStep, OriginalTurnFailure> {
+         if self.checked {
+             self.transfer.close(host, cx)?;
+@@ -185,6 +145,19 @@
+             return Ok(if self.transfer.waiting() { TileStep::Waiting } else { TileStep::Advanced });
+         }
+         let Some(reply) = self.transfer.reply() else { return Err(refused("raster.tiles.missing")) };
++        if let Some(hash) = self.fetching.take() {
++            match reply {
++                Ok(bytes) => {
++                    self.resident.admit(hash, bytes.to_vec());
++                    self.count += 1;
++                }
++                Err(_) => {
++                    self.absent.insert(hash);
++                }
++            }
++            self.checked = true;
++            return Ok(TileStep::Advanced);
++        }
+         let Ok(reply) = reply else {
+             if self.direction == TileDirection::Store || self.asked.take().is_none() {
+                 return Err(refused("raster.tiles.missing"));
+@@ -201,9 +174,7 @@
+             }
+             TileDirection::Load => {
+                 let link = self.asked.take().ok_or_else(|| refused("raster.tiles.missing"))?;
+-                if self.arrival.is_some() {
+-                    self.blobs.insert(link.hash, reply.to_vec());
+-                } else if self.blobs.get(&link.hash).map(Vec::as_slice) != Some(reply) {
++                if self.blobs.get(&link.hash).map(Vec::as_slice) != Some(reply) {
+                     return Err(refused("raster.tiles.content-mismatch"));
+                 }
+                 self.walk.extend(blob_links(&link, reply).map_err(|_| refused("raster.tiles.malformed"))?);
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/📦️packages/🦀️rust/Cargo.toml	2026-12-23 02:47:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/📦️packages/🦀️rust/Cargo.toml	2026-12-24 05:26:17
+@@ -24,6 +24,8 @@
+ semio-plugin = { workspace = true }
+ semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-host-pixel-pipeline = { workspace = true }
+ 
+ [dev-dependencies]
+ semio-framework-hash = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-24 05:23:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🦀️.rs	2026-12-24 05:26:17
+@@ -12,7 +12,7 @@
+ mod trigger;
+ 
+ pub use factory::{raster_image_tiles_contract, RasterImageTilesJobFactory, RASTER_IMAGE_TILES_RAW_BYTES, RASTER_IMAGE_TILES_TOOL_IDS};
+-pub use job::{ImageTileJob, StoredImage, TileDirection, TileImage, TileStep};
++pub use job::{ImageTileJob, TileDirection, TileImage, TileStep};
+ pub use trigger::{load_effect, pass_abandoned, pass_finished, retry_load, Retry, LOAD_IMAGE_TILES_ACTION};
+ 
+ use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+@@ -21,6 +21,7 @@
+ use semio_plugin::Emit;
+ use semio_s_artifact_raster_raster_editor_commands::commands::work_app::RasterWorkApp;
+ use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
++use semio_s_artifact_raster_raster_editor_session::image_states::publish_image_states;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ 
+ const STORE: &[u8] = r#"{"en":"Storing image tiles","de":"Bildkacheln werden gespeichert"}"#.as_bytes();
+@@ -51,18 +52,6 @@
+         .collect()
+ }
+ 
+-fn stored(snapshot: &RasterSnapshot) -> Vec<StoredImage> {
+-    snapshot
+-        .assets
+-        .iter()
+-        .filter(|(_, asset)| semio_s_artifact_raster_raster_model::asset_pixels(asset, &semio_s_artifact_raster_raster_model::InlineAssets).is_err())
+-        .filter_map(|(_, asset)| {
+-            let tiles = semio_s_artifact_raster_raster_model::asset_tiles(asset)?;
+-            Some(StoredImage { child_id: semio_s_artifact_raster_raster_model::asset_id_of(asset).to_owned(), reference: tiles.image()?, tiles })
+-        })
+-        .collect()
+-}
+-
+ fn notice(load: bool, blobs: usize, german: bool) -> String {
+     match (load, german) {
+         (false, false) => format!("Stored {blobs} image tile blobs."),
+@@ -99,14 +88,19 @@
+         let (stage, preview) = if LOAD_TILES { ("tiles-load", LOAD) } else { ("tiles-store", STORE) };
+         let Some(job) = self.job.as_mut() else {
+             self.instance = input.operation.app_instance_id;
+-            let pending = if LOAD_TILES { stored(input.snapshot) } else { Vec::new() };
+-            self.job = Some(ImageTileJob::new(if LOAD_TILES { TileDirection::Load } else { TileDirection::Store }, images(input.snapshot)).with_stored(pending));
++            let job = ImageTileJob::new(if LOAD_TILES { TileDirection::Load } else { TileDirection::Store }, images(input.snapshot));
++            let assets = input.snapshot.assets.keys().filter_map(|key| input.snapshot.assets.get(key)).filter(|_| LOAD_TILES);
++            self.job = Some(job.with_assets(assets));
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+             cx.consume_fuel(1);
+             return Ok(ArtifactCommandWorkStep::Progress { stage, preview });
+         };
+         let host = semio_plugin::reactor::host_for_instance(self.instance);
+-        Ok(match job.step(&host, cx)? {
++        let step = job.step(&host, cx)?;
++        if LOAD_TILES {
++            publish_image_states(self.instance, job.states());
++        }
++        Ok(match step {
+             TileStep::Waiting => ArtifactCommandWorkStep::Pending { stage, preview: b"" },
+             TileStep::Advanced => ArtifactCommandWorkStep::Progress { stage, preview },
+             TileStep::Done { blobs, missed } => {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-24 05:23:59
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/🧪️tests/🦀️.rs	2026-12-24 05:26:17
+@@ -107,7 +107,7 @@
+ }
+ 
+ /// 🧱️ The fixture image as a document stores it after the switch: the child id of its pixels and the root of its tiles.
+-fn tile_backed(child_of: &TileImage) -> (RasterAsset, StoredImage) {
++fn tile_backed(child_of: &TileImage) -> RasterAsset {
+     let source = image();
+     let (mut encoding, mut blobs) = (EncodeJob::new(source.width, source.height).unwrap(), BTreeMap::new());
+     while encoding.result().is_none() {
+@@ -116,35 +116,34 @@
+     let root = encoding.result().unwrap().root;
+     let named = asset_from_pixels("layer", child_of.width, child_of.height, child_of.rgba.clone());
+     let asset = asset_from_tiles(named.child_id.clone(), named.target.clone(), protocol::ImageReference { root, width: source.width, height: source.height });
+-    let tiles = asset_tiles(&asset).unwrap();
+-    let stored = StoredImage { child_id: asset.child_id.clone(), reference: tiles.image().unwrap(), tiles };
+-    (asset, stored)
++    asset
+ }
+ 
++fn load(asset: &RasterAsset) -> ImageTileJob {
++    ImageTileJob::new(TileDirection::Load, Vec::new()).with_assets([asset])
++}
++
+ #[test]
+ fn a_stored_root_brings_the_pixels_of_a_tile_backed_asset() {
+     let mut law = Law::new(914);
+-    let (asset, stored) = tile_backed(&image());
+-    let load = |stored| ImageTileJob::new(TileDirection::Load, Vec::new()).with_stored(vec![stored]);
+-    let (_, again) = tile_backed(&image());
+-    assert_eq!(law.drive(load(again), usize::MAX).unwrap().1, 1, "nothing is stored yet");
++    let asset = tile_backed(&image());
++    assert_eq!(law.drive(load(&tile_backed(&image())), usize::MAX).unwrap().1, 1, "nothing is stored yet");
+     assert!(asset_pixels(&asset, &InlineAssets).is_err());
+     let (written, _) = law.run(TileDirection::Store, usize::MAX).unwrap();
+-    let (loaded, missed) = law.drive(load(stored), usize::MAX).unwrap();
++    let (loaded, missed) = law.drive(load(&asset), usize::MAX).unwrap();
+     assert!(loaded >= written && missed == 0);
+     assert_eq!(asset_pixels(&asset, &InlineAssets).unwrap().as_ref(), image().rgba);
+     law.caller.retire(GRANT);
+ }
+ 
+ #[test]
+-fn a_tree_that_is_not_the_child_it_is_named_for_is_refused() {
++fn a_tree_that_is_not_the_child_it_is_named_for_stays_out_of_the_document() {
+     let mut law = Law::new(915);
+     law.run(TileDirection::Store, usize::MAX).unwrap();
+     let mut other = image();
+     other.rgba[0] ^= 1;
+-    let (asset, stored) = tile_backed(&other);
+-    let refused = law.drive(ImageTileJob::new(TileDirection::Load, Vec::new()).with_stored(vec![stored]), usize::MAX).unwrap_err();
+-    assert!(refused.contains("raster.tiles.content-mismatch"), "{refused}");
++    let asset = tile_backed(&other);
++    assert_eq!(law.drive(load(&asset), usize::MAX).unwrap().1, 1);
+     assert!(asset_pixels(&asset, &InlineAssets).is_err());
+     law.caller.retire(GRANT);
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/🦀️.rs	2026-12-24 05:24:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-pipeline/🦀️.rs	2026-12-24 05:26:17
+@@ -22,3 +22,7 @@
+ #[path = "../🧱️resident-tiles/🦀️.rs"]
+ mod resident_tiles;
+ pub use resident_tiles::*;
++
++#[path = "../🪄️edit-author/🦀️.rs"]
++mod edit_author;
++pub use edit_author::*;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs	2026-12-24 05:24:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs	2026-12-24 05:26:17
+@@ -57,6 +57,12 @@
+         self.wanted.iter().copied()
+     }
+ 
++    /// 🏭️ Hands over the blobs computed since the last call: what has to be stored before a mutation names them.
++    pub fn take_made(&mut self) -> BTreeMap<TileHash, Vec<u8>> {
++        self.made_bytes = 0;
++        std::mem::take(&mut self.made)
++    }
++
+     pub fn holds(&self, hash: &TileHash) -> bool {
+         self.loaded.contains_key(hash) || self.made.contains_key(hash)
+     }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🦀️.rs	2026-12-24 05:26:17
+@@ -0,0 +1,91 @@
++//! 🪄️ Authoring one edit of a layer image: materialize what each intent makes of the value before it, only the tiles it
++//! touches, and state the witness the mutation carries. The blobs it made are what has to be stored before anything is
++//! emitted.
++
++use super::ResidentTiles;
++use semio_framework_pixels_materialize::{BlobHost, Intent, Job, LayerImage, MaterializeError, Materializer, Status};
++use semio_framework_pixels_tiles::{Progress, TileHash, TiledImageRef};
++use semio_s_artifact_raster_raster_model::{blank_image, RasterWitness};
++use std::collections::VecDeque;
++
++const AUTHOR_CACHE_BYTES: usize = 8 << 20;
++
++/// 🚦️ Where an author stands after a step.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum AuthorStep {
++    Running,
++    /// ⏳️ A tile of the input is not here yet; fetch it and step again.
++    Missing(TileHash),
++    Done,
++}
++
++/// ✍️ The intents of one edit, applied one after the other: a stroke committed in parts states one witness per part.
++pub struct EditAuthor {
++    materializer: Materializer,
++    value: LayerImage,
++    base: Option<TiledImageRef>,
++    intents: VecDeque<Intent>,
++    job: Option<(Job, Option<LayerImage>)>,
++    witnesses: Vec<RasterWitness>,
++}
++
++impl EditAuthor {
++    /// 🌱️ Over `value`; a `blank` pixel says that value stands for no image, so its own tiles are made to be stored too.
++    pub fn new(value: LayerImage, intents: Vec<Intent>, blank: Option<[u8; 4]>, resident: &mut ResidentTiles) -> Result<Self, MaterializeError> {
++        if let Some(pixel) = blank {
++            let (width, height) = value.extent();
++            for (hash, bytes) in blank_image(width, height, pixel)?.1 {
++                resident.store(hash, bytes);
++            }
++        }
++        Ok(Self { materializer: Materializer::new(AUTHOR_CACHE_BYTES), value, base: None, intents: intents.into(), job: None, witnesses: Vec::new() })
++    }
++
++    /// 📊️ The work of the step in flight, one unit per tile.
++    pub fn progress(&self) -> Option<Progress> {
++        self.job.as_ref().map(|(job, _)| job.progress())
++    }
++
++    pub fn witnesses(&self) -> &[RasterWitness] {
++        &self.witnesses
++    }
++
++    /// 🖼️ The stored image after the last intent applied so far.
++    pub fn result(&self) -> Option<TiledImageRef> {
++        self.base
++    }
++
++    /// 👣️ Advances by at most `units` work units. Dropping the author cancels it; nothing it made is named by a document.
++    pub fn step(&mut self, resident: &mut ResidentTiles, units: usize) -> Result<AuthorStep, MaterializeError> {
++        if self.job.is_none() {
++            if self.base.is_none() {
++                self.job = Some((self.materializer.start(&self.value, false)?, None));
++            } else {
++                let Some(intent) = self.intents.front() else { return Ok(AuthorStep::Done) };
++                let edited = self.value.edit(intent.clone(), None)?;
++                self.job = Some((self.materializer.start(&edited, false)?, Some(edited)));
++            }
++        }
++        let Some((job, edited)) = self.job.as_mut() else { return Ok(AuthorStep::Running) };
++        match self.materializer.step(job, resident, units.max(1))? {
++            Status::Running => Ok(AuthorStep::Running),
++            Status::Pending(hash) => Ok(AuthorStep::Missing(hash)),
++            Status::Done(image) => {
++                if edited.is_some() {
++                    let (Some(base), Some(intent)) = (self.base, self.intents.pop_front()) else { return Err(MaterializeError::Unsupported) };
++                    let witness = RasterWitness::authored(&self.value, &intent, base, image)?;
++                    let seen = witness.seen(&self.value, &intent)?;
++                    self.value = self.value.edit(intent, seen)?;
++                    self.witnesses.push(witness);
++                }
++                self.base = Some(image);
++                self.job = None;
++                Ok(if self.intents.is_empty() { AuthorStep::Done } else { AuthorStep::Running })
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🟦️.ts	2026-12-24 05:26:17
+@@ -0,0 +1,22 @@
++/** 🪄️ The pixels the edit-author law expects after writing one rectangle into a 4000×4000 picture, made with `sharp`. */
++import { expect, test } from "bun:test";
++import { blake3 } from "@noble/hashes/blake3.js";
++import { bytesToHex } from "@noble/hashes/utils.js";
++import sharp from "sharp";
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++
++const { side, write } = fixture;
++
++test("sharp writes the rectangle the edit author writes, and it lies inside one tile", async () => {
++  const source = Buffer.alloc(side * side * 4);
++  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) source.set([x % 256, y % 256, (x + y) % 256, 255], (y * side + x) * 4);
++  const patch = Buffer.alloc(write.width * write.height * 4);
++  for (let at = 0; at < write.width * write.height; at++) patch.set(write.color, at * 4);
++  const output = await sharp(source, { raw: { width: side, height: side, channels: 4 } })
++    .composite([{ input: patch, raw: { width: write.width, height: write.height, channels: 4 }, left: write.x, top: write.y, blend: "source" }])
++    .raw()
++    .toBuffer();
++  expect(Math.floor(write.x / 128)).toBe(Math.floor((write.x + write.width - 1) / 128));
++  expect(Math.floor(write.y / 128)).toBe(Math.floor((write.y + write.height - 1) / 128));
++  expect(bytesToHex(blake3(output))).toBe(fixture.writtenBlake3);
++});
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🦀️.rs	2026-12-24 05:26:17
+@@ -0,0 +1,92 @@
++//! 🪄️ On a 4000×4000 picture an edit inside one tile computes and stores only that tile and the nodes above it, its witness
++//! settles the value without computing again, and a missing tile is named instead of being taken as empty.
++
++use super::*;
++use semio_framework_pixels_materialize::{Action, PixelWrite};
++use semio_framework_pixels_tiles::{EncodeJob, ReadJob, Rect};
++use std::collections::BTreeMap;
++use std::sync::Arc;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn number(value: &serde_json::Value) -> u32 {
++    value.as_u64().unwrap() as u32
++}
++
++fn picture(side: u32) -> (TiledImageRef, BTreeMap<TileHash, Vec<u8>>) {
++    let mut rgba = Vec::with_capacity(side as usize * side as usize * 4);
++    for y in 0..side {
++        for x in 0..side {
++            rgba.extend([(x % 256) as u8, (y % 256) as u8, ((x + y) % 256) as u8, 255]);
++        }
++    }
++    let mut blobs = BTreeMap::new();
++    let mut job = EncodeJob::new(side, side).unwrap();
++    while job.result().is_none() {
++        job.step(&rgba, &mut blobs, 64).unwrap();
++    }
++    (job.result().unwrap(), blobs)
++}
++
++fn write_intent() -> Intent {
++    let fixture = fixture();
++    let write = &fixture["write"];
++    let (width, height) = (number(&write["width"]), number(&write["height"]));
++    let color: Vec<u8> = write["color"].as_array().unwrap().iter().map(|channel| number(channel) as u8).collect();
++    let samples: Arc<[u8]> = color.repeat(width as usize * height as usize).into();
++    Intent::new(Action::Write(PixelWrite { x: number(&write["x"]), y: number(&write["y"]), width, height, runs: Arc::from([]), samples }))
++}
++
++/// 🚚️ Steps `author`, fetching what it names from `source`; answers the turns and the tiles it asked for.
++fn run(author: &mut EditAuthor, resident: &mut ResidentTiles, source: &BTreeMap<TileHash, Vec<u8>>) -> usize {
++    let mut fetched = 0;
++    for _ in 0..1_000_000 {
++        match author.step(resident, 1).unwrap() {
++            AuthorStep::Done => return fetched,
++            AuthorStep::Running => {}
++            AuthorStep::Missing(hash) => {
++                fetched += 1;
++                assert!(resident.admit(hash, source[&hash].clone()));
++            }
++        }
++    }
++    panic!("the author did not finish");
++}
++
++#[test]
++fn an_edit_inside_one_tile_of_a_large_picture_touches_only_that_tile() {
++    let fixture = fixture();
++    let side = number(&fixture["side"]);
++    let (input, blobs) = picture(side);
++    let mut resident = ResidentTiles::default();
++    let mut author = EditAuthor::new(LayerImage::Stored(input), vec![write_intent()], None, &mut resident).unwrap();
++    let fetched = run(&mut author, &mut resident, &blobs);
++    let maximum = number(&fixture["maximumMadeBlobs"]) as usize;
++    assert!(fetched <= maximum, "read {fetched} blobs of {}", blobs.len());
++    let made = resident.take_made();
++    assert!(!made.is_empty() && made.len() <= maximum, "made {} blobs", made.len());
++    let result = author.result().unwrap();
++    assert_ne!(result.root, input.root);
++    let mut after = blobs.clone();
++    after.extend(made);
++    let mut pixels = vec![0; side as usize * side as usize * 4];
++    let mut read = ReadJob::new(result, Rect { x: 0, y: 0, width: side, height: side }).unwrap();
++    while !read.step(&mut pixels, &after, 64).unwrap().done {}
++    assert_eq!(semio_framework_hash::hash(&pixels).to_hex().to_string(), fixture["writtenBlake3"].as_str().unwrap());
++    let witness = &author.witnesses()[0];
++    let value = LayerImage::Stored(input);
++    let seen = witness.seen(&value, &write_intent()).unwrap().expect("authored for this value");
++    assert_eq!(seen.result, result);
++}
++
++#[test]
++fn a_missing_tile_is_named_and_nothing_is_stated() {
++    let (input, _) = picture(512);
++    let mut resident = ResidentTiles::default();
++    let mut author = EditAuthor::new(LayerImage::Stored(input), vec![write_intent()], None, &mut resident).unwrap();
++    let step = (0..1000).map(|_| author.step(&mut resident, 1).unwrap()).find(|step| *step != AuthorStep::Running).unwrap();
++    assert!(matches!(step, AuthorStep::Missing(_)));
++    assert!(author.witnesses().is_empty());
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🪄️edit-author/🧪️tests/🧫️fixtures/🔣️.json	2026-12-24 05:26:17
+@@ -0,0 +1,17 @@
++{
++  "side": 4000,
++  "write": {
++    "x": 300,
++    "y": 520,
++    "width": 40,
++    "height": 24,
++    "color": [
++      200,
++      30,
++      60,
++      255
++    ]
++  },
++  "maximumMadeBlobs": 6,
++  "writtenBlake3": "4849089ff386e3836242992b9b3732132dc8443c0530799e7fbdadd0e3c77059"
++}

@@ -27,6 +27,7 @@ extern crate semio_s_artifact_energy_model_mut_load_center as load_center_mutati
 extern crate semio_s_artifact_energy_model_mut_material as material_mutations;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_mut_model as model_mutations;
+extern crate semio_s_artifact_energy_model_mut_model_weather as model_weather_mutations;
 extern crate semio_s_artifact_energy_model_mut_model_simulation as model_simulation_mutations;
 extern crate semio_s_artifact_energy_model_mutations as mutations;
 extern crate semio_s_artifact_energy_model_mut_outdoor_air as outdoor_air_mutations;

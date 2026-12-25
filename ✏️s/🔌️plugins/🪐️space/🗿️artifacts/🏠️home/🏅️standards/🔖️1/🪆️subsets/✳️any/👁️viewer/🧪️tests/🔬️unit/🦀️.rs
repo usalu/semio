@@ -180,3 +180,9 @@ async fn a_viewer_page_publishes_only_its_transient_item() {
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
 }
 //#endregion 📬️DirectoryFeed
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<HomeViewer>>(|| semio_framework_async::poll::resolve_ready(create_home_viewer())).await;
+}

@@ -1,6 +1,6 @@
 //! 🔤️ Field codecs of the BIM entity table: the text and parse helpers of every field row kind. See [`super`].
 
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Baluster, DoorLeaves, EndJoin, Infill, LocationLine, MaterialCategory, OpeningKind, Point2, Profile, RiserKind, RoofShape, Slope, StairFlight, StairStringer, StringerKind, Swing, TopConstraint, Vertex};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Baluster, DoorLeaves, EndJoin, Infill, LocationLine, MaterialCategory, OpeningKind, Point2, Profile, Rgb, RiserKind, RoofShape, Slope, StairFlight, StairStringer, StringerKind, Swing, TopConstraint, Vertex};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_plugin::DslValue;
 use semio_framework_value::{FromValue, ToValue};
@@ -14,6 +14,30 @@ pub fn number(value: f64) -> String {
 
 pub fn point(x: f64, y: f64) -> String {
     format!("{}, {}", number(x), number(y))
+}
+
+/// 🎨️ The `#rrggbb` a colour picker shows for a linear colour, through the [sRGB](https://en.wikipedia.org/wiki/SRGB) transfer function.
+pub fn color_text(color: Rgb) -> String {
+    let byte = |linear: f64| {
+        let linear = linear.clamp(0.0, 1.0);
+        let encoded = if linear <= 0.003_130_8 { linear * 12.92 } else { 1.055 * linear.powf(1.0 / 2.4) - 0.055 };
+        (encoded * 255.0).round() as u8
+    };
+    format!("#{:02x}{:02x}{:02x}", byte(color.r), byte(color.g), byte(color.b))
+}
+
+/// 🎨️ The linear colour a `#rrggbb` (the `#` optional) names.
+pub fn parse_color(text: &str) -> Option<Rgb> {
+    let hex = text.trim();
+    let hex = hex.strip_prefix('#').unwrap_or(hex);
+    if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let linear = |at: usize| {
+        let encoded = f64::from(u8::from_str_radix(&hex[at..at + 2], 16).ok()?) / 255.0;
+        Some(if encoded <= 0.040_45 { encoded / 12.92 } else { ((encoded + 0.055) / 1.055).powf(2.4) })
+    };
+    Some(Rgb { r: linear(0)?, g: linear(2)?, b: linear(4)? })
 }
 
 pub fn axis_text(axis: &Axis) -> String {

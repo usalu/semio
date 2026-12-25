@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Contract of the store gate: a synchronous touch of the shared fleet store happens only while a fresh probe ended `ok`; a store whose opens are held (`waiting-for-consent`), that does not answer (`stalled`) or is gone (`missing`) is skipped at once and reported with a typed access in English and German, never waited for. `consumers` names what each consumer of the gate does for each state of the store: `claims` (file claims read the store or stay local), `journal` (the machine record names the store or not), `write` (a synchronous write is refused with the reason or goes through).",
+  "description": "Contract of the store gate: a synchronous touch of the shared fleet store happens only while a fresh probe ended `ok`; a store whose opens are held (`slow`), that does not answer (`stalled`) or is gone (`missing`) is skipped at once and reported with a typed access in English and German, never waited for. `consumers` names what each consumer of the gate does for each state of the store: `claims` (file claims read the store or stay local), `journal` (the machine record names the store or not), `write` (a synchronous write is refused with the reason or goes through).",
   "probeDeadlineMilliseconds": 60,
   "limitMilliseconds": 2000,
   "policy": {
@@ -25,7 +25,7 @@
       "name": "a volume that holds every open after the stat",
       "worker": "blocks-after-stat",
       "root": "directory",
-      "access": "waiting-for-consent",
+      "access": "slow",
       "text": true,
       "consumers": {
         "claims": "local",
@@ -91,13 +91,13 @@
       {
         "at": 1700,
         "do": "open",
-        "probe": "waiting-for-consent",
+        "probe": "slow",
         "expect": false
       },
       {
         "at": 1700,
         "do": "settle",
-        "expect": "waiting-for-consent"
+        "expect": "slow"
       },
       {
         "at": 1800,

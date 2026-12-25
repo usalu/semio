@@ -17,7 +17,7 @@ use semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner;
 use semio_s_artifact_bim_model_gestures::editor::bim::panels::{classification, families, properties};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::live::live;
-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, Demand, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds, Demand, ModelInferenceSession, ModelNode, NodeKind, FUNDED_STEP_NODES};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, world};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::schedule_kit::{preset, PRESETS};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -209,4 +209,70 @@ async fn the_first_render_of_the_plan_demands_only_what_it_draws() {
     let (drawn, storey) = (plan::active_view(&snapshot, &window).unwrap_or_default(), plan::active_storey(&snapshot, &window).unwrap_or_default());
     assert_eq!(NodeKind::ALL.iter().filter(|kind| demanded.kinds & kind.bit() != 0).map(|kind| kind.name()).collect::<Vec<_>>(), listed);
     assert_eq!(demanded.nodes.into_iter().collect::<Vec<_>>(), Demand::default().with(ModelNode::View(drawn)).with(ModelNode::Plan(storey)).nodes.into_iter().collect::<Vec<_>>());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_first_render_of_the_outliner_computes_no_quantity_and_no_solid() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json")).unwrap();
+    let listed: Vec<&str> = fixture["first"]["outliner"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect();
+    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let doc = committed(&snapshot, &history, &owner, 7).await;
+    BimModelApp::render_with_instance_operation_owner(&owner, outliner::BODY_KEY, &doc, &cfg, &view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"))).expect("the outliner renders");
+
+    let demanded = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.ready().clone());
+    assert_eq!(NodeKind::ALL.iter().filter(|kind| demanded.kinds & kind.bit() != 0).map(|kind| kind.name()).collect::<Vec<_>>(), listed);
+    let computed = instance::report(Some(&owner)).computed_by_kind;
+    assert!(["quantity", "solid", "zone", "scheme"].iter().all(|kind| !computed.contains_key(kind)), "{computed:?}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_background_job_brings_up_windows_then_open_panels_then_the_other_checks() {
+    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let doc = committed(&snapshot, &history, &owner, 7).await;
+    let plan_window = view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"));
+    for body in [outliner::BODY_KEY, coordination::CLASHES_KEY] {
+        BimModelApp::render_with_instance_operation_owner(&owner, body, &doc, &cfg, &plan_window).expect("the body renders");
+    }
+    let window = Demand::of(kinds::PLANS);
+    instance::lend_handle(&owner, instance::DOCUMENT, |session| session.prefer(&window));
+
+    let stages = [window, Demand::of(kinds::ZONES | kinds::CLASHES | kinds::DIAGNOSTIC_INDEX), Demand::checks()];
+    let mut reached = [None; 3];
+    for slice in 0..1000 {
+        let left = instance::lend_handle(&owner, instance::DOCUMENT, |session| session.step_background([7; 32], &snapshot, slice == 0)).expect("a background slice runs");
+        for (stage, at) in stages.iter().zip(reached.iter_mut()) {
+            if at.is_none() && instance::lend_handle(&owner, instance::DOCUMENT, |session| session.is_current(stage)) {
+                *at = Some(slice);
+            }
+        }
+        if left.is_none() {
+            break;
+        }
+    }
+    let [Some(windows), Some(panels), Some(checks)] = reached else { panic!("every stage is reached: {reached:?}") };
+    assert!(windows < panels && panels < checks, "{reached:?}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_mounted_view_without_a_committed_revision_computes_only_what_it_shows() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/💡️inferences/🎯️demand/🔣️.json")).unwrap();
+    let listed: Vec<&str> = fixture["first"]["plan"].as_array().unwrap().iter().map(|kind| kind.as_str().unwrap()).collect();
+    let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let snapshot = demo();
+    let history = HistoryView::empty();
+    let config = BimConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let doc = lined(&snapshot, &history, &owner, 7).await;
+    BimModelApp::render_with_instance_operation_owner(&owner, plan::BODY_KEY, &doc, &cfg, &view(Locale::En, &[("window", plan::WINDOW_KIND_ID)], Some("window"))).expect("the plan renders");
+
+    let demanded = instance::lend_handle(&owner, instance::PREVIEW, |session| session.ready().clone());
+    assert_eq!(NodeKind::ALL.iter().filter(|kind| demanded.kinds & kind.bit() != 0).map(|kind| kind.name()).collect::<Vec<_>>(), listed);
 }

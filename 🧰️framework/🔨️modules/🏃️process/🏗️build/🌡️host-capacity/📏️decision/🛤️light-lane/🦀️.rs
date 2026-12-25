@@ -75,13 +75,15 @@ pub(super) fn lend_lane(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
     let small_ids:std::collections::HashSet<&str>=waiters.iter().filter(|waiter|is_small(maximum,ledger,waiter)).map(|waiter|waiter["request"].text("id")).collect();
     let rows=evaluation["decisions"].as_array()?;
     if ledger.iter().any(|grant|grant.text("operation")!="interactive-service"&&grant["admission"].text("reason")=="lane-loan"){return Some(evaluation);}
-    if !small_ids.is_empty()||lane_host.number("availableMegabytes")>=host.number("availableMegabytes")||ledger.iter().any(|grant|lane_grant(maximum,grant)){return Some(evaluation);}
+    let growing:std::collections::HashSet<&str>=waiters.iter().filter_map(|waiter|waiter["request"].text("label").strip_prefix("unit-growth:")).filter(|parent|ledger.iter().any(|grant|grant.text("id")==*parent&&!grant.has("lentSinceMs"))).collect();
+    let others:Vec<&Value>=ledger.iter().filter(|grant|!growing.contains(grant.text("id"))).collect();
+    if !small_ids.is_empty()||lane_host.number("availableMegabytes")>=host.number("availableMegabytes")||others.iter().any(|grant|lane_grant(maximum,grant)){return Some(evaluation);}
     let queued=|id:&str|waiters.iter().find(|waiter|waiter["request"].text("id")==id);
     let Some(head)=rows.iter().find(|row|row.text("verdict")=="wait"&&row.text("reason")=="memory"&&queued(row.text("id")).is_some_and(|waiter|waiter["request"].text("priority")!="lent"))else{return Some(evaluation);};
     let head_id=head.text("id");
     let waiter=queued(head_id)?;
     if waiter["request"].text("operation")=="interactive-service"{return Some(evaluation);}
-    let alone=!ledger.iter().any(|grant|!grant.has("lentSinceMs"));
+    let alone=!others.iter().any(|grant|!grant.has("lentSinceMs"));
     let now=context.now;
     let patient=policy["wait"].optional("headOfLineMilliseconds").is_some_and(|limit|now-waiter["request"].optional("queuedSinceMs").unwrap_or(waiter.number("arrivedAtMs"))>=limit);
     if !alone&&!patient{return Some(evaluation);}

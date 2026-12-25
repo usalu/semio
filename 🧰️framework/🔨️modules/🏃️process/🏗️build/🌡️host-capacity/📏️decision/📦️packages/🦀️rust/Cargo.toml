@@ -76,6 +76,10 @@ name = "top-mark"
 path = "../../../🧪️tests/📌️top-mark/🦀️.rs"
 
 [[test]]
+name = "growth-from-measure"
+path = "../../../🧪️tests/🧮️growth-from-measure/🦀️.rs"
+
+[[test]]
 name = "head-growth"
 path = "../../../🧪️tests/⚖️head-growth/🦀️.rs"
 

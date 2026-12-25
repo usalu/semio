@@ -1,0 +1,8 @@
+{
+  "$comment": "Independent reference: EnergyPlus 25.2.0 running ANSI/ASHRAE Standard 140 case 600 over the committed Denver TMY year (subset fixtures 🏛️bestest-600/🔮️energyplus.json, hourly heatingW and coolingW). January is its first 744 hours. The tolerance is the heating band of the BESTEST contract.",
+  "case": "600",
+  "month": 1,
+  "hours": 744,
+  "zoneTimestepMinutes": 10,
+  "relativeTolerance": { "heatingKwh": 0.2, "coolingKwh": 0.2 }
+}

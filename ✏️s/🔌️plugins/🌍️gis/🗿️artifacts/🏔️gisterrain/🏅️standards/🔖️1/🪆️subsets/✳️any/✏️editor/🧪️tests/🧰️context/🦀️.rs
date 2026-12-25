@@ -126,3 +126,9 @@ pub async fn render(app: &mut Gis3dApp, body_key: &str) -> String {
 pub async fn render_at(app: &mut Gis3dApp, body_key: &str, view_state: &ViewModel) -> String {
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut *app.0, body_key, view_state, app.1.cx()).await.expect("render projection")
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Gis3dPlayApp>>(create_gis3d_app).await;
+}

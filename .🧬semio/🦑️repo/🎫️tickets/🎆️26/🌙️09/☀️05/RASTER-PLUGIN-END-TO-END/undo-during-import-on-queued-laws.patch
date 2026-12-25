@@ -1,0 +1,220 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs	2026-12-24 14:54:38
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs	2026-12-24 14:54:38
+@@ -1,6 +1,7 @@
+ //! 🛖️ Staged slice of the `operation-progress` band of the mounted artifact instance: its `instance-jobs` members (WP6 step S0 of the instance family).
+ //!
+ //! ⏳️ The instance's operation-progress publication.
++use semio_plugin_composition_publication::MountedTypedCommandFullOperationStage;
+ use semio_plugin_decl_app::ArtifactApp;
+ use semio_plugin_operation::ArtifactOperationProgress;
+ use semio_plugin_operation::CANCEL_TYPED_OPERATION_ACTION_ID;
+@@ -91,6 +92,21 @@
+         operation_progress_dirty_scope(changed, A::operation_progress_scope)
+     }
+ 
++    /// ↩️ Cancels the newest long preparation of this actor that has published nothing yet, so an undo takes back the running
++    /// import and no edit before it; `false` when there is none.
++    pub fn cancel_unpublished_preparation(&mut self, meta: &ActionMeta) -> bool {
++        let newest = self.tool_operations.entries_from(0).filter(|(_, (_, operation))| {
++            operation.contract.is_some_and(|contract| contract.rebases()) && operation.meta.instance_id == meta.instance_id && operation.meta.actor == meta.actor && !operation.user_cancel_requested
++                && !(operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.page_publication.effect_handed_off
++                && matches!(operation.stage, MountedTypedCommandFullOperationStage::Worker | MountedTypedCommandFullOperationStage::Publishing) && operation.cancellation_lease.is_some()
++        }).map(|(_, (id, _))| *id).max();
++        let Some(operation) = newest.and_then(|id| self.tool_operations.get_mut(id)) else { return false };
++        operation.user_cancel_requested = true;
++        if let Some(lease) = operation.cancellation_lease.as_ref() { lease.cancel(); }
++        self.operation_progress_retired = true;
++        true
++    }
++
+     /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op.
+     pub async fn dispatch_operation_cancellation(&mut self, args: Option<&DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
+         let (id, generation) = args.and_then(decode_operation_cancellation).ok_or_else(|| plugin_sdk_fault("operation cancellation requires exact operationId and generation"))?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs	2026-12-24 14:54:38
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs	2026-12-24 14:54:38
+@@ -421,6 +421,9 @@
+         if permit.lease.is_cancelled().await {
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancelled"), format!("framework route '{action}' was cancelled at commit")));
+         }
++        if action == "undo" && self.tools.cancel_unpublished_preparation(meta) {
++            return Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await));
++        }
+         if action == "undo" || action == "redo" {
+             if let Some(result) = self.as_time_travel().dispatch_supersede_history_action(action, meta, identity).await? {
+                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:54:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:54:38
+@@ -10,6 +10,8 @@
+ 
+ type App = EditorApp<RasterPlayApp>;
+ const TOOL: &str = "importPngFile";
++/// ⏳️ What the running import tells the person.
++const IMPORTING: &str = r#"{"en":"Importing. Your other changes are applied after the import. You can cancel at any time; undo cancels the import.","de":"Import läuft. Ihre anderen Änderungen werden danach angewendet. Abbrechen ist jederzeit möglich; Rückgängig bricht den Import ab."}"#;
+ pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
+ const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
+ const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2).work_items();
+@@ -103,7 +105,7 @@
+             }
+             let Some(bytes) = self.import.ingress.bytes.take() else {
+                 self.import.ingress.step(cx)?;
+-                return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
++                return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
+             };
+             let imported = formats::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|_| refused())?;
+             let rows = formats::raster_document_append_mutations(input.snapshot, imported).map_err(|_| refused())?;
+@@ -118,7 +120,7 @@
+             }
+             self.import.mutations = Some(rows);
+             self.import.decoded = true;
+-            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
++            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
+         }
+         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
+         let layer = imported_layer_id(self.import.mutations.as_deref());
+@@ -170,7 +172,7 @@
+             }
+         }
+         if !self.import.advance_candidate(None, u32::MAX as usize, cx)? {
+-            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
++            return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: IMPORTING.as_bytes() });
+         }
+         let bytes = size_of::<Option<Vec<RasterMutation>>>() + size_of::<Emit<RasterMutation, RasterConfigMutation>>();
+         let layer = imported_layer_id(self.import.mutations.as_deref()).ok_or_else(import_invalid)?;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:54:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:54:38
+@@ -46,6 +46,19 @@
+     count
+ }
+ 
++/// 🖌️ A short brush stroke on `layer_id`.
++fn rebase_stroke(layer_id: String) -> RasterCommand {
++    RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, gesture: None })
++}
++
++/// ↩️ Presses undo without settling what is mounted.
++async fn rebase_undo(app: &mut context::RasterAppFixture, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let undo = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: meta.instance_id.to_string() }, command_id: "undo".into() };
++    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &undo, None, None, &meta, identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("undo admission");
++    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
++}
++
+ /// 🧪️ One photo import with `edit` landing while it is still preparing: the layers once settled and after one undo.
+ async fn import_around(edit: &str, cancel: bool) -> (usize, usize) {
+     use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
+@@ -74,19 +87,11 @@
+             semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
+         }
+     }
+-    if edit == "undo" {
+-        for _ in 0..64 {
+-            if app.0.stores.store.content_revision_now() != before {
+-                break;
+-            }
+-            rebase_drive(&mut app, "local", &mut identity, 1).await;
+-        }
+-        assert!(app.0.stores.store.content_revision_now() != before, "the undo does not wait for the import");
+-    } else {
++    if edit != "undo" {
+         rebase_drive(&mut app, "local", &mut identity, 2).await;
+-        assert!(app.0.stores.store.content_revision_now() == before, "an ordinary command waits behind the import");
++        assert!(app.has_pending_typed_operations(), "the import is still preparing");
+     }
+-    assert!(app.has_pending_typed_operations(), "the import is still preparing");
++    assert!(app.0.stores.store.content_revision_now() == before, "an ordinary command waits and an undo takes back nothing older");
+     if cancel {
+         let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+         semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut identity, app.1.cx(), close).await.expect("exact import cancellation");
+@@ -96,7 +101,7 @@
+     let snapshot = app.snapshot().expect("the settled document");
+     let photo_on_top = matches!(snapshot.layers.last(), Some(RasterLayerNode::Pixel { image_key: Some(_), .. }));
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+-    assert_eq!(photo_on_top, !cancel && edit != "add", "a queued layer lands on the photo");
++    assert_eq!(photo_on_top, !cancel && edit == "stroke", "a queued layer lands on the photo and an undone import leaves none");
+     let settled = rebase_layers(&app);
+     context::history(&mut app, "undo").await;
+     (settled, rebase_layers(&app))
+@@ -114,9 +119,9 @@
+     assert_eq!(import_around("stroke", false).await, (2, 2));
+ }
+ 
+-/// ↩️ An undo during an import holds and the photo still arrives as one undo step after it.
++/// ↩️ An undo during an import cancels the import and nothing older; the next undo works as usual.
+ #[semio_framework_async_macros::async_test]
+-async fn an_undo_during_an_import_keeps_the_photo() {
++async fn an_undo_during_an_import_cancels_only_the_import() {
+     assert_eq!(import_around("undo", false).await, (1, 0));
+ }
+ 
+@@ -124,8 +129,53 @@
+ #[semio_framework_async_macros::async_test]
+ async fn a_cancelled_import_releases_the_queued_edit() {
+     assert_eq!(import_around("add", true).await.0, 2);
++}
++
++/// 🖌️ Stroke, then import, then undo: the import is gone and the stroke stays; the second undo takes the stroke back.
++#[semio_framework_async_macros::async_test]
++async fn undo_cancels_the_running_import_before_it_touches_the_stroke() {
++    use semio_plugin::PluginApp;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    context::dispatch(&mut app, RasterCommand::AddLayer(semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer { kind: "pixel".into() })).await;
++    let snapshot = app.snapshot().expect("the live document");
++    let layer_id = semio_s_artifact_raster_raster_model::layer_node_id(&snapshot.layers[0]).to_owned();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    context::dispatch(&mut app, rebase_stroke(layer_id)).await;
++    let stroked = app.0.stores.store.content_revision_now();
++    rebase_admit(&mut app, "local", &mut identity, 64).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
++    rebase_undo(&mut app, &mut identity).await;
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert!(!app.has_pending_typed_operations(), "the cancelled import retires");
++    assert_eq!(rebase_layers(&app), 1, "no photo arrives");
++    assert!(app.0.stores.store.content_revision_now() == stroked, "the stroke is still there");
++    context::history(&mut app, "undo").await;
++    assert_eq!(rebase_layers(&app), 1);
++    assert!(app.0.stores.store.content_revision_now() != stroked, "the second undo takes the stroke back");
+ }
+ 
++/// 🛟️ A stroke made while an import runs is applied even when the import is cancelled.
++#[semio_framework_async_macros::async_test]
++async fn a_stroke_waiting_behind_a_cancelled_import_is_applied() {
++    use semio_plugin::PluginApp;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    context::dispatch(&mut app, RasterCommand::AddLayer(semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer { kind: "pixel".into() })).await;
++    let snapshot = app.snapshot().expect("the live document");
++    let layer_id = semio_s_artifact_raster_raster_model::layer_node_id(&snapshot.layers[0]).to_owned();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    rebase_admit(&mut app, "local", &mut identity, 64).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
++    let before = app.0.stores.store.content_revision_now();
++    rebase_edit(&mut app, &mut identity, rebase_stroke(layer_id)).await;
++    rebase_undo(&mut app, &mut identity).await;
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert!(!app.has_pending_typed_operations(), "both retire");
++    assert_eq!(rebase_layers(&app), 1, "no photo arrives");
++    assert!(app.0.stores.store.content_revision_now() != before, "the waiting stroke is applied");
++}
++
+ /// 👯️ Two imports at once both arrive: the one that finishes second lands on the first.
+ #[semio_framework_async_macros::async_test]
+ async fn two_imports_at_once_both_arrive() {
+@@ -183,7 +233,7 @@
+     store::os_store::text_format::print_document_pack(app.0.stores.store.envelope()).await.expect("the document can be saved");
+ }
+ 
+-/// 📄️ A raster JSON import was prepared against the document it read: an undo meanwhile discards it instead of rebasing its ids and expected values.
++/// 📄️ An undo during a raster JSON import cancels it like any import: nothing older is undone and nothing of the other document arrives; its ids and expected values are never rebased.
+ #[semio_framework_async_macros::async_test]
+ async fn a_json_import_stays_strict_when_the_document_moves() {
+     use semio_plugin::PluginApp;
+@@ -210,7 +260,7 @@
+     semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
+     rebase_drive(&mut app, "local", &mut identity, 100_000).await;
+     assert!(!app.has_pending_typed_operations(), "the outdated import retires");
+-    assert_eq!(rebase_layers(&app), 7, "the undo holds and no layer of the outdated document arrives");
++    assert_eq!(rebase_layers(&app), 8, "no layer is undone and none of the cancelled document arrives");
+ }
+ 
+ /// 📚️ A JSON import adds to the document, so its images are judged together with the ones already there.

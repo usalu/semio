@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { BackboneWorkerResponse, SpaceArtifactCreationCatalogStatusV1, SpaceArtifactCreationPhaseV1 } from "@semio-tech/framework/backbone";
 import * as React from "../../⚛️react-port/🟦️.ts";
 
@@ -142,12 +143,12 @@ export function reduceArtifactCreationProgressUiV1(
 export const ARTIFACT_CREATION_WAITING_AFTER_MS = 10_000;
 
 /** ⏱️ The elapsed time of a running creation in the person's language (`2 min 5 s` / `2 Min. 5 s`). */
-export function artifactCreationElapsedTextV1(elapsedMs: number, language: keyof typeof ARTIFACT_CREATION_PROGRESS_TEXT_V1): string {
+export function artifactCreationElapsedTextV1(elapsedMs: number, language: string): string {
   const seconds = Math.max(0, Math.floor(elapsedMs / 1_000));
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   if (minutes === 0) return `${rest} s`;
-  return language === "de" ? `${minutes} Min. ${rest} s` : `${minutes} min ${rest} s`;
+  return localizedLabelTextV1({ en: `${minutes} min ${rest} s`, de: `${minutes} Min. ${rest} s` }, language);
 }
 
 /** ♿ Exact-locale creation status: the hub's own phase, and — once a creation runs longer than

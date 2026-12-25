@@ -1,0 +1,62 @@
+{
+  "documentId": "01-walls",
+  "complete": "two walls",
+  "rows": [
+    {
+      "name": "dies before the autosave is released",
+      "at": "before-release",
+      "autosaved": "two walls",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "dies after the release, the autosave folder behind",
+      "at": "released",
+      "autosaved": "one wall",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "dies after the new folder is written",
+      "at": "written",
+      "autosaved": "one wall",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "dies after the new folder is attached",
+      "at": "attached",
+      "autosaved": "one wall",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "dies after the catalog entry",
+      "at": "recorded",
+      "autosaved": "one wall",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "lives through every step",
+      "at": "never",
+      "autosaved": "two walls",
+      "bound": "kept",
+      "content": "two walls",
+      "reopened": 0
+    },
+    {
+      "name": "survives a refused write, the old binding comes back",
+      "at": "write-refused",
+      "autosaved": "two walls",
+      "bound": "autosaved",
+      "content": "two walls",
+      "reopened": 1
+    }
+  ]
+}

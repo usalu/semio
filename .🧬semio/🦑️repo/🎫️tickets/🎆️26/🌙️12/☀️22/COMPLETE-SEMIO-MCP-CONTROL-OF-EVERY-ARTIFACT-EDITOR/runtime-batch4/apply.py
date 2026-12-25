@@ -1,8 +1,14 @@
-"""Batch 4: stale laws only (history panel built pages, 7 KB progress records against 4096-byte fixture grants), and the preview law that drove the preview unlike the reactor goes."""
-import os,sys,re; T=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,T+'/runtime-preview'); from rt_edit import edit, ROOT, COPY
+"""apply.py live | apply.py copy. Batch 4: stale laws only (history panel built pages, 7 KB progress records against 4096-byte fixture grants), and the preview law that drove the preview unlike the reactor goes."""
+import os,sys,re; T=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,T+'/runtime-preview'); from rt_edit import ROOT, COPY
+BASE={'live':ROOT,'copy':COPY}[sys.argv[1]]
+def edit(path,old,new,count=1):
+    p=os.path.join(BASE,path); s=open(p,encoding='utf8').read()
+    if s.count(new)>=count and (old in new or s.count(old)==0): return
+    assert s.count(old)==count,(p,old[:80],s.count(old))
+    open(p,'w',encoding='utf8').write(s.replace(old,new)); print('edited',path)
 P='🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/'
 R=P+'🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🧭️ribbon-menus-and-surface-context/🦀️.rs'
-for base in (ROOT,COPY):
+for base in (BASE,):
     path=os.path.join(base,R); text=open(path,encoding='utf8').read()
     start=text.find('    /// 🪜️ LAW: a pending preview keeps its turns'); end=text.find('    /// 🎯️ M1 decision: an `ActionId.version` beyond one')
     if start>=0 and end>start: open(path,'w',encoding='utf8').write(text[:start]+text[end:]); print('dropped preview law',base==COPY)
@@ -19,7 +25,7 @@ helper='''    /// 🧺️ Retires the built-node pages a dropped panel handed ba
 
     #[semio_framework_async_macros::async_test]
     async fn ui_history_panel_filters_rows_and_gates_the_backwards_action() {'''
-for base in (ROOT,COPY):
+for base in (BASE,):
     path=os.path.join(base,H); text=open(path,encoding='utf8').read()
     if 'RetiredBuiltPages' in text: continue
     head='    #[semio_framework_async_macros::async_test]\n    async fn ui_history_panel_filters_rows_and_gates_the_backwards_action() {'

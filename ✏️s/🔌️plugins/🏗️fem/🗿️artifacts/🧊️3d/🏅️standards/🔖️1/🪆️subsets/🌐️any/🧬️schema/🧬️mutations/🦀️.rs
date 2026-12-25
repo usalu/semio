@@ -81,6 +81,11 @@ pub enum Fem3dMutation {
     ChangeLoadCaseName(semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations::change_load_case_name::ChangeLoadCaseName),
     ReplaceCombination(semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations::replace_combination::ReplaceCombination),
     MoveSelection(semio_s_artifact_fem_3d_mesh::standards::v1::subsets::any::schema::mutations::move_selection::MoveSelection),
+    ChangeAnalysisSettings(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings::ChangeAnalysisSettings),
+    ChangeMeshSettings(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings::ChangeMeshSettings),
+    CreateMeshSize(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size::CreateMeshSize),
+    ChangeMeshSize(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size::ChangeMeshSize),
+    DeleteMeshSize(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size::DeleteMeshSize),
 }
 dsl::original_pack_value_operation_receiving!(Fem3dMutation);
 dsl::artifact_persisted_pack_value_operation!(Fem3dMutation);
@@ -129,6 +134,11 @@ use semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations
 use semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations::change_load_case_name;
 use semio_s_artifact_fem_3d_load::standards::v1::subsets::any::schema::mutations::replace_combination;
 use semio_s_artifact_fem_3d_mesh::standards::v1::subsets::any::schema::mutations::move_selection;
+use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings;
+use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings;
+use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size;
+use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size;
+use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size;
 //#endregion 🔖️LeafImports
 
 //#region 🛡️Guards
@@ -241,6 +251,11 @@ pub const KINDS: &[&str] = &[
     "change-load-case-name",
     "replace-combination",
     "move-selection",
+    "change-analysis-settings",
+    "change-mesh-settings",
+    "create-mesh-size",
+    "change-mesh-size",
+    "delete-mesh-size",
 ];
 //#endregion 🔖️Kinds
 

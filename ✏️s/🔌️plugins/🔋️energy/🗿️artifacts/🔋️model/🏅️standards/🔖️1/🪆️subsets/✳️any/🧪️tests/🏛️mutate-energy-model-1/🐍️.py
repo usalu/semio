@@ -167,7 +167,10 @@ DOCUMENT_MEMBERS = (("schema", "schema"), ("model", "model"), ("structure", "str
 """📖️ The document's top-level members in carrier order, each with the member name the committed JSON vectors spell."""
 
 CHILD_MEMBERS = ("structure", "zones")
-"""🧩️ The composed child handles, written inline as `child_id=<atom> target="<uri>"` without braces."""
+"""🧩️ The composed child handles, written inline as `child_id=<atom> target=<record members>` without braces."""
+
+TARGET_MEMBERS = (("artifact-id", "artifactId"), ("artifact-kind", "artifactKind"), ("standard", "standard"), ("subset", "subset"))
+"""🎯️ The members of a child handle's target, in carrier order, each with the member name the JSON vectors spell."""
 
 LINK_MEMBERS = ("referenced_model", "weather_link")
 """🔗️ The optional link slots; the carrier omits an unset one."""
@@ -243,17 +246,21 @@ class Reader:
             raise AssertionError("identity-round-trip: expected a value, found %r at token %d" % (text, self.at - 1))
         return json.loads(text) if kind == "string" else scalar(text)
 
+    def member(self, name):
+        self.take(name)
+        self.take("=")
+
     def child(self):
-        record = {}
-        for member in ("child_id", "target"):
-            self.take(member)
-            self.take("=")
-            record[member] = self.value()
-        match = re.fullmatch(r"([^!]+)!([^@]+)@([^/]+)/(.+)", record["target"])
-        if match is None or match.group(1) != record["child_id"]:
-            raise AssertionError("identity-round-trip: %r is not the child target URI of %r" % (record["target"], record["child_id"]))
-        artifact, kind, standard, subset = match.groups()
-        return {"childId": record["child_id"], "target": {"artifactId": artifact, "dialect": {"artifactKind": kind, "standard": standard, "subset": subset}}}
+        self.member("child_id")
+        child_id = self.value()
+        self.member("target")
+        target = {}
+        for spelled, field in TARGET_MEMBERS:
+            self.member(spelled)
+            target[field] = self.value()
+        if target["artifactId"] != child_id:
+            raise AssertionError("identity-round-trip: target %r does not belong to child %r" % (target["artifactId"], child_id))
+        return {"childId": child_id, "target": {"artifactId": target.pop("artifactId"), "dialect": target}}
 
 
 def read_carrier(text):
@@ -279,7 +286,7 @@ def read_carrier(text):
 
 
 def print_value(value):
-    """📤️ One value as carrier tokens: records with their members in ascending name order, as the committed carrier writes them."""
+    """📤️ One value as carrier tokens: records with their members in the order the document holds them, which is the declaration order the committed carrier writes."""
     if value is None:
         return ["null"]
     if isinstance(value, bool):
@@ -290,7 +297,7 @@ def print_value(value):
         return [json.dumps(value, ensure_ascii=False)]
     if isinstance(value, list):
         return ["["] + [token for item in value for token in print_value(item)] + ["]"]
-    return ["{"] + [token for key in sorted(value) for token in [key, "="] + print_value(value[key])] + ["}"]
+    return ["{"] + [token for key in value for token in [key, "="] + print_value(value[key])] + ["}"]
 
 
 def print_carrier(document):
@@ -304,7 +311,8 @@ def print_carrier(document):
             continue
         tokens += [member, "="]
         if member in CHILD_MEMBERS:
-            tokens += ["child_id", "=", value["childId"], "target", "=", json.dumps(_uri_of(value), ensure_ascii=False)]
+            target = {"artifactId": value["target"]["artifactId"], **value["target"]["dialect"]}
+            tokens += ["child_id", "=", value["childId"], "target", "="] + [token for spelled, field in TARGET_MEMBERS for token in (spelled, "=", target[field])]
         elif member == "schema":
             tokens.append(value)
         else:

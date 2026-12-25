@@ -1,0 +1,1069 @@
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
+@@ -192,6 +192,10 @@
+     window.iter().flat_map(|coverage| [tint[0], tint[1], tint[2], ((u32::from(tint[3]) * (255 - u32::from(*coverage)) + 127) / 255) as u8]).collect()
+ }
+ 
++#[path = "🪜️job/🦀️.rs"]
++mod job;
++pub use job::{MaskJob, MaskOp, MAXIMUM_RUNS, STEP_PIXELS};
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ 
+ [dependencies]
+ semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }
++semio-framework-pixels-adjust = { path = "../../../🎛️adjust/📦️packages/🦀️rust" }
+ semio-framework-pixels-tile-cover = { path = "../../../🧭️tile-cover/📦️packages/🦀️rust" }
+ semio-framework-pixels-tiles = { path = "../../../🧱️tiles/📦️packages/🦀️rust" }
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🪜️steps/🦀️.rs
+@@ -0,0 +1,60 @@
++//! 🪜️ On a 16384 x 4096 mask no step visits more than one tile's pixels, a counter per step; on a small mask the steps give
++//! what the whole plane gives.
++use super::{MaskJob, MaskOp, STEP_PIXELS};
++use crate::{plane, selection, Rect, Span};
++use semio_framework_pixels::editing::{PixelEditJob, PixelOperation};
++use semio_framework_pixels::RasterImage;
++
++const HUGE: (u32, u32) = (16_384, 4_096);
++
++/// 🔢️ Runs the job to its end, counting the pixels of every step.
++fn steps(mut job: MaskJob) -> (Vec<usize>, Option<Vec<Span>>, bool) {
++    let mut counts = Vec::new();
++    while !job.is_done() {
++        counts.push(job.step().expect("a step"));
++    }
++    let (runs, changed) = job.into_result();
++    (counts, runs, changed)
++}
++
++#[test]
++fn a_huge_fill_and_gradient_run_one_tile_or_one_row_per_step() {
++    let pixels = HUGE.0 as usize * HUGE.1 as usize;
++    let (tiles, rows) = (128 * 32, HUGE.1 as usize);
++    let fill = MaskOp::Toward { value: 0, weight: 1.0 };
++    let gradient = MaskOp::Gradient { radial: false, start: [0.0, 0.0], end: [f64::from(HUGE.0), 0.0], stops: vec![(0.0, 0.0, 1.0), (1.0, 255.0, 1.0)], opacity: 1.0 };
++    for op in [fill, gradient] {
++        let (counts, runs, changed) = steps(MaskJob::new(None, HUGE, op).expect("a job"));
++        assert_eq!(counts.len(), tiles + rows);
++        assert!(counts.iter().all(|count| *count <= STEP_PIXELS), "{:?}", counts.iter().max());
++        assert_eq!(counts.iter().sum::<usize>(), 2 * pixels);
++        assert!(runs.is_some() && changed);
++    }
++}
++
++#[test]
++fn a_cancelled_job_is_dropped_between_two_steps() {
++    let mut job = MaskJob::new(None, HUGE, MaskOp::Toward { value: 0, weight: 1.0 }).expect("a job");
++    job.step().expect("a step");
++    assert!(!job.is_done());
++    drop(job);
++}
++
++#[test]
++fn steps_equal_the_whole_plane_for_every_operation() {
++    let (width, height) = (300u32, 200u32);
++    let before: Vec<Span> = vec![Span { start: 310, length: 5_000, coverage: 255 }, Span { start: 20_000, length: 900, coverage: 90 }];
++    let coverage = plane(Some(&before), width, Rect { x: 0, y: 0, width, height });
++    for operation in [PixelOperation::Invert, PixelOperation::Blur(3), PixelOperation::Sharpen(1.0), PixelOperation::FlipHorizontal, PixelOperation::FlipVertical, PixelOperation::Brightness(0.25)] {
++        let image = RasterImage { width, height, pixels: coverage.iter().flat_map(|value| [*value, *value, *value, 255]).collect() };
++        let mut whole = PixelEditJob::new(image, operation.clone(), None).expect("an edit");
++        while !whole.advance(STEP_PIXELS).expect("a step").done {}
++        let expected: Vec<u8> = whole.into_result().expect("a result").pixels.chunks_exact(4).map(|pixel| pixel[0]).collect();
++        let (_, runs, _) = steps(MaskJob::new(Some(before.clone()), (width, height), MaskOp::Operation(operation.clone())).expect("a job"));
++        assert_eq!(runs, selection(&expected), "{operation:?}");
++    }
++    let (_, filled, changed) = steps(MaskJob::new(Some(before.clone()), (width, height), MaskOp::Flood { seed: (10, 1), tolerance: 0, value: 7 }).expect("a job"));
++    let mut flood = crate::Flood::new(coverage, width, (10, 1), 0, 7).expect("a flood");
++    while !flood.step(STEP_PIXELS) {}
++    assert_eq!((filled, changed), (selection(flood.plane()), true));
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️quick-mask/🦀️.rs
+@@ -3,16 +3,19 @@
+ 
+ use crate::config::{RasterConfig, RasterConfigMutation, SetPixelSelectionEdit};
+ use crate::selection::RasterPixelSelection;
+-use semio_framework_pixels_quick_mask::Span;
++use semio_framework_pixels::{BlockingTurns, EffectTurns};
++use semio_framework_pixels_quick_mask::{MaskJob, MaskOp, Span};
++use semio_framework_value::retained_clone::OriginalEffectReply;
++use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneGrant, ValueError};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+-use semio_s_artifact_raster_raster_model::{asset_extent, find_layer, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans};
++use semio_s_artifact_raster_raster_model::{asset_extent, find_layer, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans, RasterSelectionSpansBuilder};
+ 
+ /// 🔖️ The refusal of a command that cannot act on a mask.
+ pub const RASTER_QUICK_MASK_REFUSED: &str = "raster.quick-mask.refused";
+ 
+ /// 🖌️ The commands that change the mask instead of pixels while the quick mask is on.
+-pub const RASTER_QUICK_MASK_PAINTS: &[&str] = &["paintStroke", "fillRegion", "fillSelection", "paintGradient", "applyFilter", "magicErase"];
++pub const RASTER_QUICK_MASK_PAINTS: &[&str] = &["paintStroke", "fillRegion", "fillSelection", "paintGradient", "applyFilter", "magicErase", "deleteSelection"];
+ 
+ /// 🕊️ The commands the quick mask leaves alone: session settings, view, selection, export and layer organisation, none of
+ /// which writes a pixel.
+@@ -28,7 +31,7 @@
+ 
+ /// ⛔️ The commands the quick mask refuses: they would write pixels or content the mask cannot take.
+ pub const RASTER_QUICK_MASK_REFUSES: &[&str] = &[
+-    "addLayer", "dropLayerKind", "setActiveExample", "flattenLayers", "mergeDown", "mergeLayers", "maskFromSelection", "setPaintTarget", "transformImage", "importPng", "importPngFile", "deleteSelection",
++    "addLayer", "dropLayerKind", "setActiveExample", "flattenLayers", "mergeDown", "mergeLayers", "maskFromSelection", "setPaintTarget", "transformImage", "importPng", "importPngFile",
+     "transformLayer", "transformSelection", "nudgeLayer", "resizeImage", "changeCanvasSize", "cropCanvas", "retouchStroke", "addTextLayer", "addShapeLayer", "editLayerContent", "rasterizeLayer",
+     "commitTextEdit", "beginTextEdit", "strokeSelection", "strokeShape",
+ ];
+@@ -54,24 +57,164 @@
+     }
+ }
+ 
+-/// 🧵️ The runs of the session selection of that image, `None` when every pixel is selected.
+-pub fn mask_spans(config: &RasterConfig, id: &str, target: &str, extent: (u32, u32)) -> Option<Vec<Span>> {
+-    let selected = config.pixel_selection.as_ref().filter(|selected| selected.layer_id == id && selected.target == target && (selected.width, selected.height) == extent)?;
+-    Some(selected.spans.iter().map(|span| Span { start: span.start, length: span.length, coverage: span.coverage.min(255) as u8 }).collect())
++/// 🚚️ The runs a pass reads or publishes per turn.
++const RUNS_PER_TURN: usize = 16_384;
++
++/// 📥️ The runs of the session selection of one image, copied a bounded number per turn; `None` when every pixel is
++/// selected.
++#[derive(Default)]
++pub struct MaskRuns {
++    runs: Vec<Span>,
+ }
+ 
+-/// 📤️ The session row making `spans` the selection of that image.
+-pub fn mask_publication(id: &str, target: &str, (width, height): (u32, u32), spans: Option<&[Span]>) -> Result<Vec<RasterConfigMutation>, semio_framework_value::ValueError> {
+-    let selection = match spans {
+-        None => None,
+-        Some(spans) => {
+-            let rows = spans.iter().map(|span| RasterSelectionSpan { start: span.start, length: span.length, coverage: u32::from(span.coverage) });
+-            Some(RasterPixelSelection { layer_id: id.to_string(), target: target.to_string(), width, height, spans: RasterSelectionSpans::from_rows(rows)? })
++impl MaskRuns {
++    /// 🪜️ One turn; `Some` once every run is read.
++    pub fn step(&mut self, config: &RasterConfig, id: &str, target: &str, extent: (u32, u32)) -> Option<Option<Vec<Span>>> {
++        let Some(selected) = config.pixel_selection.as_ref().filter(|selected| selected.layer_id == id && selected.target == target && (selected.width, selected.height) == extent) else { return Some(None) };
++        let end = selected.spans.len().min(self.runs.len() + RUNS_PER_TURN);
++        while self.runs.len() < end {
++            let Some(page) = selected.spans.page_slice(self.runs.len()) else { break };
++            let take = page.len().min(end - self.runs.len());
++            self.runs.extend(page[..take].iter().map(|span| Span { start: span.start, length: span.length, coverage: span.coverage.min(255) as u8 }));
+         }
+-    };
+-    Ok(vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection })])
++        (self.runs.len() >= selected.spans.len()).then(|| Some(std::mem::take(&mut self.runs)))
++    }
+ }
+ 
++fn funded<R>(turns: &mut BlockingTurns, run: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> R) -> Result<R, ValueError> {
++    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 16, maximum_capacity_bytes: 1 << 13, maximum_release_bytes: 1 << 13, maximum_depth: 128 };
++    turns.turn(grant, run)
++}
++
++/// 📤️ The selection of one image packed into its pages a bounded number of runs per turn, then published as the session
++/// row. Dropping it closes what it built.
++pub struct MaskPublication {
++    layer: String,
++    target: String,
++    extent: (u32, u32),
++    runs: Option<Vec<Span>>,
++    next: usize,
++    row: Option<RasterSelectionSpan>,
++    turns: BlockingTurns,
++    builder: Option<RasterSelectionSpansBuilder>,
++    packed: Option<RasterSelectionSpans>,
++}
++
++impl MaskPublication {
++    /// 🆕️ `runs` of `None` publishes that every pixel is selected.
++    pub fn new(layer: &str, target: &str, extent: (u32, u32), runs: Option<Vec<Span>>) -> Result<Self, ValueError> {
++        let builder = runs.as_ref().map(|runs| RasterSelectionSpansBuilder::new(runs.len())).transpose()?;
++        Ok(Self { layer: layer.to_string(), target: target.to_string(), extent, runs, next: 0, row: None, turns: BlockingTurns::new(1 << 20), builder, packed: None })
++    }
++
++    /// 🪜️ One turn; `Some` with the row once the pages are built.
++    pub fn step(&mut self) -> Result<Option<Vec<RasterConfigMutation>>, ValueError> {
++        if let (Some(builder), Some(runs)) = (self.builder.as_mut(), self.runs.as_ref()) {
++            let until = self.next + RUNS_PER_TURN;
++            while self.packed.is_none() && self.next < until {
++                if builder.output_ready() {
++                    self.packed = funded(&mut self.turns, |effect| builder.take(effect))??;
++                } else if builder.accepts_row() {
++                    if self.row.is_none() {
++                        self.row = runs.get(self.next).map(|span| RasterSelectionSpan { start: span.start, length: span.length, coverage: u32::from(span.coverage) });
++                    }
++                    funded(&mut self.turns, |effect| builder.push(&mut self.row, effect))??;
++                    self.next += usize::from(self.row.is_none());
++                } else if self.next == runs.len() && !builder.finishing() {
++                    funded(&mut self.turns, |effect| builder.finish(effect))??;
++                } else {
++                    let _ = funded(&mut self.turns, |effect| builder.advance(effect))??;
++                }
++            }
++            if self.packed.is_none() {
++                return Ok(None);
++            }
++        }
++        self.close();
++        let (width, height) = self.extent;
++        let selection = self.packed.take().map(|spans| RasterPixelSelection { layer_id: std::mem::take(&mut self.layer), target: std::mem::take(&mut self.target), width, height, spans });
++        Ok(Some(vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection })]))
++    }
++
++    /// 🧹️ Releases the builder and every page it still holds.
++    fn close(&mut self) {
++        let Some(mut builder) = self.builder.take() else { return };
++        while !builder.terminal_is_empty() {
++            let closed = funded(&mut self.turns, |effect| -> Result<(), OriginalRetirementFailure> {
++                if !builder.is_closing() {
++                    return builder.begin_close_paid(effect).map(drop).map_err(OriginalRetirementFailure::from);
++                }
++                let mut slot = None;
++                let reply = OriginalEffectReply::borrow(&mut slot).map_err(OriginalRetirementFailure::from)?;
++                let body = effect.grant().maximum_copy_bytes;
++                builder.close_into(body, effect, reply).map_err(OriginalRetirementFailure::from)?;
++                slot.take().map_or(Ok(()), |settled| settled.map(drop))
++            });
++            assert!(matches!(closed, Ok(Ok(()))), "the mask coverage builder closes");
++        }
++    }
++}
++
++impl Drop for MaskPublication {
++    fn drop(&mut self) {
++        self.close();
++    }
++}
++
++/// 🔖️ The refusal of a mask whose runs outgrow what a selection holds.
++pub const RASTER_QUICK_MASK_TOO_DETAILED: &str = "raster.quick-mask.too-detailed";
++
++enum PassState {
++    Read(MaskRuns),
++    Run(Box<MaskJob>),
++    Publish(Box<MaskPublication>),
++}
++
++/// 🧵️ One whole-mask edit of one image: its selection is read, computed tile by tile and published, each turn bounded.
++/// Dropping it at any turn cancels it without a change.
++pub struct MaskPass {
++    layer: String,
++    target: String,
++    extent: (u32, u32),
++    state: PassState,
++}
++
++impl MaskPass {
++    pub fn new(layer: &str, target: &str, extent: (u32, u32)) -> Self {
++        Self { layer: layer.to_string(), target: target.to_string(), extent, state: PassState::Read(MaskRuns::default()) }
++    }
++
++    pub fn extent(&self) -> (u32, u32) {
++        self.extent
++    }
++
++    /// 🪜️ One turn; `operation` names the edit once the selection is read. `Some` with the rows to publish, none when no
++    /// pixel changed; the error is the refusal to raise.
++    pub fn step(&mut self, config: &RasterConfig, operation: impl FnOnce() -> Result<MaskOp, &'static str>) -> Result<Option<Vec<RasterConfigMutation>>, &'static str> {
++        let too_detailed = |_| RASTER_QUICK_MASK_TOO_DETAILED;
++        match &mut self.state {
++            PassState::Read(runs) => {
++                if let Some(before) = runs.step(config, &self.layer, &self.target, self.extent) {
++                    self.state = PassState::Run(Box::new(MaskJob::new(before, self.extent, operation()?).map_err(|_| "raster.fill.seed-invalid")?));
++                }
++            }
++            PassState::Run(job) => {
++                job.step().map_err(|_| RASTER_QUICK_MASK_TOO_DETAILED)?;
++                if job.is_done() {
++                    let PassState::Run(job) = std::mem::replace(&mut self.state, PassState::Read(MaskRuns::default())) else { return Err(RASTER_QUICK_MASK_TOO_DETAILED) };
++                    let (runs, changed) = job.into_result();
++                    if !changed {
++                        return Ok(Some(Vec::new()));
++                    }
++                    self.state = PassState::Publish(Box::new(MaskPublication::new(&self.layer, &self.target, self.extent, runs).map_err(too_detailed)?));
++                }
++            }
++            PassState::Publish(publication) => return publication.step().map_err(too_detailed),
++        }
++        Ok(None)
++    }
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🎭️quick-mask/🦀️.rs
+@@ -1,69 +1,22 @@
+-//! 🎭️ Fills, gradients and filters while the quick mask is on: they act on the coverage of the selection exactly as the
+-//! brush does, a slice per step, and publish the selection, never a pixel.
++//! 🎭️ Fills, gradients, filters and Delete while the quick mask is on: they act on the coverage of the selection exactly as
++//! the brush does, tile by tile, and publish the selection, never a pixel.
+ 
+ use crate::job::LeafContext;
+-use semio_framework_pixels::editing::PixelEditJob;
+-use semio_framework_pixels::RasterImage;
+-use semio_framework_pixels_adjust::EffectJob;
+-use semio_framework_pixels_quick_mask::{plane, selection, Flood, Rect, Span};
++use semio_framework_pixels_quick_mask::MaskOp;
+ use semio_plugin::Fault;
+-use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::raster_fault;
+ use semio_s_artifact_raster_raster_editor_commands::commands::apply_filter;
++use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::raster_fault;
+ use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
+-use semio_s_artifact_raster_raster_editor_session::config::{parse_gradient_stops, RasterConfig, RasterConfigMutation};
+-use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, mask_publication, mask_spans};
++use semio_s_artifact_raster_raster_editor_session::config::{parse_gradient_stops, RasterConfig, RasterConfigMutation, SetPixelSelectionEdit};
++use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, MaskPass};
+ use semio_s_artifact_raster_raster_mutations_pixels::apply_filter as filter_leaf;
+ 
+-const PIXELS_PER_STEP: usize = 1 << 16;
+-
+-/// 🖌️ What a sweep pulls each pixel toward, and how strongly.
+-enum Sweep {
+-    Toward { value: u8, weight: f64 },
+-    /// 🌈️ Stops are `(position, grey, alpha)`, each in `0..=1` but the grey in `0..=255`.
+-    Gradient { radial: bool, start: [f64; 2], end: [f64; 2], stops: Vec<(f64, f64, f64)>, opacity: f64 },
+-}
+-
+-impl Sweep {
+-    fn pixel(&self, x: f64, y: f64) -> (f64, f64) {
+-        match self {
+-            Self::Toward { value, weight } => (f64::from(*value), *weight),
+-            Self::Gradient { radial, start, end, stops, opacity } => {
+-                let (dx, dy, px, py) = (end[0] - start[0], end[1] - start[1], x - start[0], y - start[1]);
+-                let length = (dx * dx + dy * dy).max(f64::EPSILON);
+-                let at = if *radial { ((px * px + py * py) / length).sqrt() } else { (px * dx + py * dy) / length }.clamp(0.0, 1.0);
+-                let after = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len() - 1);
+-                let (low, high) = (stops[after.saturating_sub(1)], stops[after]);
+-                let share = if high.0 > low.0 { ((at - low.0) / (high.0 - low.0)).clamp(0.0, 1.0) } else { 1.0 };
+-                (low.1 + (high.1 - low.1) * share, (low.2 + (high.2 - low.2) * share) * opacity)
+-            }
+-        }
+-    }
+-}
+-
+-enum Change {
+-    Sweep { plane: Vec<u8>, at: usize, sweep: Sweep },
+-    Flood(Flood),
+-    Filter(Box<PixelEditJob>),
+-    Effect(Box<EffectJob>),
+-}
+-
+-struct Running {
+-    layer: String,
+-    extent: (u32, u32),
+-    before: Option<Vec<Span>>,
+-    change: Change,
+-}
+-
+ /// 🧵️ The resumable state of one mask edit.
+ #[derive(Default)]
+-pub struct MaskJob {
+-    running: Option<Running>,
++pub struct MaskEdit {
++    pass: Option<MaskPass>,
+ }
+ 
+-fn invalid(code: &'static str) -> Fault {
+-    raster_fault(code)
+-}
+-
+ /// 🌈️ The greys a gradient on the mask runs through: the custom colours by their luminance, else from painting the mask
+ /// (red) at the start to removing it at the end.
+ fn mask_stops(config: &RasterConfig) -> Vec<(f64, f64, f64)> {
+@@ -71,113 +24,73 @@
+     stops.into_iter().map(|(at, [r, g, b, a])| (f64::from(at) / 65536.0, 0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b), f64::from(a) / 255.0)).collect()
+ }
+ 
+-fn flood(coverage: Vec<u8>, (width, height): (u32, u32), x: f64, y: f64, tolerance: u32, value: u8) -> Result<Change, Fault> {
++/// 🌱️ The bucket's seed, inside the image.
++fn seed((width, height): (u32, u32), x: f64, y: f64) -> Result<(u32, u32), &'static str> {
+     if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
+-        return Err(invalid("raster.fill.seed-invalid"));
++        return Err("raster.fill.seed-invalid");
+     }
+-    Flood::new(coverage, width, (x as u32, y as u32), tolerance.min(255) as u8, value).map(Change::Flood).map_err(|_| invalid("raster.fill.seed-invalid"))
++    Ok((x as u32, y as u32))
+ }
+ 
+-impl MaskJob {
++/// 🖌️ What `command` does to a mask of `extent`.
++fn operation(command: &RasterCommand, config: &RasterConfig, extent: (u32, u32), entropy: &str) -> Result<MaskOp, &'static str> {
++    let opacity = if config.brush_opacity.is_finite() { config.brush_opacity.clamp(0.0, 1.0) } else { 1.0 };
++    let tolerance = config.fill_tolerance.min(255) as u8;
++    Ok(match command {
++        RasterCommand::FillRegion(payload) => MaskOp::Flood { seed: seed(extent, payload.x, payload.y)?, tolerance, value: 0 },
++        RasterCommand::MagicErase(payload) => MaskOp::Flood { seed: seed(extent, payload.x, payload.y)?, tolerance, value: 255 },
++        RasterCommand::FillSelection(payload) if payload.source.as_deref() != Some("pattern") => MaskOp::Toward { value: 0, weight: opacity },
++        RasterCommand::PaintGradient(payload) => MaskOp::Gradient { radial: payload.shape == "radial", start: [payload.start_x, payload.start_y], end: [payload.end_x, payload.end_y], stops: mask_stops(config), opacity },
++        RasterCommand::ApplyFilter(payload) => {
++            let mut resolved = payload.clone();
++            apply_filter::resolve_configured_filter(&mut resolved, config).map_err(|_| "raster.filter.invalid")?;
++            let params = apply_filter::with_noise_seed(&resolved.filter, resolved.params, entropy);
++            match filter_leaf::effect(&resolved.filter, &params) {
++                Some(effect) => MaskOp::Effect(effect),
++                None => MaskOp::Operation(filter_leaf::operation(&resolved.filter, params.get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0))),
++            }
++        }
++        _ => return Err("raster.quick-mask.refused"),
++    })
++}
++
++impl MaskEdit {
+     pub fn is_idle(&self) -> bool {
+-        self.running.is_none()
++        self.pass.is_none()
+     }
+ 
+     pub fn cancel(&mut self) {
+-        self.running = None;
++        self.pass = None;
+     }
+ 
+-    fn start(command: &RasterCommand, context: &LeafContext<'_>) -> Result<Running, Fault> {
+-        let config = context.config;
+-        let layer = match command {
+-            RasterCommand::FillRegion(payload) => &payload.layer_id,
+-            RasterCommand::MagicErase(payload) => &payload.layer_id,
+-            RasterCommand::PaintGradient(payload) => &payload.layer_id,
+-            RasterCommand::ApplyFilter(payload) => &payload.layer_id,
+-            RasterCommand::FillSelection(payload) if payload.source.as_deref() == Some("pattern") => return Err(invalid("raster.quick-mask.refused")),
+-            RasterCommand::FillSelection(payload) => &payload.layer_id,
+-            _ => return Err(invalid("raster.quick-mask.refused")),
+-        };
+-        let layer = if layer.is_empty() { context.selected.ok_or_else(|| invalid("raster.selection.one-layer-required"))?.to_owned() } else { layer.clone() };
+-        let extent = mask_extent(&layer, &config.paint_target, context.document.snapshot).ok_or_else(|| invalid("raster.paint.target-missing"))?;
+-        let before = mask_spans(config, &layer, &config.paint_target, extent);
+-        let coverage = plane(before.as_deref(), extent.0, Rect { x: 0, y: 0, width: extent.0, height: extent.1 });
+-        let opacity = if config.brush_opacity.is_finite() { config.brush_opacity.clamp(0.0, 1.0) } else { 1.0 };
+-        let change = match command {
+-            RasterCommand::FillRegion(payload) => flood(coverage, extent, payload.x, payload.y, config.fill_tolerance, 0)?,
+-            RasterCommand::MagicErase(payload) => flood(coverage, extent, payload.x, payload.y, config.fill_tolerance, 255)?,
+-            RasterCommand::FillSelection(_) => Change::Sweep { plane: coverage, at: 0, sweep: Sweep::Toward { value: 0, weight: opacity } },
+-            RasterCommand::PaintGradient(payload) => {
+-                let sweep = Sweep::Gradient { radial: payload.shape == "radial", start: [payload.start_x, payload.start_y], end: [payload.end_x, payload.end_y], stops: mask_stops(config), opacity };
+-                Change::Sweep { plane: coverage, at: 0, sweep }
+-            }
+-            RasterCommand::ApplyFilter(payload) => {
+-                let mut resolved = payload.clone();
+-                apply_filter::resolve_configured_filter(&mut resolved, config).map_err(|_| invalid("raster.filter.invalid"))?;
+-                let params = apply_filter::with_noise_seed(&resolved.filter, resolved.params, context.seed);
+-                let pixels: Vec<u8> = coverage.iter().flat_map(|value| [*value, *value, *value, 255]).collect();
+-                match filter_leaf::effect(&resolved.filter, &params) {
+-                    Some(effect) => Change::Effect(Box::new(EffectJob::new(&effect, Rect { x: 0, y: 0, width: extent.0, height: extent.1 }, pixels, None).map_err(|_| invalid("raster.filter.invalid"))?)),
+-                    None => {
+-                        let amount = params.get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0);
+-                        let image = RasterImage { width: extent.0, height: extent.1, pixels };
+-                        Change::Filter(Box::new(PixelEditJob::new(image, filter_leaf::operation(&resolved.filter, amount), None).map_err(|_| invalid("raster.filter.invalid"))?))
+-                    }
+-                }
+-            }
+-            _ => return Err(invalid("raster.quick-mask.refused")),
+-        };
+-        Ok(Running { layer, extent, before, change })
+-    }
+-
+-    /// 🪜️ One bounded step: `None` while there is more to compute, else the config rows to publish (none when nothing
+-    /// changed).
++    /// 🪜️ One bounded turn: `None` while there is more to compute, else the config rows to publish (none when nothing
++    /// changed). Delete removes the mask of the selected layer, so everything is selected again, and needs no pixel pass.
+     pub fn step(&mut self, command: &RasterCommand, context: &LeafContext<'_>) -> Result<Option<Vec<RasterConfigMutation>>, Fault> {
+-        let Some(running) = self.running.as_mut() else {
+-            self.running = Some(Self::start(command, context)?);
++        let config = context.config;
++        if let RasterCommand::DeleteSelection(_) = command {
++            let masked = config.pixel_selection.as_ref().is_some_and(|selected| Some(selected.layer_id.as_str()) == context.selected && selected.target == config.paint_target);
++            return Ok(Some(if masked { vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection: None })] } else { Vec::new() }));
++        }
++        let Some(pass) = self.pass.as_mut() else {
++            let layer = match command {
++                RasterCommand::FillRegion(payload) => payload.layer_id.as_str(),
++                RasterCommand::MagicErase(payload) => payload.layer_id.as_str(),
++                RasterCommand::PaintGradient(payload) => payload.layer_id.as_str(),
++                RasterCommand::ApplyFilter(payload) => payload.layer_id.as_str(),
++                RasterCommand::FillSelection(payload) if !payload.layer_id.is_empty() => payload.layer_id.as_str(),
++                _ => context.selected.ok_or_else(|| raster_fault("raster.selection.one-layer-required"))?,
++            };
++            let extent = mask_extent(layer, &config.paint_target, context.document.snapshot).ok_or_else(|| raster_fault("raster.paint.target-missing"))?;
++            operation(command, config, extent, context.seed).map_err(raster_fault)?;
++            self.pass = Some(MaskPass::new(layer, &config.paint_target, extent));
+             return Ok(None);
+         };
+-        match &mut running.change {
+-            Change::Sweep { plane, at, sweep } => {
+-                let (end, width) = (plane.len().min(*at + PIXELS_PER_STEP), running.extent.0 as usize);
+-                for index in *at..end {
+-                    let (value, weight) = sweep.pixel((index % width) as f64 + 0.5, (index / width) as f64 + 0.5);
+-                    plane[index] = (f64::from(plane[index]) + (value - f64::from(plane[index])) * weight).clamp(0.0, 255.0).round() as u8;
+-                }
+-                *at = end;
+-                if end < plane.len() {
+-                    return Ok(None);
+-                }
+-            }
+-            Change::Flood(flood) => {
+-                if !flood.step(PIXELS_PER_STEP) {
+-                    return Ok(None);
+-                }
+-            }
+-            Change::Filter(job) => {
+-                if !job.advance(PIXELS_PER_STEP).map_err(|_| invalid("raster.filter.invalid"))?.done {
+-                    return Ok(None);
+-                }
+-            }
+-            Change::Effect(job) => {
+-                if !job.advance(PIXELS_PER_STEP).done {
+-                    return Ok(None);
+-                }
+-            }
++        let extent = pass.extent();
++        let rows = pass.step(config, || operation(command, config, extent, context.seed)).map_err(raster_fault)?;
++        if rows.is_some() {
++            self.pass = None;
+         }
+-        let Some(Running { layer, extent, before, change }) = self.running.take() else { return Ok(Some(Vec::new())) };
+-        let grey = |pixels: &[u8]| pixels.chunks_exact(4).map(|pixel| pixel[0]).collect::<Vec<_>>();
+-        let coverage = match change {
+-            Change::Sweep { plane, .. } => plane,
+-            Change::Flood(flood) => flood.plane().to_vec(),
+-            Change::Filter(job) => grey(&job.into_result().map_err(|_| invalid("raster.filter.invalid"))?.pixels),
+-            Change::Effect(job) => grey(&job.into_result().map_err(|_| invalid("raster.filter.invalid"))?),
+-        };
+-        let after = selection(&coverage);
+-        if before == after {
+-            return Ok(Some(Vec::new()));
+-        }
+-        mask_publication(&layer, &context.config.paint_target, extent, after.as_deref()).map(Some).map_err(|_| invalid("raster.quick-mask.refused"))
++        Ok(rows)
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🧪️tests/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🧪️tests/🎭️quick-mask/🦀️.rs
+@@ -1,9 +1,8 @@
+-//! 🧪️ A fill pulls the mask toward its value by the opacity, a gradient runs from painted to removed along its line.
+-use super::Sweep;
++//! 🧪️ The bucket seeds only inside the image.
++use super::seed;
+ 
+ #[test]
+-fn sweeps_state_the_value_and_weight_of_every_pixel() {
+-    assert_eq!(Sweep::Toward { value: 0, weight: 0.5 }.pixel(9.0, 9.0), (0.0, 0.5));
+-    let gradient = Sweep::Gradient { radial: false, start: [0.0, 0.0], end: [10.0, 0.0], stops: vec![(0.0, 0.0, 1.0), (1.0, 255.0, 1.0)], opacity: 1.0 };
+-    assert_eq!((gradient.pixel(-3.0, 0.0).0, gradient.pixel(5.0, 4.0).0, gradient.pixel(30.0, 0.0).0), (0.0, 127.5, 255.0));
++fn a_seed_outside_the_image_is_refused() {
++    assert_eq!(seed((16_384, 4_096), 16_383.9, 0.0), Ok((16_383, 0)));
++    assert_eq!(seed((16_384, 4_096), 16_384.0, 0.0), Err("raster.fill.seed-invalid"));
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! port. The emission exists only once every made blob is stored.
+ 
+ use crate::plan::{plan, CropScan, Planned, Publish};
+-use crate::quick_mask::MaskJob;
++use crate::quick_mask::MaskEdit;
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::Host;
+@@ -44,7 +44,7 @@
+     window: Option<[u32; 4]>,
+     authoring: Option<AuthoringJob>,
+     publish: Option<Publish>,
+-    mask: MaskJob,
++    mask: MaskEdit,
+ }
+ 
+ impl LeafJob {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🎭️quick-mask/🦀️.rs
+@@ -4,14 +4,12 @@
+ 
+ use semio_framework_job::OriginalTurnFailure;
+ use semio_framework_pixels::editing::PixelAlphaBrush;
+-use semio_framework_pixels_quick_mask::{paint, plane, selection, splice, touched_tiles, Flood, Rect, Span};
++use semio_framework_pixels_quick_mask::{paint, plane, splice, touched_tiles, MaskOp, Rect, Span};
+ use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::{raster_fault, PaintStroke};
+ use semio_s_artifact_raster_raster_editor_session::config::{RasterConfig, RasterConfigMutation};
+-use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, mask_publication, mask_spans};
++use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, MaskPass, MaskPublication, MaskRuns, RASTER_QUICK_MASK_TOO_DETAILED};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ 
+-const PIXELS_PER_TURN: usize = 1 << 16;
+-
+ /// 🖌️ The quick mask tool a stroke means, sent by a canvas as such or as the brush, pencil or eraser it names.
+ pub(super) fn tool(name: &str) -> Option<&'static str> {
+     Some(match name {
+@@ -24,26 +22,32 @@
+     })
+ }
+ 
+-enum Paint {
+-    Brush { brush: PixelAlphaBrush, tiles: Vec<Rect>, windows: Vec<(Rect, Vec<u8>)> },
+-    Bucket(Flood),
++struct Brush {
++    brush: PixelAlphaBrush,
++    tiles: Vec<Rect>,
++    windows: Vec<(Rect, Vec<u8>)>,
++    before: Option<Vec<Span>>,
+ }
+ 
+-struct Job {
+-    extent: (u32, u32),
+-    before: Option<Vec<Span>>,
+-    paint: Paint,
++enum State {
++    Read { runs: MaskRuns, brush: PixelAlphaBrush, tiles: Vec<Rect> },
++    Paint(Box<Brush>),
++    Publish(Box<MaskPublication>),
++    Bucket(Box<MaskPass>),
+ }
+ 
+ /// 🧵️ The resumable state of one quick mask stroke.
+ #[derive(Default)]
+ pub struct QuickMaskWork {
+-    job: Option<Job>,
++    job: Option<((u32, u32), State)>,
+ }
+ 
++fn invalid() -> OriginalTurnFailure {
++    raster_fault("raster.paint.points-invalid").into()
++}
++
+ impl QuickMaskWork {
+-    fn start(payload: &PaintStroke, config: &RasterConfig, (width, height): (u32, u32), before: Option<&[Span]>) -> Result<Paint, OriginalTurnFailure> {
+-        let invalid = || OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid"));
++    fn start(payload: &PaintStroke, config: &RasterConfig, (width, height): (u32, u32)) -> Result<State, OriginalTurnFailure> {
+         let points: Vec<[f64; 2]> = payload.xs.iter().zip(&payload.ys).map(|(x, y)| [*x, *y]).collect();
+         if payload.xs.len() != payload.ys.len() || points.is_empty() {
+             return Err(invalid());
+@@ -51,18 +55,12 @@
+         let Some(tool) = tool(&payload.tool) else { return Err(raster_fault("raster.paint.tool-invalid").into()) };
+         let alpha = if matches!(tool, "quickMaskEraser" | "quickMaskUnfill") { 255 } else { 0 };
+         if matches!(tool, "quickMaskFill" | "quickMaskUnfill") {
+-            let [x, y] = points[0];
+-            if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
+-                return Err(invalid());
+-            }
+-            let coverage = plane(before, width, Rect { x: 0, y: 0, width, height });
+-            let flood = Flood::new(coverage, width, (x as u32, y as u32), config.fill_tolerance.min(255) as u8, alpha).map_err(|_| invalid())?;
+-            return Ok(Paint::Bucket(flood));
++            return Ok(State::Bucket(Box::new(MaskPass::new(&payload.layer_id, &config.paint_target, (width, height)))));
+         }
+         let hardness = if tool == "quickMaskPencil" { 1.0 } else { config.brush_hardness };
+         let brush = PixelAlphaBrush { points, size: config.brush_size, opacity: config.brush_opacity, hardness, alpha, pen: None };
+         let tiles = touched_tiles(&brush, width, height).map_err(|_| invalid())?;
+-        Ok(Paint::Brush { brush, tiles, windows: Vec::new() })
++        Ok(State::Read { runs: MaskRuns::default(), brush, tiles })
+     }
+ 
+     /// 🪜️ One turn: `None` while there is more to paint, else the config rows to publish (none when nothing changed, and
+@@ -73,37 +71,51 @@
+         }
+         let (layer, target) = (payload.layer_id.as_str(), config.paint_target.as_str());
+         let Some(extent) = mask_extent(layer, target, snapshot) else { return Err(raster_fault("raster.paint.target-missing").into()) };
+-        let Some(job) = self.job.as_mut() else {
+-            let before = mask_spans(config, layer, target, extent);
+-            let paint = Self::start(payload, config, extent, before.as_deref())?;
+-            self.job = Some(Job { extent, before, paint });
++        let Some((held, state)) = self.job.take() else {
++            self.job = Some((extent, Self::start(payload, config, extent)?));
+             return Ok(None);
+         };
+-        if job.extent != extent {
++        if held != extent {
+             return Err(raster_fault("raster.selection.extent-changed").into());
+         }
+-        let after = match &mut job.paint {
+-            Paint::Brush { brush, tiles, windows } => {
+-                if let Some(tile) = tiles.get(windows.len()).copied() {
++        let next = match state {
++            State::Read { mut runs, brush, tiles } => match runs.step(config, layer, target, extent) {
++                Some(before) => State::Paint(Box::new(Brush { brush, tiles, windows: Vec::new(), before })),
++                None => State::Read { runs, brush, tiles },
++            },
++            State::Paint(mut job) => {
++                if let Some(tile) = job.tiles.get(job.windows.len()).copied() {
+                     let mut window = plane(job.before.as_deref(), extent.0, tile);
+-                    paint(&mut window, tile, extent, brush).map_err(|_| OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid")))?;
+-                    windows.push((tile, window));
+-                    return Ok(None);
++                    paint(&mut window, tile, extent, &job.brush).map_err(|_| invalid())?;
++                    job.windows.push((tile, window));
++                    State::Paint(job)
++                } else {
++                    let after = splice(job.before.as_deref(), extent, &job.windows);
++                    if job.before == after {
++                        return Ok(Some(Vec::new()));
++                    }
++                    State::Publish(Box::new(MaskPublication::new(layer, target, extent, after).map_err(|_| OriginalTurnFailure::from(raster_fault(RASTER_QUICK_MASK_TOO_DETAILED)))?))
+                 }
+-                splice(job.before.as_deref(), extent, windows)
+             }
+-            Paint::Bucket(flood) => {
+-                if !flood.step(PIXELS_PER_TURN) {
+-                    return Ok(None);
++            State::Publish(mut publication) => match publication.step()? {
++                Some(rows) => return Ok(Some(rows)),
++                None => State::Publish(publication),
++            },
++            State::Bucket(mut pass) => {
++                let value = if tool(&payload.tool) == Some("quickMaskUnfill") { 255 } else { 0 };
++                let seed = payload.xs.first().zip(payload.ys.first());
++                let operation = || match seed {
++                    Some((&x, &y)) if x >= 0.0 && y >= 0.0 && x < f64::from(extent.0) && y < f64::from(extent.1) => Ok(MaskOp::Flood { seed: (x as u32, y as u32), tolerance: config.fill_tolerance.min(255) as u8, value }),
++                    _ => Err("raster.fill.seed-invalid"),
++                };
++                match pass.step(config, operation).map_err(|code| OriginalTurnFailure::from(raster_fault(code)))? {
++                    Some(rows) => return Ok(Some(rows)),
++                    None => State::Bucket(pass),
+                 }
+-                selection(flood.plane())
+             }
+         };
+-        let before = self.job.take().and_then(|job| job.before);
+-        if before == after {
+-            return Ok(Some(Vec::new()));
+-        }
+-        Ok(Some(mask_publication(layer, target, extent, after.as_deref())?))
++        self.job = Some((extent, next));
++        Ok(None)
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎭️quick-mask/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! the typed command. Undo steps the mask before the document, leaving makes one step, fills act on the mask and what
+ //! cannot is refused, and every command is decided.
+ use super::context::{self, RasterAppFixture};
+-use semio_s_artifact_raster_raster_editor::commands::{add_layer, add_text_layer, apply_filter, fill_selection, paint_stroke, set_paint_tool};
++use semio_s_artifact_raster_raster_editor::commands::{add_layer, add_text_layer, apply_filter, delete_layer, delete_selection, fill_selection, paint_stroke, set_paint_tool};
+ use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterCommand};
+ use semio_s_artifact_raster_raster_editor_session::quick_mask::{quick_mask_refusal, RASTER_QUICK_MASK_PAINTS, RASTER_QUICK_MASK_PASSES, RASTER_QUICK_MASK_REFUSES};
+ use semio_s_artifact_raster_raster_model::{layer_node_id, snapshot::retire_raster_snapshot};
+@@ -123,3 +123,27 @@
+     retire_raster_snapshot(after);
+     retire_raster_snapshot(before);
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn the_delete_key_clears_the_mask_and_never_a_layer_while_the_panel_still_deletes_one() {
++    assert_eq!(bound("delete,backspace"), "deleteSelection");
++    let mut app = context::app().await;
++    let base = layers(&app).await;
++    let layer = pixel_layer(&mut app).await;
++    let before = app.snapshot().unwrap();
++    quick_mask(&mut app, "on").await;
++    paint(&mut app, &layer, 40.0).await;
++    let painted = selected(&app).await;
++    for _ in 0..2 {
++        context::dispatch(&mut app, RasterCommand::DeleteSelection(delete_selection::DeleteSelection {})).await;
++        assert_eq!(selected(&app).await, None, "the mask is cleared");
++        let after = app.snapshot().unwrap();
++        assert_eq!(after, before);
++        retire_raster_snapshot(after);
++    }
++    context::history(&mut app, "undo").await;
++    assert_eq!(selected(&app).await, painted, "clearing is one mask step");
++    context::dispatch(&mut app, RasterCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: layer })).await;
++    assert_eq!(layers(&app).await, base);
++    retire_raster_snapshot(before);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🟦️.ts
+@@ -23,6 +23,11 @@
+   return { layerId, tool, xs: path.map((point) => point[0]), ys: path.map((point) => point[1]) };
+ }
+ 
++/** 🧽️ Whether a key on the canvas clears the mask: Delete and Backspace, which then never reach a layer or a pixel. */
++export function quickMaskClears(key: string): boolean {
++  return key === "Delete" || key === "Backspace";
++}
++
+ /** 🌗️ Writes the red overlay of `coverage` into `rgba` in slices, so a large canvas stays responsive. */
+ export async function paintQuickMaskOverlay(coverage: Uint8Array, rgba: Uint8ClampedArray, signal: AbortSignal): Promise<void> {
+   for (let at = 0; at < coverage.length; at += OVERLAY_PIXELS_PER_TURN) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🧪️tests/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 🧪️ The quick mask dispatches of the React canvas and its sliced overlay, against the kernel's overlay. */
+ import { expect, test } from "bun:test";
+ import { quickMaskOverlay } from "../../../../../../../../../../🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts";
+-import { paintQuickMaskOverlay, quickMaskArgs, quickMaskTool, QUICK_MASK_TINT } from "../🟦️.ts";
++import { paintQuickMaskOverlay, quickMaskArgs, quickMaskClears, quickMaskTool, QUICK_MASK_TINT } from "../🟦️.ts";
+ 
+ test("tools map to quick mask strokes, pixel tools are withheld and selection tools stay", () => {
+   expect([quickMaskTool("brush", false), quickMaskTool("pencil", false), quickMaskTool("eraser", false), quickMaskTool("bucket", false), quickMaskTool("bucket", true)]).toEqual(["quickMaskBrush", "quickMaskPencil", "quickMaskEraser", "quickMaskFill", "quickMaskUnfill"]);
+@@ -18,3 +18,7 @@
+   await paintQuickMaskOverlay(coverage, rgba, new AbortController().signal);
+   expect(Buffer.from(rgba.buffer).equals(Buffer.from(quickMaskOverlay(coverage, QUICK_MASK_TINT)))).toBe(true);
+ });
++
++test("delete and backspace clear the mask and no other key does", () => {
++  expect(["Delete", "Backspace", "d", "Escape", "Enter"].map(quickMaskClears)).toEqual([true, true, false, false, false]);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -19,7 +19,7 @@
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
+-import {drawQuickMaskStroke,paintQuickMaskOverlay,quickMaskArgs,quickMaskTool,type QuickMaskTool} from "./🎭️quick-mask/🟦️.ts";
++import {drawQuickMaskStroke,paintQuickMaskOverlay,quickMaskArgs,quickMaskClears,quickMaskTool,type QuickMaskTool} from "./🎭️quick-mask/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+ import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
+@@ -1048,6 +1048,7 @@
+       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
+       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
+       onKeyDown={event=>{
++        if(quickMask&&quickMaskClears(event.key)&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();event.stopPropagation();if(!event.repeat)void dispatchEdit("deleteSelection",{});return;}
+         if(keyboardPaint(event)) return;
+         if(event.code==="Space"){event.preventDefault();space.current=true;}
+         if(!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/📦️packages/🦀️rust/Cargo.toml
+@@ -18,7 +18,6 @@
+ [dependencies]
+ semio-framework = { workspace = true }
+ semio-framework-job = { workspace = true }
+-semio-framework-pixels = { workspace = true }
+ semio-framework-pixels-adjust = { workspace = true }
+ semio-framework-pixels-quick-mask = { workspace = true }
+ semio-framework-value = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🪜️job/🦀️.rs
+@@ -0,0 +1,217 @@
++//! 🪜️ A fill, gradient, filter or bucket on a mask of any size, in bounded steps: one tile is computed or one band of rows
++//! becomes runs per step, so a step never visits more than [`STEP_PIXELS`] pixels (a blur also reads its margin) and only
++//! one row of tiles is held. A bucket holds the whole plane, which it loads, floods and reads back in the same steps.
++
++use super::{plane, Flood, QuickMaskError, Rect, Span};
++use semio_framework_pixels::editing::{PixelEditJob, PixelOperation};
++use semio_framework_pixels::RasterImage;
++use semio_framework_pixels_adjust::{apply_effect, Effect};
++use semio_framework_pixels_tiles::TILE_SIDE;
++
++/// 📏️ The most pixels one step computes or reads.
++pub const STEP_PIXELS: usize = (TILE_SIDE * TILE_SIDE) as usize;
++/// 📏️ The most runs a selection holds.
++pub const MAXIMUM_RUNS: usize = 1 << 24;
++
++/// 🖌️ What happens to the coverage of each pixel.
++#[derive(Clone, Debug)]
++pub enum MaskOp {
++    /// 🪣️ Pulled toward `value` by `weight`.
++    Toward { value: u8, weight: f64 },
++    /// 🌈️ Stops are `(position, grey, alpha)`, position and alpha in `0..=1`, grey in `0..=255`.
++    Gradient { radial: bool, start: [f64; 2], end: [f64; 2], stops: Vec<(f64, f64, f64)>, opacity: f64 },
++    /// 🎛️ A filter, on the coverage as grey.
++    Operation(PixelOperation),
++    Effect(Effect),
++    /// 🪣️ The connected pixels within `tolerance` of the seed's coverage take `value`.
++    Flood { seed: (u32, u32), tolerance: u8, value: u8 },
++}
++
++/// 🧵️ Where the job stands.
++enum Phase {
++    Tiles { next: u32, band: Vec<(Rect, Vec<u8>)> },
++    Rows { next: u32, row: u32, band: Vec<(Rect, Vec<u8>)> },
++    Load { coverage: Vec<u8> },
++    Flooding(Flood),
++    Emit { flood: Flood, row: u32 },
++    Done,
++}
++
++/// 🧵️ One resumable mask edit; dropping it cancels it.
++pub struct MaskJob {
++    width: u32,
++    height: u32,
++    before: Option<Vec<Span>>,
++    op: MaskOp,
++    phase: Phase,
++    runs: Vec<Span>,
++    changed: bool,
++}
++
++fn gradient(radial: bool, start: [f64; 2], end: [f64; 2], stops: &[(f64, f64, f64)], x: f64, y: f64) -> (f64, f64) {
++    let (dx, dy, px, py) = (end[0] - start[0], end[1] - start[1], x - start[0], y - start[1]);
++    let length = (dx * dx + dy * dy).max(f64::EPSILON);
++    let at = if radial { ((px * px + py * py) / length).sqrt() } else { (px * dx + py * dy) / length }.clamp(0.0, 1.0);
++    let after = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len() - 1);
++    let (low, high) = (stops[after.saturating_sub(1)], stops[after]);
++    let share = if high.0 > low.0 { ((at - low.0) / (high.0 - low.0)).clamp(0.0, 1.0) } else { 1.0 };
++    (low.1 + (high.1 - low.1) * share, low.2 + (high.2 - low.2) * share)
++}
++
++impl MaskJob {
++    pub fn new(before: Option<Vec<Span>>, (width, height): (u32, u32), op: MaskOp) -> Result<Self, QuickMaskError> {
++        if width == 0 || height == 0 || width.checked_mul(height).is_none() {
++            return Err(QuickMaskError::Samples);
++        }
++        let phase = match &op {
++            MaskOp::Flood { seed, .. } if seed.0 >= width || seed.1 >= height => return Err(QuickMaskError::Samples),
++            MaskOp::Flood { .. } => Phase::Load { coverage: Vec::new() },
++            MaskOp::Gradient { stops, .. } if stops.is_empty() => return Err(QuickMaskError::Stroke),
++            _ => Phase::Tiles { next: 0, band: Vec::new() },
++        };
++        Ok(Self { width, height, before, op, phase, runs: Vec::new(), changed: false })
++    }
++
++    pub fn is_done(&self) -> bool {
++        matches!(self.phase, Phase::Done)
++    }
++
++    /// 📤️ The selection after a finished job and whether a pixel differs from before; `None` runs select everything.
++    pub fn into_result(self) -> (Option<Vec<Span>>, bool) {
++        let full = self.runs.len() == 1 && self.runs[0] == Span { start: 0, length: self.width * self.height, coverage: 255 };
++        ((!full).then_some(self.runs), self.changed)
++    }
++
++    /// 🔲️ The samples of `rect` after the operation, and how many pixels were read for them.
++    fn tile(&self, rect: Rect) -> Result<(Vec<u8>, usize), QuickMaskError> {
++        let before = self.before.as_deref();
++        let grey = |coverage: &[u8]| coverage.iter().flat_map(|value| [*value, *value, *value, 255]).collect::<Vec<u8>>();
++        match &self.op {
++            MaskOp::Toward { .. } | MaskOp::Gradient { .. } => {
++                let mut window = plane(before, self.width, rect);
++                for (at, byte) in window.iter_mut().enumerate() {
++                    let (x, y) = (f64::from(rect.x + at as u32 % rect.width) + 0.5, f64::from(rect.y + at as u32 / rect.width) + 0.5);
++                    let (value, weight) = match &self.op {
++                        MaskOp::Toward { value, weight } => (f64::from(*value), *weight),
++                        MaskOp::Gradient { radial, start, end, stops, opacity } => {
++                            let (value, alpha) = gradient(*radial, *start, *end, stops, x, y);
++                            (value, alpha * opacity)
++                        }
++                        _ => (0.0, 0.0),
++                    };
++                    *byte = (f64::from(*byte) + (value - f64::from(*byte)) * weight).clamp(0.0, 255.0).round() as u8;
++                }
++                let read = window.len();
++                Ok((window, read))
++            }
++            MaskOp::Operation(operation @ (PixelOperation::FlipHorizontal | PixelOperation::FlipVertical)) => {
++                let horizontal = matches!(operation, PixelOperation::FlipHorizontal);
++                let mirrored = if horizontal { Rect { x: self.width - rect.x - rect.width, ..rect } } else { Rect { y: self.height - rect.y - rect.height, ..rect } };
++                let source = plane(before, self.width, mirrored);
++                let lines = source.chunks_exact(rect.width as usize);
++                let window: Vec<u8> = if horizontal { lines.flat_map(|line| line.iter().rev().copied()).collect() } else { lines.rev().flatten().copied().collect() };
++                let read = window.len();
++                Ok((window, read))
++            }
++            MaskOp::Operation(operation) => {
++                let margin = match operation {
++                    PixelOperation::Blur(radius) => u32::from(*radius),
++                    PixelOperation::Sharpen(amount) if *amount > 0.0 => 1,
++                    _ => 0,
++                };
++                let (x, y) = (rect.x.saturating_sub(margin), rect.y.saturating_sub(margin));
++                let wide = Rect { x, y, width: (rect.x + rect.width + margin).min(self.width) - x, height: (rect.y + rect.height + margin).min(self.height) - y };
++                let image = RasterImage { width: wide.width, height: wide.height, pixels: grey(&plane(before, self.width, wide)) };
++                let mut job = PixelEditJob::new(image, operation.clone(), None).map_err(|_| QuickMaskError::Stroke)?;
++                while !job.advance(STEP_PIXELS).map_err(|_| QuickMaskError::Stroke)?.done {}
++                let pixels = job.into_result().map_err(|_| QuickMaskError::Stroke)?.pixels;
++                let window = (rect.y - y..rect.y - y + rect.height).flat_map(|row| (rect.x - x..rect.x - x + rect.width).map(move |column| (row * wide.width + column) as usize * 4)).map(|at| pixels[at]).collect();
++                Ok((window, wide.width as usize * wide.height as usize))
++            }
++            MaskOp::Effect(effect) => {
++                let coverage = plane(before, self.width, rect);
++                let pixels = apply_effect(effect, rect, grey(&coverage), None).map_err(|_| QuickMaskError::Stroke)?;
++                Ok((pixels.chunks_exact(4).map(|pixel| pixel[0]).collect(), coverage.len()))
++            }
++            MaskOp::Flood { .. } => Err(QuickMaskError::Samples),
++        }
++    }
++
++    fn push(&mut self, start: u32, line: &[u8]) -> Result<(), QuickMaskError> {
++        for (offset, coverage) in line.iter().copied().enumerate().filter(|(_, coverage)| *coverage > 0) {
++            let start = start + offset as u32;
++            match self.runs.last_mut().filter(|run| run.coverage == coverage && run.start + run.length == start) {
++                Some(run) => run.length += 1,
++                None if self.runs.len() == MAXIMUM_RUNS => return Err(QuickMaskError::Samples),
++                None => self.runs.push(Span { start, length: 1, coverage }),
++            }
++        }
++        Ok(())
++    }
++
++    /// 🪜️ One step; answers how many pixels it visited, none once the job is done.
++    pub fn step(&mut self) -> Result<usize, QuickMaskError> {
++        let (width, height) = (self.width, self.height);
++        let columns = width.div_ceil(TILE_SIDE);
++        let rows_per_step = (STEP_PIXELS as u32 / width).max(1);
++        match std::mem::replace(&mut self.phase, Phase::Done) {
++            Phase::Tiles { next, mut band } => {
++                let (column, row) = (next % columns, next / columns);
++                let rect = Rect { x: column * TILE_SIDE, y: row * TILE_SIDE, width: TILE_SIDE.min(width - column * TILE_SIDE), height: TILE_SIDE.min(height - row * TILE_SIDE) };
++                let (window, read) = self.tile(rect)?;
++                self.changed = self.changed || window != plane(self.before.as_deref(), width, rect);
++                band.push((rect, window));
++                self.phase = if column + 1 == columns { Phase::Rows { next: next + 1, row: 0, band } } else { Phase::Tiles { next: next + 1, band } };
++                Ok(read)
++            }
++            Phase::Rows { next, row, band } => {
++                let (top, tall) = band.first().map_or((0, 0), |(rect, _)| (rect.y, rect.height));
++                let end = tall.min(row + rows_per_step);
++                for line in row..end {
++                    for (rect, window) in &band {
++                        let from = (line * rect.width) as usize;
++                        self.push((top + line) * width + rect.x, &window[from..from + rect.width as usize])?;
++                    }
++                }
++                self.phase = if end < tall {
++                    Phase::Rows { next, row: end, band }
++                } else if next < columns * height.div_ceil(TILE_SIDE) {
++                    Phase::Tiles { next, band: Vec::new() }
++                } else {
++                    Phase::Done
++                };
++                Ok(((end - row) * width) as usize)
++            }
++            Phase::Load { mut coverage } => {
++                let row = (coverage.len() / width as usize) as u32;
++                let rect = Rect { x: 0, y: row, width, height: rows_per_step.min(height - row) };
++                coverage.extend(plane(self.before.as_deref(), width, rect));
++                self.phase = match &self.op {
++                    MaskOp::Flood { seed, tolerance, value } if row + rect.height == height => Phase::Flooding(Flood::new(coverage, width, *seed, *tolerance, *value)?),
++                    _ => Phase::Load { coverage },
++                };
++                Ok((rect.width * rect.height) as usize)
++            }
++            Phase::Flooding(mut flood) => {
++                self.phase = if flood.step(STEP_PIXELS) { Phase::Emit { flood, row: 0 } } else { Phase::Flooding(flood) };
++                Ok(STEP_PIXELS)
++            }
++            Phase::Emit { flood, row } => {
++                let end = height.min(row + rows_per_step);
++                for line in row..end {
++                    let from = (line * width) as usize;
++                    let after = &flood.plane()[from..from + width as usize];
++                    self.changed = self.changed || after != plane(self.before.as_deref(), width, Rect { x: 0, y: line, width, height: 1 });
++                    self.push(line * width, after)?;
++                }
++                self.phase = if end < height { Phase::Emit { flood, row: end } } else { Phase::Done };
++                Ok(((end - row) * width) as usize)
++            }
++            Phase::Done => Ok(0),
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🪜️steps/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -103,6 +103,7 @@
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255. Enter a value in that range.", "Die Farbtoleranz muss zwischen 0 und 255 liegen. Einen Wert in diesem Bereich eingeben.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or its amount is not valid. Choose another filter or amount.", "Dieser Filter oder seine Stärke ist ungültig. Anderen Filter oder andere Stärke wählen.")),
+             ("raster.quick-mask.refused", LocalizedLabel::native("The quick mask is on: this would not paint the mask, so nothing was changed. Leave the quick mask with Q and try again.", "Die Schnellmaske ist an: Das würde nicht die Maske bemalen, deshalb wurde nichts geändert. Die Schnellmaske mit Q verlassen und erneut versuchen.")),
++            ("raster.quick-mask.too-detailed", LocalizedLabel::native("The mask would become too finely detailed to keep as a selection, so nothing was changed. Use a smaller canvas or a less detailed filter.", "Die Maske würde zu fein, um als Auswahl gespeichert zu werden, deshalb wurde nichts geändert. Eine kleinere Arbeitsfläche oder einen gröberen Filter verwenden.")),
+             ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels only. Switch from painting the mask to the pixels.", "Filter ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),

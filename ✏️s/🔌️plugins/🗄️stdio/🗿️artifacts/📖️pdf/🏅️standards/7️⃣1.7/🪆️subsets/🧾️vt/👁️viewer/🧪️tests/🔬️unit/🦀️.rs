@@ -129,3 +129,7 @@ async fn committed_vt_archive_restores_forward_and_inverse_with_registered_owner
     editor_close.expect("registered editor paid close");
     caller_close.expect("original caller paid close");
 }
+
+#[cfg(test)]
+#[path = "../🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

@@ -222,6 +222,12 @@
   },
   "valid": [
     {
+      "name": "annotations-authored-colour",
+      "def": "annotationLayer",
+      "value": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "color": "#336699"}]},
+      "normalized": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "shape": "dot", "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "tone": "neutral", "color": "#336699"}]}
+    },
+    {
       "name": "annotations-mixed",
       "def": "annotationLayer",
       "value": {
@@ -714,6 +720,13 @@
     }
   ],
   "invalid": [
+    {
+      "name": "annotation-named-colour",
+      "def": "annotationLayer",
+      "value": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "color": "red"}]},
+      "ajvAccepts": false,
+      "reason": "color is #rrggbb"
+    },
     {
       "name": "annotation-unknown-kind",
       "def": "annotationLayer",

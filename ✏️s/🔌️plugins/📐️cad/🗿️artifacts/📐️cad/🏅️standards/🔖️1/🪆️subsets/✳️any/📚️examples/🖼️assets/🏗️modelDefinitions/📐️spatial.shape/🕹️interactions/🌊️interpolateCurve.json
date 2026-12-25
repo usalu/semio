@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "curve.interpolateCurve",
   "version": "1.0.0",
-  "label": {"native": {"en": "InterpCrv", "de": "Interpolierte Kurve"}, "reuse": {"en": "InterpCrv", "de": "Interpolierte Kurve"}},
+  "label": {"native": {"en": "Interpolated Curve", "de": "Interpolierte Kurve"}, "reuse": {"en": "Interpolated Curve", "de": "Interpolierte Kurve"}},
   "key": "i",
   "produces": {"typology": "spatial.shape.curve.interpolate-curve"},
   "interaction": {

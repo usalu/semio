@@ -1,0 +1,33 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -56,4 +56,5 @@
+ semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
+ serde_json = { workspace = true }
+ image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
++lopdf = { version = "0.44", default-features = false }
+ resvg = "0.45.1"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs
+@@ -131,6 +131,22 @@
+     let mut pixmap = resvg::tiny_skia::Pixmap::new(case.width, case.height).unwrap();
+     resvg::render(&tree, resvg::tiny_skia::Transform::identity(), &mut pixmap.as_mut());
+     assert_eq!(pixmap.data(), case.opaque);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn pdf_export_holds_the_composite_and_its_transparency_for_lopdf() {
++    let case = case();
++    let source = document(case.width, case.height, case.translucent.clone());
++    let bytes = out::pdf::v1_7::any::serialize_bytes(&source);
++    retire_raster_snapshot(source);
++    let pdf = lopdf::Document::load_mem(&bytes.unwrap()).expect("lopdf reads our export");
++    assert_eq!(pdf.get_pages().len(), 1);
++    let samples = |stream: &lopdf::Stream| stream.decompressed_content().unwrap_or_else(|_| stream.content.clone());
++    let image = pdf.objects.values().filter_map(|object| object.as_stream().ok()).find(|stream| stream.dict.has(b"SMask")).expect("an image with a soft mask");
++    assert_eq!((image.dict.get(b"Width").unwrap().as_i64().unwrap(), image.dict.get(b"Height").unwrap().as_i64().unwrap()), (i64::from(case.width), i64::from(case.height)));
++    let mask = pdf.get_object(image.dict.get(b"SMask").unwrap().as_reference().unwrap()).unwrap().as_stream().unwrap();
++    assert_eq!(samples(image), case.translucent.chunks_exact(4).flat_map(|p| p[..3].to_vec()).collect::<Vec<_>>());
++    assert_eq!(samples(mask), case.translucent.iter().skip(3).step_by(4).copied().collect::<Vec<_>>());
+ }
+ 
+ #[semio_framework_async_macros::async_test]

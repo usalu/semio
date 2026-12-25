@@ -12,6 +12,9 @@ fn text(bytes:Vec<u8>)->IoResult<IoPayload>{String::from_utf8(bytes).map(|text|I
 fn bytes(payload:&IoPayload)->&[u8]{match payload{IoPayload::Binary(bytes)=>bytes,IoPayload::Text(text)=>text.as_bytes()}}
 
 const JSON:Dialect=Dialect{artifact_kind:"s.stdio.json",standard:StandardId("rfc8259"),subset:SubsetId::ANY};
+#[path="🔀️hubs/🦀️.rs"]
+pub mod hubs;
+
 pub struct JsonFormat;
 impl Serializer<Snapshot> for JsonFormat{
  const INTO:Dialect=JSON;
@@ -97,7 +100,7 @@ impl Deserializer<Snapshot> for ZipFormat{
 
 pub fn entries()->&'static [IoEntry]{
  static ENTRIES:OnceLock<Vec<IoEntry>>=OnceLock::new();
- ENTRIES.get_or_init(||vec![
+ ENTRIES.get_or_init(||[
   deserializer_entry::<Snapshot,JsonFormat>(NATIVE),
   deserializer_entry::<Snapshot,TxtFormat>(NATIVE),
   serializer_entry::<Snapshot,JsonFormat>(NATIVE),
@@ -110,5 +113,5 @@ pub fn entries()->&'static [IoEntry]{
   serializer_entry::<Snapshot,PlyFormat>(NATIVE),
   serializer_entry::<Snapshot,PngFormat>(NATIVE),
   serializer_entry::<Snapshot,ZipFormat>(NATIVE),
-]).as_slice()
+ ].into_iter().chain(hubs::rows()).collect()).as_slice()
 }

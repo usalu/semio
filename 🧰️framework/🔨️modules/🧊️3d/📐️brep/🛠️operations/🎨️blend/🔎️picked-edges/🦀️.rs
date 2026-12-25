@@ -4,8 +4,16 @@
 use super::*;
 use semio_framework_3d_brep_curve::curve_ops::closest_parameter;
 
-/// 📏️ How far a drawn point may lie from the exact edge it was drawn from.
+/// 📏️ The farthest a drawn point may lie from the exact edge it was drawn from, metres.
 const DRAWN: f64 = 1e-3;
+
+/// 📏️ [`DRAWN`] for the drawn points `points`: a thousandth of their size, at most `DRAWN`, never below what the single
+/// precision of a drawn mesh resolves that far from the origin.
+fn drawn_reach(points: &[Pnt3]) -> f64 {
+    let size = points.iter().map(|point| point.distance(points[0])).fold(0.0, f64::max);
+    let far = points.iter().flat_map(|point| point.to_array()).fold(0.0_f64, |far, side| far.max(side.abs()));
+    (size * 1e-3).min(DRAWN).max(far * 2.5e-7).max(1e-7)
+}
 
 /// 🧭️ One point of a blend, at `at + rate · size`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,7 +56,7 @@ pub fn drawn_distance(body: &Body, edge: EdgeId, line: &[Pnt3]) -> Option<f64> {
     let ends = [curve.eval(edge.range.0), curve.eval(edge.range.1)];
     let along = (first.distance(ends[0]) + last.distance(ends[1])).min(first.distance(ends[1]) + last.distance(ends[0]));
     let apart = along + if line.len() > 2 { closest_parameter(curve, range, middle, 1e-9).distance } else { 0.0 };
-    (apart <= DRAWN).then_some(apart)
+    (apart <= drawn_reach(line)).then_some(apart)
 }
 
 /// 🔲️ Whether `edge` borders the flat face drawn with the closed outline `corners`, which lie on the exact edges: a straight
@@ -57,16 +65,20 @@ pub fn borders_outline(body: &Body, edge: EdgeId, corners: &[Pnt3]) -> bool {
     let Some(edge) = body.edges.get(edge) else { return false };
     let Some(curve) = body.curves3.get(edge.curve) else { return false };
     let range = (edge.range.0.min(edge.range.1), edge.range.0.max(edge.range.1));
+    if corners.is_empty() {
+        return false;
+    }
+    let reach = drawn_reach(corners);
     let on_outline = |point: Pnt3| {
         corners.iter().zip(corners.iter().cycle().skip(1)).any(|(from, to)| {
             let span = *to - *from;
             let share = if span.norm_sq() > 0.0 { ((point - *from).dot(span) / span.norm_sq()).clamp(0.0, 1.0) } else { 0.0 };
-            (*from + span * share).distance(point) <= DRAWN
+            (*from + span * share).distance(point) <= reach
         })
     };
     match curve {
         Curve3::Line { .. } => on_outline(curve.eval(range.0)) && on_outline(curve.eval(range.1)),
-        _ => corners.iter().filter(|corner| closest_parameter(curve, range, **corner, 1e-9).distance <= DRAWN).count() >= 3,
+        _ => corners.iter().filter(|corner| closest_parameter(curve, range, **corner, 1e-9).distance <= reach).count() >= 3,
     }
 }
 

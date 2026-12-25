@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Print Tests Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-print-tests` (Cargo.toml) no longer compiles its tests check at revision tree-20261213T0000: couldn't find file `🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs` (🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/🦀️.rs:263). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course -p semio-framework-course-presence -p semio-framework-course-primitives-tests -p semio-framework-course-tests-runs -p semio-framework-course-tests -p semio-framework-course-tests-support -p semio-framework-course-schema -p semio-framework-server -p semio-framework-server-authority -p semio-framework-server-presence -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract -p semio-framework-server-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-print-tests` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "31ba7e90684320522afaee3ec225964d62e76ccf",
       "prompt": "`semio-framework-print-tests` (Cargo.toml) no longer compiles its tests check at revision tree-20261213T0000: couldn't find file `🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs` (🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/🦀️.rs:263). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-host-workflow -p semio-os-host-media-raster -p semio-os-host-registry -p semio-os-component -p semio-os-host-instance -p semio-os-scale-fixture -p semio-framework-print -p semio-framework-print-tectonic-custody -p semio-framework-print-tests -p semio-framework-course -p semio-framework-course-presence -p semio-framework-course-primitives-tests -p semio-framework-course-tests-runs -p semio-framework-course-tests -p semio-framework-course-tests-support -p semio-framework-course-schema -p semio-framework-server -p semio-framework-server-authority -p semio-framework-server-presence -p semio-framework-server-storage -p semio-framework-server-throttle -p semio-framework-server-policy -p semio-framework-server-contract -p semio-framework-server-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 11:44:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-framework-print-tests` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️13/REPAIR-SEMIO-FRAMEWORK-PRINT-TESTS-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

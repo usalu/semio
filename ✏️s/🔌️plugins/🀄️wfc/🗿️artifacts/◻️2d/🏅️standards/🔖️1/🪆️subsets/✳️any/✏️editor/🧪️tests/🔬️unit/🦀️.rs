@@ -586,14 +586,14 @@ fn change_tile_media_carries_the_authored_look() {
 fn blank_ids_take_the_selected_rows() {
     let document = crate::examples::two_room_corridor::document();
     let config = Wfc2dConfig::default();
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &["room-a".into(), "tile:room".into()], &Default::default(), None).expect("the selected tile is deleted");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &["room-a".into(), "tile:room".into()], &Default::default(), None, None).expect("the selected tile is deleted");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "room"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &Default::default(), None).expect("two canvas slots are joined");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("connect-slots", &[]), &document, &config, "", &["room-a".into(), "room-b".into()], &Default::default(), None, None).expect("two canvas slots are joined");
     let Some(Wfc2dMutation::ConnectSlots(wire)) = emit.artifact_mutations.first() else { panic!("one connect-slots") };
     assert_eq!((wire.edge.from_slot_id.as_str(), wire.edge.to_slot_id.as_str(), wire.edge.id.as_str()), ("room-a", "room-b", "room-a-room-b"));
-    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &["tile:room".into()], &Default::default(), None).expect("an explicit id wins");
+    let emit = crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[("id", "corridor")]), &document, &config, "", &["tile:room".into()], &Default::default(), None, None).expect("an explicit id wins");
     assert!(matches!(emit.artifact_mutations.first(), Some(Wfc2dMutation::DeleteTile(op)) if op.id == "corridor"));
-    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &Default::default(), None).is_err(), "nothing selected names nothing");
+    assert!(crate::editor::wfc2d::dispatch_selected(&palette_command("delete-tile", &[]), &document, &config, "", &[], &Default::default(), None, None).is_err(), "nothing selected names nothing");
 }
 
 /// 🔁️ Clearing the example picker names no example and restores the initial one.
@@ -671,9 +671,10 @@ fn solve_starts_the_fill_run_on_the_dispatching_window() {
         let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
         view.window_id = case["windowId"].as_str().map(Into::into);
         view.focused_window_id = case["focusedWindowId"].as_str().map(Into::into);
+        view.window_instances = case["previews"].as_array().into_iter().flatten().filter_map(|id| Some(semio_plugin::ViewWindowInstance { id: id.as_str()?.into(), window_kind_id: crate::editor::wfc2d::modes::edit::windows::preview::WFC_2D_PREVIEW_WINDOW.into() })).collect();
         let window = crate::editor::wfc2d::wfc2d_run_window(Some(&view));
         assert_eq!(window, case["expected"].as_str(), "{case}");
-        let emit = crate::editor::wfc2d::dispatch_selected(&Wfc2dEditorCommand::Solve, &document, &Wfc2dConfig::default(), "", &[], &Default::default(), window).expect("solve dispatches");
+        let emit = crate::editor::wfc2d::dispatch_selected(&Wfc2dEditorCommand::Solve, &document, &Wfc2dConfig::default(), "", &[], &Default::default(), window, None).expect("solve dispatches");
         let args = emit
             .effects
             .iter()
@@ -700,7 +701,6 @@ fn closing_an_instance_releases_its_solve_memory() {
     let (closing, open) = (u32::MAX - 1, u32::MAX - 2);
     for instance in [closing, open] {
         Wfc2dSolveSession::set_scope(instance, Some(vec!["a".into()]));
-        Wfc2dSolveSession::commit(instance, vec![1], [("a".to_string(), "ink".to_string())].into());
     }
     assert!(!<Editor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(closing));
     let demand = <Editor as semio_plugin::ArtifactEditor>::mounted_job_close_demands(closing, 4096).expect("demands");
@@ -715,4 +715,79 @@ fn closing_an_instance_releases_its_solve_memory() {
     assert_eq!(Wfc2dSolveSession::scope(closing), None);
     assert!(!<Editor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(open));
     Wfc2dSolveSession::release(open);
+}
+
+#[path = "../🎞️live-run/🦀️.rs"]
+mod live_run;
+
+/// 🧳️ The scene of a large board survives its pack codec and lanes without a mounted editor, and every record id plus its domain prefix is a selection target.
+#[test]
+fn a_large_boards_scene_decodes_and_names_its_selection_targets() {
+    use crate::editor::wfc2d::modes::edit::windows::graph::{render, GraphCamera};
+    use crate::editor::wfc2d::panels::artifact::interaction_topology;
+    use crate::editor::wfc2d::{wfc2d_graph_overlay, Wfc2dGraphView};
+    use crate::schema::snapshot::{Wfc2dSlot, Wfc2dSlotEdge, WFC_2D_DEFAULT_RELATION};
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎯️graph-targets.json")).unwrap();
+    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
+    let count = fixture["board"]["slots"].as_u64().unwrap() as usize;
+    let columns = fixture["board"]["columns"].as_u64().unwrap() as usize;
+    let id = |index: usize| format!("s{index:03}");
+    let mut document = crate::examples::two_room_corridor::document();
+    document.slots = (0..count).map(|index| Wfc2dSlot { id: id(index), x: (index % columns) as f64 * 3.0, y: (index / columns) as f64 * 3.0, width: 2.0, height: 2.0, pinned_tile_id: None, allowed_tile_ids: Vec::new() }).collect();
+    document.edges = (1..count).map(|index| Wfc2dSlotEdge { id: format!("e{index:03}"), from_slot_id: id(index - 1), to_slot_id: id(index), relation: WFC_2D_DEFAULT_RELATION.into() }).collect();
+    let selection: Vec<String> = fixture["selection"].as_array().unwrap().iter().map(text).collect();
+    let view = crate::editor::wfc2d::collapse_view::collapse_view(&document, &Default::default(), None);
+    let overlay = wfc2d_graph_overlay(&document, &view, &selection, semio_ui_locale::Locale::En);
+
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let tree = render(&Wfc2dGraphView(&document), GraphCamera::default(), "slot", &overlay, semio_ui_locale::Locale::En).expect("the graph window renders");
+    let body = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).expect("projected tree");
+    let scene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::NodeGraphScene>(&body).expect("the scene decodes");
+
+    let domain = scene.interaction_domain.expect("an interaction domain");
+    let found = [&domain.id, &domain.node_target_prefix, &domain.edge_target_prefix, &domain.handle_target_prefix];
+    assert_eq!(found.map(String::as_str), ["id", "nodeTargetPrefix", "edgeTargetPrefix", "handleTargetPrefix"].map(|key| fixture["domain"][key].as_str().unwrap()));
+    assert_eq!((scene.nodes.len(), scene.edges.len()), (count, count - 1));
+    assert_eq!(scene.selection, selection);
+    let topology = interaction_topology(&document);
+    let targets: std::collections::BTreeSet<&str> = topology.domains[&domain.id].ordered.iter().map(|node| node.id.as_str()).collect();
+    let named: std::collections::BTreeSet<String> = scene.nodes.iter().map(|node| format!("{}{}", domain.node_target_prefix, node.id)).chain(scene.edges.iter().map(|edge| format!("{}{}", domain.edge_target_prefix, edge.id))).collect();
+    assert!(named.iter().all(|target| targets.contains(target.as_str())), "a record id names no target");
+    assert!(fixture["targets"].as_array().unwrap().iter().all(|target| named.contains(target.as_str().unwrap())));
+}
+
+/// 🔲️ A dragged rectangle picks every slot it touches, in document order, from whichever corner it starts.
+#[test]
+fn a_dragged_rectangle_picks_the_slots_it_touches() {
+    use crate::editor::wfc2d::modes::edit::windows::preview::{preview_fit, preview_pick_rect};
+    use crate::schema::snapshot::Wfc2dSlot;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔲️rectangle.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    let mut document = crate::examples::two_room_corridor::document();
+    document.edges = Vec::new();
+    document.slots = fixture["slots"].as_array().unwrap().iter().map(|slot| Wfc2dSlot { id: slot["id"].as_str().unwrap().into(), x: number(&slot["x"]), y: number(&slot["y"]), width: number(&slot["width"]), height: number(&slot["height"]), pinned_tile_id: None, allowed_tile_ids: Vec::new() }).collect();
+    let fit = preview_fit(&document);
+    for case in fixture["cases"].as_array().unwrap() {
+        let corner = |key: &str| [fit.x(number(&case[key][0])), fit.y(number(&case[key][1]))];
+        let expected: Vec<&str> = case["picked"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect();
+        assert_eq!(preview_pick_rect(&document, corner("from"), corner("to")), expected, "{case}");
+    }
+}
+
+/// ⏳️ A request while a cancelled run is still closing is answered with a notice, which both languages word; every other state takes it.
+#[test]
+fn a_request_while_a_cancelled_run_closes_is_refused_with_a_notice() {
+    use crate::editor::wfc2d::{wfc2d_closing_refusal, Wfc2dEditor, Wfc2dEditorCommand};
+    use semio_framework_tool_run::ToolRunState;
+
+    for command in [Wfc2dEditorCommand::Solve, Wfc2dEditorCommand::CollapseSelectedSlots { ids: Vec::new() }] {
+        let refused = wfc2d_closing_refusal(&command, Some(ToolRunState::Aborting)).err().expect("a notice");
+        assert!(format!("{refused:?}").contains("wfc2d.solve.closing"), "{refused:?}");
+        for run in [None, Some(ToolRunState::Running), Some(ToolRunState::Paused), Some(ToolRunState::Aborted), Some(ToolRunState::Finalized)] {
+            assert!(wfc2d_closing_refusal(&command, run).is_ok(), "{run:?}");
+        }
+    }
+    assert!(<Wfc2dEditor as semio_plugin::ArtifactEditor>::fault_notices().iter().any(|(code, _)| *code == "wfc2d.solve.closing"), "the shell has words for the refusal");
 }

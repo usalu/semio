@@ -129,17 +129,6 @@
       "task": "@semio-tech/semio-tech-play:map-tiles",
       "cache": true,
       "outputs": [
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/0",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/1",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/2",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/3",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/4",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/5",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/6",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/7",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/8",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/9",
-        "{workspaceRoot}/.🧬semio/🗺️map/osm-tiles/10",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/0",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/1",
         "{workspaceRoot}/.🧬semio/🗺️map/openfreemap-vt/2",
@@ -213,7 +202,6 @@
         "assets/semio_puzzle_bg.wasm"
       ],
       "map-tiles": [
-        "osm/0/0/0.png",
         "vt/0/0/0.pbf"
       ],
       "bundle": [
@@ -231,7 +219,6 @@
       "map/.nojekyll",
       "map/CNAME",
       "map/_headers",
-      "map/osm/0/0/0.png",
       "map/vt/0/0/0.pbf",
       "media/.nojekyll",
       "media/CNAME",

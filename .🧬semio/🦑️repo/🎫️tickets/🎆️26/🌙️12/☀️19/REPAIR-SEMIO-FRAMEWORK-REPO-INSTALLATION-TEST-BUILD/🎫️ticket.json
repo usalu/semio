@@ -1,8 +1,9 @@
 {
   "title": "Repair Semio Framework Repo Installation Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-framework-repo-installation` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T1200: E0599 no method named `dispatch_digest` found for struct `Generation` in the current scope (🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs:240). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-tickets-core -p semio-framework-repo-goals -p semio-framework-repo-test-runner -p semio-framework-repo-workspace -p semio-framework-repo-installation -p semio-framework-repo-metrics -p semio-framework-repo-model -p semio-framework-repo-model-entity -p semio-framework-repo-tool-spawn-policy -p semio-framework-repo-cache-elastic -p semio-framework-repo-cache-store -p semio-framework-repo-cache-custody -p semio-framework-repo-cache-budget -p semio-framework-repo-graph-snapshot-records -p semio-framework-repo-graph-verify -p semio-framework-repo-suites-aggregate -p semio-framework-repo-dependency-ownership -p semio-framework-repo-command-generate -p semio-framework-repo-command-examples -p semio-framework-repo-commit -p semio-framework-repo-commit-core -p semio-framework-repo-command-setup -p semio-framework-repo-command-stdio -p semio-framework-repo-command-release`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-framework-repo-installation` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -13,6 +14,20 @@
       "client": "claude-code",
       "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
       "prompt": "`semio-framework-repo-installation` (Cargo.toml) no longer compiles its tests check at revision tree-20261219T1200: E0599 no method named `dispatch_digest` found for struct `Generation` in the current scope (🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs:240). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-framework-repo-tickets-core -p semio-framework-repo-goals -p semio-framework-repo-test-runner -p semio-framework-repo-workspace -p semio-framework-repo-installation -p semio-framework-repo-metrics -p semio-framework-repo-model -p semio-framework-repo-model-entity -p semio-framework-repo-tool-spawn-policy -p semio-framework-repo-cache-elastic -p semio-framework-repo-cache-store -p semio-framework-repo-cache-custody -p semio-framework-repo-cache-budget -p semio-framework-repo-graph-snapshot-records -p semio-framework-repo-graph-verify -p semio-framework-repo-suites-aggregate -p semio-framework-repo-dependency-ownership -p semio-framework-repo-command-generate -p semio-framework-repo-command-examples -p semio-framework-repo-commit -p semio-framework-repo-commit-core -p semio-framework-repo-command-setup -p semio-framework-repo-command-stdio -p semio-framework-repo-command-release`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 09:17:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-framework-repo-installation` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/REPAIR-SEMIO-FRAMEWORK-REPO-INSTALLATION-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

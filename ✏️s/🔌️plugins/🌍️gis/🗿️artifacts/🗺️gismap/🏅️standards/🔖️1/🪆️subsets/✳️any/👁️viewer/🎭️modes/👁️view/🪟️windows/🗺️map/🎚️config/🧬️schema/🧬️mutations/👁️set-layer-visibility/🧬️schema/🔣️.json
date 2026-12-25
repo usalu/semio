@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-layer-visibility/schema.json",
+  "title": "SetLayerVisibility",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "layerId",
+    "visible"
+  ],
+  "properties": {
+    "kind": {
+      "const": "set-layer-visibility"
+    },
+    "layerId": {
+      "type": "string"
+    },
+    "visible": {
+      "type": "boolean"
+    }
+  }
+}

@@ -23,7 +23,7 @@ use semio_plugin_decl_views::tool_run_contract::ToolRunJobPurpose;
 
 impl<A: ArtifactApp> ToolOperations<A> {
     /// 🧵️ Builds the run's job for `purpose`: the app's retargetable job when it builds one, else its plain job.
-    pub fn build_tool_run_job_slot<M: ReferenceSpaceMember + MemberFactory + 'static>(&self, stores: &InstanceStores<A>, child_composition: &ChildComposition<M>, entry: &ToolRunEntry<A>, purpose: ToolRunJobPurpose) -> Result<Option<ToolRunJobSlot<A::Config>>, Fault> {
+    pub fn build_tool_run_job_slot<M: ReferenceSpaceMember + MemberFactory + 'static>(&self, stores: &InstanceStores<A>, child_composition: &ChildComposition<M>, entry: &ToolRunEntry<A>, purpose: ToolRunJobPurpose) -> Result<Option<ToolRunJobSlot<A::Config,A::Snapshot,A::Mutation>>, Fault> {
         let request = || ToolRunJobRequest::<A> {
             receiving: &entry.definition.receiving,
             tool_id: &entry.tool_id,

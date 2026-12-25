@@ -18,3 +18,9 @@ async fn viewer_dialect_matches_the_artifact_coordinate() {
 async fn viewer_never_mutates_the_document_or_draft_store() {
     semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::assert_viewer_never_mutates::<SemioGraphViewer>(semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity).await);
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<SemioGraphViewer>>(create_semio_graph_viewer).await;
+}

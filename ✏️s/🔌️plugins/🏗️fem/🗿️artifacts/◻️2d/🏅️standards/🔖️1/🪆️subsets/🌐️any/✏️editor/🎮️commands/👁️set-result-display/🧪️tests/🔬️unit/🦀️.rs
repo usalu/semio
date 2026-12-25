@@ -89,7 +89,7 @@ async fn set_result_display_from_an_unfocused_panel_is_remembered_and_sparse() {
     handle_window(&pick("modeIndex", "2"), &cfg, &view).expect("index");
     let remembered = results::config::remembered("results-shadow").expect("remembered");
     assert_eq!((remembered.result_mode, remembered.result_mode_index), (semio_s_fem_app_surface::ResultMode::Modal, 1), "a later field keeps the earlier one");
-    let sparse = results::config::addressed_fields("results-shadow", &remembered, Some("mode"), false);
+    let sparse = results::config::addressed_fields("results-shadow", &remembered, Some("mode"));
     assert_eq!(sparse.window_id(), "results-shadow");
 }
 

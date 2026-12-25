@@ -11,6 +11,9 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionParams;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GroundControlPoint;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionResults;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FramePrior;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Placement;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RegionBox;
 
 //#region 🔖️StdioKinds
 /// 📥️ The stdio artifacts a remodeling document is read from.
@@ -91,6 +94,12 @@ pub struct RemodelingArtifact {
     pub gcps: Vec<GroundControlPoint>,
     #[state(artifact)]
     pub results: ReconstructionResults,
+    #[state(artifact)]
+    pub frame_priors: Vec<FramePrior>,
+    #[state(artifact)]
+    pub placement: Placement,
+    #[state(artifact)]
+    pub region: Option<RegionBox>,
 }
 //#endregion 🔖️Artifact
 
@@ -114,6 +123,9 @@ impl RemodelingArtifact {
             params: self.params.clone(),
             gcps: self.gcps.clone(),
             results: self.results.clone(),
+            frame_priors: self.frame_priors.clone(),
+            placement: self.placement.clone(),
+            region: self.region.clone(),
         }
     }
 
@@ -129,6 +141,9 @@ impl RemodelingArtifact {
             params: snapshot.params,
             gcps: snapshot.gcps,
             results: snapshot.results,
+            frame_priors: snapshot.frame_priors,
+            placement: snapshot.placement,
+            region: snapshot.region,
         }
     }
 
@@ -143,6 +158,9 @@ impl RemodelingArtifact {
         self.params = snapshot.params;
         self.gcps = snapshot.gcps;
         self.results = snapshot.results;
+        self.frame_priors = snapshot.frame_priors;
+        self.placement = snapshot.placement;
+        self.region = snapshot.region;
     }
 }
 //#endregion 🔖️Conversions

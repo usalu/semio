@@ -1,0 +1,109 @@
+{
+ "_comment": "A never measured metadata unit is forecast by its source size, but never above what metadata units have ever needed, with the headroom of the measured forecast.",
+ "cases": [
+  {
+   "name": "a large never measured check is held to its class",
+   "key": "pdf@pdf|host|dev+lto-off|metadata",
+   "kloc": 123.86,
+   "rows": [
+    {
+     "key": "a@a|host|dev+lto-off|metadata",
+     "peakMegabytes": 1105
+    },
+    {
+     "key": "b@b|host|dev+lto-off|metadata",
+     "peakMegabytes": 324
+    },
+    {
+     "key": "c@c|host|dev+lto-off|metadata",
+     "peakMegabytes": 261
+    },
+    {
+     "key": "d@d|host|dev+lto-off|lib",
+     "peakMegabytes": 3175
+    }
+   ],
+   "bytes": 1332477952
+  },
+  {
+   "name": "a small cold check keeps its size forecast",
+   "key": "e@e|host|dev+lto-off|metadata",
+   "kloc": 1,
+   "rows": [
+    {
+     "key": "a@a|host|dev+lto-off|metadata",
+     "peakMegabytes": 1105
+    },
+    {
+     "key": "b@b|host|dev+lto-off|metadata",
+     "peakMegabytes": 324
+    },
+    {
+     "key": "c@c|host|dev+lto-off|metadata",
+     "peakMegabytes": 261
+    },
+    {
+     "key": "d@d|host|dev+lto-off|lib",
+     "peakMegabytes": 3175
+    }
+   ],
+   "bytes": 686188134
+  },
+  {
+   "name": "two measurements are no class",
+   "key": "pdf@pdf|host|dev+lto-off|metadata",
+   "kloc": 123.86,
+   "rows": [
+    {
+     "key": "a@a|host|dev+lto-off|metadata",
+     "peakMegabytes": 1105
+    },
+    {
+     "key": "b@b|host|dev+lto-off|metadata",
+     "peakMegabytes": 324
+    }
+   ],
+   "bytes": 5839310029
+  },
+  {
+   "name": "codegen peaks are no metadata class",
+   "key": "pdf@pdf|host|dev+lto-off|metadata",
+   "kloc": 123.86,
+   "rows": [
+    {
+     "key": "c@c|host|dev+lto-off|metadata",
+     "peakMegabytes": 261
+    },
+    {
+     "key": "d@d|host|dev+lto-off|lib",
+     "peakMegabytes": 3175
+    }
+   ],
+   "bytes": 5839310029
+  },
+  {
+   "name": "a linking unit is not held to the metadata class",
+   "key": "pdf@pdf|host|dev+lto-off|lib",
+   "kloc": 123.86,
+   "rows": [
+    {
+     "key": "a@a|host|dev+lto-off|metadata",
+     "peakMegabytes": 1105
+    },
+    {
+     "key": "b@b|host|dev+lto-off|metadata",
+     "peakMegabytes": 324
+    },
+    {
+     "key": "c@c|host|dev+lto-off|metadata",
+     "peakMegabytes": 261
+    },
+    {
+     "key": "d@d|host|dev+lto-off|lib",
+     "peakMegabytes": 3175
+    }
+   ],
+   "bytes": 5839310029
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 //! export paints the pinned cells with their bitmap tiles; an imported picture becomes one pinned 1x1 tile per pixel.
 
 use crate::{Grid2dSnapshot, WFC_GRID2D_DIALECT};
+use crate::standards::v1::subsets::any::io::exchange::{refusal, refusal_data};
 use crate::standards::v1::subsets::any::io::binary::snapshot::{decode_palette_indices, encode_palette_indices};
 use crate::standards::v1::subsets::any::schema::snapshot::{WfcColor, WfcPinnedCell2d, WfcTile2d, WfcTileMedia2d, WFC_GRID2D_MAX_EXTENT};
 use semio_framework::io_schema::{IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
@@ -18,8 +19,8 @@ pub const PICTURE_MAXIMUM_EDGE: u32 = 4096;
 /// 🎨️ Most distinct colors one import turns into tiles.
 pub const PICTURE_MAXIMUM_COLORS: usize = 256;
 
-fn refused(message: String) -> IoError {
-    IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, message))
+fn refused(code: &str, params: &[(&str, String)]) -> IoError {
+    IoError::from_value_error(ValueError::new(ValueRefusalKind::InvalidValue, refusal_data(&refusal(code, params))))
 }
 
 fn lost(diagnostics: &mut Vec<Diagnostic>, code: &'static str, message: String) {
@@ -50,7 +51,7 @@ pub fn image_of(from: &Grid2dSnapshot) -> Result<IoOutcome<SemioImageSnapshot>, 
     let size = from.pinned.iter().filter_map(|pin| tiles.get(pin.tile_id.as_str())).map(|(width, height, _)| (*width, *height)).next().unwrap_or((1, 1));
     let (width, height) = (from.width.saturating_mul(size.0), from.height.saturating_mul(size.1));
     if width == 0 || height == 0 || width > PICTURE_MAXIMUM_EDGE || height > PICTURE_MAXIMUM_EDGE {
-        return Err(refused(format!("the picture would be {width}x{height}; a side is 1..={PICTURE_MAXIMUM_EDGE} / Das Bild wäre {width}x{height}; eine Seite hat 1..={PICTURE_MAXIMUM_EDGE}")));
+        return Err(refused("wfc.grid2d.image.export-size", &[("size", format!("{width}x{height}")), ("limit", PICTURE_MAXIMUM_EDGE.to_string())]));
     }
     let mut rgba8 = vec![0u8; width as usize * height as usize * 4];
     let mut unpainted = 0u64;
@@ -80,11 +81,11 @@ pub fn image_of(from: &Grid2dSnapshot) -> Result<IoOutcome<SemioImageSnapshot>, 
 pub fn grid_of(image: &SemioImageSnapshot) -> Result<IoOutcome<Grid2dSnapshot>, IoError> {
     let (width, height) = (image.width, image.height);
     if width == 0 || height == 0 || width > WFC_GRID2D_MAX_EXTENT || height > WFC_GRID2D_MAX_EXTENT {
-        return Err(refused(format!("a grid is 1..={WFC_GRID2D_MAX_EXTENT} cells per side, not {width}x{height} / Ein Raster hat 1..={WFC_GRID2D_MAX_EXTENT} Zellen je Seite, nicht {width}x{height}")));
+        return Err(refused("wfc.grid2d.image.size", &[("limit", WFC_GRID2D_MAX_EXTENT.to_string()), ("size", format!("{width}x{height}"))]));
     }
-    let frame = image.frames.first().ok_or_else(|| refused("the image has no frame / Das Bild hat kein Einzelbild".into()))?;
+    let frame = image.frames.first().ok_or_else(|| refused("wfc.grid2d.image.frame", &[]))?;
     if frame.rgba8.len() != width as usize * height as usize * 4 {
-        return Err(refused("the frame does not hold width x height RGBA8 pixels / Das Einzelbild enthält nicht Breite x Höhe RGBA8-Pixel".into()));
+        return Err(refused("wfc.grid2d.image.frame", &[]));
     }
     let mut tiles = BTreeMap::new();
     let mut pinned = Vec::new();
@@ -97,7 +98,7 @@ pub fn grid_of(image: &SemioImageSnapshot) -> Result<IoOutcome<Grid2dSnapshot>, 
         let id = format!("color-{:02x}{:02x}{:02x}{:02x}", pixel[0], pixel[1], pixel[2], pixel[3]);
         tiles.entry(id.clone()).or_insert_with(|| WfcColor { r: pixel[0].into(), g: pixel[1].into(), b: pixel[2].into(), a: pixel[3].into() });
         if tiles.len() > PICTURE_MAXIMUM_COLORS {
-            return Err(refused(format!("an import makes at most {PICTURE_MAXIMUM_COLORS} tiles / Ein Import erzeugt höchstens {PICTURE_MAXIMUM_COLORS} Kacheln")));
+            return Err(refused("wfc.grid2d.image.colors", &[("limit", PICTURE_MAXIMUM_COLORS.to_string())]));
         }
         pinned.push(WfcPinnedCell2d { x: at as u32 % width, y: at as u32 / width, tile_id: id });
     }
@@ -132,8 +133,8 @@ impl Deserializer<Grid2dSnapshot> for ImageIntoGrid2d {
     const FIDELITY: IoFidelity = IoFidelity::Lossy;
     async fn deserialize(payload: &IoPayload, control: &mut IoRunControl<'_, '_>) -> IoResult<Grid2dSnapshot> {
         control.checkpoint().map_err(IoError::from_value_error)?;
-        let IoPayload::Binary(bytes) = payload else { return Err(refused("expected an image snapshot pack / Ein Bild-Schnappschuss-Paket wurde erwartet".into())) };
-        let image = <SemioImageSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| refused(error.to_string()))?;
+        let IoPayload::Binary(bytes) = payload else { return Err(refused("wfc.grid2d.image.payload", &[("detail", "not binary".to_string())])) };
+        let image = <SemioImageSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| refused("wfc.grid2d.image.payload", &[("detail", error.to_string())]))?;
         grid_of(&image)
     }
 }

@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "InterruptedRunEvent",
+  "description": "🧯️ One event of the persisted local-only interrupted tool run log.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "pluginId",
+        "appId",
+        "documentId",
+        "session",
+        "runs"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "observeRuns"
+        },
+        "pluginId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "appId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "session": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "toolId"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "toolId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "pluginId",
+        "appId",
+        "documentId",
+        "label"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "dismissInterruptedRun"
+        },
+        "pluginId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "appId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    }
+  ]
+}

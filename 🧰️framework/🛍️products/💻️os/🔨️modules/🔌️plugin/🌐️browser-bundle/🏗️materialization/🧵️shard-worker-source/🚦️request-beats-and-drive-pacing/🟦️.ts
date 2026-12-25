@@ -16,7 +16,7 @@ function shardTurnStatusTag(result) {
 // (\`🔌️plugin/🧬️schema/📜️reactor.wit\`) is named here on purpose — a carrier this predicate forgot would be
 // DROPPED by the drive below, so the list is exhaustive by construction and asserted as such by
 // \`🎭️actor/🖼️wire-turn/🟦️.ts\`'s law. \`fuelUsed\` is the one field with no host reader.
-function shardTurnCarriesNothing(result) {
+function shardTurnCarriesNothing(result, heldCommand) {
   if (!result || typeof result !== "object") return false;
   if (!Array.isArray(result.uiPatches) || result.uiPatches.length !== 0) return false;
   if (!Array.isArray(result.effects) || result.effects.length !== 0) return false;
@@ -25,7 +25,7 @@ function shardTurnCarriesNothing(result) {
   if (result.lifecycleReceipt !== undefined && result.lifecycleReceipt !== null) return false;
   if (result.uiPatchReceipt !== undefined && result.uiPatchReceipt !== null) return false;
   if (result.surfaceViewReceipt !== undefined && result.surfaceViewReceipt !== null) return false;
-  if (!result.commandIngress || result.commandIngress.tag !== "idle") return false;
+  if (!result.commandIngress || (result.commandIngress.tag !== "idle" && !(heldCommand && result.commandIngress.tag === "command-pending"))) return false;
   if (!result.coldPairIngress || result.coldPairIngress.tag !== "idle") return false;
   return true;
 }

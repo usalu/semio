@@ -37,3 +37,9 @@ fn natural_file_codec_belongs_to_the_image_editor_and_round_trips_the_portable_s
     let independent: serde_json::Value = serde_json::from_str(&actual).expect("independent round-trip JSON");
     assert_eq!(independent, fixture["snapshot"]);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<SemioImageEditor>>(create_semio_image_editor).await;
+}

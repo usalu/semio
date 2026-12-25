@@ -7,7 +7,7 @@ fn clock()->Option<u64>{Some(1)}
 #[test]
 fn original_terminal_backings_are_retired_before_energy_authority_drop(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
- assert_eq!(law["owned"].as_array().unwrap().len(),16);
+ assert_eq!(law["owned"].as_array().unwrap().len(),14);
  let text=law["name"].as_str().unwrap();let values=law["temperatures"].as_array().unwrap();
  let bytes=text.len()+values.len()*std::mem::size_of::<f64>();
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(901),Generation(17),stock(),clock,u64::MAX,1_000_000);

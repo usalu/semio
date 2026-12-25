@@ -1,0 +1,27 @@
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+@@ -210,6 +210,7 @@
+     }
+     #[doc(hidden)]
+     pub fn post_retained(&mut self,progress:RetainedCloneProgress,admitted:bool)->Result<(),ValueError>{
++        trace_booking("post",progress);
+         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
+         let source=self.record_original_source_retained(progress);
+         if !admitted{return Err(ValueError::invariant("job child receipt exceeds original remaining retained grant").with_retained_progress(progress));}
+@@ -364,6 +365,7 @@
+     pub fn preflight_original_reserved_return(&self,progress:RetainedCloneProgress,work:u64)->Result<(),ValueError>{if let Some((recipient,start))=&self.original_physical_recipient{let delta=semio_framework_job_return_budget::source_fresh_progress(*self.retained_progress,*start).ok_or_else(||ValueError::invariant("original aggregate observer baseline changed"))?;recipient.checked_add(delta)?.checked_add(progress)?;}if let Some(recipient)=&self.original_work_recipient{recipient.checked_add(self.work_units_spent).and_then(|n|n.checked_add(u128::from(work))).ok_or_else(||ValueError::invariant("original aggregate work observer overflow"))?;}if let Some((p,w))=&self.reserved_observer{p.checked_add(progress)?;w.checked_add(u128::from(work)).ok_or_else(||ValueError::invariant("reserved observer work overflow"))?;}self.retained_progress.checked_add(progress)?;self.reserved_return_progress.checked_add(progress)?;self.reserved_return_work.checked_add(work).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original reserved return CPU observer overflow"))?;self.work_units_spent.checked_add(u128::from(work)).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original return actual CPU counter overflow"))?;Ok(())}
+     pub fn receive_original_reserved_return(&mut self,progress:RetainedCloneProgress,work:u64)->Result<(),ValueError>{
+         self.preflight_original_reserved_return(progress,work)?;
++        trace_booking("reserved-return",progress);
+         let recipient=self.retained_progress.checked_add(progress)?;let reserved=self.reserved_return_progress.checked_add(progress)?;let reserved_work=self.reserved_return_work.checked_add(work).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original reserved return CPU observer overflow"))?;let total_work=self.work_units_spent.checked_add(u128::from(work)).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original return actual CPU counter overflow"))?;
+         if let Some((p,w))=self.reserved_observer.as_mut(){**p=p.checked_add(progress)?;**w=w.checked_add(u128::from(work)).ok_or_else(||ValueError::invariant("reserved observer work overflow"))?;}*self.retained_progress=recipient;self.reserved_return_progress=reserved;self.reserved_return_work=reserved_work;self.work_units_spent=total_work;Ok(())
+     }
+@@ -492,3 +494,8 @@
+     }
+     pub fn borrowed_original_caller_source(&self)->Result<OriginalCallerSource<'a>,ValueError>{let ledger=match &self.payload_ledger{JobPayloadLedgerReference::Borrowed(authority)=>authority.original().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"original caller ledger has already closed"))?,JobPayloadLedgerReference::Owned(_)=>return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"caller capture requires its admitted borrowed original ledger"))};Ok(OriginalCallerSource{ledger,cancel:self.borrowed_original_cancel_token()?,operation:self.operation,generation:self.generation,clock:self.now_us,deadline:self.deadline_us})}
+ }
++
++/// 🔎️ Diagnostic only, never landed: prints where a large copy is booked when `SEMIO_BOOK_TRACE` is set.
++fn trace_booking(site:&str,progress:RetainedCloneProgress){
++    if progress.copied_bytes>500_000&&std::env::var_os("SEMIO_BOOK_TRACE").is_some(){eprintln!("[book] {site} {} {}",progress.copied_bytes,std::backtrace::Backtrace::force_capture());}
++}

@@ -1,4 +1,4 @@
-//! 🖼️ Image containers and classical image processing: grayscale pyramids, gradients, filtering, patch correlation and PNG codec behind an interface.
+//! 🖼️ Image containers and classical image processing: grayscale pyramids, gradients, filtering, patch correlation, PNG codec behind an interface and per-pixel depth, confidence and mask readers.
 
 // #region 🔖️Types
 /// 🌫️ Row-major single-channel image with luma values in `[0, 1]`; pixel `(x, y)` lives at `data[y * width + x]`.
@@ -616,6 +616,10 @@ impl BoundedJpegEncoding {
 #[path = "📷️photo/🦀️.rs"]
 mod photo;
 pub use photo::*;
+
+#[path = "🥽️depth/🦀️.rs"]
+mod depth;
+pub use depth::*;
 
 // #region 🔖️Filter
 fn mirror_index(i: i64, n: i64) -> i64 {

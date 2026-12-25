@@ -192,7 +192,8 @@ const EMPTY_PEER_OVERLAY: UiPresenceOverlayValue = { byKey: new Map() };
 /** 👥️ Peers' open history edits, labelled from THIS replica's own history rows (the wire carries only the mutation id,
  * the stage and the draft count, never locale text): each editing peer's chip gets its activity ("Ada is editing Drag
  * selection in the history", the history in general when the mutation is not among the local rows), and the affected
- * mutation row and its history row get a note naming who edits it. */
+ * mutation row and its history row get a note naming who edits it. While nobody edits history the `peers` handed in are
+ * answered as they are, so a new history row alone leaves the roster's readers memoized. */
 export function timeTravelPeerPresenceV1(
   peers: readonly (PresencePeer & { readonly historyEdit?: ArtifactPresenceHistoryEdit })[],
   entries: readonly HistoryEntry[],
@@ -200,7 +201,7 @@ export function timeTravelPeerPresenceV1(
 ): { readonly peers: readonly PresencePeer[]; readonly overlay: UiPresenceOverlayValue } {
   const notes = new Map<string, string[]>();
   const note = (key: string, text: string) => notes.set(key, [...(notes.get(key) ?? []), text]);
-  const chips = peers.map(({ historyEdit, ...peer }): PresencePeer => {
+  const chips = peers.every((peer) => peer.historyEdit === undefined) ? peers : peers.map(({ historyEdit, ...peer }): PresencePeer => {
     if (historyEdit === undefined) return peer;
     const row = entries.find((entry) => entry.mutations?.some((mutation) => mutation.mutationId === historyEdit.mutationId));
     const mutation = row?.mutations?.find((candidate) => candidate.mutationId === historyEdit.mutationId);

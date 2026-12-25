@@ -49,10 +49,14 @@ fn surface_colour(u: f64, v: f64, surface: u64) -> [f64; 3] {
 
 /// 📸️ Photo `index` of `count` around a textured block on a textured floor, as a phone takes it: perspective rays, a slight blur, a few percent of exposure change and sensor noise. No camera data comes with it.
 pub(super) fn photographed(index: usize, count: usize, width: u32, height: u32) -> remodeling_image::ImageRgba8 {
+    photographed_through(index, count, width, height, 0.85 * f64::from(width))
+}
+
+/// 🔎️ [`photographed`] through a lens of `focal` pixels.
+pub(super) fn photographed_through(index: usize, count: usize, width: u32, height: u32, focal: f64) -> remodeling_image::ImageRgba8 {
     let angle = std::f64::consts::TAU * index as f64 / count as f64;
     let eye = [4.2 * angle.cos(), 1.9, 4.2 * angle.sin()];
     let pose = super::synthetic_scene::look_at_pose(eye, [0.0, 0.0, 0.0]).0.inverse();
-    let focal = 0.85 * f64::from(width);
     let exposure = 1.0 + 0.05 * (index as f64 * 2.4).sin();
     let origin = pose.act([0.0, 0.0, 0.0]);
     let (columns, rows) = (width as usize, height as usize);

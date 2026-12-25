@@ -27,6 +27,7 @@ mod tests;
 //#endregion 🧪️Tests
 
 mod native_codec {
+use crate::binary_mutations::COMPONENT_PROTOCOL_SEMIO;
 #[cfg(test)] use crate::binary_mutations::*;
 use semio_s_artifact_block_2d_mutations::Block2dMutation;
 #[cfg(test)] use semio_s_artifact_block_2d_mutations::inverse_block2d_mutation;

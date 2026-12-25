@@ -450,6 +450,12 @@
       ]
     },
     {
+      "operation": "stage", "subcommand": "quickcheck", "kind": "execute", "bind": { "--json": true },
+      "positional": [
+        { "name": "stage", "description": { "en": "Directory of the existing staged changeset whose own files are type-checked; importers are not checked.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes, dessen eigene Dateien geprüft werden; Importeure werden nicht geprüft." } }
+      ]
+    },
+    {
       "operation": "stage", "subcommand": "typecheck", "kind": "execute", "bind": { "--json": true },
       "positional": [
         { "name": "stage", "description": { "en": "Directory of the existing staged changeset.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes." } },
@@ -596,6 +602,7 @@
     { "operation": "run-record", "subcommand": "show", "reason": { "en": "Declared in the catalogue without a native handler yet; not exposed until the command exists.", "de": "Im Katalog deklariert, aber noch ohne nativen Handler; wird erst bereitgestellt, wenn der Befehl existiert." } },
     { "operation": "limits", "reason": { "en": "Checks source files against the line limit and compile units against the memory ceiling; not yet exposed as a tool.", "de": "Prüft Quelldateien gegen die Zeilengrenze und Kompilationseinheiten gegen die Speicher-Obergrenze; noch nicht als Werkzeug bereitgestellt." } },
     { "operation": "fleet", "subcommand": "broken", "reason": { "en": "Sweeps the workspace for broken units and with --watch keeps sweeping until cancelled; the board is read with fleet status.", "de": "Durchsucht den Arbeitsbaum nach defekten Einheiten und sucht mit --watch bis zum Abbruch weiter; die Tafel liest man mit fleet status." } },
+    { "operation": "fleet", "subcommand": "agents", "reason": { "en": "Sends signed messages to agents on other machines and runs the message service; its author has not declared it as a tool, use the command line.", "de": "Sendet signierte Nachrichten an Agenten auf anderen Maschinen und betreibt den Nachrichtendienst; sein Autor hat es nicht als Werkzeug erklärt, die Befehlszeile verwenden." } },
     { "operation": "fleet", "subcommand": "schedule", "reason": { "en": "Schedules fleet-wide background compilation, optionally continuously; the health record is read with fleet status.", "de": "Plant flottenweite Hintergrundkompilierung, optional fortlaufend; den Gesundheitsbericht liest man mit fleet status." } }
   ]
 }

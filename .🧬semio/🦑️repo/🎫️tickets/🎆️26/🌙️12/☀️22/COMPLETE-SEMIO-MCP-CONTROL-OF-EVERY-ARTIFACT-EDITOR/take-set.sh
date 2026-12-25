@@ -24,7 +24,7 @@ printf '%s\n' "- edit.mjs: $(LC_ALL=C grep -acE '^[0-9.]+s [a-z_]+ +ok' "$out/ed
 cp -cR "$SOURCE" "$S/src" || exit 1
 B="$HOME/.local/share/semio/launcher/bin/bun"
 counted() { find "$1" -type f | wc -l | tr -d ' '; }
-stamped() { "$B" -e 'const {sourceStampV1}=await import(process.argv[1]); console.log(sourceStampV1(process.argv[2], process.argv[3]))' "$PWD/$T/source-stamp.mjs" "$1" "$out/stamp-cache.json"; }
+stamped() { "$B" -e 'const {sourceStampV1}=await import(process.argv[1]); console.log(sourceStampV1(process.argv[2], process.argv[3]))' "$PWD/$T/source-stamp.mjs" "$1" "$out/stamp-cache.json" | tail -1; }
 files="$(counted "$SOURCE")"; taken="$(counted "$S/src")"; from="$(stamped "$SOURCE")"; held="$(stamped "$S/src")"
 [ "$files" = "$taken" ] && [ -n "$from" ] && [ "$from" = "$held" ] || { echo "error: the source clone differs ($files/$taken files, stamp $from/$held)"; exit 1; }
 printf '%s\n' "- Source: \`src/\` (write-protected clone, $taken files, stamp $held)" >> "$S/README.md"

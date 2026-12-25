@@ -12,7 +12,7 @@ impl Serializer<ModelSnapshot> for ModelIntoIfc2x3 {
         let (bytes, notes) = export_ifc2x3(from).map_err(|message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("ModelIntoIfc2x3: {message}"))))?;
         let diagnostics = notes
             .into_iter()
-            .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.ifc.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: note, expected: None, scope: Default::default() })
+            .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.ifc.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::bilingual(&note), expected: None, scope: Default::default() })
             .collect();
         Ok(IoOutcome { value: IoPayload::Binary(bytes), diagnostics })
     }

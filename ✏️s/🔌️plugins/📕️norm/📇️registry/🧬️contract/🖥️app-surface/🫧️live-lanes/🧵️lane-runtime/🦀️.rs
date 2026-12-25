@@ -1,6 +1,6 @@
 //! 🧵️ Lane runtime: transient reducer, preview overlay, frame coalescer, 30 Hz presence publisher and evaluation debounce. Never awaits the network. See [`super`].
 
-use super::{DragPreview, EvalProgress, FieldWrite, GhostPreview, LaneTransient, NormPresence, NormTransient, PeerDrag, ViewLane};
+use super::{DragPreview, EvalProgress, FieldWrite, GhostPreview, LaneTransient, NormPresence, NormTransient, PeerDrag, ViewCamera, ViewLane};
 use semio_plugin::app::InteractionView;
 use crate::direct_manipulation::DragEffect;
 use semio_framework_value::DslValue;
@@ -36,14 +36,26 @@ pub enum LaneEvent {
     ViewFrame,
     ViewScenePage(u32),
     ViewStep { step: ViewStep, forward: bool },
+    ViewPreset(String),
+    ViewOrbit { yaw: f64, pitch: f64 },
+    ViewPan { x: f64, y: f64 },
+    ViewZoom(f64),
+    ViewReset,
+    ViewFrameTarget(String),
+    ViewLayer(String),
+    ViewColourMap(String),
+    ViewSection(Option<f64>),
+    ViewDeformation(f64),
+    ViewLoadCase(String),
 }
 
-/// 🔢️ What a stepping shortcut walks: the checks in list order, the checks from the governing one down, or the combinations (variants) of the scene; the step needs the report and the scene to become [`LaneEvent::ViewCheck`] or [`LaneEvent::ViewItem`] events, see the panels crate.
+/// 🔢️ What a step walks: the checks in list order, the checks from the governing one down, the combinations (variants) of the scene or the values of the selected parameter track; the step needs the report and the scene to become [`LaneEvent::ViewCheck`] or [`LaneEvent::ViewItem`] events, see the panels crate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewStep {
     Check,
     Governing,
     Combination,
+    Track,
 }
 
 /// 🎞️ Viewport action ids the single editor tool `viewportAct` carries in its `action` argument.
@@ -60,6 +72,28 @@ pub const VIEW_ACTION_STEP_COMBINATION: &str = "viewportStepCombination";
 pub const VIEW_ACTION_MENU: &str = "viewportTouchMenu";
 pub const VIEW_ACTION_FRAME: &str = "viewportTouchFrame";
 pub const VIEW_ACTION_SCENE_PAGE: &str = "viewportSetScenePage";
+pub const VIEW_ACTION_CAMERA: &str = "viewportSetCamera";
+pub const VIEW_ACTION_ORBIT_YAW: &str = "viewportOrbitYaw";
+pub const VIEW_ACTION_ORBIT_PITCH: &str = "viewportOrbitPitch";
+pub const VIEW_ACTION_PAN_X: &str = "viewportPanHorizontal";
+pub const VIEW_ACTION_PAN_Y: &str = "viewportPanVertical";
+pub const VIEW_ACTION_ZOOM: &str = "viewportZoom";
+pub const VIEW_ACTION_RESET: &str = "viewportResetView";
+pub const VIEW_ACTION_FRAME_TARGET: &str = "viewportFrame";
+pub const VIEW_ACTION_LAYER: &str = "viewportToggleLayer";
+pub const VIEW_ACTION_COLOUR_MAP: &str = "viewportSetColourMap";
+pub const VIEW_ACTION_SECTION: &str = "viewportSetSection";
+pub const VIEW_ACTION_DEFORMATION: &str = "viewportSetDeformationScale";
+pub const VIEW_ACTION_LOAD_CASE: &str = "viewportSetLoadCase";
+
+/// 🎥️ The camera presets `viewportSetCamera` accepts.
+pub const VIEW_CAMERA_PRESETS: [&str; 6] = ["iso", "plan", "elevationFront", "elevationBack", "elevationLeft", "elevationRight"];
+
+/// 🖼️ The targets `viewportFrame` accepts.
+pub const VIEW_FRAME_TARGETS: [&str; 3] = ["all", "selection", "worst"];
+
+/// 🌈️ The colour ramps `viewportSetColourMap` accepts.
+pub const VIEW_COLOUR_MAPS: [&str; 4] = ["viridis", "inferno", "coolwarm", "grayscale"];
 
 /// 🪟️ Prefix of the `setFields` paths that address the transient view lane instead of the document.
 pub const VIEW_PATH_PREFIX: &str = "view.";
@@ -95,13 +129,30 @@ pub fn view_options_of(lane: &ViewLane) -> ViewOptions {
         .with_some(ViewKey::TrackValue, lane.value.map(ViewValue::Number))
 }
 
-/// 🧭️ The lane event of a viewport action with its text and number argument; empty text clears a choice, `viewportStep` carries the target value, the three stepping actions carry the direction (negative is backward), unknown actions and missing numbers are no event.
+/// 🧭️ The lane event of a viewport action with its text and number argument; empty text clears a choice, `viewportSeek` carries the target value, the stepping actions carry the direction (negative is backward), the camera actions carry a change in degrees, camera distances or magnification; `None` when the arguments do not fit the action.
 pub fn view_event(action: &str, text: Option<&str>, number: Option<f64>) -> Option<LaneEvent> {
     let choice = || text.filter(|t| !t.is_empty()).map(str::to_string);
+    let finite = number.filter(|n| n.is_finite());
+    let positive = finite.filter(|n| *n > 0.0);
+    let one_of = |allowed: &[&str]| choice().filter(|value| allowed.contains(&value.as_str()));
     match action {
+        VIEW_ACTION_CAMERA => one_of(&VIEW_CAMERA_PRESETS).map(LaneEvent::ViewPreset),
+        VIEW_ACTION_ORBIT_YAW => finite.map(|yaw| LaneEvent::ViewOrbit { yaw, pitch: 0.0 }),
+        VIEW_ACTION_ORBIT_PITCH => finite.map(|pitch| LaneEvent::ViewOrbit { yaw: 0.0, pitch }),
+        VIEW_ACTION_PAN_X => finite.map(|x| LaneEvent::ViewPan { x, y: 0.0 }),
+        VIEW_ACTION_PAN_Y => finite.map(|y| LaneEvent::ViewPan { x: 0.0, y }),
+        VIEW_ACTION_ZOOM => positive.map(LaneEvent::ViewZoom),
+        VIEW_ACTION_RESET => Some(LaneEvent::ViewReset),
+        VIEW_ACTION_FRAME_TARGET => one_of(&VIEW_FRAME_TARGETS).map(LaneEvent::ViewFrameTarget),
+        VIEW_ACTION_LAYER => choice().map(LaneEvent::ViewLayer),
+        VIEW_ACTION_COLOUR_MAP => one_of(&VIEW_COLOUR_MAPS).map(LaneEvent::ViewColourMap),
+        VIEW_ACTION_SECTION => Some(LaneEvent::ViewSection(finite)),
+        VIEW_ACTION_DEFORMATION => finite.map(LaneEvent::ViewDeformation),
+        VIEW_ACTION_LOAD_CASE => choice().map(LaneEvent::ViewLoadCase),
         VIEW_ACTION_FIELD => Some(LaneEvent::ViewField(choice())),
         VIEW_ACTION_TRACK => Some(LaneEvent::ViewTrack(choice())),
-        VIEW_ACTION_SEEK | VIEW_ACTION_STEP => number.filter(|n| n.is_finite()).map(LaneEvent::ViewSeek),
+        VIEW_ACTION_SEEK => finite.map(LaneEvent::ViewSeek),
+        VIEW_ACTION_STEP => finite.map(|n| LaneEvent::ViewStep { step: ViewStep::Track, forward: n >= 0.0 }),
         VIEW_ACTION_TOGGLE => Some(LaneEvent::ViewToggle),
         VIEW_ACTION_UNITS => Some(LaneEvent::ViewUnits(choice().filter(|unit| matches!(unit.as_str(), "si" | "engineering")))),
         VIEW_ACTION_STEP_CHECK => number.filter(|n| n.is_finite()).map(|n| LaneEvent::ViewStep { step: ViewStep::Check, forward: n >= 0.0 }),
@@ -175,7 +226,7 @@ impl NormTransient {
                 self.with_view(view)
             }
             LaneEvent::ViewCheck(check) => {
-                let view = ViewLane { check, ..self.view.clone() };
+                let view = ViewLane { check, frame: self.view.frame.clone().filter(|_| check.is_none()), ..self.view.clone() };
                 self.with_view(view)
             }
             LaneEvent::ViewGroup(group) => {
@@ -191,10 +242,63 @@ impl NormTransient {
                 self.with_view(view)
             }
             LaneEvent::ViewFrame => {
-                let view = ViewLane { frame: !self.view.frame, ..self.view.clone() };
+                let frame = (self.view.frame.as_deref() != Some("selection")).then(|| "selection".to_string());
+                let view = ViewLane { frame, ..self.view.clone() };
                 self.with_view(view)
             }
-            LaneEvent::ViewStep { .. } => self,
+            LaneEvent::ViewFrameTarget(target) => {
+                let camera = ViewCamera { pan_x: 0.0, pan_y: 0.0, zoom: None, ..self.view.camera.clone() };
+                let view = ViewLane { frame: Some(target), camera, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewPreset(preset) => {
+                let camera = ViewCamera { preset: Some(preset), yaw: 0.0, pitch: 0.0, ..self.view.camera.clone() };
+                let view = ViewLane { camera, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewOrbit { yaw, pitch } => {
+                let camera = ViewCamera { yaw: (self.view.camera.yaw + yaw) % 360.0, pitch: (self.view.camera.pitch + pitch).clamp(-180.0, 180.0), ..self.view.camera.clone() };
+                let view = ViewLane { camera, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewPan { x, y } => {
+                let camera = ViewCamera { pan_x: self.view.camera.pan_x + x, pan_y: self.view.camera.pan_y + y, ..self.view.camera.clone() };
+                let view = ViewLane { camera, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewZoom(factor) => {
+                let camera = ViewCamera { zoom: Some((self.view.camera.zoom.unwrap_or(1.0) * factor).clamp(0.01, 100.0)), ..self.view.camera.clone() };
+                let view = ViewLane { camera, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewReset => {
+                let view = ViewLane { camera: ViewCamera::default(), frame: None, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewLayer(layer) => {
+                let mut hidden_layers = self.view.hidden_layers.clone();
+                match hidden_layers.iter().position(|hidden| *hidden == layer) {
+                    Some(at) => {
+                        hidden_layers.remove(at);
+                    }
+                    None => hidden_layers.push(layer),
+                }
+                let view = ViewLane { hidden_layers, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewColourMap(ramp) => {
+                let view = ViewLane { colour_map: Some(ramp), ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewSection(section) => {
+                let view = ViewLane { section, ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewDeformation(scale) => {
+                let view = ViewLane { deformation_scale: Some(scale), ..self.view.clone() };
+                self.with_view(view)
+            }
+            LaneEvent::ViewStep { .. } | LaneEvent::ViewLoadCase(_) => self,
         }
     }
 }

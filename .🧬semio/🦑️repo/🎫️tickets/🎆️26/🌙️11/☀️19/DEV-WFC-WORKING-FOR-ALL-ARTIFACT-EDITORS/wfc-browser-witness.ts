@@ -311,3 +311,18 @@ export function stepCost(traffic: readonly Traffic[], clicked: number, painted: 
 }
 
 export const cancelPrompt = (ms: number | null, limit: number): boolean => ms !== null && ms >= 0 && ms <= limit;
+
+/** 📤️ A download of the asked format that holds something. */
+export const exportDelivered = (fileName: string, bytes: number, format: string): boolean => fileName.toLowerCase().endsWith("." + format) && bytes > 0;
+
+/** 🗂️ What a document shows of its problem: every panel row without its selection mark, then the document summary. */
+export const problemOf = (rows: readonly Row[], summary: string): string => rows.length === 0 && summary === "" ? "" : JSON.stringify([rows.map(row => [row.id, row.label, row.text]), summary]);
+
+/** 📥️ The exported file brings the same problem back over another one, and one undo returns that other one. */
+export const importedAndUndone = (original: string, other: string, imported: string, undone: string): boolean => original !== "" && other !== "" && original !== other && imported === original && undone === other;
+
+/** 🧩️ A refused file's notice; with `parserDetail` the text is the stable part and the parser's own finding, in its own words, follows it. */
+export type FileRefusal = Refusal & Readonly<{ parserDetail?: boolean }>;
+
+/** 🚫️ A file the editor refuses names why in the person's language and leaves the document as it was. */
+export const fileRefused = (notice: Notice | null, refusal: FileRefusal, locale: Locale, before: string, after: string): boolean => refusalShown(notice, refusal, locale) && (!refusal.parserDetail || notice!.text.split(refusal.text[locale])[1]!.trim() !== "") && before !== "" && before === after;

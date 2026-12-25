@@ -26,8 +26,8 @@ export interface FooterProps {
   className?: string;
 }
 
-/** 🪟️ Footer mirrors {@link Navbar} exactly (a glass band one layer above the canvas, whose host lets the content run beneath it; centered-item overlay, BASE stacking level — see `Navbar`'s own note for why chrome must never paint above `z-panel`) but anchored to the bottom edge with the border on top instead of the bottom. */
-const Footer: React.FC<FooterProps> = ({ items, className = "" }) => {
+/** 🪟️ Footer mirrors {@link Navbar} exactly (a glass band one layer above the canvas, whose host lets the content run beneath it; centered-item overlay, BASE stacking level — see `Navbar`'s own note for why chrome must never paint above `z-panel`) but anchored to the bottom edge with the border on top instead of the bottom. Memoized: it renders again only for new `items` or `className`. */
+const Footer: React.FC<FooterProps> = React.memo(function Footer({ items, className = "" }: FooterProps) {
   const borderRef = useSharedBorderFrameRef<HTMLElement>();
   const normalItems = items.filter((item) => !item.centered);
   const centeredItems = items.filter((item) => item.centered);
@@ -37,7 +37,7 @@ const Footer: React.FC<FooterProps> = ({ items, className = "" }) => {
       <SurfaceScope level="panel" fill="glass">{body}</SurfaceScope>
     </footer>
   );
-};
+});
 
 export { Footer };
 

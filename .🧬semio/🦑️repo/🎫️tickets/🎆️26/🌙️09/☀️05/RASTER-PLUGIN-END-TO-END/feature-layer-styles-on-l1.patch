@@ -1,0 +1,3115 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/💄️layer-style/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/💄️layer-style/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 💄️ Change the drop shadow and outline of layers: one inspector member at a time, or a whole effect from the keyboard.
++//! 💄️ Change the layer styles: one inspector member at a time, or a whole effect from the keyboard.
+ use semio_framework_pixels_layer_style::{LayerStyle, LayerStyleFault};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+@@ -19,6 +19,8 @@
+         LayerStyleFault::Offset => "raster.style.offset",
+         LayerStyleFault::Blur => "raster.style.blur",
+         LayerStyleFault::Width => "raster.style.width",
++        LayerStyleFault::Size => "raster.style.size",
++        LayerStyleFault::Angle => "raster.style.angle",
+         LayerStyleFault::Member => "raster.style.member",
+         LayerStyleFault::Value => "raster.style.value",
+     }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/💄️style/🦀️.rs
+@@ -0,0 +1,209 @@
++//! 💄️ Raster play app panel — layer style: one section per effect, a switch and, while it is on, a control for each of its
++//! members. It has a panel of its own because all effects together need more rows than one inspector section and the
++//! inspector's node budget admit.
++
++use crate::terminology::RasterPlayLabels;
++use crate::{raster_action, ui_label, ui_value_map, ui_value_text};
++use semio_framework_pixels_layer_style::{
++    LayerBevelDirection, LayerBevelKind, LayerGlow, LayerOutlinePosition, LayerStyle, LayerStyleEffect, MAX_BEVEL_ALTITUDE, MAX_BEVEL_ANGLE, MAX_EFFECT_SIZE, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET,
++    MIN_OUTLINE_WIDTH,
++};
++use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
++use semio_plugin::{Buildable, BuiltNode, HasBase, HasChildren, PanelGroup, PanelTabDefinition, PanelTabKind, PanelTreeBuilder, PluginAssemblyError, UiAssemblyResult, UiText};
++use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot as RasterDocument;
++use semio_s_artifact_raster_raster_model::{find_layer, layer_node_id, layer_protection, layer_style, RasterLayerNode};
++use semio_ui_contract as ui;
++use semio_ui_locale::{LabelText, LocalizedLabel};
++
++pub const RASTER_PLAY_BODY_LAYER_STYLE: &str = "raster.play.layer-style";
++pub const RASTER_PLAY_LAYER_STYLE_TAB_ID: &str = "raster.panel.layer-style";
++const ROOT: &str = "raster-layer-style";
++
++pub fn definition() -> PanelTabDefinition {
++    PanelTabDefinition { kind: PanelTabKind::App(RASTER_PLAY_LAYER_STYLE_TAB_ID.into()), label: LocalizedLabel::native("Layer Style", "Ebenenstil"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_LAYER_STYLE.into()), children: Vec::new() }
++}
++
++fn capacity() -> PluginAssemblyError {
++    PluginAssemblyError::new("raster.inspector.capacity", "Raster inspection exceeds its UI capacity")
++}
++
++fn text(value: &str) -> UiAssemblyResult<UiText> {
++    UiText::try_from_str(value).ok_or_else(capacity)
++}
++
++/// 🎛️ How one member is edited.
++enum Control<'a> {
++    Text(&'a str),
++    Number(f64, f64, f64),
++    Toggle(bool),
++    Choice(&'a str, Vec<(&'a str, &'a str)>),
++}
++
++struct Rows<'a> {
++    layer_id: &'a str,
++    enabled: bool,
++    labels: &'a RasterPlayLabels,
++}
++
++impl Rows<'_> {
++    fn row(&self, field: &str, label: LabelText, control: Control<'_>) -> UiAssemblyResult<BuiltNode> {
++        let args = ui_value_map([("layerId", ui_value_text(self.layer_id)?), ("field", ui_value_text(field)?)])?;
++        let (action, args) = raster_action("editLayerStyle", Some(args))?;
++        let args = args.ok_or_else(capacity)?;
++        let id = format!("{ROOT}.{field}.input");
++        let mut built = match control {
++            Control::Toggle(on) => ui::toggle(on).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Change, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
++            Control::Choice(current, choices) => {
++                let mut input = ui::select(text(current)?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?;
++                for (value, name) in choices {
++                    input = input.try_item(text(value)?, ui_label(name)?).map_err(|_| capacity())?;
++                }
++                input.try_on_with(Trigger::Change, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?
++            }
++            Control::Text(current) => ui::input(InputKind::Text).value(text(current)?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.commit(text("blur")?).try_on_with(Trigger::Commit, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
++            Control::Number(current, minimum, maximum) => ui::input(InputKind::Number).value(text(&current.to_string())?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.commit(text("blur")?).min(minimum).max(maximum).try_on_with(Trigger::Commit, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
++        };
++        built.disabled = !self.enabled;
++        let mut row = ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{field}")).map_err(|_| capacity())?.try_child(built).map_err(|_| capacity())?;
++        if !self.enabled {
++            row = row.description(text(self.labels.locked_hint.as_str())?);
++        }
++        row.try_build().map_err(|_| capacity())
++    }
++}
++
++/// 🌘️ The colour, opacity, offset and blur of one of the two shadows.
++struct Shadow<'a> {
++    color: &'a str,
++    opacity: f64,
++    offset: [f64; 2],
++    blur: f64,
++}
++
++impl Rows<'_> {
++    fn shadow(&self, fields: [&str; 5], names: [LabelText; 5], shadow: Shadow<'_>, rows: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
++        rows.push(self.row(fields[0], names[0], Control::Text(shadow.color))?);
++        rows.push(self.row(fields[1], names[1], Control::Number(shadow.opacity, 0.0, 1.0))?);
++        rows.push(self.row(fields[2], names[2], Control::Number(shadow.offset[0], -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET))?);
++        rows.push(self.row(fields[3], names[3], Control::Number(shadow.offset[1], -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET))?);
++        rows.push(self.row(fields[4], names[4], Control::Number(shadow.blur, 0.0, MAX_SHADOW_BLUR))?);
++        Ok(())
++    }
++
++    fn glow(&self, fields: [&str; 3], names: [LabelText; 3], glow: &LayerGlow, rows: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
++        rows.push(self.row(fields[0], names[0], Control::Text(&glow.color))?);
++        rows.push(self.row(fields[1], names[1], Control::Number(glow.opacity, 0.0, 1.0))?);
++        rows.push(self.row(fields[2], names[2], Control::Number(glow.size, 0.0, MAX_EFFECT_SIZE))?);
++        Ok(())
++    }
++
++    /// 🧱️ The switch of one effect followed by the controls of its members while it is on.
++    fn effect(&self, effect: LayerStyleEffect, style: Option<&LayerStyle>) -> UiAssemblyResult<(LabelText, Vec<BuiltNode>)> {
++        let labels = self.labels;
++        let name = match effect {
++            LayerStyleEffect::DropShadow => labels.style_drop_shadow,
++            LayerStyleEffect::OuterGlow => labels.style_outer_glow,
++            LayerStyleEffect::Outline => labels.style_outline,
++            LayerStyleEffect::ColorOverlay => labels.style_overlay,
++            LayerStyleEffect::InnerGlow => labels.style_inner_glow,
++            LayerStyleEffect::InnerShadow => labels.style_inner_shadow,
++            LayerStyleEffect::Bevel => labels.style_bevel,
++        };
++        let mut rows = vec![self.row(effect.name(), name, Control::Toggle(style.is_some_and(|style| style.has(effect))))?];
++        let Some(style) = style else { return Ok((name, rows)) };
++        match effect {
++            LayerStyleEffect::DropShadow => {
++                if let Some(shadow) = &style.drop_shadow {
++                    let fields = ["shadowColor", "shadowOpacity", "shadowOffsetX", "shadowOffsetY", "shadowBlur"];
++                    let names = [labels.style_shadow_color, labels.style_shadow_opacity, labels.style_shadow_offset_x, labels.style_shadow_offset_y, labels.style_shadow_blur];
++                    self.shadow(fields, names, Shadow { color: &shadow.color, opacity: shadow.opacity, offset: [shadow.offset_x, shadow.offset_y], blur: shadow.blur }, &mut rows)?;
++                }
++            }
++            LayerStyleEffect::InnerShadow => {
++                if let Some(shadow) = &style.inner_shadow {
++                    let fields = ["innerShadowColor", "innerShadowOpacity", "innerShadowOffsetX", "innerShadowOffsetY", "innerShadowBlur"];
++                    let names = [labels.style_inner_shadow_color, labels.style_inner_shadow_opacity, labels.style_inner_shadow_offset_x, labels.style_inner_shadow_offset_y, labels.style_inner_shadow_blur];
++                    self.shadow(fields, names, Shadow { color: &shadow.color, opacity: shadow.opacity, offset: [shadow.offset_x, shadow.offset_y], blur: shadow.blur }, &mut rows)?;
++                }
++            }
++            LayerStyleEffect::OuterGlow => {
++                if let Some(glow) = &style.outer_glow {
++                    self.glow(["outerGlowColor", "outerGlowOpacity", "outerGlowSize"], [labels.style_outer_glow_color, labels.style_outer_glow_opacity, labels.style_outer_glow_size], glow, &mut rows)?;
++                }
++            }
++            LayerStyleEffect::InnerGlow => {
++                if let Some(glow) = &style.inner_glow {
++                    self.glow(["innerGlowColor", "innerGlowOpacity", "innerGlowSize"], [labels.style_inner_glow_color, labels.style_inner_glow_opacity, labels.style_inner_glow_size], glow, &mut rows)?;
++                }
++            }
++            LayerStyleEffect::Outline => {
++                if let Some(outline) = &style.outline {
++                    let positions = LayerOutlinePosition::ALL.map(|position| {
++                        let name = match position {
++                            LayerOutlinePosition::Outside => labels.style_outline_outside.as_str(),
++                            LayerOutlinePosition::Center => labels.style_outline_center.as_str(),
++                            LayerOutlinePosition::Inside => labels.style_outline_inside.as_str(),
++                        };
++                        (position.name(), name)
++                    });
++                    rows.push(self.row("outlineColor", labels.style_outline_color, Control::Text(&outline.color))?);
++                    rows.push(self.row("outlineWidth", labels.style_outline_width, Control::Number(outline.width, MIN_OUTLINE_WIDTH, MAX_OUTLINE_WIDTH))?);
++                    rows.push(self.row("outlinePosition", labels.style_outline_position, Control::Choice(outline.position.name(), positions.to_vec()))?);
++                }
++            }
++            LayerStyleEffect::ColorOverlay => {
++                if let Some(overlay) = &style.color_overlay {
++                    rows.push(self.row("overlayColor", labels.style_overlay_color, Control::Text(&overlay.color))?);
++                    rows.push(self.row("overlayOpacity", labels.style_overlay_opacity, Control::Number(overlay.opacity, 0.0, 1.0))?);
++                }
++            }
++            LayerStyleEffect::Bevel => {
++                if let Some(bevel) = &style.bevel {
++                    let kinds = LayerBevelKind::ALL.map(|kind| {
++                        let name = match kind {
++                            LayerBevelKind::Inner => labels.style_bevel_kind_inner.as_str(),
++                            LayerBevelKind::Outer => labels.style_bevel_kind_outer.as_str(),
++                            LayerBevelKind::Emboss => labels.style_bevel_kind_emboss.as_str(),
++                        };
++                        (kind.name(), name)
++                    });
++                    let directions = LayerBevelDirection::ALL.map(|direction| {
++                        let name = match direction {
++                            LayerBevelDirection::Up => labels.style_bevel_up.as_str(),
++                            LayerBevelDirection::Down => labels.style_bevel_down.as_str(),
++                        };
++                        (direction.name(), name)
++                    });
++                    rows.push(self.row("bevelKind", labels.style_bevel_kind, Control::Choice(bevel.kind.name(), kinds.to_vec()))?);
++                    rows.push(self.row("bevelDirection", labels.style_bevel_direction, Control::Choice(bevel.direction.name(), directions.to_vec()))?);
++                    rows.push(self.row("bevelSize", labels.style_bevel_size, Control::Number(bevel.size, 0.0, MAX_EFFECT_SIZE))?);
++                    rows.push(self.row("bevelAngle", labels.style_bevel_angle, Control::Number(bevel.angle, 0.0, MAX_BEVEL_ANGLE))?);
++                    rows.push(self.row("bevelAltitude", labels.style_bevel_altitude, Control::Number(bevel.altitude, 0.0, MAX_BEVEL_ALTITUDE))?);
++                    rows.push(self.row("bevelHighlightColor", labels.style_highlight_color, Control::Text(&bevel.highlight_color))?);
++                    rows.push(self.row("bevelHighlightOpacity", labels.style_highlight_opacity, Control::Number(bevel.highlight_opacity, 0.0, 1.0))?);
++                    rows.push(self.row("bevelShadowColor", labels.style_shade_color, Control::Text(&bevel.shadow_color))?);
++                    rows.push(self.row("bevelShadowOpacity", labels.style_shade_opacity, Control::Number(bevel.shadow_opacity, 0.0, 1.0))?);
++                }
++            }
++        }
++        Ok((name, rows))
++    }
++}
++
++/// 🖼️ The style sections of the one selected pixel or group layer, disabled while it is locked, or a hint without one.
++pub fn render(document: &RasterDocument, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
++    let mut selected = selected_ids.iter().filter_map(|id| find_layer(&document.layers, id));
++    let mut tree = PanelTreeBuilder::new(ROOT)?;
++    let (Some(layer @ (RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })), None) = (selected.next(), selected.next()) else {
++        let hint = ui::tree_item(ui_label(labels.style_panel_hint.as_str())?).try_id(format!("{ROOT}.hint")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
++        return tree.section(format!("{ROOT}.empty"), Some(ui_label(labels.style_panel.as_str())?), true, semio_plugin::ui_node_list([Ok(hint)])?)?.build();
++    };
++    let layer_id = layer_node_id(layer);
++    let enabled = layer_protection(&document.layers, layer_id).is_some_and(|policy| policy.editable);
++    let builder = Rows { layer_id, enabled, labels };
++    for effect in LayerStyleEffect::ALL {
++        let (name, rows) = builder.effect(effect, layer_style(layer))?;
++        tree = tree.section(format!("{ROOT}.{}", effect.name()), Some(ui_label(name.as_str())?), true, semio_plugin::ui_node_list(rows.into_iter().map(Ok))?)?;
++    }
++    tree.build()
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/💄️style/🦀️.rs
++++ /dev/null
+@@ -1,90 +0,0 @@
+-//! 💄️ Inspector rows of the layer style: a switch per effect and, while it is on, a control for each of its members.
+-
+-use crate::terminology::RasterPlayLabels;
+-use crate::{raster_action, ui_label, ui_value_map, ui_value_text};
+-use semio_framework_pixels_layer_style::{LayerOutlinePosition, LayerStyle, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MIN_OUTLINE_WIDTH};
+-use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
+-use semio_plugin::{Buildable, BuiltNode, HasBase, HasChildren, PluginAssemblyError, UiAssemblyResult, UiText};
+-use semio_ui_contract as ui;
+-use semio_ui_locale::LabelText;
+-
+-const ROOT: &str = "raster-inspector.style";
+-
+-fn capacity() -> PluginAssemblyError {
+-    PluginAssemblyError::new("raster.inspector.capacity", "Raster inspection exceeds its UI capacity")
+-}
+-
+-fn text(value: &str) -> UiAssemblyResult<UiText> {
+-    UiText::try_from_str(value).ok_or_else(capacity)
+-}
+-
+-/// 🎛️ How one member is edited.
+-enum Control<'a> {
+-    Text(&'a str),
+-    Number(f64, f64, f64),
+-    Toggle(bool),
+-    Choice(&'a str, Vec<(&'a str, &'a str)>),
+-}
+-
+-struct Rows<'a> {
+-    layer_id: &'a str,
+-    enabled: bool,
+-    labels: &'a RasterPlayLabels,
+-}
+-
+-impl Rows<'_> {
+-    fn row(&self, field: &str, label: LabelText, control: Control<'_>) -> UiAssemblyResult<BuiltNode> {
+-        let args = ui_value_map([("layerId", ui_value_text(self.layer_id)?), ("field", ui_value_text(field)?)])?;
+-        let (action, args) = raster_action("editLayerStyle", Some(args))?;
+-        let args = args.ok_or_else(capacity)?;
+-        let id = format!("{ROOT}.{field}.input");
+-        let mut built = match control {
+-            Control::Toggle(on) => ui::toggle(on).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Change, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
+-            Control::Choice(current, choices) => {
+-                let mut input = ui::select(text(current)?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?;
+-                for (value, name) in choices {
+-                    input = input.try_item(text(value)?, ui_label(name)?).map_err(|_| capacity())?;
+-                }
+-                input.try_on_with(Trigger::Change, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?
+-            }
+-            Control::Text(current) => ui::input(InputKind::Text).value(text(current)?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.commit(text("blur")?).try_on_with(Trigger::Commit, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
+-            Control::Number(current, minimum, maximum) => ui::input(InputKind::Number).value(text(&current.to_string())?).try_id(&id).map_err(|_| capacity())?.try_label(label.as_str()).map_err(|_| capacity())?.commit(text("blur")?).min(minimum).max(maximum).try_on_with(Trigger::Commit, action, args).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?,
+-        };
+-        built.disabled = !self.enabled;
+-        let mut row = ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{field}")).map_err(|_| capacity())?.try_child(built).map_err(|_| capacity())?;
+-        if !self.enabled {
+-            row = row.description(text(self.labels.locked_hint.as_str())?);
+-        }
+-        row.try_build().map_err(|_| capacity())
+-    }
+-}
+-
+-/// 🧱️ Appends the style rows of the one selected pixel or group layer; `enabled` is false for a locked layer.
+-pub fn rows(layer_id: &str, style: Option<&LayerStyle>, enabled: bool, labels: &RasterPlayLabels, rows: &mut Vec<BuiltNode>) -> UiAssemblyResult<()> {
+-    let builder = Rows { layer_id, enabled, labels };
+-    let shadow = style.and_then(|style| style.drop_shadow.as_ref());
+-    rows.push(builder.row("dropShadow", labels.style_drop_shadow, Control::Toggle(shadow.is_some()))?);
+-    if let Some(shadow) = shadow {
+-        rows.push(builder.row("shadowColor", labels.style_shadow_color, Control::Text(&shadow.color))?);
+-        rows.push(builder.row("shadowOpacity", labels.style_shadow_opacity, Control::Number(shadow.opacity, 0.0, 1.0))?);
+-        rows.push(builder.row("shadowOffsetX", labels.style_shadow_offset_x, Control::Number(shadow.offset_x, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET))?);
+-        rows.push(builder.row("shadowOffsetY", labels.style_shadow_offset_y, Control::Number(shadow.offset_y, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET))?);
+-        rows.push(builder.row("shadowBlur", labels.style_shadow_blur, Control::Number(shadow.blur, 0.0, MAX_SHADOW_BLUR))?);
+-    }
+-    let outline = style.and_then(|style| style.outline.as_ref());
+-    rows.push(builder.row("outline", labels.style_outline, Control::Toggle(outline.is_some()))?);
+-    if let Some(outline) = outline {
+-        let positions = LayerOutlinePosition::ALL.map(|position| {
+-            let name = match position {
+-                LayerOutlinePosition::Outside => labels.style_outline_outside.as_str(),
+-                LayerOutlinePosition::Center => labels.style_outline_center.as_str(),
+-                LayerOutlinePosition::Inside => labels.style_outline_inside.as_str(),
+-            };
+-            (position.name(), name)
+-        });
+-        rows.push(builder.row("outlineColor", labels.style_outline_color, Control::Text(&outline.color))?);
+-        rows.push(builder.row("outlineWidth", labels.style_outline_width, Control::Number(outline.width, MIN_OUTLINE_WIDTH, MAX_OUTLINE_WIDTH))?);
+-        rows.push(builder.row("outlinePosition", labels.style_outline_position, Control::Choice(outline.position.name(), positions.to_vec()))?);
+-    }
+-    Ok(())
+-}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -39,8 +39,6 @@
+ mod content;
+ #[path = "🖊️stroke/🦀️.rs"]
+ mod stroke;
+-#[path = "💄️style/🦀️.rs"]
+-mod style;
+ 
+ pub fn definition() -> PanelTabDefinition {
+     PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_INSPECTION_ID.into()), label: LocalizedLabel::native("Inspection", "Inspektion"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_PROPERTIES.into()), children: Vec::new() }
+@@ -230,10 +228,6 @@
+         if selected.iter().all(|layer| matches!(layer, RasterLayerNode::Pixel { .. })) {
+             rows.push(field_row("width", labels.width, &selected, labels, document)?);
+             rows.push(field_row("height", labels.height, &selected, labels, document)?);
+-        }
+-        if let [layer @ (RasterLayerNode::Pixel { .. } | RasterLayerNode::Group { .. })] = selected.as_slice() {
+-            let enabled = layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable);
+-            style::rows(layer_node_id(layer), semio_s_artifact_raster_raster_model::layer_style(layer), enabled, labels, &mut rows)?;
+         }
+         if let [layer @ RasterLayerNode::Pixel { content: Some(held), .. }] = selected.as_slice() {
+             let enabled = layer_protection(&document.layers, layer_node_id(layer)).is_some_and(|policy| policy.editable);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📌️ Raster editor panels: the catalogue, document, inspection and mask panels over the session state.
++//! 📌️ Raster editor panels: the catalogue, document, inspection, layer style and mask panels over the session state.
+ 
+ #![allow(clippy::result_large_err)]
+ #![allow(unexpected_cfgs)]
+@@ -19,6 +19,8 @@
+     pub mod document;
+     #[path = "🔍️inspection/🦀️.rs"]
+     pub mod inspection;
++    #[path = "💄️style/🦀️.rs"]
++    pub mod style;
+     #[path = "🎭️masks/🦀️.rs"]
+     pub mod masks;
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -146,6 +146,7 @@
+             .panel_tab_def(crate::panels::catalogue::definition())
+             .panel_tab_def(crate::panels::masks::definition())
+             .panel_tab_def(crate::panels::inspection::definition())
++            .panel_tab_def(crate::panels::style::definition())
+             .shell_command("importPng", LocalizedLabel::native("Import Image", "Bild importieren"), "transfer")
+             .action_describe("importPng", LocalizedLabel::native("Adds a PNG, JPEG, GIF, BMP, TIFF or WebP file as an editable layer. Photos are turned upright; of an animated GIF only the first frame is imported.", "Fügt eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei als bearbeitbare Ebene hinzu. Fotos werden aufrecht gedreht; von einem animierten GIF wird nur das erste Bild importiert."))
+             .action_interactive_job("importPng", InteractiveJobClassification::Migrated)
+@@ -330,7 +331,7 @@
+             .action_describe("deleteSelection", LocalizedLabel::native("Clears the selected pixels of the selected layer, or deletes the layer when no pixels are selected.", "Leert die ausgewählten Pixel der ausgewählten Ebene oder löscht die Ebene, wenn keine Pixel ausgewählt sind."))
+             .action_describe("duplicateSelection", LocalizedLabel::native("Copies the selected layer and inserts the copy above it.", "Kopiert die ausgewählte Ebene und fügt die Kopie darüber ein."))
+             .action_describe("selectOpaquePixels", LocalizedLabel::native("Selects the opaque pixels of the selected layer, its mask included.", "Wählt die deckenden Pixel der ausgewählten Ebene samt Maske aus."))
+-            .action_describe("editLayerStyle", LocalizedLabel::native("Sets one member of a layer's drop shadow or outline.", "Setzt eine Einstellung des Schlagschattens oder der Kontur einer Ebene."))
++            .action_describe("editLayerStyle", LocalizedLabel::native("Sets one member of a layer style: a shadow, glow, outline, bevel or colour overlay.", "Setzt eine Einstellung eines Ebenenstils: Schatten, Schein, Kontur, Relief oder Farbüberlagerung."))
+             .action_describe("toggleDropShadow", LocalizedLabel::native("Switches the drop shadow of the selected layers on or off.", "Schaltet den Schlagschatten der ausgewählten Ebenen ein oder aus."))
+             .action_describe("toggleOutline", LocalizedLabel::native("Switches the outline of the selected layers on or off.", "Schaltet die Kontur der ausgewählten Ebenen ein oder aus."))
+             .action_describe("selectAllPixels", LocalizedLabel::native("Selects every pixel of the selected layer in the current edit target.", "Wählt alle Pixel der ausgewählten Ebene im aktuellen Bearbeitungsziel aus."))
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -185,7 +185,7 @@
+ 
+     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
+     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+-        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
++        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string(), crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+     }
+ 
+     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
+@@ -591,6 +591,7 @@
+             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
+             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,
+             crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES => crate::panels::inspection::render(document, config, selected_ids, labels)?,
++            crate::panels::style::RASTER_PLAY_BODY_LAYER_STYLE => crate::panels::style::render(document, selected_ids, labels)?,
+             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "raster unknown-body label admission failed"))?,
+         };
+         let node=if (body_key==crate::panels::document::RASTER_PLAY_BODY_LAYERS||body_key==crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES)&&!doc.operations().is_empty() {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -44,6 +44,40 @@
+         style_outline_outside: native_en "Outside", native_de "Außen", reuse_en "Outside", reuse_de "Außen";
+         style_outline_center: native_en "Center", native_de "Mitte", reuse_en "Center", reuse_de "Mitte";
+         style_outline_inside: native_en "Inside", native_de "Innen", reuse_en "Inside", reuse_de "Innen";
++        style_panel: native_en "Layer Style", native_de "Ebenenstil", reuse_en "Layer Style", reuse_de "Ebenenstil";
++        style_panel_hint: native_en "Select one pixel or group layer to style it.", native_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.", reuse_en "Select one pixel or group layer to style it.", reuse_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.";
++        style_inner_shadow: native_en "Inner shadow", native_de "Schatten nach innen", reuse_en "Inner shadow", reuse_de "Schatten nach innen";
++        style_inner_shadow_color: native_en "Inner shadow colour", native_de "Farbe des inneren Schattens", reuse_en "Inner shadow colour", reuse_de "Farbe des inneren Schattens";
++        style_inner_shadow_opacity: native_en "Inner shadow opacity", native_de "Deckkraft des inneren Schattens", reuse_en "Inner shadow opacity", reuse_de "Deckkraft des inneren Schattens";
++        style_inner_shadow_offset_x: native_en "Inner shadow offset X", native_de "Versatz X des inneren Schattens", reuse_en "Inner shadow offset X", reuse_de "Versatz X des inneren Schattens";
++        style_inner_shadow_offset_y: native_en "Inner shadow offset Y", native_de "Versatz Y des inneren Schattens", reuse_en "Inner shadow offset Y", reuse_de "Versatz Y des inneren Schattens";
++        style_inner_shadow_blur: native_en "Inner shadow blur", native_de "Weichheit des inneren Schattens", reuse_en "Inner shadow blur", reuse_de "Weichheit des inneren Schattens";
++        style_outer_glow: native_en "Outer glow", native_de "Schein nach außen", reuse_en "Outer glow", reuse_de "Schein nach außen";
++        style_outer_glow_color: native_en "Outer glow colour", native_de "Farbe des äußeren Scheins", reuse_en "Outer glow colour", reuse_de "Farbe des äußeren Scheins";
++        style_outer_glow_opacity: native_en "Outer glow opacity", native_de "Deckkraft des äußeren Scheins", reuse_en "Outer glow opacity", reuse_de "Deckkraft des äußeren Scheins";
++        style_outer_glow_size: native_en "Outer glow size", native_de "Größe des äußeren Scheins", reuse_en "Outer glow size", reuse_de "Größe des äußeren Scheins";
++        style_inner_glow: native_en "Inner glow", native_de "Schein nach innen", reuse_en "Inner glow", reuse_de "Schein nach innen";
++        style_inner_glow_color: native_en "Inner glow colour", native_de "Farbe des inneren Scheins", reuse_en "Inner glow colour", reuse_de "Farbe des inneren Scheins";
++        style_inner_glow_opacity: native_en "Inner glow opacity", native_de "Deckkraft des inneren Scheins", reuse_en "Inner glow opacity", reuse_de "Deckkraft des inneren Scheins";
++        style_inner_glow_size: native_en "Inner glow size", native_de "Größe des inneren Scheins", reuse_en "Inner glow size", reuse_de "Größe des inneren Scheins";
++        style_bevel: native_en "Bevel and emboss", native_de "Abgeflachte Kante und Relief", reuse_en "Bevel and emboss", reuse_de "Abgeflachte Kante und Relief";
++        style_bevel_kind: native_en "Bevel style", native_de "Reliefart", reuse_en "Bevel style", reuse_de "Reliefart";
++        style_bevel_kind_inner: native_en "Inner bevel", native_de "Abgeflachte Kante innen", reuse_en "Inner bevel", reuse_de "Abgeflachte Kante innen";
++        style_bevel_kind_outer: native_en "Outer bevel", native_de "Abgeflachte Kante außen", reuse_en "Outer bevel", reuse_de "Abgeflachte Kante außen";
++        style_bevel_kind_emboss: native_en "Emboss", native_de "Relief", reuse_en "Emboss", reuse_de "Relief";
++        style_bevel_direction: native_en "Bevel direction", native_de "Reliefrichtung", reuse_en "Bevel direction", reuse_de "Reliefrichtung";
++        style_bevel_up: native_en "Up", native_de "Nach oben", reuse_en "Up", reuse_de "Nach oben";
++        style_bevel_down: native_en "Down", native_de "Nach unten", reuse_en "Down", reuse_de "Nach unten";
++        style_bevel_size: native_en "Bevel size", native_de "Reliefgröße", reuse_en "Bevel size", reuse_de "Reliefgröße";
++        style_bevel_angle: native_en "Light angle", native_de "Lichtwinkel", reuse_en "Light angle", reuse_de "Lichtwinkel";
++        style_bevel_altitude: native_en "Light altitude", native_de "Lichthöhe", reuse_en "Light altitude", reuse_de "Lichthöhe";
++        style_highlight_color: native_en "Highlight colour", native_de "Farbe der Lichter", reuse_en "Highlight colour", reuse_de "Farbe der Lichter";
++        style_highlight_opacity: native_en "Highlight opacity", native_de "Deckkraft der Lichter", reuse_en "Highlight opacity", reuse_de "Deckkraft der Lichter";
++        style_shade_color: native_en "Shade colour", native_de "Farbe der Schattierung", reuse_en "Shade colour", reuse_de "Farbe der Schattierung";
++        style_shade_opacity: native_en "Shade opacity", native_de "Deckkraft der Schattierung", reuse_en "Shade opacity", reuse_de "Deckkraft der Schattierung";
++        style_overlay: native_en "Colour overlay", native_de "Farbüberlagerung", reuse_en "Colour overlay", reuse_de "Farbüberlagerung";
++        style_overlay_color: native_en "Overlay colour", native_de "Farbe der Überlagerung", reuse_en "Overlay colour", reuse_de "Farbe der Überlagerung";
++        style_overlay_opacity: native_en "Overlay opacity", native_de "Deckkraft der Überlagerung", reuse_en "Overlay opacity", reuse_de "Deckkraft der Überlagerung";
+         select_none: native_en "Deselect", native_de "Auswahl aufheben", reuse_en "Deselect", reuse_de "Auswahl aufheben";
+         select_invert: native_en "Invert Selection", native_de "Auswahl umkehren", reuse_en "Invert Selection", reuse_de "Auswahl umkehren";
+         selection_grow: native_en "Grow Selection", native_de "Auswahl erweitern", reuse_en "Grow Selection", reuse_de "Auswahl erweitern";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -564,3 +564,3 @@
+         RasterMutation::EraseSimilar(semio_s_artifact_raster_raster_mutations_pixels::erase_similar::EraseSimilar { layer_id: "pixel".into(), target: "pixels".into(), seed: semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 0, y: 0 }, tolerance: 32, contiguous: true, selection: None }),
+-        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "pixel".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), outline: None }) }),
++        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "pixel".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), ..Default::default() }) }),
+     ];
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio
+@@ -14,9 +14,12 @@
+ transform-field = {"x" "=" number} | {"y" "=" number} | {"a" "=" number} | {"b" "=" number} | {"c" "=" number} | {"d" "=" number}
+ mask-field = {"enabled" "=" BOOL} | {"linked" "=" BOOL} | {"invert" "=" BOOL} | {"width" "=" INT} | {"height" "=" INT} | {"image-key" "=" TEXT} | {"transform" "=" transform}
+ transform = transform-field+
+-style-field = {"drop-shadow" "{" shadow-field* "}"} | {"outline" "{" outline-field* "}"}
++style-field = {"drop-shadow" "{" shadow-field* "}"} | {"outline" "{" outline-field* "}"} | {"inner-shadow" "{" shadow-field* "}"} | {"outer-glow" "{" glow-field* "}"} | {"inner-glow" "{" glow-field* "}"} | {"bevel" "{" bevel-field* "}"} | {"color-overlay" "{" overlay-field* "}"}
+ shadow-field = {"color" "=" TEXT} | {"opacity" "=" number} | {"offset-x" "=" number} | {"offset-y" "=" number} | {"blur" "=" number}
+ outline-field = {"color" "=" TEXT} | {"width" "=" number} | {"position" "=" TEXT}
++glow-field = {"color" "=" TEXT} | {"opacity" "=" number} | {"size" "=" number}
++bevel-field = {"kind" "=" TEXT} | {"direction" "=" TEXT} | {"size" "=" number} | {"angle" "=" number} | {"altitude" "=" number} | {"highlight-color" "=" TEXT} | {"highlight-opacity" "=" number} | {"shadow-color" "=" TEXT} | {"shadow-opacity" "=" number}
++overlay-field = {"color" "=" TEXT} | {"opacity" "=" number}
+ parameter = "{" "key" "=" TEXT "root" "=" INT "}"
+ asset = "{" "key" "=" TEXT "child" "=" child "}"
+ child = "child_id" "=" TEXT "target" "=" reference
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -10,3 +10,3 @@
+ CREATE TABLE raster_mask_transform(id INTEGER PRIMARY KEY REFERENCES raster_mask(id), x INTEGER NOT NULL REFERENCES raster_scalar64(id), y INTEGER NOT NULL REFERENCES raster_scalar64(id), a INTEGER NOT NULL REFERENCES raster_scalar64(id), b INTEGER NOT NULL REFERENCES raster_scalar64(id), c INTEGER NOT NULL REFERENCES raster_scalar64(id), d INTEGER NOT NULL REFERENCES raster_scalar64(id));
+-CREATE TABLE raster_layer_style(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), shadow_color TEXT, shadow_opacity INTEGER REFERENCES raster_scalar64(id), shadow_offset_x INTEGER REFERENCES raster_scalar64(id), shadow_offset_y INTEGER REFERENCES raster_scalar64(id), shadow_blur INTEGER REFERENCES raster_scalar64(id), outline_color TEXT, outline_width INTEGER REFERENCES raster_scalar64(id), outline_position TEXT);
++CREATE TABLE raster_layer_style(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), shadow_color TEXT, shadow_opacity INTEGER REFERENCES raster_scalar64(id), shadow_offset_x INTEGER REFERENCES raster_scalar64(id), shadow_offset_y INTEGER REFERENCES raster_scalar64(id), shadow_blur INTEGER REFERENCES raster_scalar64(id), outline_color TEXT, outline_width INTEGER REFERENCES raster_scalar64(id), outline_position TEXT, inner_shadow_color TEXT, inner_shadow_opacity INTEGER REFERENCES raster_scalar64(id), inner_shadow_offset_x INTEGER REFERENCES raster_scalar64(id), inner_shadow_offset_y INTEGER REFERENCES raster_scalar64(id), inner_shadow_blur INTEGER REFERENCES raster_scalar64(id), outer_glow_color TEXT, outer_glow_opacity INTEGER REFERENCES raster_scalar64(id), outer_glow_size INTEGER REFERENCES raster_scalar64(id), inner_glow_color TEXT, inner_glow_opacity INTEGER REFERENCES raster_scalar64(id), inner_glow_size INTEGER REFERENCES raster_scalar64(id), bevel_kind TEXT, bevel_direction TEXT, bevel_size INTEGER REFERENCES raster_scalar64(id), bevel_angle INTEGER REFERENCES raster_scalar64(id), bevel_altitude INTEGER REFERENCES raster_scalar64(id), bevel_highlight_color TEXT, bevel_highlight_opacity INTEGER REFERENCES raster_scalar64(id), bevel_shadow_color TEXT, bevel_shadow_opacity INTEGER REFERENCES raster_scalar64(id), overlay_color TEXT, overlay_opacity INTEGER REFERENCES raster_scalar64(id));
+ CREATE TABLE raster_pixel(id INTEGER PRIMARY KEY REFERENCES raster_layer(id), width INTEGER, height INTEGER, image_key TEXT, alpha_locked INTEGER NOT NULL);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -4,3 +4,3 @@
+ import {RASTER_BLEND_MODES,rasterRasterArtifactGuardMember,RASTER_GUIDE_AXES,type RasterGuide,type RasterLayerNode,type RasterLayerMask,type RasterTransform} from "../../../🧬️schema/🟦️.ts";
+-import type {LayerStyle,LayerOutlinePosition} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
++import type {LayerStyle,LayerOutlinePosition,LayerBevelKind,LayerBevelDirection} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
+ import {layerStyleFault} from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
+@@ -39,3 +39,3 @@
+  await put('document',[text(s.schema),text(s.id),s.title===undefined?null:text(s.title)],1n);
+- const style=async(id:bigint,v:LayerStyle)=>{const d=v.dropShadow,o=v.outline;await put('layer_style',[d===undefined?null:text(d.color),d===undefined?null:await scalar64(binary64(d.opacity)),d===undefined?null:await scalar64(binary64(d.offsetX)),d===undefined?null:await scalar64(binary64(d.offsetY)),d===undefined?null:await scalar64(binary64(d.blur)),o===undefined?null:text(o.color),o===undefined?null:await scalar64(binary64(o.width)),o===undefined?null:text(o.position)],id);};
++ const style=async(id:bigint,v:LayerStyle)=>{const d=v.dropShadow,o=v.outline;await put('layer_style',[d===undefined?null:text(d.color),d===undefined?null:await scalar64(binary64(d.opacity)),d===undefined?null:await scalar64(binary64(d.offsetX)),d===undefined?null:await scalar64(binary64(d.offsetY)),d===undefined?null:await scalar64(binary64(d.blur)),o===undefined?null:text(o.color),o===undefined?null:await scalar64(binary64(o.width)),o===undefined?null:text(o.position),v.innerShadow===undefined?null:text(v.innerShadow.color),v.innerShadow===undefined?null:await scalar64(binary64(v.innerShadow.opacity)),v.innerShadow===undefined?null:await scalar64(binary64(v.innerShadow.offsetX)),v.innerShadow===undefined?null:await scalar64(binary64(v.innerShadow.offsetY)),v.innerShadow===undefined?null:await scalar64(binary64(v.innerShadow.blur)),v.outerGlow===undefined?null:text(v.outerGlow.color),v.outerGlow===undefined?null:await scalar64(binary64(v.outerGlow.opacity)),v.outerGlow===undefined?null:await scalar64(binary64(v.outerGlow.size)),v.innerGlow===undefined?null:text(v.innerGlow.color),v.innerGlow===undefined?null:await scalar64(binary64(v.innerGlow.opacity)),v.innerGlow===undefined?null:await scalar64(binary64(v.innerGlow.size)),v.bevel===undefined?null:text(v.bevel.kind),v.bevel===undefined?null:text(v.bevel.direction),v.bevel===undefined?null:await scalar64(binary64(v.bevel.size)),v.bevel===undefined?null:await scalar64(binary64(v.bevel.angle)),v.bevel===undefined?null:await scalar64(binary64(v.bevel.altitude)),v.bevel===undefined?null:text(v.bevel.highlightColor),v.bevel===undefined?null:await scalar64(binary64(v.bevel.highlightOpacity)),v.bevel===undefined?null:text(v.bevel.shadowColor),v.bevel===undefined?null:await scalar64(binary64(v.bevel.shadowOpacity)),v.colorOverlay===undefined?null:text(v.colorOverlay.color),v.colorOverlay===undefined?null:await scalar64(binary64(v.colorOverlay.opacity))],id);};
+  await put('canvas',[await scalar64(s.canvas.x),await scalar64(s.canvas.y),u32(s.canvas.width),u32(s.canvas.height)],1n);
+@@ -52,3 +52,3 @@
+ export async function rasterSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<RasterSnapshot>{
+- const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','layer_style','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,9,12,7,7,7,9,5,10,6,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
++ const names=['document','canvas','guide','scalar64','scalar32','asset','layer','transform','mask','mask_transform','layer_style','pixel','text_content','shape_content','shape_number','group','adjustment','parameter','value','boolean','signed','unsigned','float','text','bytes','array','item','object','member'],widths=[4,5,5,4,4,9,12,7,7,7,31,5,10,6,4,1,2,5,2,2,2,3,2,2,2,1,4,1,5],source=await artifactSqliteTables(database,RASTER_SQLITE_SCHEMA,options),tables=new Map<string,Map<bigint,SqliteRow>>();
+  for(let i=0;i<names.length;i++){const rows=new Map<bigint,SqliteRow>();for(let j=0;j<source[i]!.length;j++){const row=source[i]![j]!;if(row.rowid<=0n||row.values.length!==widths[i]||artifactSqliteInteger(row,0)!==row.rowid||rows.has(row.rowid))throw Error("Raster row identity or columns");rows.set(row.rowid,row);if(j%256===0)await artifactSqliteCheckpoint(options,'reconstructSnapshot',j,source[i]!.length);}tables.set(names[i]!,rows);}
+@@ -87,2 +87,7 @@
+   if(v.values[6]!==null)value.outline={color:string(v,6),width:number(v,7),position:string(v,8) as LayerOutlinePosition};
++  if(v.values[9]!==null)value.innerShadow={color:string(v,9),opacity:number(v,10),offsetX:number(v,11),offsetY:number(v,12),blur:number(v,13)};
++  if(v.values[14]!==null)value.outerGlow={color:string(v,14),opacity:number(v,15),size:number(v,16)};
++  if(v.values[17]!==null)value.innerGlow={color:string(v,17),opacity:number(v,18),size:number(v,19)};
++  if(v.values[20]!==null)value.bevel={kind:string(v,20) as LayerBevelKind,direction:string(v,21) as LayerBevelDirection,size:number(v,22),angle:number(v,23),altitude:number(v,24),highlightColor:string(v,25),highlightOpacity:number(v,26),shadowColor:string(v,27),shadowOpacity:number(v,28)};
++  if(v.values[29]!==null)value.colorOverlay={color:string(v,29),opacity:number(v,30)};
+   if(layerStyleFault(value)!==undefined)throw Error("Raster layer style");
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -2,3 +2,3 @@
+ use pack::snapshot::ArtifactSqliteSnapshot as _;
+-use crate::{RasterCanvas, RasterFontFamily, RasterGuide, RasterGuideAxis, RasterLayerContent, RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, RasterTransform, LayerDropShadow, LayerOutline, LayerOutlinePosition, LayerStyle};
++use crate::{RasterCanvas, RasterFontFamily, RasterGuide, RasterGuideAxis, RasterLayerContent, RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment, RasterTransform, LayerBevel, LayerBevelDirection, LayerBevelKind, LayerColorOverlay, LayerDropShadow, LayerGlow, LayerInnerShadow, LayerOutline, LayerOutlinePosition, LayerStyle};
+ use crate::snapshot::RasterSnapshot;
+@@ -50,2 +50,7 @@
+  match &style.outline{Some(outline)=>{cells.push(Cell::Text(&outline.color));cells.push(Cell::Integer(scalar64(p,outline.width)?));cells.push(Cell::Text(outline.position.name()));},None=>for _ in 0..3{cells.push(Cell::Null);}}
++ match &style.inner_shadow{Some(value)=>{cells.push(Cell::Text(&value.color));cells.push(Cell::Integer(scalar64(p,value.opacity)?));cells.push(Cell::Integer(scalar64(p,value.offset_x)?));cells.push(Cell::Integer(scalar64(p,value.offset_y)?));cells.push(Cell::Integer(scalar64(p,value.blur)?));},None=>for _ in 0..5{cells.push(Cell::Null);}}
++ match &style.outer_glow{Some(value)=>{cells.push(Cell::Text(&value.color));cells.push(Cell::Integer(scalar64(p,value.opacity)?));cells.push(Cell::Integer(scalar64(p,value.size)?));},None=>for _ in 0..3{cells.push(Cell::Null);}}
++ match &style.inner_glow{Some(value)=>{cells.push(Cell::Text(&value.color));cells.push(Cell::Integer(scalar64(p,value.opacity)?));cells.push(Cell::Integer(scalar64(p,value.size)?));},None=>for _ in 0..3{cells.push(Cell::Null);}}
++ match &style.bevel{Some(value)=>{cells.push(Cell::Text(value.kind.name()));cells.push(Cell::Text(value.direction.name()));cells.push(Cell::Integer(scalar64(p,value.size)?));cells.push(Cell::Integer(scalar64(p,value.angle)?));cells.push(Cell::Integer(scalar64(p,value.altitude)?));cells.push(Cell::Text(&value.highlight_color));cells.push(Cell::Integer(scalar64(p,value.highlight_opacity)?));cells.push(Cell::Text(&value.shadow_color));cells.push(Cell::Integer(scalar64(p,value.shadow_opacity)?));},None=>for _ in 0..9{cells.push(Cell::Null);}}
++ match &style.color_overlay{Some(value)=>{cells.push(Cell::Text(&value.color));cells.push(Cell::Integer(scalar64(p,value.opacity)?));},None=>for _ in 0..2{cells.push(Cell::Null);}}
+  p.insert_key("raster_layer_style",id,&cells)
+@@ -73,3 +78,3 @@
+ 
+-const TABLES:[(&str,usize);29]=[("raster_layer_style",9),("raster_text_content",10),("raster_shape_content",6),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",9),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",5),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
++const TABLES:[(&str,usize);29]=[("raster_layer_style",31),("raster_text_content",10),("raster_shape_content",6),("raster_shape_number",4),("raster_document",4),("raster_canvas",5),("raster_guide",5),("raster_scalar64",4),("raster_scalar32",4),("raster_asset",9),("raster_layer",12),("raster_transform",7),("raster_mask",7),("raster_mask_transform",7),("raster_pixel",5),("raster_group",1),("raster_adjustment",2),("raster_parameter",5),("raster_value",2),("raster_boolean",2),("raster_signed",2),("raster_unsigned",3),("raster_float",2),("raster_text",2),("raster_bytes",2),("raster_array",1),("raster_item",4),("raster_object",1),("raster_member",5)];
+ struct Reader<'a,'c,'p>{rows:BTreeMap<&'static str,BTreeMap<i64,&'a SqliteRow>>,groups:BTreeMap<(&'static str,usize),BTreeMap<i64,Vec<&'a SqliteRow>>>,control:&'c mut SqliteSnapshotControl<'p>}
+@@ -148,3 +153,9 @@
+   let outline=if Self::null(v,6)?{None}else{let position=self.text(v,8)?;Some(LayerOutline{color:self.text(v,6)?,width:self.real(v,7)?,position:LayerOutlinePosition::parse(&position).ok_or_else(||invalid("Raster outline position"))?})};
+-  let style=LayerStyle{drop_shadow,outline};style.validate().map_err(|fault|invalid(fault.code()))?;Ok(Some(style))
++  
++  let inner_shadow=if Self::null(v,9)?{None}else{Some(LayerInnerShadow{color:self.text(v,9)?,opacity:self.real(v,10)?,offset_x:self.real(v,11)?,offset_y:self.real(v,12)?,blur:self.real(v,13)?})};
++  let outer_glow=if Self::null(v,14)?{None}else{Some(LayerGlow{color:self.text(v,14)?,opacity:self.real(v,15)?,size:self.real(v,16)?})};
++  let inner_glow=if Self::null(v,17)?{None}else{Some(LayerGlow{color:self.text(v,17)?,opacity:self.real(v,18)?,size:self.real(v,19)?})};
++  let bevel=if Self::null(v,20)?{None}else{Some(LayerBevel{kind:LayerBevelKind::parse(&self.text(v,20)?).ok_or_else(||invalid("Raster layer style kind"))?,direction:LayerBevelDirection::parse(&self.text(v,21)?).ok_or_else(||invalid("Raster layer style direction"))?,size:self.real(v,22)?,angle:self.real(v,23)?,altitude:self.real(v,24)?,highlight_color:self.text(v,25)?,highlight_opacity:self.real(v,26)?,shadow_color:self.text(v,27)?,shadow_opacity:self.real(v,28)?})};
++  let color_overlay=if Self::null(v,29)?{None}else{Some(LayerColorOverlay{color:self.text(v,29)?,opacity:self.real(v,30)?})};
++  let style=LayerStyle{drop_shadow,outline,inner_shadow,outer_glow,inner_glow,bevel,color_overlay};style.validate().map_err(|fault|invalid(fault.code()))?;Ok(Some(style))
+  }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -5,2 +5,3 @@
+ import fixture from "./🧫️fixtures/🔣️.json";
++import layerStyle from "./🧫️fixtures/layer-style.json";
+ 
+@@ -17,2 +18,10 @@
+ test("Raster all three layers, mask, full integer intrinsic variants and literal child identity",async()=>{const s=snapshot(),bytes=await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)),db=Database.deserialize(bytes);expect(db.query("SELECT kind FROM raster_layer ORDER BY id").all()).toEqual(["pixel","group","group","adjustment"].map(kind=>({kind})));expect(db.query("SELECT high,low FROM raster_unsigned").get()).toEqual({high:4294967295,low:4294967295});expect(db.query("SELECT key FROM raster_member ORDER BY ordinal").all()).toEqual([{key:"duplicate"},{key:"duplicate"},{key:""}]);expect(db.query("SELECT hex(value) AS bytes FROM raster_bytes").get()).toEqual({bytes:"007FFF"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);db.close();expect(await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(s);});
++test("Raster layer style keeps every effect in its own typed columns",async()=>{
++  const s=snapshot();Object.assign(s.layers[0]!,{style:structuredClone(layerStyle.style)});
++  const db=Database.deserialize(await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s)));
++  expect(db.query("PRAGMA table_info(raster_layer_style)").all()).toHaveLength(layerStyle.columns.length+1);
++  expect(db.query("SELECT overlay_color AS color, bevel_kind AS kind FROM raster_layer_style").all()).toEqual([{color:layerStyle.style.colorOverlay.color,kind:layerStyle.style.bevel.kind}]);
++  const back=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(s))));
++  expect((back.layers[0] as {style?:unknown}).style).toEqual(layerStyle.style);
++});
+ test("Raster independent SQL edits retain complete child strings",async()=>{const db=Database.deserialize(await exportSqliteDatabase(await rasterSnapshotToSqliteDatabase(snapshot())));db.exec("UPDATE raster_asset SET standard='SQL literal'; UPDATE raster_text SET value='SQL intrinsic text'");const s=await rasterSnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())));expect(s.assets['']!.target.dialect.standard).toBe("SQL literal");db.close();});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/layer-style.json
+@@ -0,0 +1,81 @@
++{
++ "note": "One layer style with every effect; its columns in raster_layer_style, in table order, with numbers joined to their scalar rows.",
++ "style": {
++  "dropShadow": {
++   "color": "#000000",
++   "opacity": 0.5,
++   "offsetX": 4,
++   "offsetY": -4,
++   "blur": 8
++  },
++  "outline": {
++   "color": "#000000ff",
++   "width": 3,
++   "position": "inside"
++  },
++  "innerShadow": {
++   "color": "#101010",
++   "opacity": 0.25,
++   "offsetX": -1.5,
++   "offsetY": 2,
++   "blur": 3
++  },
++  "outerGlow": {
++   "color": "#ffee00",
++   "opacity": 0.75,
++   "size": 9
++  },
++  "innerGlow": {
++   "color": "#ffffff",
++   "opacity": 0.5,
++   "size": 2.5
++  },
++  "bevel": {
++   "kind": "emboss",
++   "direction": "down",
++   "size": 6,
++   "angle": 120,
++   "altitude": 30,
++   "highlightColor": "#fefefe",
++   "highlightOpacity": 0.6,
++   "shadowColor": "#020202",
++   "shadowOpacity": 0.4
++  },
++  "colorOverlay": {
++   "color": "#ff0000",
++   "opacity": 1
++  }
++ },
++ "columns": [
++  "#000000",
++  0.5,
++  4,
++  -4,
++  8,
++  "#000000ff",
++  3,
++  "inside",
++  "#101010",
++  0.25,
++  -1.5,
++  2,
++  3,
++  "#ffee00",
++  0.75,
++  9,
++  "#ffffff",
++  0.5,
++  2.5,
++  "emboss",
++  "down",
++  6,
++  120,
++  30,
++  "#fefefe",
++  0.6,
++  "#020202",
++  0.4,
++  "#ff0000",
++  1
++ ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -108,7 +108,9 @@
+     "raster-gradient-opacity",
+     "raster-gradient-shape",
+     "raster-gradient-stops",
+-    "raster-inspector.style",
++    "raster-layer-style",
++    "raster.panel.layer-style",
++    "raster.play.layer-style",
+     "raster-pencil-color",
+     "raster-shape-sides",
+     "raster-tool-hardness",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 📐️ Viewport, camera, transform, mask and the layer node tree of the raster document.
+ 
+ pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerContent, RasterShape, RasterStroke, RasterStrokePosition, RasterTextAlignment};
+-pub use semio_framework_pixels_layer_style::{LayerDropShadow, LayerOutline, LayerOutlinePosition, LayerStyle};
++pub use semio_framework_pixels_layer_style::{LayerBevel, LayerBevelDirection, LayerBevelKind, LayerColorOverlay, LayerDropShadow, LayerGlow, LayerInnerShadow, LayerOutline, LayerOutlinePosition, LayerStyle, LayerStyleEffect};
+ use super::*;
+ 
+ pub fn default_one() -> f64 {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -256,6 +256,8 @@
+             ("raster.style.offset", LocalizedLabel::native("The shadow offset goes from -1000 to 1000 pixels.", "Der Schattenversatz reicht von -1000 bis 1000 Pixel.")),
+             ("raster.style.blur", LocalizedLabel::native("The shadow blur goes from 0 to 250 pixels.", "Die Schattenweichheit reicht von 0 bis 250 Pixel.")),
+             ("raster.style.width", LocalizedLabel::native("The outline width goes from 0.5 to 250 pixels.", "Die Konturbreite reicht von 0,5 bis 250 Pixel.")),
++            ("raster.style.size", LocalizedLabel::native("The size of a glow or bevel goes from 0 to 250 pixels.", "Die Größe eines Scheins oder Reliefs reicht von 0 bis 250 Pixel.")),
++            ("raster.style.angle", LocalizedLabel::native("The light angle goes from 0 to 360 degrees and its altitude from 0 to 90 degrees.", "Der Lichtwinkel reicht von 0 bis 360 Grad und die Lichthöhe von 0 bis 90 Grad.")),
+             ("raster.style.value", LocalizedLabel::native("This value is not valid for this setting.", "Dieser Wert ist für diese Einstellung ungültig.")),
+             ("raster.style.member", LocalizedLabel::native("This layer style setting does not exist.", "Diese Einstellung des Ebenenstils gibt es nicht.")),
+             ("raster.style.no-silhouette", LocalizedLabel::native("Adjustment layers have no shape, so they cannot have a shadow or outline.", "Einstellungsebenen haben keine Form und daher weder Schatten noch Kontur.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -1030,8 +1030,177 @@
+                 "center",
+                 "inside"
+               ]
++            }
++          }
++        },
++        "innerShadow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "color",
++            "opacity",
++            "offsetX",
++            "offsetY",
++            "blur"
++          ],
++          "properties": {
++            "color": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "opacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            },
++            "offsetX": {
++              "type": "number",
++              "minimum": -1000,
++              "maximum": 1000
++            },
++            "offsetY": {
++              "type": "number",
++              "minimum": -1000,
++              "maximum": 1000
++            },
++            "blur": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 250
++            }
++          }
++        },
++        "outerGlow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "color",
++            "opacity",
++            "size"
++          ],
++          "properties": {
++            "color": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "opacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            },
++            "size": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 250
+             }
+           }
++        },
++        "innerGlow": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "color",
++            "opacity",
++            "size"
++          ],
++          "properties": {
++            "color": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "opacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            },
++            "size": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 250
++            }
++          }
++        },
++        "bevel": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "direction",
++            "size",
++            "angle",
++            "altitude",
++            "highlightColor",
++            "highlightOpacity",
++            "shadowColor",
++            "shadowOpacity"
++          ],
++          "properties": {
++            "kind": {
++              "enum": [
++                "inner",
++                "outer",
++                "emboss"
++              ]
++            },
++            "direction": {
++              "enum": [
++                "up",
++                "down"
++              ]
++            },
++            "size": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 250
++            },
++            "angle": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 360
++            },
++            "altitude": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 90
++            },
++            "highlightColor": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "highlightOpacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            },
++            "shadowColor": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "shadowOpacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            }
++          }
++        },
++        "colorOverlay": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "color",
++            "opacity"
++          ],
++          "properties": {
++            "color": {
++              "type": "string",
++              "pattern": "^#[0-9a-fA-F]{6}$"
++            },
++            "opacity": {
++              "type": "number",
++              "minimum": 0,
++              "maximum": 1
++            }
++          }
+         }
+       }
+     },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 💄️ The `change-layer-style` contract and its pure replay: one pixel or group layer gets a new style, its pixels stay. */
+-import { layerStyleFault, type LayerStyle } from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
++import { layerStyleFault, layerStyleIsEmpty, type LayerStyle } from "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts";
+ 
+ export type ChangeLayerStyle = { layerId: string; style: LayerStyle | null };
+ 
+@@ -22,7 +22,7 @@
+   const layer = find(layers, mutation.layerId);
+   const { style } = mutation;
+   if (!layer || layer.kind === "adjustment") return undefined;
+-  if (style && ((!style.dropShadow && !style.outline) || layerStyleFault(style))) return undefined;
++  if (style && (layerStyleIsEmpty(style) || layerStyleFault(style))) return undefined;
+   const { style: _previous, ...rest } = layer;
+   return replace(layers, style ? { ...rest, style } : (rest as StyledNode));
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 💄️ Set the drop shadow and outline of a pixel or group layer; its pixels stay as they are.
++//! 💄️ Set the layer style of a pixel or group layer; its pixels stay as they are.
+ use semio_framework_pixels_layer_style::LayerStyle;
+ use semio_s_artifact_raster_raster_diff::{diff_patch_layer, RasterDiff};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🧪️tests/🧫️fixtures/🔣️.json
+@@ -5,6 +5,9 @@
+   ],
+   "cases": [
+     { "name": "a pixel layer gets a shadow", "outcome": "applied", "layerId": "caption", "style": { "dropShadow": { "color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0 } } },
++    { "name": "a pixel layer gets an overlay and a bevel", "outcome": "applied", "layerId": "caption", "style": { "colorOverlay": { "color": "#00ff00", "opacity": 0.5 }, "bevel": { "kind": "emboss", "direction": "down", "size": 4.0, "angle": 45.0, "altitude": 60.0, "highlightColor": "#ffffff", "highlightOpacity": 1.0, "shadowColor": "#000000", "shadowOpacity": 0.5 } } },
++    { "name": "a group gets both glows and an inner shadow", "outcome": "applied", "layerId": "badge", "style": { "innerShadow": { "color": "#000000", "opacity": 0.5, "offsetX": -2.0, "offsetY": 2.0, "blur": 3.0 }, "outerGlow": { "color": "#ffee00", "opacity": 0.75, "size": 6.0 }, "innerGlow": { "color": "#ffffff", "opacity": 0.75, "size": 3.0 } } },
++    { "name": "a glow beyond the size limit is refused", "outcome": "refused", "layerId": "caption", "style": { "outerGlow": { "color": "#ffee00", "opacity": 0.75, "size": 251.0 } } },
+     { "name": "a group gets another outline", "outcome": "applied", "layerId": "badge", "style": { "outline": { "color": "#000000ff", "width": 5.0, "position": "center" } } },
+     { "name": "a group loses its style", "outcome": "applied", "layerId": "badge", "style": null },
+     { "name": "an adjustment layer has no silhouette", "outcome": "refused", "layerId": "tone", "style": { "outline": { "color": "#000000ff", "width": 3.0, "position": "outside" } } },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🧬️schema/🔣️.json
+@@ -26,7 +26,7 @@
+         "widget": "group",
+         "role": "value",
+         "label": { "en": "Layer style", "de": "Ebenenstil" },
+-        "description": { "en": "Drop shadow and outline; empty removes both.", "de": "Schlagschatten und Kontur; leer entfernt beide." },
++        "description": { "en": "Shadows, glows, outline, bevel and colour overlay; empty removes the style.", "de": "Schatten, Schein, Kontur, Relief und Farbüberlagerung; leer entfernt den Stil." },
+         "group": "style",
+         "order": 20
+       }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -98,3 +98,3 @@
+         RasterMutation::EraseSimilar(semio_s_artifact_raster_raster_mutations_pixels::erase_similar::EraseSimilar { layer_id: "l1".into(), target: "pixels".into(), seed: semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed { x: 0, y: 0 }, tolerance: 32, contiguous: true, selection: None }),
+-        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "l1".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), outline: None }) }),
++        RasterMutation::ChangeLayerStyle(semio_s_artifact_raster_raster_mutations_pixels::change_layer_style::ChangeLayerStyle { layer_id: "l1".into(), style: Some(semio_s_artifact_raster_raster_model::LayerStyle { drop_shadow: Some(Default::default()), ..Default::default() }) }),
+     ]
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust/Cargo.toml
+@@ -4,7 +4,7 @@
+ version = "0.1.0"
+ edition = "2021"
+ rust-version.workspace = true
+-description = "Non-destructive drop shadow and outline records of a raster layer with their validation"
++description = "Non-destructive layer style records of a raster layer with their validation and reach"
+ 
+ [package.metadata.semio]
+ role = "framework"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/💫️effects/🟦️.ts
+@@ -0,0 +1,106 @@
++/** 💫️ The integer planes of the glows, the inner shadow and the bevel, the TypeScript twin of `🦀️.rs`. Every value is a
++ * whole number: blur inputs are bytes times 256, angles are whole degrees with a Q14 sine table, offsets are 1/256 pixel. */
++import { wholePixels, type LayerStyle } from "../../🟦️.ts";
++
++export type EffectPlanes = { outerGlow?: Uint8Array; innerGlow?: Uint8Array; innerShadow?: Uint8Array; light?: Uint8Array; dark?: Uint8Array };
++
++const SINE = [0, 286, 572, 857, 1143, 1428, 1713, 1997, 2280, 2563, 2845, 3126, 3406, 3686, 3964, 4240, 4516, 4790, 5063, 5334, 5604, 5872, 6138, 6402, 6664, 6924, 7182, 7438, 7692, 7943, 8192, 8438, 8682, 8923, 9162, 9397, 9630, 9860, 10087, 10311, 10531, 10749, 10963, 11174, 11381, 11585, 11786, 11982, 12176, 12365, 12551, 12733, 12911, 13085, 13255, 13421, 13583, 13741, 13894, 14044, 14189, 14330, 14466, 14598, 14726, 14849, 14968, 15082, 15191, 15296, 15396, 15491, 15582, 15668, 15749, 15826, 15897, 15964, 16026, 16083, 16135, 16182, 16225, 16262, 16294, 16322, 16344, 16362, 16374, 16382, 16384];
++export const opacityByte = (opacity: number) => Math.floor(opacity * 255 + 0.5);
++
++/** 📐️ The sine of whole degrees in Q14. */
++export function sine(degrees: number): number {
++  const turn = ((degrees % 360) + 360) % 360;
++  const half = turn % 180;
++  const value = SINE[half > 90 ? 180 - half : half]!;
++  return turn < 180 ? value : -value;
++}
++
++/** 🌱️ The largest whole number whose square does not exceed `value`. */
++export function squareRoot(value: number): number {
++  let root = Math.floor(Math.sqrt(value));
++  while (root * root > value) root--;
++  while ((root + 1) * (root + 1) <= value) root++;
++  return root;
++}
++
++/** 📦️ The radii of the three box passes; together they are the size, so nothing spreads farther than it. */
++export const boxRadii = (size: number): [number, number, number] => [Math.floor((size + 2) / 3), Math.floor((size + 1) / 3), Math.floor(size / 3)];
++
++function blurLine(values: Uint16Array, start: number, step: number, length: number, radius: number, border: number): void {
++  const line = Array.from({ length }, (_, i) => values[start + i * step]!);
++  const read = (i: number) => (i < 0 || i >= length ? border : line[i]!);
++  const window = 2 * radius + 1;
++  let sum = 0;
++  for (let i = -radius; i <= radius; i++) sum += read(i);
++  for (let i = 0; i < length; i++) {
++    values[start + i * step] = Math.floor((sum + Math.floor(window / 2)) / window);
++    sum += read(i + radius + 1) - read(i - radius);
++  }
++}
++
++/** 🌫️ Three box passes along the rows and three along the columns; pixels outside the plane hold `border`. */
++export function boxBlur(values: Uint16Array, width: number, height: number, size: number, border: number): Uint16Array {
++  for (const radius of boxRadii(size)) if (radius > 0) for (let y = 0; y < height; y++) blurLine(values, y * width, 1, width, radius, border);
++  for (const radius of boxRadii(size)) if (radius > 0) for (let x = 0; x < width; x++) blurLine(values, x, width, height, radius, border);
++  return values;
++}
++
++/** ↘️ 255 minus the alpha, moved by the offset with bilinear weights in 1/256 pixel; outside the plane counts as 255. */
++function shiftedInverse(alpha: Uint8Array, width: number, height: number, offsetX: number, offsetY: number): Uint16Array {
++  const dx = Math.floor(offsetX * 256 + 0.5), dy = Math.floor(offsetY * 256 + 0.5);
++  const read = (x: number, y: number) => (x >= 0 && x < width && y >= 0 && y < height ? 255 - alpha[y * width + x]! : 255);
++  return Uint16Array.from({ length: width * height }, (_, at) => {
++    const px = (at % width) * 256 - dx, py = Math.floor(at / width) * 256 - dy;
++    const x = Math.floor(px / 256), y = Math.floor(py / 256), fx = px - x * 256, fy = py - y * 256;
++    const sum = (read(x, y) * (256 - fx) + read(x + 1, y) * fx) * (256 - fy) + (read(x, y + 1) * (256 - fx) + read(x + 1, y + 1) * fx) * fy;
++    return Math.floor((sum + 128) / 256);
++  });
++}
++
++const scaled = (value: number, opacity: number) => Math.floor((value * opacity + 127) / 255);
++
++/** 🗺️ The planes of the effects `style` holds, from the padded content alpha and the silhouette with its outline. */
++export function effectPlanes(alpha: Uint8Array, silhouette: Uint8Array, width: number, height: number, style: LayerStyle): EffectPlanes {
++  const planes: EffectPlanes = {};
++  const { outerGlow, innerGlow, innerShadow, bevel } = style;
++  const glow = (values: Uint16Array, size: number, border: number, opacity: number) => Uint8Array.from(boxBlur(values, width, height, size, border), (v) => scaled(Math.min(255, Math.floor((2 * v + 128) / 256)), opacity));
++  if (outerGlow) planes.outerGlow = glow(Uint16Array.from(silhouette, (v) => v * 256), wholePixels(outerGlow.size), 0, opacityByte(outerGlow.opacity));
++  if (innerGlow) planes.innerGlow = glow(Uint16Array.from(alpha, (v) => (255 - v) * 256), wholePixels(innerGlow.size), 255 * 256, opacityByte(innerGlow.opacity));
++  if (innerShadow) {
++    const opacity = opacityByte(innerShadow.opacity);
++    const moved = shiftedInverse(alpha, width, height, innerShadow.offsetX, innerShadow.offsetY);
++    planes.innerShadow = Uint8Array.from(boxBlur(moved, width, height, wholePixels(innerShadow.blur), 255 * 256), (v) => scaled(Math.floor((v + 128) / 256), opacity));
++  }
++  if (bevel) {
++    const size = wholePixels(bevel.size);
++    const heights = boxBlur(Uint16Array.from(alpha, (v) => v * 256), width, height, size, 0);
++    const azimuth = Math.floor(bevel.angle + 0.5), altitude = Math.floor(bevel.altitude + 0.5);
++    const level = sine(90 - altitude);
++    const lx = Math.trunc((level * sine(azimuth + 90)) / 16384), ly = -Math.trunc((level * sine(azimuth)) / 16384), lz = sine(altitude);
++    const rise = bevel.direction === "up" ? 1 : -1;
++    const light = new Uint8Array(width * height), dark = new Uint8Array(width * height);
++    const read = (x: number, y: number) => (x >= 0 && x < width && y >= 0 && y < height ? heights[y * width + x]! : 0);
++    for (let y = 0; y < height; y++)
++      for (let x = 0; x < width; x++) {
++        const zx = rise * Math.trunc(((read(x + 1, y) - read(x - 1, y)) * size * 8192) / 65280);
++        const zy = rise * Math.trunc(((read(x, y + 1) - read(x, y - 1)) * size * 8192) / 65280);
++        const length = squareRoot(zx * zx + zy * zy + 16384 * 16384);
++        const difference = Math.trunc((16384 * lz - zx * lx - zy * ly) / length) - lz;
++        const at = y * width + x;
++        if (difference > 0) light[at] = scaled(Math.min(255, Math.floor((difference * 255) / Math.max(1, 16384 - lz))), opacityByte(bevel.highlightOpacity));
++        else dark[at] = scaled(Math.min(255, Math.floor((-difference * 255) / Math.max(1, lz))), opacityByte(bevel.shadowOpacity));
++      }
++    planes.light = light;
++    planes.dark = dark;
++  }
++  return planes;
++}
++
++/** 🎨️ Paints `color` with alpha `a` over the straight RGBA8 pixel at `at`, in whole numbers. */
++export function paintOver(pixels: Uint8Array, at: number, color: readonly number[], a: number): void {
++  if (a === 0) return;
++  const below = pixels[at + 3]! * (255 - a);
++  const total = a * 255 + below;
++  for (let c = 0; c < 3; c++) pixels[at + c] = Math.floor((color[c]! * a * 255 + pixels[at + c]! * below + Math.floor(total / 2)) / total);
++  pixels[at + 3] = Math.floor((total + 127) / 255);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/💫️effects/🦀️.rs
+@@ -0,0 +1,268 @@
++//! 💫️ The integer planes of the glows, the inner shadow and the bevel. Every value is a whole number: blur inputs are bytes
++//! times 256, angles are whole degrees with a Q14 sine table and offsets are 1/256 pixel, so every machine paints the same bytes.
++//! The blur is three box passes per axis whose radii add up to the effect size, so nothing spreads farther than the size.
++
++use semio_framework_pixels_layer_style::{whole_pixels, LayerBevelDirection, LayerStyle};
++
++const ONE: i64 = 16_384;
++const SINE: [i64; 91] = [0, 286, 572, 857, 1143, 1428, 1713, 1997, 2280, 2563, 2845, 3126, 3406, 3686, 3964, 4240, 4516, 4790, 5063, 5334, 5604, 5872, 6138, 6402, 6664, 6924, 7182, 7438, 7692, 7943, 8192, 8438, 8682, 8923, 9162, 9397, 9630, 9860, 10087, 10311, 10531, 10749, 10963, 11174, 11381, 11585, 11786, 11982, 12176, 12365, 12551, 12733, 12911, 13085, 13255, 13421, 13583, 13741, 13894, 14044, 14189, 14330, 14466, 14598, 14726, 14849, 14968, 15082, 15191, 15296, 15396, 15491, 15582, 15668, 15749, 15826, 15897, 15964, 16026, 16083, 16135, 16182, 16225, 16262, 16294, 16322, 16344, 16362, 16374, 16382, 16384];
++
++/// 🌫️ The planes a style's soft effects paint with, each one alpha byte per pixel with the effect's opacity applied; empty
++/// for an absent effect.
++#[derive(Debug, Default)]
++pub(crate) struct EffectPlanes {
++    pub outer_glow: Vec<u8>,
++    pub inner_glow: Vec<u8>,
++    pub inner_shadow: Vec<u8>,
++    pub light: Vec<u8>,
++    pub dark: Vec<u8>,
++}
++
++#[derive(Clone, Copy, Debug)]
++enum Task {
++    OuterGlow { size: usize, opacity: u32 },
++    InnerGlow { size: usize, opacity: u32 },
++    InnerShadow { size: usize, opacity: u32, offset: [i64; 2] },
++    Bevel { size: usize, light: [i64; 3], rise: i64, highlight: u32, shadow: u32 },
++}
++
++impl Task {
++    fn size(self) -> usize {
++        match self {
++            Self::OuterGlow { size, .. } | Self::InnerGlow { size, .. } | Self::InnerShadow { size, .. } | Self::Bevel { size, .. } => size,
++        }
++    }
++
++    fn border(self) -> u32 {
++        match self {
++            Self::InnerGlow { .. } | Self::InnerShadow { .. } => 255 * 256,
++            Self::OuterGlow { .. } | Self::Bevel { .. } => 0,
++        }
++    }
++}
++
++/// 🎚️ An opacity from 0 to 1 as a byte.
++pub(crate) fn opacity_byte(opacity: f64) -> u32 {
++    (opacity * 255.0 + 0.5).floor() as u32
++}
++
++/// 📐️ The sine of whole degrees in Q14.
++fn sine(degrees: i64) -> i64 {
++    let turn = degrees.rem_euclid(360);
++    let half = turn % 180;
++    let value = SINE[if half > 90 { 180 - half } else { half } as usize];
++    if turn < 180 {
++        value
++    } else {
++        -value
++    }
++}
++
++/// 🌱️ The largest whole number whose square does not exceed `value`.
++fn square_root(value: i64) -> i64 {
++    let mut root = (value as f64).sqrt() as i64;
++    while root * root > value {
++        root -= 1;
++    }
++    while (root + 1) * (root + 1) <= value {
++        root += 1;
++    }
++    root
++}
++
++fn scaled(value: u32, opacity: u32) -> u8 {
++    ((value * opacity + 127) / 255) as u8
++}
++
++/// 📦️ The radius of box pass `pass`; the three of an axis add up to `size`.
++fn box_radius(size: usize, pass: usize) -> usize {
++    (size + 2 - pass % 3) / 3
++}
++
++fn blur_line(values: &mut [u16], start: usize, step: usize, length: usize, radius: usize, border: u32, line: &mut Vec<u16>) {
++    line.clear();
++    line.extend((0..length).map(|index| values[start + index * step]));
++    let read = |index: isize| if index < 0 || index >= length as isize { border } else { u32::from(line[index as usize]) };
++    let window = 2 * radius as u32 + 1;
++    let radius = radius as isize;
++    let mut sum: u32 = (-radius..=radius).map(read).sum();
++    for index in 0..length {
++        values[start + index * step] = ((sum + window / 2) / window) as u16;
++        sum = sum + read(index as isize + radius + 1) - read(index as isize - radius);
++    }
++}
++
++/// 🧵️ Computes the planes a line at a time.
++pub(crate) struct EffectsJob {
++    width: usize,
++    height: usize,
++    tasks: Vec<Task>,
++    at: usize,
++    pass: usize,
++    line: usize,
++    values: Vec<u16>,
++    scratch: Vec<u16>,
++    planes: EffectPlanes,
++}
++
++/// 🏁️ Pass 0 loads the source, passes 1 to 6 blur it and the last one reads the result.
++const FINISH: usize = 7;
++
++impl EffectsJob {
++    /// 📥️ `None` when the style has no effect computed here.
++    pub(crate) fn new(width: usize, height: usize, style: &LayerStyle) -> Option<Self> {
++        let mut tasks = Vec::new();
++        if let Some(glow) = &style.outer_glow {
++            tasks.push(Task::OuterGlow { size: whole_pixels(glow.size) as usize, opacity: opacity_byte(glow.opacity) });
++        }
++        if let Some(glow) = &style.inner_glow {
++            tasks.push(Task::InnerGlow { size: whole_pixels(glow.size) as usize, opacity: opacity_byte(glow.opacity) });
++        }
++        if let Some(shadow) = &style.inner_shadow {
++            let offset = [shadow.offset_x, shadow.offset_y].map(|value| (value * 256.0 + 0.5).floor() as i64);
++            tasks.push(Task::InnerShadow { size: whole_pixels(shadow.blur) as usize, opacity: opacity_byte(shadow.opacity), offset });
++        }
++        if let Some(bevel) = &style.bevel {
++            let (azimuth, altitude) = ((bevel.angle + 0.5).floor() as i64, (bevel.altitude + 0.5).floor() as i64);
++            let level = sine(90 - altitude);
++            let light = [level * sine(azimuth + 90) / ONE, -(level * sine(azimuth) / ONE), sine(altitude)];
++            let rise = if bevel.direction == LayerBevelDirection::Up { 1 } else { -1 };
++            tasks.push(Task::Bevel { size: whole_pixels(bevel.size) as usize, light, rise, highlight: opacity_byte(bevel.highlight_opacity), shadow: opacity_byte(bevel.shadow_opacity) });
++        }
++        (!tasks.is_empty()).then(|| Self { width, height, tasks, at: 0, pass: 0, line: 0, values: Vec::new(), scratch: Vec::new(), planes: EffectPlanes::default() })
++    }
++
++    /// 📊️ The pixels all steps together cover.
++    pub(crate) fn total(&self) -> usize {
++        self.tasks.len() * (FINISH + 1) * self.width * self.height
++    }
++
++    pub(crate) fn done(&self) -> bool {
++        self.at == self.tasks.len()
++    }
++
++    pub(crate) fn take(&mut self) -> EffectPlanes {
++        std::mem::take(&mut self.planes)
++    }
++
++    /// ⏳️ Processes one line of the padded content `alpha` and the `silhouette` with its outline, and returns the pixels covered.
++    pub(crate) fn step(&mut self, alpha: &[u8], silhouette: &[u8]) -> usize {
++        let Some(&task) = self.tasks.get(self.at) else { return 0 };
++        let (width, height, line) = (self.width, self.height, self.line);
++        let count = width * height;
++        let (lines, covered) = match self.pass {
++            0 => {
++                if line == 0 {
++                    self.values.clear();
++                    self.values.resize(count, 0);
++                }
++                self.load(task, alpha, silhouette, line);
++                (height, width)
++            }
++            FINISH => {
++                self.finish_line(task, line);
++                (height, width)
++            }
++            pass => {
++                let radius = box_radius(task.size(), pass - 1);
++                let across = pass <= 3;
++                if radius == 0 {
++                    self.pass += 1;
++                    return count;
++                }
++                if across {
++                    blur_line(&mut self.values, line * width, 1, width, radius, task.border(), &mut self.scratch);
++                    (height, width)
++                } else {
++                    blur_line(&mut self.values, line, width, height, radius, task.border(), &mut self.scratch);
++                    (width, height)
++                }
++            }
++        };
++        self.line += 1;
++        if self.line == lines {
++            self.line = 0;
++            if self.pass == FINISH {
++                self.pass = 0;
++                self.at += 1;
++            } else {
++                self.pass += 1;
++            }
++        }
++        covered
++    }
++
++    fn load(&mut self, task: Task, alpha: &[u8], silhouette: &[u8], y: usize) {
++        let (width, height) = (self.width, self.height);
++        for x in 0..width {
++            let at = y * width + x;
++            self.values[at] = match task {
++                Task::OuterGlow { .. } => u16::from(silhouette[at]) * 256,
++                Task::InnerGlow { .. } => u16::from(255 - alpha[at]) * 256,
++                Task::Bevel { .. } => u16::from(alpha[at]) * 256,
++                Task::InnerShadow { offset, .. } => {
++                    let (from_x, from_y) = (x as i64 * 256 - offset[0], y as i64 * 256 - offset[1]);
++                    let (left, top, fx, fy) = (from_x.div_euclid(256), from_y.div_euclid(256), from_x.rem_euclid(256), from_y.rem_euclid(256));
++                    let read = |x: i64, y: i64| if x >= 0 && x < width as i64 && y >= 0 && y < height as i64 { i64::from(255 - alpha[y as usize * width + x as usize]) } else { 255 };
++                    let sum = (read(left, top) * (256 - fx) + read(left + 1, top) * fx) * (256 - fy) + (read(left, top + 1) * (256 - fx) + read(left + 1, top + 1) * fx) * fy;
++                    ((sum + 128) / 256) as u16
++                }
++            };
++        }
++    }
++
++    fn finish_line(&mut self, task: Task, y: usize) {
++        let (width, height) = (self.width, self.height);
++        let count = width * height;
++        let values = &self.values;
++        let row = y * width..(y + 1) * width;
++        let glow = |plane: &mut Vec<u8>, opacity: u32| {
++            plane.resize(count, 0);
++            for at in row.clone() {
++                plane[at] = scaled(((2 * u32::from(values[at]) + 128) / 256).min(255), opacity);
++            }
++        };
++        match task {
++            Task::OuterGlow { opacity, .. } => glow(&mut self.planes.outer_glow, opacity),
++            Task::InnerGlow { opacity, .. } => glow(&mut self.planes.inner_glow, opacity),
++            Task::InnerShadow { opacity, .. } => {
++                self.planes.inner_shadow.resize(count, 0);
++                for at in row {
++                    self.planes.inner_shadow[at] = scaled((u32::from(values[at]) + 128) / 256, opacity);
++                }
++            }
++            Task::Bevel { size, light: [lx, ly, lz], rise, highlight, shadow } => {
++                self.planes.light.resize(count, 0);
++                self.planes.dark.resize(count, 0);
++                let read = |x: isize, y: isize| if x >= 0 && x < width as isize && y >= 0 && y < height as isize { i64::from(values[y as usize * width + x as usize]) } else { 0 };
++                let (size, row_at) = (size as i64, y as isize);
++                for x in 0..width {
++                    let column = x as isize;
++                    let zx = rise * ((read(column + 1, row_at) - read(column - 1, row_at)) * size * 8192 / 65280);
++                    let zy = rise * ((read(column, row_at + 1) - read(column, row_at - 1)) * size * 8192 / 65280);
++                    let length = square_root(zx * zx + zy * zy + ONE * ONE);
++                    let difference = (ONE * lz - zx * lx - zy * ly) / length - lz;
++                    let at = y * width + x;
++                    if difference > 0 {
++                        self.planes.light[at] = scaled((difference * 255 / (ONE - lz).max(1)).min(255) as u32, highlight);
++                    } else {
++                        self.planes.dark[at] = scaled((-difference * 255 / lz.max(1)).min(255) as u32, shadow);
++                    }
++                }
++            }
++        }
++    }
++}
++
++/// 🎨️ Paints `color` with alpha `a` over one straight RGBA8 pixel, in whole numbers.
++pub(crate) fn paint_over(pixel: &mut [u8], color: [u8; 4], a: u32) {
++    if a == 0 {
++        return;
++    }
++    let below = u32::from(pixel[3]) * (255 - a);
++    let total = a * 255 + below;
++    for channel in 0..3 {
++        pixel[channel] = ((u32::from(color[channel]) * a * 255 + u32::from(pixel[channel]) * below + total / 2) / total) as u8;
++    }
++    pixel[3] = ((total + 127) / 255) as u8;
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🟦️.ts
+@@ -1,8 +1,10 @@
+ /** 🖼️ The layer style planes and their composition, the TypeScript twin of the chunked renderer: distances follow
+- * https://doi.org/10.4086/toc.2012.v008a019 and the shadow blur is the shared Gaussian filter. */
++ * https://doi.org/10.4086/toc.2012.v008a019, the shadow blur is the shared Gaussian filter and the glows, inner shadow
++ * and bevel are the integer planes of `💫️effects`. The painting order is stated in `../🦀️.rs`. */
+ import type { PixelImage } from "../../✍️editing/🟦️.ts";
+ import { EffectFilterJob } from "../../🧩️compositing/✨️effect/🟦️.ts";
+-import { layerStyleFault, parseStyleColor, type LayerStyle } from "../🟦️.ts";
++import { layerStyleFault, parseStyleColor, stylePadding, type LayerStyle } from "../🟦️.ts";
++import { effectPlanes, opacityByte, paintOver } from "./💫️effects/🟦️.ts";
+ 
+ export type StylePlanes = { pad: number; under: PixelImage; over?: PixelImage };
+ 
+@@ -51,7 +53,7 @@
+   return field;
+ }
+ 
+-/** 🗺️ Renders the outer outline over the shadow, and the inner outline, `pad` pixels larger than `content` on every side. */
++/** 🗺️ Renders what lies behind the content and what lies atop it, both `pad` pixels larger than `content` on every side. */
+ export function stylePlanes(content: PixelImage, style: LayerStyle): StylePlanes {
+   const fault = layerStyleFault(style);
+   if (fault) throw new RangeError(fault);
+@@ -59,8 +61,7 @@
+   const edge = outline ? parseStyleColor(outline.color, 4)!.map(channel => channel / 255) : [0, 0, 0, 0];
+   const reach = !outline ? [0, 0] : outline.position === "outside" ? [outline.width, 0] : outline.position === "inside" ? [0, outline.width] : [outline.width / 2, outline.width / 2];
+   const deviation = (shadow?.blur ?? 0) / 2;
+-  const cast = shadow ? Math.ceil(Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY)) + 3 * deviation) + 2 : 0;
+-  const pad = Math.ceil(reach[0]!) + 1 + cast;
++  const pad = stylePadding(style);
+   const width = content.width + 2 * pad;
+   const height = content.height + 2 * pad;
+   const count = width * height;
+@@ -97,21 +98,43 @@
+     shade = job.result().pixels;
+   }
+   const color = shadow ? parseStyleColor(shadow.color, 3)!.map(channel => channel / 255) : [0, 0, 0];
++  const rgb = (hex: string) => parseStyleColor(hex, 3)!.slice(0, 3);
++  const { outerGlow, innerGlow, innerShadow, bevel, colorOverlay } = style;
++  const effects = effectPlanes(alpha, Uint8Array.from(silhouette, value => Math.floor(value * 255 + 0.5)), width, height, style);
++  const inward = bevel && bevel.kind !== "outer", outward = bevel && bevel.kind !== "inner";
+   const under = new Uint8Array(count * 4);
+-  const over = inner ? new Uint8Array(count * 4) : undefined;
++  const over = inner || colorOverlay || innerGlow || innerShadow || inward ? new Uint8Array(count * 4) : undefined;
++  const behind = new Uint8Array(4);
+   for (let at = 0; at < count; at++) {
+-    const cast = shade ? (shade[at * 4 + 3]! / 255) * shadow!.opacity : 0;
++    let cast = shade ? (shade[at * 4 + 3]! / 255) * shadow!.opacity : 0;
++    let tint = color;
++    if (outerGlow) {
++      behind.set([...color.slice(0, 3).map(byte), byte(cast)]);
++      paintOver(behind, 0, rgb(outerGlow.color), effects.outerGlow![at]!);
++      cast = behind[3]! / 255;
++      tint = [behind[0]! / 255, behind[1]! / 255, behind[2]! / 255];
++    }
+     const line = cover[0][at]! * edge[3]!;
+     const total = line + cast * (1 - line);
+     if (total > 0) {
+-      for (let c = 0; c < 3; c++) under[at * 4 + c] = byte((edge[c]! * line + color[c]! * cast * (1 - line)) / total);
++      for (let c = 0; c < 3; c++) under[at * 4 + c] = byte((edge[c]! * line + tint[c]! * cast * (1 - line)) / total);
+       under[at * 4 + 3] = byte(total);
+     }
+-    const atop = cover[1][at]! * edge[3]!;
+-    if (over && atop > 0) {
+-      for (let c = 0; c < 3; c++) over[at * 4 + c] = byte(edge[c]!);
+-      over[at * 4 + 3] = byte(atop);
++    if (outward) {
++      const open = 255 - alpha[at]!;
++      paintOver(under, at * 4, rgb(bevel.highlightColor), Math.floor((effects.light![at]! * open + 127) / 255));
++      paintOver(under, at * 4, rgb(bevel.shadowColor), Math.floor((effects.dark![at]! * open + 127) / 255));
+     }
++    if (!over) continue;
++    if (colorOverlay) paintOver(over, at * 4, rgb(colorOverlay.color), opacityByte(colorOverlay.opacity));
++    if (innerGlow) paintOver(over, at * 4, rgb(innerGlow.color), effects.innerGlow![at]!);
++    if (innerShadow) paintOver(over, at * 4, rgb(innerShadow.color), effects.innerShadow![at]!);
++    if (inward) {
++      paintOver(over, at * 4, rgb(bevel.highlightColor), effects.light![at]!);
++      paintOver(over, at * 4, rgb(bevel.shadowColor), effects.dark![at]!);
++    }
++    const atop = cover[1][at]! * edge[3]!;
++    if (atop > 0) paintOver(over, at * 4, edge.slice(0, 3).map(byte), byte(atop));
+   }
+   return { pad, under: { width, height, pixels: under }, ...(over ? { over: { width, height, pixels: over } } : {}) };
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🖼️ Layer styles over the shared raster stack compositor: [`StyledStackJob`] replaces every styled layer of a stack by a
+ //! group of its own rendering and the style planes, so compositing, export and merge stay the one [`RasterStackJob`].
+-//! Distances follow <https://doi.org/10.4086/toc.2012.v008a019>; the shadow blur is the shared Gaussian filter.
++//! Distances follow <https://doi.org/10.4086/toc.2012.v008a019>; the drop shadow blur is the shared Gaussian filter and the
++//! glows, inner shadow and bevel are the integer planes of `effects`. The painting order is stated in the style records.
+ 
+ use semio_framework_pixels::compositing::effect::{CompositeEffect, EffectFilterJob};
+ use semio_framework_pixels::compositing::layers::{RasterStackContent, RasterStackInput, RasterStackJob, RasterStackLayer, RasterStackTransform};
+@@ -8,12 +9,16 @@
+ use semio_framework_pixels::editing::{validate_extent, PixelEditError, PixelProgress};
+ use semio_framework_pixels::retirement::{RasterLease, RasterSourceLease};
+ use semio_framework_pixels::{BlockingTurns, RasterImage};
+-use semio_framework_pixels_layer_style::{parse_style_color, LayerOutlinePosition, LayerStyle};
++use semio_framework_pixels_layer_style::{parse_style_color, LayerBevelKind, LayerOutlinePosition, LayerStyle};
+ use semio_framework_value::work::RetainedWorkLedger;
+ use semio_framework_value::RetainedCloneGrant;
+ use std::collections::BTreeMap;
+ use std::sync::Arc;
+ 
++#[path = "💫️effects/🦀️.rs"]
++mod effects;
++use effects::{opacity_byte, paint_over, EffectPlanes, EffectsJob};
++
+ const STOCK: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 256 };
+ const FAR: f64 = 1e7;
+ const INSIDE: u8 = 128;
+@@ -22,9 +27,9 @@
+ /// 🗺️ The painted surroundings of one styled silhouette, `pad` pixels larger than its content on every side.
+ pub struct StylePlanes {
+     pub pad: u32,
+-    /// 🌑️ The outer outline over the shadow, painted below the content.
++    /// 🌑️ Everything behind the content: shadow, outer glow, outer outline and outer bevel.
+     pub under: RasterImage,
+-    /// 🖊️ The inner outline, painted atop the content.
++    /// 🖊️ Everything atop the content, clipped to it: overlay, inner glow, inner shadow, inner bevel and inner outline.
+     pub over: Option<RasterImage>,
+ }
+ 
+@@ -36,6 +41,7 @@
+     Coverage,
+     Shift,
+     Blur,
++    Effects,
+     Compose,
+     Done,
+ }
+@@ -62,6 +68,11 @@
+     silhouette: Vec<f64>,
+     cast: Vec<u8>,
+     filter: Option<EffectFilterJob>,
++    style: LayerStyle,
++    atop: bool,
++    effects: Option<EffectsJob>,
++    planes: EffectPlanes,
++    bytes: Vec<u8>,
+     under: Vec<u8>,
+     over: Vec<u8>,
+     scratch: Scratch,
+@@ -143,14 +154,16 @@
+             }
+             None => None,
+         };
+-        let cast = shadow.map_or(0.0, |(_, _, offset, deviation)| (offset[0].abs().max(offset[1].abs()) + 3.0 * deviation).ceil() + 2.0);
+-        let pad = (reach[0].ceil() + 1.0 + cast) as usize;
++        let pad = style.padding() as usize;
+         let (width, height) = (content.width as usize + 2 * pad, content.height as usize + 2 * pad);
+         let count = validate_extent(width as u32, height as u32)?;
+         let distances = reach.iter().filter(|value| **value > 0.0).count();
+         let filtered = shadow.map_or(0, |(_, _, _, deviation)| 1 + 2 + 2 * if deviation <= 0.0 { 0 } else if deviation < 2.0 { 1 } else { 3 });
+-        let total = count * (3 + 2 * distances + filtered);
+-        Ok(Self { content, pad, width, height, reach, outline, shadow, alpha: Vec::new(), fields: [Vec::new(), Vec::new()], cover: [Vec::new(), Vec::new()], silhouette: Vec::new(), cast: Vec::new(), filter: None, under: Vec::new(), over: Vec::new(), scratch: Scratch::default(), stage: Stage::Alpha, field: 0, line: 0, completed: 0, total })
++        let effects = EffectsJob::new(width, height, style);
++        let total = count * (3 + 2 * distances + filtered) + effects.as_ref().map_or(0, EffectsJob::total);
++        let inward = style.bevel.as_ref().is_some_and(|bevel| bevel.kind != LayerBevelKind::Outer);
++        let atop = reach[1] > 0.0 || style.color_overlay.is_some() || style.inner_glow.is_some() || style.inner_shadow.is_some() || inward;
++        Ok(Self { content, pad, width, height, reach, outline, shadow, alpha: Vec::new(), fields: [Vec::new(), Vec::new()], cover: [Vec::new(), Vec::new()], silhouette: Vec::new(), cast: Vec::new(), filter: None, style: style.clone(), atop, effects, planes: EffectPlanes::default(), bytes: Vec::new(), under: Vec::new(), over: Vec::new(), scratch: Scratch::default(), stage: Stage::Alpha, field: 0, line: 0, completed: 0, total })
+     }
+ 
+     pub fn done(&self) -> bool {
+@@ -176,10 +189,18 @@
+             return Err(PixelEditError::Incomplete);
+         }
+         let (width, height) = (self.width as u32, self.height as u32);
+-        let over = (self.reach[1] > 0.0).then(|| RasterImage { width, height, pixels: self.over });
++        let over = self.atop.then(|| RasterImage { width, height, pixels: self.over });
+         Ok((self.content, StylePlanes { pad: self.pad as u32, under: RasterImage { width, height, pixels: self.under }, over }))
+     }
+ 
++    fn after_shadow(&self) -> Stage {
++        if self.effects.is_some() {
++            Stage::Effects
++        } else {
++            Stage::Compose
++        }
++    }
++
+     fn inside(&self, at: usize) -> bool {
+         self.alpha[at] >= INSIDE
+     }
+@@ -215,6 +236,62 @@
+                 self.stage = stage;
+             }
+             None => self.stage = empty,
++        }
++    }
++
++    /// 🧩️ Paints one row of the under and atop planes, each effect over the ones painted before it.
++    fn compose(&mut self, line: usize) {
++        let rgb = |hex: &str| parse_style_color(hex, 3).unwrap_or_default();
++        let outline = self.outline;
++        let style = &self.style;
++        let planes = &self.planes;
++        for x in 0..self.width {
++            let at = line * self.width + x;
++            let (mut color, mut shade) = match self.shadow {
++                Some((color, opacity, _, _)) => (color, f64::from(self.cast[at * 4 + 3]) / 255.0 * opacity),
++                None => ([0.0; 3], 0.0),
++            };
++            if let Some(glow) = &style.outer_glow {
++                let mut behind = [byte(color[0]), byte(color[1]), byte(color[2]), byte(shade)];
++                paint_over(&mut behind, rgb(&glow.color), u32::from(planes.outer_glow[at]));
++                shade = f64::from(behind[3]) / 255.0;
++                color = [f64::from(behind[0]) / 255.0, f64::from(behind[1]) / 255.0, f64::from(behind[2]) / 255.0];
++            }
++            let edge = self.cover[0][at] * outline[3];
++            let alpha = edge + shade * (1.0 - edge);
++            if alpha > 0.0 {
++                for channel in 0..3 {
++                    self.under[at * 4 + channel] = byte((outline[channel] * edge + color[channel] * shade * (1.0 - edge)) / alpha);
++                }
++                self.under[at * 4 + 3] = byte(alpha);
++            }
++            if let Some(bevel) = style.bevel.as_ref().filter(|bevel| bevel.kind != LayerBevelKind::Inner) {
++                let open = u32::from(255 - self.alpha[at]);
++                let pixel = &mut self.under[at * 4..at * 4 + 4];
++                paint_over(pixel, rgb(&bevel.highlight_color), (u32::from(planes.light[at]) * open + 127) / 255);
++                paint_over(pixel, rgb(&bevel.shadow_color), (u32::from(planes.dark[at]) * open + 127) / 255);
++            }
++            if !self.atop {
++                continue;
++            }
++            let pixel = &mut self.over[at * 4..at * 4 + 4];
++            if let Some(overlay) = &style.color_overlay {
++                paint_over(pixel, rgb(&overlay.color), opacity_byte(overlay.opacity));
++            }
++            if let Some(glow) = &style.inner_glow {
++                paint_over(pixel, rgb(&glow.color), u32::from(planes.inner_glow[at]));
++            }
++            if let Some(shadow) = &style.inner_shadow {
++                paint_over(pixel, rgb(&shadow.color), u32::from(planes.inner_shadow[at]));
++            }
++            if let Some(bevel) = style.bevel.as_ref().filter(|bevel| bevel.kind != LayerBevelKind::Outer) {
++                paint_over(pixel, rgb(&bevel.highlight_color), u32::from(planes.light[at]));
++                paint_over(pixel, rgb(&bevel.shadow_color), u32::from(planes.dark[at]));
++            }
++            let atop = self.cover[1][at] * outline[3];
++            if atop > 0.0 {
++                paint_over(pixel, [byte(outline[0]), byte(outline[1]), byte(outline[2]), 255], u32::from(byte(atop)));
++            }
+         }
+     }
+ 
+@@ -290,7 +367,7 @@
+                     }
+                     self.silhouette[at] = alpha + self.cover[0][at] * self.outline[3] * (1.0 - alpha);
+                 }
+-                let after = if self.shadow.is_some() { Stage::Shift } else { Stage::Compose };
++                let after = if self.shadow.is_some() { Stage::Shift } else { self.after_shadow() };
+                 self.next_line(height, after);
+                 width
+             }
+@@ -326,6 +403,19 @@
+                 if filter.done() {
+                     self.cast = filter.take()?.pixels;
+                     self.filter = None;
++                    self.stage = self.after_shadow();
++                }
++                covered
++            }
++            Stage::Effects => {
++                if self.bytes.is_empty() {
++                    self.bytes = self.silhouette.iter().map(|value| byte(*value)).collect();
++                }
++                let job = self.effects.as_mut().ok_or(PixelEditError::Invalid("Effect planes absent"))?;
++                let covered = job.step(&self.alpha, &self.bytes);
++                if job.done() {
++                    self.planes = job.take();
++                    self.effects = None;
+                     self.stage = Stage::Compose;
+                 }
+                 covered
+@@ -333,33 +423,11 @@
+             Stage::Compose => {
+                 if self.under.is_empty() {
+                     self.under = vec![0; count * 4];
+-                    if self.reach[1] > 0.0 {
++                    if self.atop {
+                         self.over = vec![0; count * 4];
+                     }
+                 }
+-                let outline = self.outline;
+-                for x in 0..width {
+-                    let at = line * width + x;
+-                    let (color, shade) = match self.shadow {
+-                        Some((color, opacity, _, _)) => (color, f64::from(self.cast[at * 4 + 3]) / 255.0 * opacity),
+-                        None => ([0.0; 3], 0.0),
+-                    };
+-                    let edge = self.cover[0][at] * outline[3];
+-                    let alpha = edge + shade * (1.0 - edge);
+-                    if alpha > 0.0 {
+-                        for channel in 0..3 {
+-                            self.under[at * 4 + channel] = byte((outline[channel] * edge + color[channel] * shade * (1.0 - edge)) / alpha);
+-                        }
+-                        self.under[at * 4 + 3] = byte(alpha);
+-                    }
+-                    let atop = self.cover[1][at] * outline[3];
+-                    if atop > 0.0 {
+-                        for channel in 0..3 {
+-                            self.over[at * 4 + channel] = byte(outline[channel]);
+-                        }
+-                        self.over[at * 4 + 3] = byte(atop);
+-                    }
+-                }
++                self.compose(line);
+                 self.next_line(height, Stage::Done);
+                 width
+             }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/💫️effects.test.ts
+@@ -0,0 +1,134 @@
++/** 🧪️ The colour overlay, glows, inner shadow and bevel against librsvg and libvips, the painting order, and the exact planes
++ * the Rust renderer has to reproduce. */
++import { describe, expect, test } from "bun:test";
++import Ajv from "ajv";
++import sharp from "sharp";
++import schema from "../../🧬️schema/🔣️.json";
++import { layerStyleFault, stylePadding, styleReach, type LayerStyle } from "../../🟦️.ts";
++import { composeStyled, stylePlanes } from "../🟦️.ts";
++import { boxRadii, effectPlanes } from "../💫️effects/🟦️.ts";
++import fixture from "./🧫️fixtures/effects.json";
++
++const { canvas, rect, color } = fixture;
++const validate = new Ajv({ strict: false }).compile(schema);
++const styles = Object.fromEntries(fixture.cases.map((row) => [row.name, row.style as LayerStyle]));
++
++const card = () => {
++  const pixels = new Uint8Array(rect.width * rect.height * 4);
++  for (let at = 0; at < pixels.length; at += 4) pixels.set(color, at);
++  return { width: rect.width, height: rect.height, pixels };
++};
++export const patterned = ({ width, height }: { width: number; height: number }) => ({
++  width, height,
++  pixels: Uint8Array.from({ length: width * height * 4 }, (_, i) => {
++    const x = (i >> 2) % width, y = Math.floor((i >> 2) / width);
++    return [(x * 19) % 256, (y * 29) % 256, ((x + y) * 11) % 256, (x * 37 + y * 91) % 256][i % 4]!;
++  }),
++});
++export const fingerprint = (planes: ReturnType<typeof stylePlanes>) => {
++  let hash = 0x811c9dc5;
++  for (const plane of [planes.under, planes.over]) for (const byte of plane?.pixels ?? []) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
++  return hash;
++};
++
++/** 🗺️ The card's alpha in a plane with a margin, as the effects see it. */
++const margin = 20;
++const width = rect.width + 2 * margin, height = rect.height + 2 * margin;
++const mask = (dx = 0, dy = 0, inside = 255, outside = 0) => Uint8Array.from({ length: width * height }, (_, at) => {
++  const x = (at % width) - margin - dx, y = Math.floor(at / width) - margin - dy;
++  return x >= 0 && x < rect.width && y >= 0 && y < rect.height ? inside : outside;
++});
++/** 📦️ Three libvips box convolutions per axis on 16-bit samples (bytes times 256), so rounding stays below a byte. */
++async function libvipsBox(values: Uint8Array, size: number): Promise<number[]> {
++  let plane = Uint16Array.from(values, (v) => v * 256);
++  for (const across of [true, false])
++    for (const radius of boxRadii(size)) {
++      if (radius === 0) continue;
++      const side = 2 * radius + 1;
++      const kernel = Array.from({ length: side * side }, (_, i) => Number(across ? Math.floor(i / side) === radius : i % side === radius));
++      const data = await sharp(plane, { raw: { width, height, channels: 1 } }).toColourspace("grey16").convolve({ width: side, height: side, kernel, scale: side }).raw({ depth: "ushort" }).toBuffer();
++      plane = new Uint16Array(data.buffer, data.byteOffset, width * height).slice();
++    }
++  return Array.from(plane, (v) => v / 256);
++}
++const worst = (a: ArrayLike<number>, b: ArrayLike<number>) => Array.from(a).reduce((far, v, i) => Math.max(far, Math.abs(v - b[i]!)), 0);
++const planesOf = (style: LayerStyle) => effectPlanes(mask(), mask(), width, height, style);
++
++describe("layer effects", () => {
++  test.each(fixture.cases)("$name", ({ style, samples, reach, padding }) => {
++    expect(validate(style)).toBe(true);
++    expect(layerStyleFault(style as LayerStyle)).toBeUndefined();
++    expect([styleReach(style as LayerStyle), stylePadding(style as LayerStyle)]).toEqual([reach, padding]);
++    const output = composeStyled(card(), style as LayerStyle, canvas, rect.left, rect.top);
++    for (const [x, y, ...rgba] of samples as number[][]) expect([...output.slice((y! * canvas.width + x!) * 4, (y! * canvas.width + x!) * 4 + 4)], `${x},${y}`).toEqual(rgba);
++  });
++
++  test("glows are three libvips box blurs, doubled at the edge", async () => {
++    const outer = styles["an outer glow fades outward"]!, inner = styles["an inner glow fades inward"]!;
++    for (const [plane, values, glow] of [[planesOf(outer).outerGlow!, mask(), outer.outerGlow!], [planesOf(inner).innerGlow!, mask(0, 0, 0, 255), inner.innerGlow!]] as const) {
++      const expected = (await libvipsBox(values, glow.size)).map((v) => Math.round(Math.min(255, 2 * v) * glow.opacity));
++      expect(worst(plane, expected)).toBeLessThanOrEqual(1);
++    }
++  });
++
++  test("the inner shadow is the moved inverse alpha under three libvips box blurs", async () => {
++    const shadow = styles["an inner shadow falls from the upper left"]!.innerShadow!;
++    const expected = (await libvipsBox(mask(shadow.offsetX, shadow.offsetY, 0, 255), shadow.blur)).map((v) => Math.round(v * shadow.opacity));
++    expect(worst(planesOf({ innerShadow: shadow }).innerShadow!, expected)).toBeLessThanOrEqual(1);
++  });
++
++  test("the bevel light is librsvg's diffuse lighting of the blurred alpha, measured from a flat surface", async () => {
++    const bevel = { ...styles["an inner bevel lights the top and shades the bottom"]!.bevel!, highlightOpacity: 1, shadowOpacity: 1 };
++    const heights = Uint8Array.from(await libvipsBox(mask(), bevel.size), (v) => Math.round(v));
++    const image = await sharp(Uint8Array.from({ length: width * height * 4 }, (_, i) => (i % 4 === 3 ? heights[i >> 2]! : 0)), { raw: { width, height, channels: 4 } }).png().toBuffer();
++    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><filter id="f" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDiffuseLighting surfaceScale="${bevel.size / 2}" diffuseConstant="1" lighting-color="#ffffff"><feDistantLight azimuth="${360 - bevel.angle}" elevation="${bevel.altitude}"/></feDiffuseLighting></filter><image href="data:image/png;base64,${image.toString("base64")}" width="${width}" height="${height}" filter="url(#f)"/></svg>`;
++    const lit = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
++    const flat = Math.sin((bevel.altitude * Math.PI) / 180);
++    const planes = planesOf({ bevel });
++    const middleX = margin + rect.width / 2, middleY = margin + rect.height / 2;
++    const probes = [-3, -2, -1, 0, 1, 2].flatMap((d) => [[middleX, margin + d], [middleX, margin + rect.height + d], [margin + d, middleY], [margin + rect.width + d, middleY]]);
++    for (const [x, y] of probes as [number, number][]) {
++      const at = y * width + x, difference = lit[at * 4]! / 255 - flat;
++      const expected = difference > 0 ? [Math.min(1, difference / (1 - flat)) * 255, 0] : [0, Math.min(1, -difference / flat) * 255];
++      expect(Math.abs(planes.light![at]! - expected[0]!), `light ${x},${y}`).toBeLessThanOrEqual(8);
++      expect(Math.abs(planes.dark![at]! - expected[1]!), `shade ${x},${y}`).toBeLessThanOrEqual(8);
++    }
++  });
++
++  test("a sunk bevel swaps light and shade", () => {
++    const bevel = styles["an inner bevel lights the top and shades the bottom"]!.bevel!;
++    const up = planesOf({ bevel }), down = planesOf({ bevel: { ...bevel, direction: "down", angle: (bevel.angle + 180) % 360 } });
++    expect(worst(up.light!, down.light!)).toBeLessThanOrEqual(1);
++    expect(worst(up.dark!, down.dark!)).toBeLessThanOrEqual(1);
++  });
++
++  test("the colour overlay is librsvg's translucent fill over the content", async () => {
++    const overlay = styles["a colour overlay tints the content only"]!.colorOverlay!;
++    const box = `x="${rect.left}" y="${rect.top}" width="${rect.width}" height="${rect.height}"`;
++    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}"><rect ${box} fill="rgb(${color.slice(0, 3).join(",")})"/><rect ${box} fill="${overlay.color}" fill-opacity="${overlay.opacity}"/></svg>`;
++    const expected = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
++    expect(worst(composeStyled(card(), { colorOverlay: overlay }, canvas, rect.left, rect.top), expected)).toBeLessThanOrEqual(1);
++  });
++
++  test("no effect changes a pixel farther than its reach from a changed content pixel", () => {
++    for (const { name, style, reach } of fixture.cases) {
++      const source = patterned({ width: 25, height: 21 }), changed = { ...source, pixels: source.pixels.slice() };
++      const centre = (10 * 25 + 12) * 4;
++      changed.pixels[centre + 3] = changed.pixels[centre + 3]! < 128 ? 255 : 0;
++      changed.pixels[centre] = 255 - changed.pixels[centre]!;
++      const before = stylePlanes(source, style as LayerStyle), after = stylePlanes(changed, style as LayerStyle);
++      for (const [a, b] of [[before.under, after.under], [before.over, after.over]]) {
++        if (!a || !b) continue;
++        for (let i = 0; i < a.pixels.length; i++) {
++          if (a.pixels[i] === b.pixels[i]) continue;
++          const x = ((i >> 2) % a.width) - before.pad, y = Math.floor((i >> 2) / a.width) - before.pad;
++          expect(Math.max(Math.abs(x - 12), Math.abs(y - 10)), name).toBeLessThanOrEqual(reach);
++        }
++      }
++    }
++  });
++
++  test("the planes are exactly the fixture's", () => {
++    for (const row of fixture.exact) expect(fingerprint(stylePlanes(patterned(fixture.patterned), row.style as LayerStyle)), row.name).toBe(row.fingerprint);
++  });
++});
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs
+@@ -156,3 +156,48 @@
+     run(&mut whole);
+     assert_eq!(result(refreshed), result(whole));
+ }
++
++fn effects_fixture() -> Value {
++    serde_json::from_str(include_str!("🧫️fixtures/effects.json")).expect("fixture parses")
++}
++
++/// 🖼️ The patterned image of the exact cases.
++fn patterned(width: u32, height: u32) -> RasterImage {
++    let pixels = (0..width * height).flat_map(|index| {
++        let (x, y) = (index % width, index / width);
++        [x * 19, y * 29, (x + y) * 11, x * 37 + y * 91].map(|value| (value % 256) as u8)
++    });
++    RasterImage { width, height, pixels: pixels.collect() }
++}
++
++#[test]
++fn effect_cases_match_their_samples_for_every_budget() {
++    let data = effects_fixture();
++    for case in data["cases"].as_array().expect("cases") {
++        assert_eq!(u64::from(style(&case["style"]).reach()), case["reach"].as_u64().expect("reach"), "{}", case["name"]);
++        let output = styled(input(&data), styles(&case["style"]), TURN);
++        assert_eq!(output, styled(input(&data), styles(&case["style"]), 97), "{}", case["name"]);
++        for sample in case["samples"].as_array().expect("samples") {
++            let row: Vec<u32> = sample.as_array().expect("sample").iter().map(number).collect();
++            let actual = pixel(&output, row[0] as usize, row[1] as usize);
++            assert!(actual.iter().zip(&row[2..]).all(|(a, b)| u32::from(*a).abs_diff(*b) <= 1), "{} at {},{}: {actual:?}", case["name"], row[0], row[1]);
++        }
++    }
++}
++
++#[test]
++fn effect_planes_are_exactly_the_shared_ones() {
++    let data = effects_fixture();
++    let (width, height) = (number(&data["patterned"]["width"]), number(&data["patterned"]["height"]));
++    for case in data["exact"].as_array().expect("exact") {
++        let mut job = StyleRenderJob::new(patterned(width, height), &style(&case["style"])).expect("admitted");
++        while !job.done() {
++            job.advance(31).expect("advances");
++        }
++        let progress = job.progress();
++        assert_eq!(progress.completed, progress.total, "{}", case["name"]);
++        let (_, planes) = job.finish().expect("finished");
++        let hash = planes.under.pixels.iter().chain(planes.over.iter().flat_map(|image| image.pixels.iter())).fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193));
++        assert_eq!(u64::from(hash), case["fingerprint"].as_u64().expect("fingerprint"), "{}", case["name"]);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🧫️fixtures/effects.json
+@@ -0,0 +1,621 @@
++{
++ "description": "Effects over an opaque card on a 64 x 64 canvas, sample rows are x, y, r, g, b, a. The exact cases hash (FNV-1a 32) the under then the over plane of the patterned image: r=(x*19), g=(y*29), b=((x+y)*11), a=(x*37+y*91), all mod 256.",
++ "canvas": {
++  "width": 64,
++  "height": 64
++ },
++ "rect": {
++  "left": 20,
++  "top": 24,
++  "width": 24,
++  "height": 16
++ },
++ "color": [
++  230,
++  40,
++  40,
++  255
++ ],
++ "cases": [
++  {
++   "name": "a colour overlay tints the content only",
++   "style": {
++    "colorOverlay": {
++     "color": "#0040ff",
++     "opacity": 0.5
++    }
++   },
++   "reach": 0,
++   "padding": 1,
++   "samples": [
++    [
++     32,
++     32,
++     115,
++     52,
++     148,
++     255
++    ],
++    [
++     20,
++     24,
++     115,
++     52,
++     148,
++     255
++    ],
++    [
++     18,
++     32,
++     0,
++     0,
++     0,
++     0
++    ]
++   ]
++  },
++  {
++   "name": "an outer glow fades outward",
++   "style": {
++    "outerGlow": {
++     "color": "#ffee00",
++     "opacity": 0.75,
++     "size": 9
++    }
++   },
++   "reach": 10,
++   "padding": 10,
++   "samples": [
++    [
++     32,
++     32,
++     230,
++     40,
++     40,
++     255
++    ],
++    [
++     19,
++     32,
++     255,
++     238,
++     0,
++     168
++    ],
++    [
++     17,
++     32,
++     255,
++     238,
++     0,
++     92
++    ],
++    [
++     14,
++     32,
++     255,
++     238,
++     0,
++     22
++    ],
++    [
++     8,
++     32,
++     0,
++     0,
++     0,
++     0
++    ]
++   ]
++  },
++  {
++   "name": "an inner glow fades inward",
++   "style": {
++    "innerGlow": {
++     "color": "#ffffff",
++     "opacity": 0.75,
++     "size": 9
++    }
++   },
++   "reach": 9,
++   "padding": 1,
++   "samples": [
++    [
++     20,
++     32,
++     249,
++     201,
++     201,
++     255
++    ],
++    [
++     23,
++     32,
++     237,
++     102,
++     102,
++     255
++    ],
++    [
++     28,
++     32,
++     231,
++     46,
++     46,
++     255
++    ],
++    [
++     32,
++     32,
++     230,
++     44,
++     44,
++     255
++    ],
++    [
++     19,
++     32,
++     0,
++     0,
++     0,
++     0
++    ]
++   ]
++  },
++  {
++   "name": "an inner shadow falls from the upper left",
++   "style": {
++    "innerShadow": {
++     "color": "#000000",
++     "opacity": 0.6,
++     "offsetX": 4,
++     "offsetY": 3,
++     "blur": 6
++    }
++   },
++   "reach": 11,
++   "padding": 1,
++   "samples": [
++    [
++     20,
++     32,
++     103,
++     18,
++     18,
++     255
++    ],
++    [
++     32,
++     24,
++     115,
++     20,
++     20,
++     255
++    ],
++    [
++     32,
++     32,
++     229,
++     40,
++     40,
++     255
++    ],
++    [
++     43,
++     39,
++     142,
++     25,
++     25,
++     255
++    ],
++    [
++     44,
++     32,
++     0,
++     0,
++     0,
++     0
++    ]
++   ]
++  },
++  {
++   "name": "an inner bevel lights the top and shades the bottom",
++   "style": {
++    "bevel": {
++     "kind": "inner",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "reach": 7,
++   "padding": 1,
++   "samples": [
++    [
++     32,
++     24,
++     245,
++     166,
++     166,
++     255
++    ],
++    [
++     32,
++     39,
++     58,
++     10,
++     10,
++     255
++    ],
++    [
++     20,
++     32,
++     236,
++     90,
++     90,
++     255
++    ],
++    [
++     43,
++     32,
++     63,
++     11,
++     11,
++     255
++    ],
++    [
++     32,
++     32,
++     230,
++     40,
++     40,
++     255
++    ],
++    [
++     32,
++     22,
++     0,
++     0,
++     0,
++     0
++    ]
++   ]
++  },
++  {
++   "name": "an outer bevel shades outside the edge",
++   "style": {
++    "bevel": {
++     "kind": "outer",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "reach": 7,
++   "padding": 7,
++   "samples": [
++    [
++     32,
++     22,
++     255,
++     255,
++     255,
++     136
++    ],
++    [
++     32,
++     41,
++     0,
++     0,
++     0,
++     191
++    ],
++    [
++     32,
++     32,
++     230,
++     40,
++     40,
++     255
++    ],
++    [
++     32,
++     24,
++     230,
++     40,
++     40,
++     255
++    ]
++   ]
++  },
++  {
++   "name": "an emboss shades both sides",
++   "style": {
++    "bevel": {
++     "kind": "emboss",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "reach": 7,
++   "padding": 7,
++   "samples": [
++    [
++     32,
++     22,
++     255,
++     255,
++     255,
++     136
++    ],
++    [
++     32,
++     24,
++     244,
++     160,
++     160,
++     255
++    ],
++    [
++     32,
++     39,
++     58,
++     10,
++     10,
++     255
++    ],
++    [
++     32,
++     41,
++     0,
++     0,
++     0,
++     191
++    ]
++   ]
++  },
++  {
++   "name": "every effect together keeps its order",
++   "style": {
++    "dropShadow": {
++     "color": "#000000",
++     "opacity": 0.6,
++     "offsetX": 4,
++     "offsetY": 3,
++     "blur": 6
++    },
++    "outerGlow": {
++     "color": "#ffee00",
++     "opacity": 0.75,
++     "size": 6
++    },
++    "outline": {
++     "color": "#0000ffff",
++     "width": 2,
++     "position": "center"
++    },
++    "colorOverlay": {
++     "color": "#00ff00",
++     "opacity": 0.25
++    },
++    "innerGlow": {
++     "color": "#ffffff",
++     "opacity": 0.75,
++     "size": 5
++    },
++    "innerShadow": {
++     "color": "#000000",
++     "opacity": 0.6,
++     "offsetX": 4,
++     "offsetY": 3,
++     "blur": 6
++    },
++    "bevel": {
++     "kind": "emboss",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "reach": 17,
++   "padding": 17,
++   "samples": [
++    [
++     32,
++     32,
++     171,
++     94,
++     30,
++     255
++    ],
++    [
++     20,
++     32,
++     0,
++     0,
++     255,
++     255
++    ],
++    [
++     19,
++     32,
++     61,
++     61,
++     255,
++     255
++    ],
++    [
++     15,
++     32,
++     252,
++     243,
++     131,
++     58
++    ],
++    [
++     46,
++     43,
++     38,
++     36,
++     0,
++     95
++    ],
++    [
++     32,
++     25,
++     190,
++     178,
++     166,
++     255
++    ]
++   ]
++  }
++ ],
++ "patterned": {
++  "width": 13,
++  "height": 9
++ },
++ "exact": [
++  {
++   "name": "a colour overlay tints the content only",
++   "style": {
++    "colorOverlay": {
++     "color": "#0040ff",
++     "opacity": 0.5
++    }
++   },
++   "fingerprint": 928465106
++  },
++  {
++   "name": "an outer glow fades outward",
++   "style": {
++    "outerGlow": {
++     "color": "#ffee00",
++     "opacity": 0.75,
++     "size": 9
++    }
++   },
++   "fingerprint": 80610793
++  },
++  {
++   "name": "an inner glow fades inward",
++   "style": {
++    "innerGlow": {
++     "color": "#ffffff",
++     "opacity": 0.75,
++     "size": 9
++    }
++   },
++   "fingerprint": 1943670193
++  },
++  {
++   "name": "an inner shadow falls from the upper left",
++   "style": {
++    "innerShadow": {
++     "color": "#000000",
++     "opacity": 0.6,
++     "offsetX": 4,
++     "offsetY": 3,
++     "blur": 6
++    }
++   },
++   "fingerprint": 1294207466
++  },
++  {
++   "name": "an inner bevel lights the top and shades the bottom",
++   "style": {
++    "bevel": {
++     "kind": "inner",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "fingerprint": 1223466199
++  },
++  {
++   "name": "an outer bevel shades outside the edge",
++   "style": {
++    "bevel": {
++     "kind": "outer",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "fingerprint": 4067593606
++  },
++  {
++   "name": "an emboss shades both sides",
++   "style": {
++    "bevel": {
++     "kind": "emboss",
++     "direction": "up",
++     "size": 6,
++     "angle": 120,
++     "altitude": 30,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "fingerprint": 2504223635
++  },
++  {
++   "name": "a fractional inner shadow and a sunk bevel",
++   "style": {
++    "innerShadow": {
++     "color": "#000000",
++     "opacity": 0.6,
++     "offsetX": -2.3,
++     "offsetY": 1.6,
++     "blur": 4.4
++    },
++    "bevel": {
++     "kind": "inner",
++     "direction": "down",
++     "size": 3.6,
++     "angle": 33,
++     "altitude": 71,
++     "highlightColor": "#ffffff",
++     "highlightOpacity": 0.75,
++     "shadowColor": "#000000",
++     "shadowOpacity": 0.75
++    }
++   },
++   "fingerprint": 3617648326
++  }
++ ]
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🟦️.ts
+@@ -1,18 +1,75 @@
+-/** 💄️ Non-destructive styles of one layer: a drop shadow and an outline, with their admission bounds. */
++/** 💄️ Non-destructive styles of one layer with their admission bounds, edits and reach, the twin of `🦀️.rs`. */
+ 
+ export const MAX_SHADOW_OFFSET = 1000;
+ export const MAX_SHADOW_BLUR = 250;
+ export const MIN_OUTLINE_WIDTH = 0.5;
+ export const MAX_OUTLINE_WIDTH = 250;
++export const MAX_EFFECT_SIZE = 250;
++export const MAX_BEVEL_ANGLE = 360;
++export const MAX_BEVEL_ALTITUDE = 90;
++export const wholePixels = (size: number) => Math.max(0, Math.floor(size + 0.5));
+ 
+ export type LayerOutlinePosition = "outside" | "center" | "inside";
+ export type LayerDropShadow = { color: string; opacity: number; offsetX: number; offsetY: number; blur: number };
+ export type LayerOutline = { color: string; width: number; position: LayerOutlinePosition };
+-export type LayerStyle = { dropShadow?: LayerDropShadow; outline?: LayerOutline };
++export type LayerInnerShadow = LayerDropShadow;
++export type LayerGlow = { color: string; opacity: number; size: number };
++export type LayerBevelKind = "inner" | "outer" | "emboss";
++export type LayerBevelDirection = "up" | "down";
++export type LayerBevel = { kind: LayerBevelKind; direction: LayerBevelDirection; size: number; angle: number; altitude: number; highlightColor: string; highlightOpacity: number; shadowColor: string; shadowOpacity: number };
++export type LayerColorOverlay = { color: string; opacity: number };
++export type LayerStyle = { dropShadow?: LayerDropShadow; outline?: LayerOutline; innerShadow?: LayerInnerShadow; outerGlow?: LayerGlow; innerGlow?: LayerGlow; bevel?: LayerBevel; colorOverlay?: LayerColorOverlay };
++export type LayerStyleEffect = keyof LayerStyle;
++export const LAYER_STYLE_EFFECTS: readonly LayerStyleEffect[] = ["dropShadow", "outerGlow", "outline", "colorOverlay", "innerGlow", "innerShadow", "bevel"];
+ 
+ export const DEFAULT_DROP_SHADOW: Readonly<LayerDropShadow> = { color: "#000000", opacity: 0.5, offsetX: 4, offsetY: 4, blur: 8 };
+ export const DEFAULT_OUTLINE: Readonly<LayerOutline> = { color: "#000000ff", width: 3, position: "outside" };
++export const DEFAULT_INNER_SHADOW: Readonly<LayerInnerShadow> = { color: "#000000", opacity: 0.5, offsetX: 4, offsetY: 4, blur: 8 };
++export const DEFAULT_GLOW: Readonly<LayerGlow> = { color: "#ffffbe", opacity: 0.75, size: 8 };
++export const DEFAULT_BEVEL: Readonly<LayerBevel> = { kind: "inner", direction: "up", size: 6, angle: 120, altitude: 30, highlightColor: "#ffffff", highlightOpacity: 0.75, shadowColor: "#000000", shadowOpacity: 0.75 };
++export const DEFAULT_COLOR_OVERLAY: Readonly<LayerColorOverlay> = { color: "#ff0000", opacity: 1 };
++const DEFAULTS = { dropShadow: DEFAULT_DROP_SHADOW, outline: DEFAULT_OUTLINE, innerShadow: DEFAULT_INNER_SHADOW, outerGlow: DEFAULT_GLOW, innerGlow: DEFAULT_GLOW, bevel: DEFAULT_BEVEL, colorOverlay: DEFAULT_COLOR_OVERLAY };
+ 
++/** 🎛️ Every member the inspector sets: its effect, its key there and how its text form is read. */
++const MEMBERS: Record<string, [LayerStyleEffect, string, "number" | "color" | readonly string[]]> = {
++  shadowColor: ["dropShadow", "color", "color"], shadowOpacity: ["dropShadow", "opacity", "number"], shadowOffsetX: ["dropShadow", "offsetX", "number"], shadowOffsetY: ["dropShadow", "offsetY", "number"], shadowBlur: ["dropShadow", "blur", "number"],
++  outlineColor: ["outline", "color", "color"], outlineWidth: ["outline", "width", "number"], outlinePosition: ["outline", "position", ["outside", "center", "inside"]],
++  innerShadowColor: ["innerShadow", "color", "color"], innerShadowOpacity: ["innerShadow", "opacity", "number"], innerShadowOffsetX: ["innerShadow", "offsetX", "number"], innerShadowOffsetY: ["innerShadow", "offsetY", "number"], innerShadowBlur: ["innerShadow", "blur", "number"],
++  outerGlowColor: ["outerGlow", "color", "color"], outerGlowOpacity: ["outerGlow", "opacity", "number"], outerGlowSize: ["outerGlow", "size", "number"],
++  innerGlowColor: ["innerGlow", "color", "color"], innerGlowOpacity: ["innerGlow", "opacity", "number"], innerGlowSize: ["innerGlow", "size", "number"],
++  bevelKind: ["bevel", "kind", ["inner", "outer", "emboss"]], bevelDirection: ["bevel", "direction", ["up", "down"]], bevelSize: ["bevel", "size", "number"], bevelAngle: ["bevel", "angle", "number"], bevelAltitude: ["bevel", "altitude", "number"],
++  bevelHighlightColor: ["bevel", "highlightColor", "color"], bevelHighlightOpacity: ["bevel", "highlightOpacity", "number"], bevelShadowColor: ["bevel", "shadowColor", "color"], bevelShadowOpacity: ["bevel", "shadowOpacity", "number"],
++  overlayColor: ["colorOverlay", "color", "color"], overlayOpacity: ["colorOverlay", "opacity", "number"],
++};
++
++export const layerStyleIsEmpty = (style: LayerStyle) => LAYER_STYLE_EFFECTS.every((effect) => !style[effect]);
++
++/** 📡️ How far, in pixels along either axis, a changed content pixel can change what `effect` paints; 0 for an absent effect. */
++export function effectReach(style: LayerStyle, effect: LayerStyleEffect): number {
++  const line = style.outline;
++  const cast = Math.ceil(!line || line.position === "inside" ? 0 : line.position === "center" ? line.width / 2 : line.width) + 1;
++  const offset = (s: LayerDropShadow) => Math.max(Math.abs(s.offsetX), Math.abs(s.offsetY));
++  switch (effect) {
++    case "dropShadow": return style.dropShadow ? cast + Math.ceil(offset(style.dropShadow) + 3 * (style.dropShadow.blur / 2)) + 2 : 0;
++    case "outerGlow": return style.outerGlow ? cast + wholePixels(style.outerGlow.size) : 0;
++    case "outline": return line ? Math.ceil(line.position === "center" ? line.width / 2 : line.width) + 1 : 0;
++    case "colorOverlay": return 0;
++    case "innerGlow": return style.innerGlow ? wholePixels(style.innerGlow.size) : 0;
++    case "innerShadow": return style.innerShadow ? wholePixels(style.innerShadow.blur) + Math.ceil(offset(style.innerShadow)) + 1 : 0;
++    case "bevel": return style.bevel ? wholePixels(style.bevel.size) + 1 : 0;
++  }
++}
++
++export const styleReach = (style: LayerStyle) => Math.max(0, ...LAYER_STYLE_EFFECTS.map((effect) => effectReach(style, effect)));
++
++/** 📏️ How far the style paints beyond the content, in pixels on every side. */
++export function stylePadding(style: LayerStyle): number {
++  const line = style.outline;
++  const outer = !line || line.position === "inside" ? 1 : Math.ceil(line.position === "center" ? line.width / 2 : line.width) + 1;
++  const bevel = style.bevel && style.bevel.kind !== "inner" ? effectReach(style, "bevel") : 0;
++  return Math.max(outer, effectReach(style, "dropShadow"), effectReach(style, "outerGlow"), bevel);
++}
++
+ /** 🎨️ Reads `#` followed by exactly `bytes` pairs of hex digits; missing channels are opaque. */
+ export function parseStyleColor(value: string, bytes: 3 | 4): [number, number, number, number] | undefined {
+   if (!new RegExp(`^#[0-9a-fA-F]{${bytes * 2}}$`).test(value)) return undefined;
+@@ -25,35 +82,27 @@
+ export function editLayerStyle(current: LayerStyle | null, field: string, value: string): { style: LayerStyle | null } | { fault: string } {
+   const style: LayerStyle = structuredClone(current ?? {});
+   const refused = { fault: "raster.style.value" };
+-  const number = () => (value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : undefined);
+-  if (field === "dropShadow" || field === "outline") {
++  const members = style as Record<string, Record<string, unknown> | undefined>;
++  const member = Object.hasOwn(MEMBERS, field) ? MEMBERS[field] : undefined;
++  if ((LAYER_STYLE_EFFECTS as readonly string[]).includes(field)) {
+     if (value !== "true" && value !== "false") return refused;
+-    if (value === "false") delete style[field];
+-    else if (field === "dropShadow") style.dropShadow ??= { ...DEFAULT_DROP_SHADOW };
+-    else style.outline ??= { ...DEFAULT_OUTLINE };
+-  } else if (["shadowColor", "shadowOpacity", "shadowOffsetX", "shadowOffsetY", "shadowBlur"].includes(field)) {
+-    const shadow = (style.dropShadow ??= { ...DEFAULT_DROP_SHADOW });
+-    if (field === "shadowColor") shadow.color = value.trim().toLowerCase();
+-    else {
+-      const next = number();
+-      if (next === undefined) return refused;
+-      shadow[({ shadowOpacity: "opacity", shadowOffsetX: "offsetX", shadowOffsetY: "offsetY", shadowBlur: "blur" } as const)[field as "shadowBlur"]] = next;
+-    }
+-  } else if (["outlineColor", "outlineWidth", "outlinePosition"].includes(field)) {
+-    const outline = (style.outline ??= { ...DEFAULT_OUTLINE });
+-    if (field === "outlineColor") outline.color = value.trim().toLowerCase();
+-    else if (field === "outlinePosition") {
+-      if (value !== "outside" && value !== "center" && value !== "inside") return refused;
+-      outline.position = value;
++    if (value === "false") delete members[field];
++    else members[field] ??= { ...DEFAULTS[field as LayerStyleEffect] };
++  } else if (member) {
++    const [effect, key, kind] = member;
++    const target = (members[effect] ??= { ...DEFAULTS[effect] });
++    if (kind === "color") target[key] = value.trim().toLowerCase();
++    else if (kind === "number") {
++      if (value.trim() === "" || !Number.isFinite(Number(value))) return refused;
++      target[key] = Number(value);
+     } else {
+-      const next = number();
+-      if (next === undefined) return refused;
+-      outline.width = next;
++      if (!kind.includes(value)) return refused;
++      target[key] = value;
+     }
+   } else return { fault: "raster.style.member" };
+   const fault = layerStyleFault(style);
+   if (fault) return { fault };
+-  return { style: style.dropShadow || style.outline ? style : null };
++  return { style: layerStyleIsEmpty(style) ? null : style };
+ }
+ 
+ /** 🛡️ The notice code of the first offending member, `undefined` when the style is admitted. */
+@@ -69,5 +118,29 @@
+     if (!parseStyleColor(outline.color, 4)) return "raster.style.color";
+     if (!(outline.width >= MIN_OUTLINE_WIDTH && outline.width <= MAX_OUTLINE_WIDTH)) return "raster.style.width";
+   }
++  const within = (value: number, maximum: number) => value >= 0 && value <= maximum;
++  const { innerShadow, outerGlow, innerGlow, bevel, colorOverlay } = style;
++  if (innerShadow) {
++    if (!parseStyleColor(innerShadow.color, 3)) return "raster.style.color";
++    if (!within(innerShadow.opacity, 1)) return "raster.style.opacity";
++    if (![innerShadow.offsetX, innerShadow.offsetY].every(value => Math.abs(value) <= MAX_SHADOW_OFFSET)) return "raster.style.offset";
++    if (!within(innerShadow.blur, MAX_SHADOW_BLUR)) return "raster.style.blur";
++  }
++  for (const glow of [outerGlow, innerGlow]) {
++    if (!glow) continue;
++    if (!parseStyleColor(glow.color, 3)) return "raster.style.color";
++    if (!within(glow.opacity, 1)) return "raster.style.opacity";
++    if (!within(glow.size, MAX_EFFECT_SIZE)) return "raster.style.size";
++  }
++  if (bevel) {
++    if (!parseStyleColor(bevel.highlightColor, 3) || !parseStyleColor(bevel.shadowColor, 3)) return "raster.style.color";
++    if (!within(bevel.highlightOpacity, 1) || !within(bevel.shadowOpacity, 1)) return "raster.style.opacity";
++    if (!within(bevel.size, MAX_EFFECT_SIZE)) return "raster.style.size";
++    if (!within(bevel.angle, MAX_BEVEL_ANGLE) || !within(bevel.altitude, MAX_BEVEL_ALTITUDE)) return "raster.style.angle";
++  }
++  if (colorOverlay) {
++    if (!parseStyleColor(colorOverlay.color, 3)) return "raster.style.color";
++    if (!within(colorOverlay.opacity, 1)) return "raster.style.opacity";
++  }
+   return undefined;
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🦀️.rs
+@@ -1,4 +1,8 @@
+-//! 💄️ Non-destructive styles of one layer: a drop shadow and an outline, computed from the layer's silhouette when it is composited.
++//! 💄️ Non-destructive styles of one layer, computed from the layer's silhouette and pixels when it is composited.
++//!
++//! Painting order. Behind the layer, bottom to top: drop shadow, outer glow, the outer part of the outline, the outer part of the bevel.
++//! Atop the layer, clipped to its alpha, bottom to top: colour overlay, inner glow, inner shadow, the inner part of the bevel, the inner part of the outline.
++//! The drop shadow and the outer glow are cast by the content together with its outline; the other effects read the content alone.
+ 
+ /// 📏️ Largest magnitude of a shadow offset in canvas pixels.
+ pub const MAX_SHADOW_OFFSET: f64 = 1000.0;
+@@ -8,7 +12,18 @@
+ pub const MIN_OUTLINE_WIDTH: f64 = 0.5;
+ /// 📏️ Largest outline width in canvas pixels.
+ pub const MAX_OUTLINE_WIDTH: f64 = 250.0;
++/// 📏️ Largest size of a glow or bevel in canvas pixels.
++pub const MAX_EFFECT_SIZE: f64 = 250.0;
++/// 🧭️ Largest light angle in degrees, counted anticlockwise from the right.
++pub const MAX_BEVEL_ANGLE: f64 = 360.0;
++/// 🌅️ Largest light altitude in degrees above the canvas.
++pub const MAX_BEVEL_ALTITUDE: f64 = 90.0;
+ 
++/// 🔢️ The whole pixels an effect size stands for.
++pub fn whole_pixels(size: f64) -> u32 {
++    (size + 0.5).floor().max(0.0) as u32
++}
++
+ /// 🚫️ Why a layer style is refused.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum LayerStyleFault {
+@@ -17,6 +32,8 @@
+     Offset,
+     Blur,
+     Width,
++    Size,
++    Angle,
+     Member,
+     Value,
+ }
+@@ -30,6 +47,8 @@
+             Self::Offset => "raster.style.offset",
+             Self::Blur => "raster.style.blur",
+             Self::Width => "raster.style.width",
++            Self::Size => "raster.style.size",
++            Self::Angle => "raster.style.angle",
+             Self::Member => "raster.style.member",
+             Self::Value => "raster.style.value",
+         }
+@@ -102,7 +121,170 @@
+     }
+ }
+ 
+-/// 💄️ The styles of one layer. A style with neither member is stored as no style.
++/// 🌘️ A shadow the edge throws into the layer: colour `#rrggbb`, opacity 0 to 1, offset and blur radius in canvas pixels.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[derive(semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
++pub struct LayerInnerShadow {
++    pub color: String,
++    pub opacity: f64,
++    pub offset_x: f64,
++    pub offset_y: f64,
++    pub blur: f64,
++}
++
++impl Default for LayerInnerShadow {
++    fn default() -> Self {
++        Self { color: "#000000".into(), opacity: 0.5, offset_x: 4.0, offset_y: 4.0, blur: 8.0 }
++    }
++}
++
++/// ✨️ A glow along the edge, outward or inward: colour `#rrggbb`, opacity 0 to 1 and size in canvas pixels.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[derive(semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
++pub struct LayerGlow {
++    pub color: String,
++    pub opacity: f64,
++    pub size: f64,
++}
++
++impl Default for LayerGlow {
++    fn default() -> Self {
++        Self { color: "#ffffbe".into(), opacity: 0.75, size: 8.0 }
++    }
++}
++
++/// 🪨️ Which side of the edge a bevel shades: inside it, outside it, or both as an emboss.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub enum LayerBevelKind {
++    #[default]
++    Inner,
++    Outer,
++    Emboss,
++}
++
++impl LayerBevelKind {
++    /// 📇️ Every kind in the order pickers offer them.
++    pub const ALL: [Self; 3] = [Self::Inner, Self::Outer, Self::Emboss];
++
++    /// 🏷️ The wire name shared by every encoding.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Inner => "inner",
++            Self::Outer => "outer",
++            Self::Emboss => "emboss",
++        }
++    }
++
++    /// 🔎️ The value of a wire name.
++    pub fn parse(name: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|value| value.name() == name)
++    }
++}
++
++/// ↕️ Whether a bevel raises the layer or sinks it.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub enum LayerBevelDirection {
++    #[default]
++    Up,
++    Down,
++}
++
++impl LayerBevelDirection {
++    /// 📇️ Every direction in the order pickers offer them.
++    pub const ALL: [Self; 2] = [Self::Up, Self::Down];
++
++    /// 🏷️ The wire name shared by every encoding.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Up => "up",
++            Self::Down => "down",
++        }
++    }
++
++    /// 🔎️ The value of a wire name.
++    pub fn parse(name: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|value| value.name() == name)
++    }
++}
++
++/// 🗿️ Light and shade on the slopes of the layer edge: size in canvas pixels, the light's angle and altitude in degrees, and the colour and opacity of both.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[derive(semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
++pub struct LayerBevel {
++    pub kind: LayerBevelKind,
++    pub direction: LayerBevelDirection,
++    pub size: f64,
++    pub angle: f64,
++    pub altitude: f64,
++    pub highlight_color: String,
++    pub highlight_opacity: f64,
++    pub shadow_color: String,
++    pub shadow_opacity: f64,
++}
++
++impl Default for LayerBevel {
++    fn default() -> Self {
++        Self { kind: LayerBevelKind::Inner, direction: LayerBevelDirection::Up, size: 6.0, angle: 120.0, altitude: 30.0, highlight_color: "#ffffff".into(), highlight_opacity: 0.75, shadow_color: "#000000".into(), shadow_opacity: 0.75 }
++    }
++}
++
++/// 🎨️ One colour over the whole layer: `#rrggbb` and opacity 0 to 1.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++#[derive(semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslOwnedReceiving)]
++pub struct LayerColorOverlay {
++    pub color: String,
++    pub opacity: f64,
++}
++
++impl Default for LayerColorOverlay {
++    fn default() -> Self {
++        Self { color: "#ff0000".into(), opacity: 1.0 }
++    }
++}
++
++/// 🗂️ One effect of a layer style.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum LayerStyleEffect {
++    DropShadow,
++    OuterGlow,
++    Outline,
++    Bevel,
++    ColorOverlay,
++    InnerGlow,
++    InnerShadow,
++}
++
++impl LayerStyleEffect {
++    /// 📇️ Every effect in the order panels list them: those behind the layer, then those atop it.
++    pub const ALL: [Self; 7] = [Self::DropShadow, Self::OuterGlow, Self::Outline, Self::ColorOverlay, Self::InnerGlow, Self::InnerShadow, Self::Bevel];
++
++    /// 🏷️ The member name that switches the effect.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::DropShadow => "dropShadow",
++            Self::OuterGlow => "outerGlow",
++            Self::Outline => "outline",
++            Self::ColorOverlay => "colorOverlay",
++            Self::InnerGlow => "innerGlow",
++            Self::InnerShadow => "innerShadow",
++            Self::Bevel => "bevel",
++        }
++    }
++}
++
++/// 💄️ The styles of one layer. A style without any member is stored as no style.
+ #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+@@ -114,6 +296,21 @@
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     #[dsl(block)]
+     pub outline: Option<LayerOutline>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[dsl(block)]
++    pub inner_shadow: Option<LayerInnerShadow>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[dsl(block)]
++    pub outer_glow: Option<LayerGlow>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[dsl(block)]
++    pub inner_glow: Option<LayerGlow>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[dsl(block)]
++    pub bevel: Option<LayerBevel>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    #[dsl(block)]
++    pub color_overlay: Option<LayerColorOverlay>,
+ }
+ 
+ /// 🎨️ Reads `#` followed by exactly `bytes` pairs of hex digits; missing channels are opaque.
+@@ -129,15 +326,71 @@
+ impl LayerStyle {
+     /// 🫥️ Whether the style paints nothing.
+     pub fn is_empty(&self) -> bool {
+-        self.drop_shadow.is_none() && self.outline.is_none()
++        LayerStyleEffect::ALL.into_iter().all(|effect| !self.has(effect))
+     }
+ 
++    /// 🔎️ Whether the style holds `effect`.
++    pub fn has(&self, effect: LayerStyleEffect) -> bool {
++        match effect {
++            LayerStyleEffect::DropShadow => self.drop_shadow.is_some(),
++            LayerStyleEffect::OuterGlow => self.outer_glow.is_some(),
++            LayerStyleEffect::Outline => self.outline.is_some(),
++            LayerStyleEffect::ColorOverlay => self.color_overlay.is_some(),
++            LayerStyleEffect::InnerGlow => self.inner_glow.is_some(),
++            LayerStyleEffect::InnerShadow => self.inner_shadow.is_some(),
++            LayerStyleEffect::Bevel => self.bevel.is_some(),
++        }
++    }
++
++    /// 📡️ How far, in pixels along either axis, a changed content pixel can change what `effect` paints; 0 for an absent effect.
++    /// A renderer that recomposites a changed region has to widen it by this much.
++    pub fn effect_reach(&self, effect: LayerStyleEffect) -> u32 {
++        let outline = self.outline.as_ref().map(|line| match line.position {
++            LayerOutlinePosition::Outside => [line.width, line.width],
++            LayerOutlinePosition::Center => [line.width / 2.0, line.width / 2.0],
++            LayerOutlinePosition::Inside => [0.0, line.width],
++        });
++        let cast = outline.map_or(0, |sides| sides[0].ceil() as u32) + 1;
++        let offset = |x: f64, y: f64| x.abs().max(y.abs());
++        match effect {
++            LayerStyleEffect::DropShadow => self.drop_shadow.as_ref().map_or(0, |shadow| cast + (offset(shadow.offset_x, shadow.offset_y) + 3.0 * (shadow.blur / 2.0)).ceil() as u32 + 2),
++            LayerStyleEffect::OuterGlow => self.outer_glow.as_ref().map_or(0, |glow| cast + whole_pixels(glow.size)),
++            LayerStyleEffect::Outline => self.outline.as_ref().map_or(0, |line| match line.position {
++                LayerOutlinePosition::Center => (line.width / 2.0).ceil() as u32 + 1,
++                _ => line.width.ceil() as u32 + 1,
++            }),
++            LayerStyleEffect::ColorOverlay => 0,
++            LayerStyleEffect::InnerGlow => self.inner_glow.as_ref().map_or(0, |glow| whole_pixels(glow.size)),
++            LayerStyleEffect::InnerShadow => self.inner_shadow.as_ref().map_or(0, |shadow| whole_pixels(shadow.blur) + offset(shadow.offset_x, shadow.offset_y).ceil() as u32 + 1),
++            LayerStyleEffect::Bevel => self.bevel.as_ref().map_or(0, |bevel| whole_pixels(bevel.size) + 1),
++        }
++    }
++
++    /// 📡️ The largest [`Self::effect_reach`] of the style.
++    pub fn reach(&self) -> u32 {
++        LayerStyleEffect::ALL.into_iter().map(|effect| self.effect_reach(effect)).max().unwrap_or(0)
++    }
++
++    /// 📏️ How far the style paints beyond the content, in pixels on every side.
++    pub fn padding(&self) -> u32 {
++        let outer = self.outline.as_ref().map(|line| match line.position {
++            LayerOutlinePosition::Outside => line.width.ceil() as u32 + 1,
++            LayerOutlinePosition::Center => (line.width / 2.0).ceil() as u32 + 1,
++            LayerOutlinePosition::Inside => 1,
++        });
++        let bevel = self.bevel.as_ref().filter(|bevel| bevel.kind != LayerBevelKind::Inner).map_or(0, |_| self.effect_reach(LayerStyleEffect::Bevel));
++        outer.unwrap_or(1).max(self.effect_reach(LayerStyleEffect::DropShadow)).max(self.effect_reach(LayerStyleEffect::OuterGlow)).max(bevel)
++    }
++
+     /// 📏️ Heap bytes a copy of the style owns, for retained clone accounting.
+     pub fn heap_bytes(&self) -> usize {
+-        self.drop_shadow.as_ref().map_or(0, |shadow| shadow.color.len()) + self.outline.as_ref().map_or(0, |outline| outline.color.len())
++        let shadows = self.drop_shadow.as_ref().map_or(0, |shadow| shadow.color.len()) + self.inner_shadow.as_ref().map_or(0, |shadow| shadow.color.len());
++        let glows = [&self.outer_glow, &self.inner_glow].into_iter().flatten().map(|glow| glow.color.len()).sum::<usize>();
++        let bevel = self.bevel.as_ref().map_or(0, |bevel| bevel.highlight_color.len() + bevel.shadow_color.len());
++        shadows + glows + bevel + self.outline.as_ref().map_or(0, |outline| outline.color.len()) + self.color_overlay.as_ref().map_or(0, |overlay| overlay.color.len())
+     }
+ 
+-    /// 🎛️ `current` with one inspector member set from its text form. `dropShadow` and `outline` switch an effect on with its
++    /// 🎛️ `current` with one inspector member set from its text form. The effect names switch an effect on with its
+     /// defaults or off; a member of an absent effect starts from the defaults. `None` means no style is left.
+     pub fn edited(current: Option<&Self>, field: &str, value: &str) -> Result<Option<Self>, LayerStyleFault> {
+         let mut style = current.cloned().unwrap_or_default();
+@@ -164,6 +417,51 @@
+                     _ => outline.position = LayerOutlinePosition::parse(value).ok_or(LayerStyleFault::Value)?,
+                 }
+             }
++            "innerShadow" => style.inner_shadow = switch()?.then(|| style.inner_shadow.take().unwrap_or_default()),
++            "outerGlow" => style.outer_glow = switch()?.then(|| style.outer_glow.take().unwrap_or_default()),
++            "innerGlow" => style.inner_glow = switch()?.then(|| style.inner_glow.take().unwrap_or_default()),
++            "bevel" => style.bevel = switch()?.then(|| style.bevel.take().unwrap_or_default()),
++            "colorOverlay" => style.color_overlay = switch()?.then(|| style.color_overlay.take().unwrap_or_default()),
++            "innerShadowColor" | "innerShadowOpacity" | "innerShadowOffsetX" | "innerShadowOffsetY" | "innerShadowBlur" => {
++                let shadow = style.inner_shadow.get_or_insert_with(Default::default);
++                match field {
++                    "innerShadowColor" => shadow.color = value.trim().to_ascii_lowercase(),
++                    "innerShadowOpacity" => shadow.opacity = number()?,
++                    "innerShadowOffsetX" => shadow.offset_x = number()?,
++                    "innerShadowOffsetY" => shadow.offset_y = number()?,
++                    _ => shadow.blur = number()?,
++                }
++            }
++            "outerGlowColor" | "outerGlowOpacity" | "outerGlowSize" | "innerGlowColor" | "innerGlowOpacity" | "innerGlowSize" => {
++                let slot = if field.starts_with("outer") { &mut style.outer_glow } else { &mut style.inner_glow };
++                let glow = slot.get_or_insert_with(Default::default);
++                match &field["outerGlow".len()..] {
++                    "Color" => glow.color = value.trim().to_ascii_lowercase(),
++                    "Opacity" => glow.opacity = number()?,
++                    _ => glow.size = number()?,
++                }
++            }
++            "bevelKind" | "bevelDirection" | "bevelSize" | "bevelAngle" | "bevelAltitude" | "bevelHighlightColor" | "bevelHighlightOpacity" | "bevelShadowColor" | "bevelShadowOpacity" => {
++                let bevel = style.bevel.get_or_insert_with(Default::default);
++                match field {
++                    "bevelKind" => bevel.kind = LayerBevelKind::parse(value).ok_or(LayerStyleFault::Value)?,
++                    "bevelDirection" => bevel.direction = LayerBevelDirection::parse(value).ok_or(LayerStyleFault::Value)?,
++                    "bevelSize" => bevel.size = number()?,
++                    "bevelAngle" => bevel.angle = number()?,
++                    "bevelAltitude" => bevel.altitude = number()?,
++                    "bevelHighlightColor" => bevel.highlight_color = value.trim().to_ascii_lowercase(),
++                    "bevelHighlightOpacity" => bevel.highlight_opacity = number()?,
++                    "bevelShadowColor" => bevel.shadow_color = value.trim().to_ascii_lowercase(),
++                    _ => bevel.shadow_opacity = number()?,
++                }
++            }
++            "overlayColor" | "overlayOpacity" => {
++                let overlay = style.color_overlay.get_or_insert_with(Default::default);
++                match field {
++                    "overlayColor" => overlay.color = value.trim().to_ascii_lowercase(),
++                    _ => overlay.opacity = number()?,
++                }
++            }
+             _ => return Err(LayerStyleFault::Member),
+         }
+         style.validate()?;
+@@ -190,6 +488,40 @@
+                 return Err(LayerStyleFault::Width);
+             }
+         }
++        let opacity = |value: f64| (0.0..=1.0).contains(&value).then_some(()).ok_or(LayerStyleFault::Opacity);
++        if let Some(shadow) = &self.inner_shadow {
++            parse_style_color(&shadow.color, 3)?;
++            opacity(shadow.opacity)?;
++            if ![shadow.offset_x, shadow.offset_y].into_iter().all(|value| value.abs() <= MAX_SHADOW_OFFSET) {
++                return Err(LayerStyleFault::Offset);
++            }
++            if !(0.0..=MAX_SHADOW_BLUR).contains(&shadow.blur) {
++                return Err(LayerStyleFault::Blur);
++            }
++        }
++        for glow in [&self.outer_glow, &self.inner_glow].into_iter().flatten() {
++            parse_style_color(&glow.color, 3)?;
++            opacity(glow.opacity)?;
++            if !(0.0..=MAX_EFFECT_SIZE).contains(&glow.size) {
++                return Err(LayerStyleFault::Size);
++            }
++        }
++        if let Some(bevel) = &self.bevel {
++            parse_style_color(&bevel.highlight_color, 3)?;
++            parse_style_color(&bevel.shadow_color, 3)?;
++            opacity(bevel.highlight_opacity)?;
++            opacity(bevel.shadow_opacity)?;
++            if !(0.0..=MAX_EFFECT_SIZE).contains(&bevel.size) {
++                return Err(LayerStyleFault::Size);
++            }
++            if !(0.0..=MAX_BEVEL_ANGLE).contains(&bevel.angle) || !(0.0..=MAX_BEVEL_ALTITUDE).contains(&bevel.altitude) {
++                return Err(LayerStyleFault::Angle);
++            }
++        }
++        if let Some(overlay) = &self.color_overlay {
++            parse_style_color(&overlay.color, 3)?;
++            opacity(overlay.opacity)?;
++        }
+         Ok(())
+     }
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🟦️.ts
+@@ -2,11 +2,17 @@
+ import { expect, test } from "bun:test";
+ import Ajv from "ajv";
+ import schema from "../🧬️schema/🔣️.json";
+-import { editLayerStyle, type LayerStyle } from "../🟦️.ts";
++import { editLayerStyle, layerStyleFault, stylePadding, styleReach, type LayerStyle } from "../🟦️.ts";
+ import fixture from "./🧫️fixtures/🔣️.json";
+ 
+ const validate = new Ajv({ strict: false }).compile(schema);
+ 
++test.each(fixture.reach)("$name", ({ style, reach, padding }) => {
++  expect(validate(style)).toBe(true);
++  expect(layerStyleFault(style as LayerStyle)).toBeUndefined();
++  expect([styleReach(style as LayerStyle), stylePadding(style as LayerStyle)]).toEqual([reach, padding]);
++});
++
+ test.each(fixture.edits)("$name", row => {
+   const result = editLayerStyle(row.current as LayerStyle | null, row.field, row.value);
+   if ("fault" in row) return void expect(result).toEqual({ fault: row.fault! });
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🦀️.rs
+@@ -6,13 +6,28 @@
+ fn style(value: &Value) -> Option<LayerStyle> {
+     let number = |row: &Value, key: &str| row[key].as_f64().expect("number");
+     let text = |row: &Value, key: &str| row[key].as_str().expect("text").to_string();
++    let glow = |row: &Value| LayerGlow { color: text(row, "color"), opacity: number(row, "opacity"), size: number(row, "size") };
+     (!value.is_null()).then(|| LayerStyle {
+         drop_shadow: value.get("dropShadow").map(|row| LayerDropShadow { color: text(row, "color"), opacity: number(row, "opacity"), offset_x: number(row, "offsetX"), offset_y: number(row, "offsetY"), blur: number(row, "blur") }),
+         outline: value.get("outline").map(|row| LayerOutline { color: text(row, "color"), width: number(row, "width"), position: LayerOutlinePosition::parse(row["position"].as_str().expect("position")).expect("known position") }),
++        inner_shadow: value.get("innerShadow").map(|row| LayerInnerShadow { color: text(row, "color"), opacity: number(row, "opacity"), offset_x: number(row, "offsetX"), offset_y: number(row, "offsetY"), blur: number(row, "blur") }),
++        outer_glow: value.get("outerGlow").map(glow),
++        inner_glow: value.get("innerGlow").map(glow),
++        bevel: value.get("bevel").map(|row| LayerBevel { kind: LayerBevelKind::parse(row["kind"].as_str().expect("kind")).expect("known kind"), direction: LayerBevelDirection::parse(row["direction"].as_str().expect("direction")).expect("known direction"), size: number(row, "size"), angle: number(row, "angle"), altitude: number(row, "altitude"), highlight_color: text(row, "highlightColor"), highlight_opacity: number(row, "highlightOpacity"), shadow_color: text(row, "shadowColor"), shadow_opacity: number(row, "shadowOpacity") }),
++        color_overlay: value.get("colorOverlay").map(|row| LayerColorOverlay { color: text(row, "color"), opacity: number(row, "opacity") }),
+     })
+ }
+ 
+ #[test]
++fn every_effect_states_its_reach() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture parses");
++    for row in fixture["reach"].as_array().expect("reach") {
++        let style = style(&row["style"]).expect("style");
++        assert_eq!((u64::from(style.reach()), u64::from(style.padding())), (row["reach"].as_u64().expect("reach"), row["padding"].as_u64().expect("padding")), "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn shared_edits_produce_their_style_or_fault() {
+     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture parses");
+     for row in fixture["edits"].as_array().expect("edits") {
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧪️tests/🧫️fixtures/🔣️.json
+@@ -8,6 +8,26 @@
+     { "name": "an opacity above one is refused", "current": null, "field": "shadowOpacity", "value": "2", "fault": "raster.style.opacity" },
+     { "name": "a blur that is no number is refused", "current": null, "field": "shadowBlur", "value": "soft", "fault": "raster.style.value" },
+     { "name": "an unknown position is refused", "current": null, "field": "outlinePosition", "value": "middle", "fault": "raster.style.value" },
+-    { "name": "an unknown member is refused", "current": null, "field": "glow", "value": "true", "fault": "raster.style.member" }
++    { "name": "an unknown member is refused", "current": null, "field": "glow", "value": "true", "fault": "raster.style.member" },
++    {"name": "switching the inner shadow on starts from its defaults", "current": null, "field": "innerShadow", "value": "true", "style": {"innerShadow": {"color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0}}},
++    {"name": "switching the outer glow on starts from the glow defaults", "current": null, "field": "outerGlow", "value": "true", "style": {"outerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 8.0}}},
++    {"name": "an inner glow member keeps the outer glow", "current": {"outerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 8.0}}, "field": "innerGlowSize", "value": "12", "style": {"outerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 8.0}, "innerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 12.0}}},
++    {"name": "the bevel sinks", "current": {"bevel": {"kind": "inner", "direction": "up", "size": 6.0, "angle": 120.0, "altitude": 30.0, "highlightColor": "#ffffff", "highlightOpacity": 0.75, "shadowColor": "#000000", "shadowOpacity": 0.75}}, "field": "bevelDirection", "value": "down", "style": {"bevel": {"kind": "inner", "direction": "down", "size": 6.0, "angle": 120.0, "altitude": 30.0, "highlightColor": "#ffffff", "highlightOpacity": 0.75, "shadowColor": "#000000", "shadowOpacity": 0.75}}},
++    {"name": "a bevel kind switches the bevel on", "current": null, "field": "bevelKind", "value": "emboss", "style": {"bevel": {"kind": "emboss", "direction": "up", "size": 6.0, "angle": 120.0, "altitude": 30.0, "highlightColor": "#ffffff", "highlightOpacity": 0.75, "shadowColor": "#000000", "shadowOpacity": 0.75}}},
++    {"name": "an overlay colour is stored in lower case", "current": null, "field": "overlayColor", "value": "#00FF88", "style": {"colorOverlay": {"color": "#00ff88", "opacity": 1.0}}},
++    {"name": "switching the overlay off keeps the shadow", "current": {"dropShadow": {"color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0}, "colorOverlay": {"color": "#ff0000", "opacity": 1.0}}, "field": "colorOverlay", "value": "false", "style": {"dropShadow": {"color": "#000000", "opacity": 0.5, "offsetX": 4.0, "offsetY": 4.0, "blur": 8.0}}},
++    {"name": "a glow size above the limit is refused", "current": null, "field": "outerGlowSize", "value": "251", "fault": "raster.style.size"},
++    {"name": "an altitude above the zenith is refused", "current": null, "field": "bevelAltitude", "value": "91", "fault": "raster.style.angle"},
++    {"name": "an unknown bevel kind is refused", "current": null, "field": "bevelKind", "value": "pillow", "fault": "raster.style.value"}
++  ],
++  "reach": [
++    {"name": "nothing", "style": {}, "reach": 0, "padding": 1},
++    {"name": "overlay stays in place", "style": {"colorOverlay": {"color": "#ff0000", "opacity": 1.0}}, "reach": 0, "padding": 1},
++    {"name": "inner glow reaches its size", "style": {"innerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 12.4}}, "reach": 12, "padding": 1},
++    {"name": "inner shadow reaches blur and offset", "style": {"innerShadow": {"color": "#000000", "opacity": 0.5, "offsetX": -7.5, "offsetY": 2.0, "blur": 6.0}}, "reach": 15, "padding": 1},
++    {"name": "outer glow grows past the outline", "style": {"outline": {"color": "#000000ff", "width": 3.0, "position": "outside"}, "outerGlow": {"color": "#ffffbe", "opacity": 0.75, "size": 10.0}}, "reach": 14, "padding": 14},
++    {"name": "an inner bevel paints nothing outside", "style": {"bevel": {"kind": "inner", "direction": "up", "size": 6.0, "angle": 120.0, "altitude": 30.0, "highlightColor": "#ffffff", "highlightOpacity": 0.75, "shadowColor": "#000000", "shadowOpacity": 0.75}}, "reach": 7, "padding": 1},
++    {"name": "an emboss paints outside", "style": {"bevel": {"kind": "emboss", "direction": "up", "size": 6.0, "angle": 120.0, "altitude": 30.0, "highlightColor": "#ffffff", "highlightOpacity": 0.75, "shadowColor": "#000000", "shadowOpacity": 0.75}}, "reach": 7, "padding": 7},
++    {"name": "a drop shadow reaches offset and blur", "style": {"dropShadow": {"color": "#000000", "opacity": 0.5, "offsetX": 6.0, "offsetY": -2.0, "blur": 8.0}}, "reach": 21, "padding": 21}
+   ]
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🔗️.graphql
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🔗️.graphql
+@@ -1,4 +1,10 @@
+ enum LayerOutlinePosition { outside center inside }
+ type LayerDropShadow { color: String! opacity: Float! offsetX: Float! offsetY: Float! blur: Float! }
+ type LayerOutline { color: String! width: Float! position: LayerOutlinePosition! }
+-type LayerStyle { dropShadow: LayerDropShadow outline: LayerOutline }
++type LayerInnerShadow { color: String! opacity: Float! offsetX: Float! offsetY: Float! blur: Float! }
++type LayerGlow { color: String! opacity: Float! size: Float! }
++enum LayerBevelKind { inner outer emboss }
++enum LayerBevelDirection { up down }
++type LayerBevel { kind: LayerBevelKind! direction: LayerBevelDirection! size: Float! angle: Float! altitude: Float! highlightColor: String! highlightOpacity: Float! shadowColor: String! shadowOpacity: Float! }
++type LayerColorOverlay { color: String! opacity: Float! }
++type LayerStyle { dropShadow: LayerDropShadow outline: LayerOutline innerShadow: LayerInnerShadow outerGlow: LayerGlow innerGlow: LayerGlow bevel: LayerBevel colorOverlay: LayerColorOverlay }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🔣️.json
+@@ -26,6 +26,11 @@
+         "width": { "type": "number", "minimum": 0.5, "maximum": 250 },
+         "position": { "enum": ["outside", "center", "inside"] }
+       }
+-    }
++    },
++    "innerShadow": {"type": "object", "additionalProperties": false, "required": ["color", "opacity", "offsetX", "offsetY", "blur"], "properties": {"color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "opacity": {"type": "number", "minimum": 0, "maximum": 1}, "offsetX": {"type": "number", "minimum": -1000, "maximum": 1000}, "offsetY": {"type": "number", "minimum": -1000, "maximum": 1000}, "blur": {"type": "number", "minimum": 0, "maximum": 250}}},
++    "outerGlow": {"type": "object", "additionalProperties": false, "required": ["color", "opacity", "size"], "properties": {"color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "opacity": {"type": "number", "minimum": 0, "maximum": 1}, "size": {"type": "number", "minimum": 0, "maximum": 250}}},
++    "innerGlow": {"type": "object", "additionalProperties": false, "required": ["color", "opacity", "size"], "properties": {"color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "opacity": {"type": "number", "minimum": 0, "maximum": 1}, "size": {"type": "number", "minimum": 0, "maximum": 250}}},
++    "bevel": {"type": "object", "additionalProperties": false, "required": ["kind", "direction", "size", "angle", "altitude", "highlightColor", "highlightOpacity", "shadowColor", "shadowOpacity"], "properties": {"kind": {"enum": ["inner", "outer", "emboss"]}, "direction": {"enum": ["up", "down"]}, "size": {"type": "number", "minimum": 0, "maximum": 250}, "angle": {"type": "number", "minimum": 0, "maximum": 360}, "altitude": {"type": "number", "minimum": 0, "maximum": 90}, "highlightColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "highlightOpacity": {"type": "number", "minimum": 0, "maximum": 1}, "shadowColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "shadowOpacity": {"type": "number", "minimum": 0, "maximum": 1}}},
++    "colorOverlay": {"type": "object", "additionalProperties": false, "required": ["color", "opacity"], "properties": {"color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}, "opacity": {"type": "number", "minimum": 0, "maximum": 1}}}
+   }
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🛰️.proto
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🧬️schema/🛰️.proto
+@@ -4,4 +4,10 @@
+ enum LayerOutlinePosition { LAYER_OUTLINE_OUTSIDE = 0; LAYER_OUTLINE_CENTER = 1; LAYER_OUTLINE_INSIDE = 2; }
+ message LayerDropShadow { string color = 1; double opacity = 2; double offset_x = 3; double offset_y = 4; double blur = 5; }
+ message LayerOutline { string color = 1; double width = 2; LayerOutlinePosition position = 3; }
+-message LayerStyle { optional LayerDropShadow drop_shadow = 1; optional LayerOutline outline = 2; }
++message LayerInnerShadow { string color = 1; double opacity = 2; double offset_x = 3; double offset_y = 4; double blur = 5; }
++message LayerGlow { string color = 1; double opacity = 2; double size = 3; }
++enum LayerBevelKind { LAYER_BEVEL_INNER = 0; LAYER_BEVEL_OUTER = 1; LAYER_BEVEL_EMBOSS = 2; }
++enum LayerBevelDirection { LAYER_BEVEL_UP = 0; LAYER_BEVEL_DOWN = 1; }
++message LayerBevel { LayerBevelKind kind = 1; LayerBevelDirection direction = 2; double size = 3; double angle = 4; double altitude = 5; string highlight_color = 6; double highlight_opacity = 7; string shadow_color = 8; double shadow_opacity = 9; }
++message LayerColorOverlay { string color = 1; double opacity = 2; }
++message LayerStyle { optional LayerDropShadow drop_shadow = 1; optional LayerOutline outline = 2; optional LayerInnerShadow inner_shadow = 3; optional LayerGlow outer_glow = 4; optional LayerGlow inner_glow = 5; optional LayerBevel bevel = 6; optional LayerColorOverlay color_overlay = 7; }

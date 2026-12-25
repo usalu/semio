@@ -2436,8 +2436,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Type the roof U-value, then press Enter", "de": "U-Wert des Dachs eingeben, dann Enter drücken"},
-              "reuse": {"en": "Type the roof U-value, then press Enter", "de": "U-Wert des Dachs eingeben, dann Enter drücken"}
+              "native": {"en": "Type the roof U-value, then click or press Enter", "de": "U-Wert des Dachs eingeben, dann klicken oder Enter drücken"},
+              "reuse": {"en": "Type the roof U-value, then click or press Enter", "de": "U-Wert des Dachs eingeben, dann klicken oder Enter drücken"}
             },
             "position": {"kind": "definition", "name": "roofPromptAnchor"}
           },

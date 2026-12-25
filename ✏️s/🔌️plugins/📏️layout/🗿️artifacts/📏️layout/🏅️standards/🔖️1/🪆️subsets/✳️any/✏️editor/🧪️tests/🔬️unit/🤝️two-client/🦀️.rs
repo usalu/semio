@@ -1,6 +1,7 @@
 //! 🤝️ Two people edit one Layout document through an in-memory backbone whose delivery the test controls, so every
 //! scenario of the [fixture](🧫️fixtures/🔣️.json) runs concurrently: both edit before either receives.
 
+use semio_plugin::PluginApp as _;
 use semio_plugin::artifact_app_laws::{assert_undo_keeps_replicas_converged_with_members, close_registered_fixture_app, dispatch_original_fixture_command, fixture_identity, meta, new_registered_app_boxed_with_members, settle_registered_typed_operation, OriginalFixtureCaller, UndoMergePair};
 use semio_plugin::{ActionMeta, App, ArtifactEditor, EditorApp, VcsArtifactApp};
 use semio_s_artifact_layout_layout_editor::unit_tests::context::{windowed_view, WINDOW};

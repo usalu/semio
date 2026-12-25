@@ -1,0 +1,639 @@
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
+@@ -30,6 +30,7 @@
+             viewport: _,
+             document: RasterDocument { layers,stack,styles: _ },
+             composite,
++            composite_stale: _,
+             uploads,
+             upload_error: _,
+             document_json: _,
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+@@ -121,15 +121,17 @@
+         if x.checked_add(width).is_none_or(|end|end>truth.width)||y.checked_add(height).is_none_or(|end|end>truth.height){return Err(refused().into());}
+         let unpatched=self.buffers.paint.get(key).is_some_and(|shown|Arc::ptr_eq(shown,truth));
+         let mut picture=if unpatched{self.buffers.paint.remove(key)}else{self.picture_of(key).cloned()}.ok_or_else(refused)?;
++        let before=Arc::downgrade(&picture);
+         let target=Arc::make_mut(&mut picture);
+         for row in 0..height{for column in 0..width{
+             let from=((row*down/height*across+column*across/width)*4) as usize;
+             let to=(((y+row)*target.width+x+column)*4) as usize;
+             target.pixels[to..to+4].copy_from_slice(&piece[from..from+4]);
+         }}
++        self.composite.changed_within(before,&picture,[x,y,x+width,y+height]);
+         self.set_picture(key,picture);
+         self.settle_held();
+-        self.images_changed();
++        self.composite_stale=true;
+         Ok(())
+     }
+     /// 📏️ The size of the picture of `key`.
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+@@ -300,8 +300,7 @@
+     }
+ 
+     fn show_view(&mut self,key:&str,image:Arc<PixelImage>,rect:[u32;4]){
+-        let rect=if self.composite.pending{[0,0,image.width,image.height]}else{rect};
+-        self.composite.changed_within(&image,rect);
++        if let Some(previous)=self.buffers.paint.get(key){self.composite.changed_within(Arc::downgrade(previous),&image,rect);}
+         self.buffers.paint.insert(key.to_owned(),image);
+     }
+ 
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -26,6 +26,8 @@
+     /// mutation (see the module docstring) — this host never calls that; it only holds the scratch.
+     pub(super) buffers: RasterLayerBuffers,
+     pub(super) composite: RetainedComposite,
++    /// 🧩️ Set while pieces of pictures arrived that the composite has not been told about: it restarts once per slice, not once per piece.
++    pub(super) composite_stale: bool,
+     /// 📥️ (d) runtime wiring — PNG uploads still being decoded in frame slices.
+     pub(super) uploads: image_upload::UploadQueue,
+     pub(super) upload_error: Option<String>,
+@@ -94,12 +96,17 @@
+     }
+     /// 🔭️ Advances the retained composite with the tiles in view first.
+     pub(super) fn advance_retained(&mut self,budget:usize)->Result<semio_framework_pixels::editing::PixelProgress,String>{
++        if std::mem::take(&mut self.composite_stale){self.invalidate_composite();}
+         let (a,b)=(self.screen_to_world(0.0,0.0),self.screen_to_world(f64::from(self.viewport.width),f64::from(self.viewport.height)));
+         self.composite.priority=Some([a.x.min(b.x),a.y.min(b.y),a.x.max(b.x),a.y.max(b.y)]);
+         self.composite.advance(budget,&self.document.stack,&self.document.styles,&self.buffers.paint)
+     }
+     pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
+-    pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}
++    pub fn composite_pending(&self)->bool{self.composite.pending||self.composite_stale||!self.uploads.is_empty()}
++    /// 🧮️ Canvas pixels composited so far.
++    pub fn composited_pixels(&self)->u64{self.composite.composited_pixels()}
++    /// 🧮️ Pixels of layer style planes rendered so far.
++    pub fn restyled_pixels(&self)->u64{self.composite.restyled_pixels()}
+     pub fn cancel_composite(&mut self){self.composite.cancel();}
+     pub fn composite_progress_json(&self)->String{self.composite.progress_json()}
+     pub fn set_composite_view(&mut self,mode:&str,id:Option<&str>){self.composite.select(match (mode,id){("layer",Some(id))=>View::Layer(id.into()),("mask",Some(id))=>View::Mask(id.into()),_=>View::Composite});}
+@@ -112,7 +119,7 @@
+             viewport: Viewport { width: 800, height: 600, dpr: 1.0 },
+             document: RasterDocument { layers: vec![],stack:Arc::default(),styles:Arc::default() },
+             buffers: RasterLayerBuffers::default(),
+-            composite: RetainedComposite::default(),
++            composite: RetainedComposite::default(),composite_stale:false,
+             uploads: image_upload::UploadQueue::default(),
+             upload_error: None,
+             document_json: None,
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs
+@@ -601,3 +601,46 @@
+         assert!((actual[0] - expected[0]).abs() < 1e-9 && (actual[1] - expected[1]).abs() < 1e-9, "{}: {actual:?}", row["name"]);
+     }
+ }
++
++/// 🧩️ A piece arriving in a styled layer of a large picture composites and restyles only around itself, and shows what a
++/// composite made from nothing shows.
++#[test]
++fn an_arriving_piece_recomposites_only_its_region(){
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🧩️region-recomposite/🔣️.json")).unwrap();
++    let number=|value:&serde_json::Value|value.as_u64().unwrap() as u32;
++    let side=number(&fixture["side"]);
++    let layers:Vec<_>=fixture["layers"].as_array().unwrap().iter().map(|layer|{
++        let mut row=serde_json::json!({"kind":"pixel","id":layer["id"],"imageKey":layer["id"],"width":side,"height":side,"opacity":layer["opacity"],"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}});
++        if layer["id"]==fixture["piece"]["key"]{row["style"]=fixture["style"].clone();}
++        row
++    }).collect();
++    let document=serde_json::json!({"schema":"raster.document","layers":layers}).to_string();
++    let loaded=||{
++        let mut host=RasterHost::new();
++        host.set_size(800,600,1.0);
++        host.sync_document_json(&document).unwrap();
++        for layer in fixture["layers"].as_array().unwrap(){host.begin_canvas_image_key(layer["id"].as_str().unwrap(),side,side).unwrap();}
++        host
++    };
++    let settle=|host:&mut RasterHost|{for _ in 0..65536{if !host.composite_pending(){return;}host.advance_composite(65536).unwrap();}panic!("composite did not finish");};
++    let piece=&fixture["piece"];
++    let rgba:[u8;4]=serde_json::from_value(piece["rgba"].clone()).unwrap();
++    let png=encoded(&image::RgbaImage::from_pixel(number(&piece["side"]),number(&piece["side"]),image::Rgba(rgba)));
++    let arrive=|host:&mut RasterHost|host.upload_image_piece_key(piece["key"].as_str().unwrap(),number(&piece["x"]),number(&piece["y"]),number(&piece["side"]),number(&piece["side"]),&png).unwrap();
++    let mut host=loaded();
++    settle(&mut host);
++    let(composited,restyled)=(host.composited_pixels(),host.restyled_pixels());
++    assert!(composited>=u64::from(side)*u64::from(side));
++    arrive(&mut host);
++    assert!(host.composite_pending());
++    settle(&mut host);
++    let(composited,restyled)=(host.composited_pixels()-composited,host.restyled_pixels()-restyled);
++    assert!(composited>0&&composited<=fixture["maximumComposited"].as_u64().unwrap(),"composited {composited}");
++    assert!(restyled>0&&restyled<=fixture["maximumRestyled"].as_u64().unwrap(),"restyled {restyled}");
++    let mut fresh=loaded();
++    arrive(&mut fresh);
++    settle(&mut fresh);
++    let(shown,whole)=(host.composite_pixels().unwrap(),fresh.composite_pixels().unwrap());
++    assert_eq!((shown.width,shown.height),(whole.width,whole.height));
++    assert!(shown.pixels.iter().zip(whole.pixels.iter()).all(|(a,b)|a.abs_diff(*b)<=1));
++}
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🧩️region-recomposite/🔣️.json b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🧩️region-recomposite/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🧩️region-recomposite/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "side": 1024,
++  "style": { "dropShadow": { "color": "#000000", "opacity": 0.6, "offsetX": 20.0, "offsetY": 20.0, "blur": 8.0 } },
++  "layers": [{ "id": "ground", "opacity": 1.0 }, { "id": "card", "opacity": 1.0 }, { "id": "veil", "opacity": 0.5 }],
++  "piece": { "key": "card", "x": 300, "y": 300, "side": 128, "rgba": [220, 30, 30, 128] },
++  "maximumComposited": 262144,
++  "maximumRestyled": 262144
++}
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+@@ -1,10 +1,10 @@
+ //! 🧩️ Retained document composites shared by browser and native raster surfaces.
+ use canvas::RasterImage;
+-use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
++use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositeChange,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
+ use std::collections::{BTreeMap,HashMap};
+-use std::sync::Arc;
++use std::sync::{Arc,Weak};
+ use semio_framework_pixels_layer_style::LayerStyle;
+-use semio_framework_pixels_layer_style_render::StyledStackJob;
++use semio_framework_pixels_layer_style_render::{StyleCache,StyledStackJob};
+ use semio_framework_value::{work::RetainedWorkLedger,RetainedCloneGrant};
+ 
+ /// 🔑️ The buffer of a pixel layer that names no image.
+@@ -60,6 +60,12 @@
+ 
+ /// 🧾️ What the shown pixels are: every tile outside `stale` equals the composite of `plan`.
+ struct Base {plan:CompositePlan,stale:Vec<u32>}
++
++/// 🔎️ A picture that differs from an earlier one only inside `rect`; weak, so that neither address is reused while named.
++struct Narrowed {from:Weak<PixelImage>,to:Weak<PixelImage>,rect:[u32;4],serial:u64}
++
++/// 🧮️ The narrowed pictures remembered; a forgotten one is compared whole.
++const NARROWED:usize=256;
+ 
+ #[derive(Default)]
+ pub struct RetainedComposite {
+@@ -76,8 +82,11 @@
+     /// 🔭️ World rectangle in view, composited first.
+     pub priority:Option<[f64;4]>,
+     base:Option<Base>,
+-    changed:Option<(usize,[u32;4])>,
+-    changed_since_job:bool,
++    changed:Vec<Narrowed>,
++    changes:u64,
++    compared:u64,
++    styles_cache:StyleCache,
++    composited:u64,
+     canvas:Vec<u8>,
+     masks:Vec<(RasterSourceLease,MaskLease)>,
+     shown:usize,
+@@ -95,15 +104,29 @@
+         if self.error.is_none()&&current==Some(&revision){return;}
+         self.abandon();self.pending=true;self.error=None;self.progress=None;self.target=Some(revision);
+     }
+-    /// 🎯️ Says that `image` differs from the one it replaces only inside `rect` `[x0,y0,x1,y1]` of its pixels, so that
+-    /// the next composite compares just that rectangle.
+-    pub fn changed_within(&mut self,image:&Arc<PixelImage>,rect:[u32;4]){
+-        let rect=self.changed.map_or(rect,|(_,old)|[old[0].min(rect[0]),old[1].min(rect[1]),old[2].max(rect[2]),old[3].max(rect[3])]);
+-        self.changed=Some((Arc::as_ptr(image) as usize,rect));self.changed_since_job=true;
+-    }
++    /// 🎯️ Says that `image` differs from `previous`, the picture it replaces, only inside `rect` `[x0,y0,x1,y1]` of its
++    /// pixels, so that the next composite compares just that rectangle, however many pictures changed and however often.
++    pub fn changed_within(&mut self,previous:Weak<PixelImage>,image:&Arc<PixelImage>,rect:[u32;4]){
++        if std::ptr::eq(previous.as_ptr(),Arc::as_ptr(image)){return;}
++        let mut chained=Vec::new();
++        self.changed.retain(|change|{
++            if !std::ptr::eq(change.to.as_ptr(),previous.as_ptr()){return true;}
++            let old=change.rect;
++            chained.push((change.from.clone(),[old[0].min(rect[0]),old[1].min(rect[1]),old[2].max(rect[2]),old[3].max(rect[3])]));
++            false
++        });
++        chained.push((previous,rect));
++        for (from,rect) in chained{self.changes+=1;self.changed.push(Narrowed {from,to:Arc::downgrade(image),rect,serial:self.changes});}
++        let extra=self.changed.len().saturating_sub(NARROWED);
++        self.changed.drain(..extra);
++    }
++    /// 🧮️ Canvas pixels composited so far, over every job.
++    pub fn composited_pixels(&self)->u64{self.composited}
++    /// 🧮️ Pixels of style planes rendered so far.
++    pub fn restyled_pixels(&self)->u64{self.styles_cache.restyled()}
+     /// ♻️ Drops the job in flight and keeps what the next one can reuse; published tiles stay.
+     fn abandon(&mut self){
+-        self.styling=None;
++        if let Some(mut styling)=self.styling.take(){self.styles_cache=styling.take_cache();}
+         let Some(mut job)=self.job.take() else{return};
+         if !job.masks().is_empty(){self.masks=job.masks().to_vec();}
+         if let Some(composite)=job.composite_mut(){self.canvas=composite.take_canvas();}
+@@ -166,18 +189,20 @@
+                 if self.styling.is_none(){
+                     if self.target.is_none(){self.target=Some(self.revision(layers,styles,buffers));}
+                     let styles=if matches!(self.view,View::Mask(_)){BTreeMap::new()}else{(**styles).clone()};
+-                    self.styling=Some(StyledStackJob::new(self.input(layers,buffers)?,styles,None));
++                    self.styling=Some(StyledStackJob::new(self.input(layers,buffers)?,styles,None).reusing(std::mem::take(&mut self.styles_cache)));
+                 }
+                 let styling=self.styling.as_mut().ok_or_else(||String::from("Compositing lost its style pass"))?;
+                 let progress=styling.advance(budget).map_err(|error|error.to_string())?;
+                 if !progress.done{self.progress=Some(progress);return Ok(progress);}
+                 let input=styling.take_input().map_err(|error|error.to_string())?;
++                self.styles_cache=styling.take_cache();
+                 self.styling=None;
+                 let mut job=RasterStackJob::new(input);
+                 self.masks.retain(|(image,_)|matches!(image,RasterSourceLease::Contiguous(RasterLease(image)) if buffers.values().any(|current|Arc::ptr_eq(current,image))));
+                 job.seed_masks(self.masks.clone());
+-                self.changed_since_job=false;
+-                job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas),changed:self.changed});
++                self.compared=self.changes;
++                let changed=self.changed.iter().map(|change|CompositeChange {from:change.from.as_ptr() as usize,to:change.to.as_ptr() as usize,rect:change.rect}).collect();
++                job.refresh(CompositeRefresh {plan:self.base.as_ref().map(|base|base.plan.clone()),stale:self.base.as_ref().map_or_else(Vec::new,|base|base.stale.clone()),view:self.priority,canvas:std::mem::take(&mut self.canvas),changed});
+                 self.job=Some(job);self.shown=0;self.adopted=false;
+             }
+             let job=self.job.as_mut().ok_or_else(||String::from("Compositing lost its job"))?;
+@@ -195,7 +220,8 @@
+                 self.masks=job.masks().to_vec();
+                 self.canvas=job.into_result(&mut semio_framework_pixels::BlockingTurns::new(TURN_WORK)).map_err(|e|e.to_string())?.image.pixels;
+                 self.built=self.target.take();self.pending=false;
+-                if !self.changed_since_job{self.changed=None;}
++                let compared=self.compared;
++                self.changed.retain(|change|change.serial>compared);
+             }
+             self.progress=Some(progress);Ok(progress)
+         })();
+@@ -226,6 +252,7 @@
+                 let target=Arc::make_mut(&mut output.pixels);
+                 for at in self.shown..finished{
+                     let [left,top,right,bottom]=tile_rect(composite.tile(at),width,height);
++                    self.composited+=u64::from(right-left)*u64::from(bottom-top);
+                     for y in top..bottom{let row=(y as usize*width as usize+left as usize)*4..(y as usize*width as usize+right as usize)*4;target[row.clone()].copy_from_slice(&source[row]);}
+                 }
+             }
+@@ -242,6 +269,8 @@
+     }
+     pub fn close_step(&mut self)->bool{
+         if self.job.take().is_some()||self.styling.take().is_some(){return false;}
++        if !std::mem::take(&mut self.changed).is_empty(){return false;}
++        self.styles_cache=StyleCache::default();
+         if self.base.take().is_some()||!std::mem::take(&mut self.canvas).is_empty()||!std::mem::take(&mut self.masks).is_empty(){return false;}
+         if self.image.take().is_some(){return false;}
+         if self.output.take().is_some(){return false;}
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🦀️.rs
+@@ -157,6 +157,11 @@
+         self.stage == Stage::Done
+     }
+ 
++    /// 📡️ How far a change of the content's coverage reaches into the planes.
++    fn radius(&self) -> u32 {
++        (self.pad as u32).max(self.reach[1].ceil() as u32 + 1)
++    }
++
+     pub fn progress(&self) -> PixelProgress {
+         PixelProgress { completed: self.completed.min(self.total), total: self.total, done: self.done() }
+     }
+@@ -372,7 +377,78 @@
+ 
+ enum Current {
+     Render { job: Box<RasterStackJob>, parent: [f64; 6] },
+-    Style { job: Box<StyleRenderJob>, parent: [f64; 6], origin: [f64; 2] },
++    Style { job: Box<StyleRenderJob>, parent: [f64; 6], origin: [f64; 2], part: Option<Part> },
++}
++
++/// 🧩️ A style rendering of a crop: the whole content, the pixels whose planes change and the crop's first pixel.
++struct Part {
++    content: RasterImage,
++    changed: [i64; 4],
++    corner: [i64; 2],
++}
++
++/// 🗂️ The last rendering of one styled layer.
++struct Styled {
++    style: LayerStyle,
++    content: Arc<RasterImage>,
++    pad: u32,
++    radius: u32,
++    under: Arc<RasterImage>,
++    over: Option<Arc<RasterImage>>,
++}
++
++/// 🗃️ The last rendering of every styled layer, so that a layer that did not change is not rendered again and one that
++/// changed in part is rendered only there and as far as its style reaches.
++#[derive(Default)]
++pub struct StyleCache {
++    layers: BTreeMap<String, Styled>,
++    restyled: u64,
++}
++
++impl StyleCache {
++    /// 🧮️ Pixels of style planes rendered so far.
++    pub fn restyled(&self) -> u64 {
++        self.restyled
++    }
++}
++
++/// 📐️ The box `[x0,y0,x1,y1]` of the pixels whose coverage differs between two images of one size.
++fn coverage_changes(before: &RasterImage, after: &RasterImage) -> Option<[i64; 4]> {
++    let width = before.width as usize;
++    let mut found: Option<[i64; 4]> = None;
++    for (y, (old, new)) in before.pixels.chunks_exact(width * 4).zip(after.pixels.chunks_exact(width * 4)).enumerate() {
++        if old == new {
++            continue;
++        }
++        let differs = |x: &usize| old[x * 4 + 3] != new[x * 4 + 3];
++        let Some(first) = (0..width).find(differs) else { continue };
++        let last = (0..width).rfind(differs).unwrap_or(first);
++        let (first, last, y) = (first as i64, last as i64 + 1, y as i64);
++        found = Some(found.map_or([first, y, last, y + 1], |[left, top, right, _]| [left.min(first), top, right.max(last), y + 1]));
++    }
++    found
++}
++
++fn cut(image: &RasterImage, [left, top, right, bottom]: [i64; 4]) -> RasterImage {
++    let width = (right - left) as usize;
++    let mut pixels = Vec::with_capacity(width * (bottom - top) as usize * 4);
++    for y in top..bottom {
++        let from = (y as usize * image.width as usize + left as usize) * 4;
++        pixels.extend_from_slice(&image.pixels[from..from + width * 4]);
++    }
++    RasterImage { width: width as u32, height: (bottom - top) as u32, pixels }
++}
++
++/// 🩹️ Copies the `changed` content pixels of a crop's plane, whose content starts at `corner`, into the whole plane.
++fn paste(whole: &RasterImage, part: &RasterImage, pad: i64, corner: [i64; 2], [left, top, right, bottom]: [i64; 4]) -> Arc<RasterImage> {
++    let mut pixels = whole.pixels.clone();
++    let length = (right - left) as usize * 4;
++    for y in top..bottom {
++        let to = ((y + pad) as usize * whole.width as usize + (left + pad) as usize) * 4;
++        let from = ((y - corner[1] + pad) as usize * part.width as usize + (left - corner[0] + pad) as usize) * 4;
++        pixels[to..to + length].copy_from_slice(&part.pixels[from..from + length]);
++    }
++    Arc::new(RasterImage { width: whole.width, height: whole.height, pixels })
+ }
+ 
+ /// 💄️ Rewrites a stack so the shared compositor paints its layer styles. Read the finished stack with [`Self::take_input`].
+@@ -385,6 +461,7 @@
+     current: Option<Current>,
+     cancelled: bool,
+     failed: Option<PixelEditError>,
++    cache: StyleCache,
+ }
+ 
+ const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+@@ -456,7 +533,18 @@
+     pub fn new(input: RasterStackInput, styles: BTreeMap<String, LayerStyle>, anchor: Option<[f64; 2]>) -> Self {
+         let mut order = Vec::new();
+         plan(&input.layers, &styles, &mut order, 0);
+-        Self { input, styles, order, at: 0, anchor, current: None, cancelled: false, failed: None }
++        Self { input, styles, order, at: 0, anchor, current: None, cancelled: false, failed: None, cache: StyleCache::default() }
++    }
++
++    /// ♻️ Starts from the renderings an earlier job left.
++    pub fn reusing(mut self, cache: StyleCache) -> Self {
++        self.cache = cache;
++        self
++    }
++
++    /// 📤️ Hands the renderings to the next job, also from a job that did not finish.
++    pub fn take_cache(&mut self) -> StyleCache {
++        std::mem::take(&mut self.cache)
+     }
+ 
+     pub fn done(&self) -> bool {
+@@ -542,41 +630,80 @@
+                 }
+                 let result = (*job).into_result(&mut BlockingTurns::new(65536))?;
+                 if result.empty || result.image.pixels.chunks_exact(4).all(|pixel| pixel[3] == 0) {
++                    self.cache.layers.remove(&id);
+                     self.at += 1;
+-                } else {
+-                    let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
+-                    let job = StyleRenderJob::new(result.image, style)?;
+-                    self.current = Some(Current::Style { job: Box::new(job), parent, origin: result.origin });
+-                }
++                    return Ok(covered);
++                }
++                let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?;
++                let image = result.image;
++                let held = self.cache.layers.get(&id).filter(|held| held.style == *style && held.content.width == image.width && held.content.height == image.height);
++                let changed = held.map(|held| (coverage_changes(&held.content, &image), i64::from(held.radius)));
++                if let Some((None, _)) = changed {
++                    let held = self.cache.layers.get_mut(&id).ok_or(PixelEditError::Invalid("Style rendering is missing"))?;
++                    if held.content.pixels != image.pixels {
++                        held.content = Arc::new(image);
++                    }
++                    self.replace(&id, parent, result.origin)?;
++                    self.at += 1;
++                    return Ok(covered);
++                }
++                let (width, height) = (i64::from(image.width), i64::from(image.height));
++                let narrowed = changed.and_then(|(changed, radius)| changed.map(|[left, top, right, bottom]| {
++                    let grown = |by: i64, low: [i64; 2], high: [i64; 2]| [(left - by).max(low[0]), (top - by).max(low[1]), (right + by).min(high[0]), (bottom + by).min(high[1])];
++                    let pad = self.cache.layers.get(&id).map_or(0, |held| i64::from(held.pad));
++                    (grown(radius, [-pad, -pad], [width + pad, height + pad]), grown(2 * radius, [0, 0], [width, height]))
++                }));
++                let narrowed = narrowed.filter(|(_, crop)| (crop[2] - crop[0]) * (crop[3] - crop[1]) < width * height);
++                let (job, part) = match narrowed {
++                    Some((changed, crop)) => (StyleRenderJob::new(cut(&image, crop), style)?, Some(Part { content: image, changed, corner: [crop[0], crop[1]] })),
++                    None => (StyleRenderJob::new(image, style)?, None),
++                };
++                self.cache.restyled += (job.width * job.height) as u64;
++                self.current = Some(Current::Style { job: Box::new(job), parent, origin: result.origin, part });
+                 Ok(covered)
+             }
+-            Some(Current::Style { mut job, parent, origin }) => {
++            Some(Current::Style { mut job, parent, origin, part }) => {
+                 let covered = job.advance(budget)?;
+                 if !job.done() {
+-                    self.current = Some(Current::Style { job, parent, origin });
++                    self.current = Some(Current::Style { job, parent, origin, part });
+                     return Ok(covered);
+                 }
++                let radius = job.radius();
+                 let (content, planes) = (*job).finish()?;
+-                self.replace(&id, parent, origin, content, planes)?;
++                let style = self.styles.get(&id).ok_or(PixelEditError::Invalid("Layer style is missing"))?.clone();
++                let styled = match part {
++                    None => Styled { style, content: Arc::new(content), pad: planes.pad, radius, under: Arc::new(planes.under), over: planes.over.map(Arc::new) },
++                    Some(part) => {
++                        let held = self.cache.layers.get(&id).ok_or(PixelEditError::Invalid("Style rendering is missing"))?;
++                        let pad = i64::from(held.pad);
++                        let under = paste(&held.under, &planes.under, pad, part.corner, part.changed);
++                        let over = held.over.as_ref().zip(planes.over.as_ref()).map(|(whole, plane)| paste(whole, plane, pad, part.corner, part.changed));
++                        Styled { style, content: Arc::new(part.content), pad: held.pad, radius, under, over }
++                    }
++                };
++                self.cache.layers.insert(id.clone(), styled);
++                self.replace(&id, parent, origin)?;
+                 self.at += 1;
+                 Ok(covered)
+             }
+         }
+     }
+ 
+-    fn replace(&mut self, id: &str, parent: [f64; 6], origin: [f64; 2], content: RasterImage, planes: StylePlanes) -> Result<(), PixelEditError> {
++    fn replace(&mut self, id: &str, parent: [f64; 6], origin: [f64; 2]) -> Result<(), PixelEditError> {
+         let back = inverse(parent)?;
+-        let pad = f64::from(planes.pad);
++        let held = self.cache.layers.get(id).ok_or(PixelEditError::Invalid("Style rendering is missing"))?;
++        let pad = f64::from(held.pad);
++        let (content, under, over) = (Arc::clone(&held.content), Arc::clone(&held.under), held.over.clone());
+         let images = &mut self.input.images;
+-        let mut plane = |part: &str, image: RasterImage, corner: [f64; 2], clipping: bool| {
++        let mut plane = |part: &str, image: Arc<RasterImage>, corner: [f64; 2], clipping: bool| {
+             let key = format!("\u{1}style:{id}:{part}");
+             let center = [corner[0] + f64::from(image.width) / 2.0, corner[1] + f64::from(image.height) / 2.0];
+-            images.push((key.clone(), RasterSourceLease::Contiguous(RasterLease(Arc::new(image)))));
++            images.push((key.clone(), RasterSourceLease::Contiguous(RasterLease(image))));
+             RasterStackLayer { id: key.clone(), visible: true, clipping, opacity: 1.0, blend_mode: CompositeBlend::Normal, transform: transform(multiply(back, [1.0, 0.0, 0.0, 1.0, center[0], center[1]])), mask: None, content: RasterStackContent::Pixel { width: None, height: None, image_key: Some(key) } }
+         };
+         let outer = [origin[0] - pad, origin[1] - pad];
+-        let mut children = vec![plane("under", planes.under, outer, false), plane("content", content, origin, false)];
+-        let over = planes.over.map(|image| plane("over", image, outer, true));
++        let mut children = vec![plane("under", under, outer, false), plane("content", content, origin, false)];
++        let over = over.map(|image| plane("over", image, outer, true));
+         let mut path = Vec::new();
+         locate(&self.input.layers, id, IDENTITY, &mut path).ok_or(PixelEditError::Invalid("Styled layer is missing"))?;
+         let index = path.pop().ok_or(PixelEditError::Invalid("Styled layer is missing"))?;
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/🧪️tests/🦀️.rs
+@@ -122,8 +122,8 @@
+     assert!(job.take_input().is_err());
+ }
+ 
+-/// 🩹️ Painting at the edge of a layer with a shadow forty pixels off: the composite refreshed from the shown picture, told
+-/// that the layer's image changed only inside the painted rectangle, equals the composite made from nothing.
++/// 🩹️ Painting at the edge of a layer with a shadow forty pixels off: the composite refreshed from the shown picture, which
++/// finds the changed pixels of the restyled layer itself, equals the composite made from nothing.
+ #[test]
+ fn a_shortcut_refresh_over_a_styled_layer_equals_a_whole_composite() {
+     let style = style(&serde_json::json!({"dropShadow":{"color":"#000000","opacity":0.6,"offsetX":40.0,"offsetY":40.0,"blur":12.0},"outline":{"color":"#ff0000ff","width":5.0,"position":"outside"}}));
+@@ -149,10 +149,41 @@
+     let plan = shown.composite().expect("composite").plan();
+     let canvas = result(shown);
+     let mut refreshed = job(&after);
+-    refreshed.refresh(CompositeRefresh { plan: Some(plan), stale: Vec::new(), view: None, canvas, changed: Some((Arc::as_ptr(&after) as usize, [150, 150, 180, 180])) });
++    refreshed.refresh(CompositeRefresh { plan: Some(plan), stale: Vec::new(), view: None, canvas, changed: Vec::new() });
+     run(&mut refreshed);
+     assert!(refreshed.composite().expect("composite").tiles() < 16, "only the reachable tiles are composited again");
+     let mut whole = job(&after);
+     run(&mut whole);
+     assert_eq!(result(refreshed), result(whole));
+ }
++
++/// 🧮️ A small change to a large styled layer renders style planes only as far as the style reaches, and they match a
++/// rendering of the whole layer.
++#[test]
++fn a_restyle_after_a_small_change_renders_only_its_reach() {
++    let style = style(&serde_json::json!({"dropShadow":{"color":"#000000","opacity":0.6,"offsetX":20.0,"offsetY":10.0,"blur":8.0},"outline":{"color":"#ff0000ff","width":4.0,"position":"center"}}));
++    let picture = |paint: bool| {
++        let mut pixels = vec![0_u8; 512 * 512 * 4];
++        for y in 100..400_usize { for x in 100..400_usize { pixels[(y * 512 + x) * 4..(y * 512 + x) * 4 + 4].copy_from_slice(&[10, 120, 60, 255]); } }
++        if paint { for y in 420..440_usize { for x in 420..440_usize { pixels[(y * 512 + x) * 4..(y * 512 + x) * 4 + 4].copy_from_slice(&[220, 30, 30, 255]); } } }
++        Arc::new(RasterImage { width: 512, height: 512, pixels })
++    };
++    let run = |card: &Arc<RasterImage>, cache: StyleCache| {
++        let input = RasterStackInput { layers: vec![layer("card", "card")], images: vec![("card".into(), RasterSourceLease::Contiguous(RasterLease(Arc::clone(card))))] };
++        let mut styled = StyledStackJob::new(input, BTreeMap::from([("card".to_string(), style.clone())]), None).reusing(cache);
++        while !styled.advance(TURN).expect("styles advance").done {}
++        let cache = styled.take_cache();
++        let mut job = RasterStackJob::new(styled.take_input().expect("styled stack"));
++        job.frame([-384.0, -384.0], [768, 768]);
++        while !job.advance(TURN, &mut RetainedWorkLedger::new(STOCK), &mut None).expect("composite advances").done {}
++        (job.into_result(&mut BlockingTurns::new(65536)).expect("composite result").image.pixels, cache)
++    };
++    let (_, cache) = run(&picture(false), StyleCache::default());
++    let first = cache.restyled();
++    let (narrowed, cache) = run(&picture(true), cache);
++    assert!((cache.restyled() - first) * 4 < first, "{} of {first}", cache.restyled() - first);
++    let (whole, _) = run(&picture(true), StyleCache::default());
++    assert!(narrowed.iter().zip(&whole).all(|(a, b)| a.abs_diff(*b) <= 1));
++    let again = cache.restyled();
++    assert_eq!(run(&picture(true), cache).1.restyled(), again, "an unchanged layer is not rendered again");
++}
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🦀️.rs
+@@ -91,10 +91,15 @@
+     }
+ }
+ 
+-/// ♻️ What an incremental composite starts from: the plan of the shown picture, its tiles still unfinished, the visible world rectangle `[x0,y0,x1,y1]`, a reusable canvas and, when one image changed only inside a rectangle of its own pixels, that image's address with the rectangle.
++/// 🩹️ The image at address `to` differs from the one at address `from` only inside `rect` of its pixels.
++#[derive(Clone,Copy,Debug)]
++#[derive(semio_framework_value::RetireOwned)]
++pub struct CompositeChange {pub from:usize,pub to:usize,pub rect:CompositeRect}
++
++/// ♻️ What an incremental composite starts from: the plan of the shown picture, its tiles still unfinished, the visible world rectangle `[x0,y0,x1,y1]`, a reusable canvas and the images known to differ from earlier ones only inside a rectangle of their pixels.
+ #[derive(Debug,Default)]
+ #[derive(semio_framework_value::RetireOwned)]
+-pub struct CompositeRefresh {pub plan:Option<CompositePlan>,pub stale:Vec<u32>,pub view:Option<[f64;4]>,pub canvas:Vec<u8>,pub changed:Option<(usize,CompositeRect)>}
++pub struct CompositeRefresh {pub plan:Option<CompositePlan>,pub stale:Vec<u32>,pub view:Option<[f64;4]>,pub canvas:Vec<u8>,pub changed:Vec<CompositeChange>}
+ 
+ #[derive(Clone,Copy,Debug)]
+ #[derive(semio_framework_value::RetireOwned)]
+@@ -162,7 +167,6 @@
+         let Some(refresh)=self.refresh.as_ref()else{return Err(PixelEditError::Invalid("Refresh state disappeared"))};
+         let positional=self.commands.iter().any(|step|matches!(&step.command,Command::Effect{kernel,..} if kernel.positional()));
+         let carried=refresh.plan.as_ref().and_then(|plan|plan.carry(self.origin).filter(|offset|!positional||*offset==[0;2]).map(|offset|(plan,offset)));
+-        let changed_within=refresh.changed;
+         let damage=&mut self.damage;
+         let Some((plan,offset))=carried else{damage.marks.resize(tile_count(width,height),1);return self.select(width,height);};
+         if !damage.begun{
+@@ -182,10 +186,11 @@
+                 (true,_,Some(mask))=>(mask.width,mask.height,mask.inverse),
+                 _=>return Err(PixelEditError::Invalid("Compared commands disappeared")),
+             };
+-            let bounds=match(&b.command,changed_within){
+-                (Command::Draw{image:RasterSourceLease::Contiguous(image),..},Some((owner,rect))) if !at.mask&&Arc::as_ptr(&image.0) as usize==owner&&rect[0]<rect[2].min(columns)&&rect[1]<rect[3].min(rows)=>[rect[0],rect[1],rect[2].min(columns),rect[3].min(rows)],
+-                _=>[0,0,columns,rows],
++            let narrowed=match(&a.command,&b.command){
++                (Command::Draw{image:RasterSourceLease::Contiguous(from),..},Command::Draw{image:RasterSourceLease::Contiguous(to),..}) if !at.mask=>refresh.changed.iter().find(|change|change.from==Arc::as_ptr(&from.0) as usize&&change.to==Arc::as_ptr(&to.0) as usize).map(|change|change.rect),
++                _=>None,
+             };
++            let bounds=match narrowed{Some(rect) if rect[0]<rect[2].min(columns)&&rect[1]<rect[3].min(rows)=>[rect[0],rect[1],rect[2].min(columns),rect[3].min(rows)],_=>[0,0,columns,rows]};
+             if at.y<bounds[1]{at.y=bounds[1];}
+             for _ in 0..COMPARE_RUNS{
+                 if at.y>=bounds[3]{break;}
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🔲️tiles/🧪️tests/🦀️.rs
+@@ -93,12 +93,12 @@
+ }
+ 
+ /// 🖼️ The shown picture as a host keeps it: finished tiles land on it, its plan and unfinished tiles seed the next composite.
+-struct Shown {pixels:Vec<u8>,plan:Option<CompositePlan>,stale:Vec<u32>,canvas:Vec<u8>,changed:Option<(usize,[u32;4])>}
++struct Shown {pixels:Vec<u8>,plan:Option<CompositePlan>,stale:Vec<u32>,canvas:Vec<u8>,changed:Vec<CompositeChange>}
+ impl Shown {
+     /// 🔁️ Composites `scene` over the shown picture, abandoning after `stop` finished tiles.
+     fn composite(&mut self,scene:&Scene,grant:usize,stop:usize,view:Option<[f64;4]>)->usize{
+         let mut job=job(scene);
+-        job.refresh(CompositeRefresh{plan:self.plan.clone(),stale:self.stale.clone(),view,canvas:std::mem::take(&mut self.canvas),changed:self.changed});
++        job.refresh(CompositeRefresh{plan:self.plan.clone(),stale:self.stale.clone(),view,canvas:std::mem::take(&mut self.canvas),changed:self.changed.clone()});
+         let mut done=false;
+         while !done&&!(job.tiling()&&job.finished_tiles()>=stop){done=turn(&mut job,grant);}
+         let(width,height)=(scene.width as usize,scene.height as usize);
+@@ -123,7 +123,7 @@
+         total
+     }
+ }
+-fn shown()->Shown{Shown{pixels:Vec::new(),plan:None,stale:Vec::new(),canvas:Vec::new(),changed:None}}
++fn shown()->Shown{Shown{pixels:Vec::new(),plan:None,stale:Vec::new(),canvas:Vec::new(),changed:Vec::new()}}
+ 
+ /// 🐢️ The compositor's definition evaluated one pixel over the whole stack at a time, without tiles or culling.
+ fn pixel(scene:&Scene,layers:&[Node],world:CompositeAffine,x:f64,y:f64,mut back:[f64;4])->[f64;4]{
+@@ -184,9 +184,10 @@
+     picture.composite(&current,1<<20,usize::MAX,None);
+     for change in fixture["edits"].as_array().unwrap(){
+         let Some(paint)=change.get("paint") else{continue};
++        let before=current.images[paint["image"].as_str().unwrap()].clone();
+         edit(&mut current,change);
+         let[x,y,w,h]:[u32;4]=std::array::from_fn(|i|number(&paint["rect"][i]));
+-        picture.changed=Some((Arc::as_ptr(&current.images[paint["image"].as_str().unwrap()]) as usize,[x,y,x+w,y+h]));
++        picture.changed=vec![CompositeChange{from:Arc::as_ptr(&before) as usize,to:Arc::as_ptr(&current.images[paint["image"].as_str().unwrap()]) as usize,rect:[x,y,x+w,y+h]}];
+         picture.composite(&current,97,usize::MAX,None);
+         assert_eq!(differences(&picture.pixels,&full(&current,1<<20)),0);
+     }

@@ -81,7 +81,7 @@ pub mod original {
 #[path = "."]
 pub mod reference {
     pub use crate::snapshot::reference::*;
-    use crate::model::{EntityId, Model};
+    use crate::model::Model;
     use crate::snapshot::reference::EnergyModelSnapshot;
     use semio_framework_value::{DslValue, FromValue, ToValue, ValueError};
     #[path = "🔬️round-trip/🦀️.rs"]

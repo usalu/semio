@@ -37,6 +37,15 @@ export interface NormTransient {
   view: ViewLane;
 }
 
+export interface ViewCamera {
+  preset: string | null;
+  yaw: number;
+  pitch: number;
+  panX: number;
+  panY: number;
+  zoom: number | null;
+}
+
 export interface ViewLane {
   activeField: string | null;
   track: string | null;
@@ -49,7 +58,13 @@ export interface ViewLane {
   check: number | null;
   group: number | null;
   menu: boolean;
-  frame: boolean;
+  frame: "all" | "selection" | "worst" | null;
+  scenePage: number;
+  camera: ViewCamera;
+  hiddenLayers: string[];
+  colourMap: string | null;
+  section: number | null;
+  deformationScale: number | null;
 }
 
 export interface PeerDrag {

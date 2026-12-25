@@ -1,0 +1,282 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -140,12 +140,25 @@
+     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
+     let number = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+     let files = demo_archive_files().await;
+-    let whole = load_demo_paged(&files, 4096, 1, None).await;
++    let whole = load_demo_paged(&files, Some((4096, 1)), None).await;
+     for pages in fixture["pages"].as_array().unwrap() {
+-        assert_eq!(load_demo_paged(&files, number(&pages["bytes"]), number(&pages["every"]), None).await, whole, "{pages}");
++        assert_eq!(load_demo_paged(&files, Some((number(&pages["bytes"]), number(&pages["every"]))), None).await, whole, "{pages}");
+     }
+     for items in fixture["pagedItems"].as_array().unwrap() {
+-        assert_eq!(load_demo_paged(&files, 4096, 1, Some(number(items))).await, whole, "{items} retained items per cleanup turn");
++        assert_eq!(load_demo_paged(&files, Some((4096, 1)), Some(number(items))).await, whole, "{items} retained items per cleanup turn");
++    }
++}
++
++/// 🌐️ The browser's own door under the same starvation: one `LoadDocumentArchive` command in wire pages, decoded as the
++/// reactor decodes it, admitted by whichever archive owner the decode built, polled while the body is painted between polls.
++#[semio_framework_async_macros::async_test]
++async fn demo_load_command_survives_a_grant_that_runs_out_between_paints() {
++    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
++    let files = demo_archive_files().await;
++    println!("Demo archive: pack {} bytes, SPR {} bytes", files.pack.len(), files.spr.len());
++    let whole = load_demo_paged(&files, None, None).await;
++    for items in fixture["pagedItems"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, None, Some(items.as_u64().unwrap() as usize)).await, whole, "{items} retained items per cleanup turn");
+     }
+ }
+ 
+@@ -165,10 +178,11 @@
+     bytes
+ }
+ 
+-/// 🪟️ One whole paged load: `page` bytes arrive every `every` turns; `items` bounds each cleanup turn's retained items,
+-/// and the turn's fuel is taken at a step boundary its number chooses. Every fifth ingress and admission turn has no item.
++/// 🪟️ One whole load through a folder door (`page` bytes every `every` turns) or the command door (`None`); `items` bounds
++/// each cleanup turn's retained items, and the turn's fuel is taken at a step boundary its number chooses. Every fifth
++/// ingress, decode and admission turn has no item.
+ /// A funded turn follows each starved one, as the host's next turn does.
+-async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, page: usize, every: usize, items: Option<usize>) -> (u64, u64, String) {
++async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, door: Option<(usize, usize)>, items: Option<usize>) -> (u64, u64, String) {
+     use semio_framework_value::RetainedCloneGrant;
+     use semio_os_kernel::os_spr::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, FolderDocumentIdentity, PagedDocumentArchiveIngress};
+     use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
+@@ -176,7 +190,154 @@
+     use semio_plugin::{EditorApp, PluginApp};
+     use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
+ 
+-    let at = format!("{page} bytes every {every} turns, {items:?} items");
++    let at = format!("door {door:?}, pack {} and SPR {} bytes, {items:?} items", files.pack.len(), files.spr.len());
++    let policy = raster_mounted_owner_policy();
++    let mut scope = OriginalFixtureScope::admit();
++    let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++    app.bind_instance_id(1).await;
++    let cx = scope.cx();
++    artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, cx).expect("the cancellation issuer");
++    let starved = |turn: usize, grant: RetainedCloneGrant| RetainedCloneGrant { maximum_items: if turn % 5 == 4 { 0 } else { grant.maximum_items }, ..grant };
++
++    if let Some((page, every)) = door {
++
++    } else {
++        admit_demo_command(&mut app, cx, files, &starved, &at).await;
++    }
++
++    let mut finished = None;
++    let (mut counts, mut unmoved) = ((0, 0), 0);
++    for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the cleanup turn");
++        let narrowed = semio_framework_value::RetainedCloneGrant { maximum_items: items.map_or(grant.maximum_items, |items| items), ..cx.retained_grant() };
++        let spent_after = items.map(|items| turn % (items + 2));
++        cx.with_retained_loan(narrowed, |cx| {
++            for pass in 0..LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN {
++                if spent_after == Some(pass) {
++                    cx.consume_fuel(cx.fuel_remaining());
++                }
++                if !plugin_step_live_cleanup(&runtime, cx)? {
++                    break;
++                }
++            }
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("turn {turn}, {items:?} items: live cleanup failed: {failure:?}"));
++        let status = plugin_poll_document_load(&runtime, 1, &mut artifact_app_laws::fixture_identity(), cx).await.unwrap_or_else(|failure| panic!("turn {turn}, {items:?} items: poll failed: {failure:?}"));
++        match status.state {
++            DocumentArchiveLoadState::Ready => {
++                finished = Some((status.completed, status.total));
++                break;
++            }
++            DocumentArchiveLoadState::Running => {}
++            state => panic!("turn {turn}, {items:?} items, host {host:?}: the load ended {state:?} at {}/{}: {}", status.completed, status.total, String::from_utf8_lossy(&status.fault)),
++        }
++        unmoved = if (status.completed, status.total) == counts { unmoved + 1 } else { 0 };
++        counts = (status.completed, status.total);
++        if unmoved > STANDSTILL_TURNS {
++            let instance = cell.host_instance().expect("the loading instance");
++            panic!("turn {turn}, {items:?} items, host {host:?}: the load stands at {counts:?}: {}", artifact_app_laws::fixture_document_load_diagnostic(&instance.app, cx));
++        }
++    }
++    let (completed, total) = finished.unwrap_or_else(|| panic!("{items:?} items: the Demo load never finished"));
++    let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++    let shown = {
++        let mut instance = cell.host_instance().expect("the loaded instance");
++        instance.app.acknowledge_document_archive_load(artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION).expect("acknowledge the Demo archive");
++        artifact_app_laws::render_registered_fixture_app(&mut instance.app, body, &context::raster_view_state(), cx).await.expect("render the loaded Demo")
++    };
++    drop(cell);
++    plugin_destroy_app(&runtime, 1).await.expect("discard the instance");
++    for _ in 0..OriginalFixtureCaller::maximum_turns() {
++        if runtime.close_quarantine.borrow().get(1).is_none() {
++            break;
++        }
++        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the close turn");
++        plugin_step_close_cleanup(&runtime, cx).expect("close the instance");
++    }
++    (completed, total, shown)
++}
++
++/// 🪟️ A host reopens a document through the paged receiver, which the load above never enters: the Demo must come back
++/// that way too, under the fixture's grants and under the grants a browser host issues to Raster.
++#[semio_framework_async_macros::async_test]
++async fn demo_document_reopens_through_the_paged_receiver() {
++    use semio_plugin::artifact_app_laws::{self, OriginalFixtureScope};
++    use semio_plugin::{EditorApp, PluginApp};
++    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
++
++    let policy = raster_mounted_owner_policy();
++    let files = demo_archive_files().await;
++    for host in [None, Some(policy.maintenance), Some(policy.preparation)] {
++        let mut scope = OriginalFixtureScope::admit();
++        let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++        app.bind_instance_id(1).await;
++        {
++            let _host = host.map(artifact_app_laws::arm_host_turn_grant);
++            artifact_app_laws::load_paged_document(&mut app, &files, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("host {host:?}: the paged Demo load failed: {failure:?}"));
++        }
++        artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("close the reopened Demo");
++    }
++}
++
++/// 🪫️ The browser's path under the same starvation: the Demo arrives page by page, large, small and late, is received by
++/// the paged receiver, and every cleanup turn runs out of retained items and of fuel at a step boundary.
++#[semio_framework_async_macros::async_test]
++async fn demo_paged_load_survives_late_pages_and_a_grant_that_runs_out() {
++    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
++    let number = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
++    let files = demo_archive_files().await;
++    let whole = load_demo_paged(&files, Some((4096, 1)), None).await;
++    for pages in fixture["pages"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, Some((number(&pages["bytes"]), number(&pages["every"]))), None).await, whole, "{pages}");
++    }
++    for items in fixture["pagedItems"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, Some((4096, 1)), Some(number(items))).await, whole, "{items} retained items per cleanup turn");
++    }
++}
++
++/// 🌐️ The browser's own door under the same starvation: one `LoadDocumentArchive` command in wire pages, decoded as the
++/// reactor decodes it, admitted by whichever archive owner the decode built, polled while the body is painted between polls.
++#[semio_framework_async_macros::async_test]
++async fn demo_load_command_survives_a_grant_that_runs_out_between_paints() {
++    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
++    let files = demo_archive_files().await;
++    println!("Demo archive: pack {} bytes, SPR {} bytes", files.pack.len(), files.spr.len());
++    let whole = load_demo_paged(&files, None, None).await;
++    for items in fixture["pagedItems"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, None, Some(items.as_u64().unwrap() as usize)).await, whole, "{items} retained items per cleanup turn");
++    }
++}
++
++/// 📜️ The version-1 memberless folder archive a host stores: a version octet, the framed Pack and SPR, no member.
++fn folder_archive(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles) -> Vec<u8> {
++    let mut bytes = vec![1u8];
++    for field in [&files.pack, &files.spr] {
++        let mut length = field.len();
++        while length >= 128 {
++            bytes.push((length & 127) as u8 | 128);
++            length >>= 7;
++        }
++        bytes.push(length as u8);
++        bytes.extend_from_slice(field);
++    }
++    bytes.push(0);
++    bytes
++}
++
++/// 🪟️ One whole load through a folder door (`page` bytes every `every` turns) or the command door (`None`); `items` bounds
++/// each cleanup turn's retained items, and the turn's fuel is taken at a step boundary its number chooses. Every fifth
++/// ingress, decode and admission turn has no item.
++/// A funded turn follows each starved one, as the host's next turn does.
++async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, door: Option<(usize, usize)>, items: Option<usize>) -> (u64, u64, String) {
++    use semio_framework_value::RetainedCloneGrant;
++    use semio_os_kernel::os_spr::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, FolderDocumentIdentity, PagedDocumentArchiveIngress};
++    use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
++    use semio_plugin::artifact_app_laws::{self, fixture_next_host_turn, OriginalFixtureCaller, OriginalFixtureScope, LAW_DOCUMENT_LOAD_OPERATION};
++    use semio_plugin::{EditorApp, PluginApp};
++    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
++
++    let at = format!("door {door:?}, pack {} and SPR {} bytes, {items:?} items", files.pack.len(), files.spr.len());
+     let policy = raster_mounted_owner_policy();
+     let mut scope = OriginalFixtureScope::admit();
+     let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
+@@ -251,6 +412,11 @@
+     let mut finished = None;
+     let (mut counts, mut unmoved) = ((0, 0), 0);
+     for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        if door.is_none() && turn % 3 == 2 {
++            fixture_next_host_turn(cx).expect("a paint turn");
++            let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++            let _ = artifact_app_laws::render_registered_fixture_app(&mut app, body, &context::raster_view_state(), cx).await;
++        }
+         fixture_next_host_turn(cx).expect("a cleanup turn");
+         let narrowed = RetainedCloneGrant { maximum_items: items.unwrap_or(cx.retained_grant().maximum_items), ..cx.retained_grant() };
+         let spent_after = items.map(|items| turn % (items + 2));
+@@ -289,3 +455,66 @@
+     artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("close the reopened Demo");
+     (completed, total, shown)
+ }
++
++/// 📮️ Sends the Demo as the browser does: the encoded command's wire pages, one retained decode step per turn, then the
++/// command archive owner when the decode paged a parent field and the whole archive owner when it did not.
++async fn admit_demo_command(app: &mut impl semio_plugin::PluginApp, cx: &mut semio_framework_job::StepContext<'_>, files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, starved: &impl Fn(usize, semio_framework_value::RetainedCloneGrant) -> semio_framework_value::RetainedCloneGrant, at: &str) {
++    use semio_os_kernel::os_spr::channel::{encode_app_command, AppCommand, DocumentArchivePack, PagedAppCommandDecodeCursor};
++    use semio_plugin::artifact_app_laws::{fixture_next_host_turn, OriginalFixtureCaller, LAW_DOCUMENT_LOAD_OPERATION};
++    use semio_plugin::PluginApp;
++
++    let command = AppCommand::LoadDocumentArchive { seq: 1, archive: DocumentArchivePack { parent_pack: files.pack.clone(), parent_spr: files.spr.clone(), members: Vec::new() } };
++    let mut cursor = PagedAppCommandDecodeCursor::new(encode_app_command(&command).await.expect("the load command's wire pages"));
++    let mut decoded = None;
++    for turn in 0.. {
++        assert!(turn < OriginalFixtureCaller::maximum_turns(), "{at}: the command was never decoded");
++        fixture_next_host_turn(cx).expect("a decode turn");
++        let grant = starved(turn, cx.retained_grant());
++        let mut done = false;
++        cx.with_retained_loan(grant, |cx| {
++            done = cursor.step_original(&mut decoded, cx)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{at}: decode failed: {failure:?}"));
++        if done {
++            break;
++        }
++    }
++    let owner = decoded.as_mut().expect("the decoded command");
++    let Some(AppCommand::LoadDocumentArchive { archive, .. }) = owner.original_command_mut() else { panic!("{at}: another command was decoded") };
++    let mut archive = std::mem::take(archive);
++    let paged = owner.archive_parent_pages_mut().is_some();
++    println!("{at}: the command door is {}", if paged { "paged" } else { "whole" });
++    let mut admission = semio_plugin::plugin_app_close_prelude::semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty();
++    for turn in 0.. {
++        assert!(turn < OriginalFixtureCaller::maximum_turns(), "{at}: the command load was never admitted");
++        fixture_next_host_turn(cx).expect("an admission turn");
++        let grant = starved(turn, cx.retained_grant());
++        let mut admitted = false;
++        cx.with_retained_loan(grant, |cx| {
++            admitted = match owner.archive_parent_pages_mut() {
++                Some(pages) => PluginApp::begin_command_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut archive, pages, &mut admission, cx)?,
++                None => PluginApp::begin_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut archive, &mut admission, cx)?,
++            };
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{at}: admission failed: {failure:?}"));
++        if admitted {
++            break;
++        }
++    }
++    for turn in 0.. {
++        assert!(turn < OriginalFixtureCaller::maximum_turns(), "{at}: the command owner never closed");
++        fixture_next_host_turn(cx).expect("a command close turn");
++        let mut closed = false;
++        let grant = cx.retained_grant();
++        cx.with_retained_loan(grant, |cx| {
++            closed = owner.close_original_step(cx)? && cursor.close_original_step(cx)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{at}: command close failed: {failure:?}"));
++        if closed {
++            break;
++        }
++    }
++}

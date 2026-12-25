@@ -10,6 +10,7 @@ type Fem3dArtifact {
   loadCases: [FemLoadCase!]! @state(class: ARTIFACT)
   combinations: [FemCombination!]! @state(class: ARTIFACT)
   analysis: FemAnalysisSettings! @state(class: ARTIFACT)
+  mesh: FemMeshSettings @state(class: ARTIFACT)
 }
 
 
@@ -17,6 +18,13 @@ type FemAnalysisSettings {
   modalCount: Int!
   bucklingCount: Int!
   deformationScale: Float!
+  solver: FemSolver
+  tolerance: Float
+  maxIterations: Int
+  preconditioner: FemPreconditioner
+  residualLimit: Float
+  eigenTolerance: Float
+  eigenMaxIterations: Int
 }
 
 type FemNode {
@@ -55,6 +63,7 @@ type FemMaterial {
   g: Float!
   nu: Float!
   rho: Float!
+  alpha: Float
 }
 
 type FemSection {
@@ -70,4 +79,34 @@ type FemSupport {
   id: String!
   nodeId: String!
   fixed: [String!]!
+  spring: FemSupportSpring
+  face: FemSupportFace
 }
+
+type FemSupportSpring {
+  tx: Float!
+  ty: Float!
+  tz: Float!
+  rx: Float!
+  ry: Float!
+  rz: Float!
+}
+
+type FemSupportFace {
+  solidId: String!
+  index: Int!
+}
+
+enum FemElementOrder { linear quadratic }
+enum FemSingularityMode { off detect refine }
+enum FemSolver { direct iterative }
+enum FemPreconditioner { jacobi ssor }
+type FemSingularitySettings { mode: FemSingularityMode! cornerAngle: Float! sizeRatio: Float! radius: Float pointLoads: Boolean! pointSupports: Boolean! }
+type FemAdaptiveSettings { enabled: Boolean! targetError: Float! maxIterations: Int! singularReach: Float! passGrowth: Float! }
+type FemNodeMeshTarget { id: String! }
+type FemElementMeshTarget { id: String! }
+type FemSolidMeshTarget { id: String! }
+type FemPointMeshTarget { at: [Float!]! }
+union FemMeshTarget = FemNodeMeshTarget | FemElementMeshTarget | FemSolidMeshTarget | FemPointMeshTarget
+type FemMeshSize { id: String! target: FemMeshTarget! size: Float! radius: Float }
+type FemMeshSettings { order: FemElementOrder! size: Float minSize: Float! maxSize: Float! growthRate: Float! minAngle: Float! maxElements: Int! smoothingIterations: Int! singularities: FemSingularitySettings! adaptive: FemAdaptiveSettings! sizes: [FemMeshSize!]! }

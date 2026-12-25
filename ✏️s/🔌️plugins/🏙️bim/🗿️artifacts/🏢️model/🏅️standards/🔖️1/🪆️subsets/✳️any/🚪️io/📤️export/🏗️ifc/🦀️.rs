@@ -91,7 +91,7 @@ pub const STAGES: &[Stage] = &[
 ];
 
 /// 🏗️ The Part-21 document of `model` in `schema` from its inference, plus a note per item that could not be written.
-pub fn inferred_to_part21(schema: Schema, model: &ModelSnapshot, inferred: &ModelInference) -> (Part21Document, Vec<String>) {
+pub fn inferred_to_part21(schema: Schema, model: &ModelSnapshot, inferred: &ModelInference) -> (Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) {
     let mut export = Export::new(schema, model, inferred);
     for (_, stage) in STAGES {
         stage(&mut export);
@@ -100,7 +100,7 @@ pub fn inferred_to_part21(schema: Schema, model: &ModelSnapshot, inferred: &Mode
 }
 
 /// 🏁️ Seals an export whose stages have all run: the document with its header and the notes.
-pub fn finish(mut export: Export<'_>, model: &ModelSnapshot) -> (Part21Document, Vec<String>) {
+pub fn finish(mut export: Export<'_>, model: &ModelSnapshot) -> (Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) {
     let notes = std::mem::take(&mut export.notes);
     let head = header(model, export.ifc.schema);
     (export.ifc.finish(head), notes)
@@ -113,24 +113,24 @@ const IFC_FIELDS: u64 = kinds::LEVELS | kinds::LAYOUTS | kinds::CURTAINS | kinds
     | kinds::MEPS | kinds::ENERGY | kinds::STRUCTURE | kinds::VIEWS;
 
 /// 🏗️ Writes the Part-21 document using the inference fields required by its export stages.
-pub fn model_to_part21(schema: Schema, model: &ModelSnapshot) -> Result<(Part21Document, Vec<String>), String> {
+pub fn model_to_part21(schema: Schema, model: &ModelSnapshot) -> Result<(Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     instance::probe::<IFC_FIELDS, _>(None, model, |inferred| inferred_to_part21(schema, model, inferred)).map_err(|error| error.to_string())
 }
 
 /// 📤️ The IFC 2x3 file bytes of `model` plus a note per item that could not be written.
-pub fn export_ifc2x3(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), String> {
+pub fn export_ifc2x3(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (document, notes) = model_to_part21(Schema::Ifc2x3, model)?;
     Ok((encode(Schema::Ifc2x3, document)?, notes))
 }
 
 /// 📤️ The IFC4 file bytes of `model` plus a note per item that could not be written.
-pub fn export_ifc4(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), String> {
+pub fn export_ifc4(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (document, notes) = model_to_part21(Schema::Ifc4, model)?;
     Ok((encode(Schema::Ifc4, document)?, notes))
 }
 
 /// 📤️ The IFC 4.3 (ADD2) file bytes of `model` plus a note per item that could not be written.
-pub fn export_ifc4x3(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), String> {
+pub fn export_ifc4x3(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (document, notes) = model_to_part21(Schema::Ifc4x3, model)?;
     Ok((encode(Schema::Ifc4x3, document)?, notes))
 }
@@ -173,7 +173,7 @@ impl StagedExport {
     }
 
     /// ⏩️ Runs the next stage; the document and its notes once the last has run, `None` before.
-    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Option<(Part21Document, Vec<String>)> {
+    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Option<(Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>)> {
         self.step_with_levels(model, inferred, None)
     }
 
@@ -182,7 +182,7 @@ impl StagedExport {
         &mut self,
         model: &ModelSnapshot,
         level_of: impl Fn(&str) -> Option<StoreyLevel>,
-    ) -> Option<(Part21Document, Vec<String>)> {
+    ) -> Option<(Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>)> {
         self.step_with_levels(model, &ModelInference::default(), Some(&level_of))
     }
 
@@ -191,7 +191,7 @@ impl StagedExport {
         model: &ModelSnapshot,
         inferred: &ModelInference,
         levels: Option<&dyn Fn(&str) -> Option<StoreyLevel>>,
-    ) -> Option<(Part21Document, Vec<String>)> {
+    ) -> Option<(Part21Document, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>)> {
         let mut export = Export::resume(model, inferred, self.staged.take()?);
         if let Some((name, stage)) = STAGES.get(self.next) {
             match (*name, levels) {

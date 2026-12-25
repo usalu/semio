@@ -124,3 +124,20 @@ fn joint_remedies_share_atomic_apply_preview_and_fixture_output() {
     assert!(apply_remedy_edit(&report, "joint", 0, 0, &mut unchanged).is_err());
     assert_eq!(unchanged, tree);
 }
+
+/// 🌡️ A temperature remedy carries K and writes the unit its target field stores.
+#[test]
+fn temperature_remedies_write_the_unit_their_field_stores() {
+    use semio_s_plugin_norm_compliance::{CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🌡️temperature-remedy/🔣️.json")).unwrap();
+    let kelvin = |value: &serde_json::Value| Quantity::new(QuantityKind::Temperature, value.as_f64().unwrap());
+    for case in fixture["cases"].as_array().unwrap() {
+        let subject = SubjectRef::new("fixture", "temperature", LocalizedCopy::new("Temperature", "Temperatur"));
+        let remedy = Remedy::at_most(subject.clone(), kelvin(&case["current"]), kelvin(&case["required"]), LocalizedCopy::new("Apply", "Anwenden"));
+        let mut report = CheckReport::default();
+        report.push(CheckResult::assess("t", "fixture", ClauseId::new("fixture", "1", "1"), subject, LocalizedCopy::new("Limit", "Grenze")).utilization(kelvin(&case["current"]), kelvin(&case["required"])).remedy(remedy).build());
+        let tree = DslValue::from(&serde_json::json!({ "temperature": case["field"] }));
+        let (_, written) = remedy_edit(&report, "t", 0, 0, &tree).unwrap();
+        assert!((written.as_f64().unwrap() - case["written"].as_f64().unwrap()).abs() < 1e-9, "{}", case["name"]);
+    }
+}

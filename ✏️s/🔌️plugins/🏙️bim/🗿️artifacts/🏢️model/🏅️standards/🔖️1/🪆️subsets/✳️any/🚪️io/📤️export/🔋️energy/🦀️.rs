@@ -2,7 +2,7 @@
 //! `energy_envelopes` of the inference (surfaces with boundary, neighbour, polygon and transmittance) and the authored layers, conditions, window and door data and site; it computes no geometry. The payload is the
 //! artifact's own text, the `.energy` file its editor opens ([`document::dsl_text`]); [`document::json_text`] writes the same snapshot as the JSON document its `s.stdio.json` export writes, which the schema `🔣️.json`
 //! types member by member. A job runs the stages of [`build::STAGES`] one per step with [`StagedEnergy`] and stops between two.
-//! 🔖 `IoFidelity::Lossy`: the energy model has no home for the ground factor of a surface against the ground, the frame fraction of a window (it is folded into the SHGC), the visible transmittance, the infiltration and
+//! 🔖 `IoFidelity::Lossy`: the energy model has no home for the ground factor of a surface against the ground, the frame fraction of a window (it is folded into the SHGC), the leakage at 50 Pa (only the air change rate under natural conditions is modelled) and
 //! the weather; windows and doors behind a partition are merged into their wall; curtain walls and surfaces without thermal data are not written (each is a note, a warning of the hop).
 //! 📎 ../../../../../../../../../🔋️energy/🗿️artifacts/🔋️model/🦀️.rs
 
@@ -48,7 +48,7 @@ impl StagedEnergy {
     }
 
     /// ⏩️ Runs the next stage; the model and its notes once the last has run, `None` before. A refusal ends the export.
-    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Option<(EnergyModel, Vec<String>)>, String> {
+    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Option<(EnergyModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>)>, String> {
         if let Some((_, stage)) = STAGES.get(self.next) {
             stage(&mut self.build, model, inferred)?;
             self.next += 1;
@@ -61,7 +61,7 @@ impl StagedEnergy {
 }
 
 /// 🏗️ The energy model of `model` from its inference, plus a note per item that could not be written as it is.
-pub fn inferred_to_energy(model: &ModelSnapshot, inferred: &ModelInference) -> Result<(EnergyModel, Vec<String>), String> {
+pub fn inferred_to_energy(model: &ModelSnapshot, inferred: &ModelInference) -> Result<(EnergyModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let mut staged = StagedEnergy::new();
     loop {
         if let Some(done) = staged.step(model, inferred)? {
@@ -71,24 +71,24 @@ pub fn inferred_to_energy(model: &ModelSnapshot, inferred: &ModelInference) -> R
 }
 
 /// 🏗️ The energy model of `model`, the inference coming from the shared session: an export after an edit recomputes only what the edit touched.
-pub fn model_to_energy(model: &ModelSnapshot) -> Result<(EnergyModel, Vec<String>), String> {
+pub fn model_to_energy(model: &ModelSnapshot) -> Result<(EnergyModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     instance::probe::<{ kinds::ENERGY }, _>(None, model, |inferred| inferred_to_energy(model, inferred)).map_err(|error| error.to_string())?
 }
 
 /// 📤️ The `.energy` text of `model` plus a note per item that could not be written as it is.
-pub fn export_energy(model: &ModelSnapshot) -> Result<(String, Vec<String>), String> {
+pub fn export_energy(model: &ModelSnapshot) -> Result<(String, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (energy, notes) = model_to_energy(model)?;
     Ok((semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::document::dsl_text(&energy)?, notes))
 }
 
 /// 📤️ The JSON snapshot of `model` plus a note per item that could not be written as it is.
-pub fn export_energy_json(model: &ModelSnapshot) -> Result<(String, Vec<String>), String> {
+pub fn export_energy_json(model: &ModelSnapshot) -> Result<(String, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (energy, notes) = model_to_energy(model)?;
     Ok((semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::document::json_text(&energy)?, notes))
 }
 
-fn warning(note: String) -> semio_framework_diagnostic::Diagnostic {
-    semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.energy.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: note, expected: None, scope: Default::default() }
+fn warning(note: semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note) -> semio_framework_diagnostic::Diagnostic {
+    semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new("bim.energy.export.skipped"), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::bilingual(&note), expected: None, scope: Default::default() }
 }
 
 #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🔋️energy/🔖️1/✳️any/🦀️.rs"]

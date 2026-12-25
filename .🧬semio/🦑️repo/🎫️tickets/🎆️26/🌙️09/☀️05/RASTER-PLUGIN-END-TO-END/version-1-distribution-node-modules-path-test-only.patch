@@ -1,0 +1,27 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts
+@@ -95,15 +95,22 @@
+   return Object.freeze({ version: 1, paths: files, moduleEntries });
+ }
+ 
++/** 📦️ Names an installed dependency file by its `node_modules` coordinate, wherever the dependency store keeps it. */
++function installedCoordinate(path: string): string {
++  return path.replace(/^\.cache\/.*?\/node_modules\//u, "node_modules/");
++}
++
+ /** 🧵️ Resolves a chunk only through its explicit facade or shared-runtime owner. */
+-export function distributionChunkName(layout: DistributionLayout, facts: DistributionChunkFacts): string {
++export function distributionChunkName(layout: DistributionLayout, given: DistributionChunkFacts): string {
++  const facts = { ...given, facadeModuleId: given.facadeModuleId === null ? null : installedCoordinate(given.facadeModuleId), moduleIds: given.moduleIds.map(installedCoordinate) };
+   const matches = layout.chunks.filter((row) => facts.facadeModuleId === null ? row.kind === "module" && facts.moduleIds.includes(row.source) : row.kind === "facade" && facts.facadeModuleId === row.source);
+   if (matches.length !== 1) throw new Error(`Unowned or ambiguous distribution chunk: ${JSON.stringify(facts)}`);
+   return `${layout.bundles}/${matches[0]!.output}`;
+ }
+ 
+ /** 🖼️ Resolves source-backed assets without falling back to generic basename guesses. */
+-export function distributionAssetName(layout: DistributionLayout, facts: DistributionAssetFacts): string {
++export function distributionAssetName(layout: DistributionLayout, given: DistributionAssetFacts): string {
++  const facts = { ...given, originalFileNames: given.originalFileNames.map(installedCoordinate) };
+   const kind = facts.originalFileNames.length ? "source" : "name", identities = kind === "source" ? facts.originalFileNames : facts.names;
+   const identityFor = (row: DistributionAssetOwner) => kind === "source" ? row.kind === "source" ? row.source : undefined : row.kind === "name" ? row.source : row.emittedName;
+   const matches = layout.assets.filter((row) => identities.includes(identityFor(row) ?? ""));

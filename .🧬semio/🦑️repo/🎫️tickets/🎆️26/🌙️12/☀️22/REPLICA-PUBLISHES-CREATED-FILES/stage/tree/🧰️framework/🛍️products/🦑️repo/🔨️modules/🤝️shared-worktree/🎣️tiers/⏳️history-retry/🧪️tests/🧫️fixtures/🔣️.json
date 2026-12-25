@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "name": "a history that answers at once is never remembered",
+      "steps": [
+        {
+          "atMs": 1000,
+          "due": true,
+          "answered": true,
+          "row": null,
+          "reported": false
+        }
+      ]
+    },
+    {
+      "name": "the pause doubles up to the maximum and the third failure is reported",
+      "steps": [
+        {
+          "atMs": 1000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 1000,
+            "nextMs": 11000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 11000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 2,
+            "sinceMs": 1000,
+            "nextMs": 31000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 31000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 3,
+            "sinceMs": 1000,
+            "nextMs": 71000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 71000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 4,
+            "sinceMs": 1000,
+            "nextMs": 151000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 151000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 5,
+            "sinceMs": 1000,
+            "nextMs": 311000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 311000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 6,
+            "sinceMs": 1000,
+            "nextMs": 631000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 631000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 7,
+            "sinceMs": 1000,
+            "nextMs": 1231000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 1231000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 8,
+            "sinceMs": 1000,
+            "nextMs": 1831000
+          },
+          "reported": true
+        }
+      ]
+    },
+    {
+      "name": "git is not asked again before the pause is over",
+      "steps": [
+        {
+          "atMs": 1000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 1000,
+            "nextMs": 11000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 1001,
+          "due": false,
+          "answered": true,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 1000,
+            "nextMs": 11000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 10999,
+          "due": false,
+          "answered": true,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 1000,
+            "nextMs": 11000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 11000,
+          "due": true,
+          "answered": true,
+          "row": null,
+          "reported": false
+        }
+      ]
+    },
+    {
+      "name": "an answer after a report ends the report and the next failure starts anew",
+      "steps": [
+        {
+          "atMs": 1000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 1000,
+            "nextMs": 11000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 11000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 2,
+            "sinceMs": 1000,
+            "nextMs": 31000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 31000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 3,
+            "sinceMs": 1000,
+            "nextMs": 71000
+          },
+          "reported": true
+        },
+        {
+          "atMs": 71000,
+          "due": true,
+          "answered": true,
+          "row": null,
+          "reported": false
+        },
+        {
+          "atMs": 72000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 72000,
+            "nextMs": 82000
+          },
+          "reported": false
+        }
+      ]
+    },
+    {
+      "name": "a clock that was set back never holds a path longer than the longest pause",
+      "steps": [
+        {
+          "atMs": 9000000,
+          "due": true,
+          "answered": false,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 9000000,
+            "nextMs": 9010000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 8500000,
+          "due": false,
+          "answered": true,
+          "row": {
+            "attempts": 1,
+            "sinceMs": 9000000,
+            "nextMs": 9010000
+          },
+          "reported": false
+        },
+        {
+          "atMs": 8000000,
+          "due": true,
+          "answered": true,
+          "row": null,
+          "reported": false
+        }
+      ]
+    }
+  ]
+}

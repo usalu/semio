@@ -1,0 +1,172 @@
+{
+ "name": "ensure-smallest-id-not-matched",
+ "hand": "x=a is bound, so the ensured A node is another one.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "o",
+     "kind": "A",
+     "ports": [],
+     "ensure": true
+    }
+   ],
+   "edges": [
+    {
+     "var": "g",
+     "kind": "L",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "o"
+     },
+     "directed": true,
+     "ensure": true
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   },
+   {
+    "nodes": {
+     "x": "b"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "o-1",
+      "kind": "A",
+      "name": "",
+      "x": 80.0,
+      "y": 80.0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "g-2",
+      "kind": "L",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "o-1"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

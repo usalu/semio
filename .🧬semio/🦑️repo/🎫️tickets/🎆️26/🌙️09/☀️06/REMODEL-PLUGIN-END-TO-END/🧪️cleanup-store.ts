@@ -1,0 +1,8 @@
+/** 🧪️ Fills a small test store with 40 unit entries whose objects are raw or packed. Usage: bun <this file> <store root> <unit cache root> raw|packed */
+const L="/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/";
+const {putCasFileSyncV1}=await import(L+"🗃️store/🔁️sync/🟦️.ts"),{registerCasHolderSyncV1,keepCasObjectsSyncV1,casHolderIdV1}=await import(L+"🫂️holders/🟦️.ts"),{CAS_POLICY_V1}=await import(L+"🧬️schema/🟦️.ts");
+import {mkdirSync,writeFileSync,utimesSync,readdirSync} from "node:fs";import {randomBytes} from "node:crypto";import {join} from "node:path";
+const [cas,u,form]=process.argv.slice(2) as string[],guard={admitSync(){},account(){},relieve(){}} as any,old=Date.now()/1000-3600;mkdirSync(join(u!,"e"),{recursive:true});
+registerCasHolderSyncV1(cas!,CAS_POLICY_V1,{kind:"unit-cache",root:u!,indexes:[{directory:join(u!,"e"),references:["outputs.*.sha256","stdout","stderr"]}]} as any);
+for(let i=0;i<40;i++){const f=join(u!,"src");writeFileSync(f,Buffer.concat([randomBytes(100000),Buffer.alloc(900000,"u"+i)]));const {hash}=putCasFileSyncV1(cas!,f,guard,()=>form!=="packed");const key=String(i).padStart(64,"0"),d=join(u!,"e",key.slice(0,2),key);mkdirSync(d,{recursive:true});writeFileSync(join(d,"1.json"),JSON.stringify({version:1,key,outputs:[{sha256:hash}],stdout:null,stderr:null}));utimesSync(join(d,"1.json"),old+i,old+i);keepCasObjectsSyncV1(cas!,CAS_POLICY_V1,casHolderIdV1("unit-cache",u!),[hash]);}
+const o=join(cas!,"v1","o");for(const s of readdirSync(o))for(const n of readdirSync(join(o,s)))utimesSync(join(o,s,n),old,old);

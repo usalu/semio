@@ -71,6 +71,7 @@ fn a_whole_solve_grant_settles_the_genesis_inference_in_a_bounded_state_walk() {
     solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("the genesis snapshot solves natively");
     let native = native_started.elapsed();
     let (crossings, relayed, stages) = run_genesis_crossings(&snapshot, grant);
+    println!("genesis crossings {crossings} by stage {stages:?}");
     let ceiling = grant["maxCrossings"].as_u64().expect("law crossing ceiling") as usize;
     assert!(crossings <= ceiling, "the genesis solve took {crossings} crossings under a whole-solve grant ({relayed:?}); the law allows {ceiling}; by stage {stages:?}");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();

@@ -1227,7 +1227,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault> {
         self.stores.store.attach_backbone(backbone).await.map_err(|error| error.into_fault())?;
-        self.child_composition.announce_member_event_logs(&mut self.stores).await?;
         self.history.invalidate_cache();
         Ok(())
     }
@@ -1239,8 +1238,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
     }
 
     async fn tick_backbone(&mut self, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
+        if let Err(error) = self.stores.store.flush_outbound().await {
+            semio_plugin_reactor_app::debug_runtime_line(format_args!("[plugin-runtime] queued announcements wait for the backbone: {error}"));
+        }
         let generation = self.stores.store.generation();
-        let reports = self.stores.store.tick_backbone_reports().await.map_err(|error| error.into_fault())?;
+        let mut reports = self.stores.store.tick_backbone_reports().await.map_err(|error| error.into_fault())?;
         if self.stores.store.generation() != generation {
             self.dispatch_ctx().queue_base_moved();
         }
@@ -1248,6 +1250,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let folded_member_lanes = self.child_composition.fold_member_inbound(&mut self.stores, &mut self.history).await?;
         if !reports.is_empty() || folded_member_lanes != 0 {
             self.history.invalidate_cache();
+        }
+        if !reports.is_empty() {
+            reports.extend(self.child_composition.unheld_member_report(&self.stores));
         }
         Ok(reports)
     }

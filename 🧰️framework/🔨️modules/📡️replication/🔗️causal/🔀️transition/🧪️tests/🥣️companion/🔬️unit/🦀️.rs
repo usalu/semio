@@ -22,6 +22,7 @@ fn every_transition() -> Vec<HistoryTransition> {
         HistoryTransition::Checkout { checkpoint_id: "ck-1".into(), alternative_id: Some("alt-1".into()) },
         HistoryTransition::Repin { checkpoint_id: "ck-1".into(), pinned_checkpoint_id: "ck-2".into(), pins: vec![TransitionPin { child_uri: "semio://child".into(), checkpoint_id: "ck-c".into() }] },
         HistoryTransition::Load(HistoryLoad { redo: false, head: Some("op-a".into()), edits: 2, archive_bytes: 8, archive: vec![0, 1, 2] }),
+        HistoryTransition::Members { members: vec![MemberEvent { owner: String::new(), slot: "breps".into(), child_id: "brep-1".into(), genesis: Some(vec![1, 2]), ..Default::default() }, MemberEvent { owner: String::new(), slot: "models".into(), child_id: "model-a".into(), events: vec![3], ..Default::default() }] },
         HistoryTransition::Supersede(TransitionSupersede { scope: None, inputs: vec![input("op-a", &[1, 2, 3]), SupersededInput { target: MutationId("op-b".into()), replacement: InputReplacement::Withdrawn }] }),
         HistoryTransition::Supersede(TransitionSupersede { scope: Some("alt-1".into()), inputs: vec![input("op-a", &[])] }),
     ]
@@ -38,6 +39,23 @@ fn every_transition_round_trips() {
         let bytes = encode_history_transition(&transition);
         assert_eq!(decode_history_transition(&bytes).expect("decode"), transition);
     }
+}
+
+/// ✂️ A member share above the part ceiling travels in ordered parts that join back only when all arrived unchanged.
+#[test]
+fn a_large_member_share_splits_and_joins_whole_or_not_at_all() {
+    let member = MemberEvent { slot: "breps".into(), child_id: "brep-1".into(), genesis: Some((0..5_000_000u32).map(|index| index as u8).collect()), events: vec![7; 300_000], ..Default::default() };
+    let parts = split_member_event(member.clone());
+    assert_eq!(parts.len(), 27);
+    assert!(parts.iter().all(|part| part.genesis.as_ref().map_or(0, Vec::len) + part.events.len() <= MEMBER_PART_BYTES));
+    let mut reversed: Vec<&MemberEvent> = parts.iter().rev().collect();
+    assert_eq!(join_member_event(&reversed), Some(member));
+    let dropped = reversed.pop().expect("a part");
+    assert_eq!(join_member_event(&reversed), None);
+    let mut altered = dropped.clone();
+    altered.genesis.as_mut().expect("genesis slice")[0] ^= 1;
+    reversed.push(&altered);
+    assert_eq!(join_member_event(&reversed), None);
 }
 
 /// 🚫️ Trailing bytes and unknown tags are refused instead of silently ignored.
@@ -365,6 +383,21 @@ fn fixture_transition(json: &serde_json::Value) -> HistoryTransition {
                 archive_bytes: json["archiveBytes"].as_u64().expect("archiveBytes"),
                 archive: (0..archive.len()).step_by(2).map(|index| u8::from_str_radix(&archive[index..index + 2], 16).expect("hex byte")).collect(),
             })
+        }
+        "members" => {
+            let bytes = |hex: &str| -> Vec<u8> { (0..hex.len()).step_by(2).map(|index| u8::from_str_radix(&hex[index..index + 2], 16).expect("hex byte")).collect() };
+            HistoryTransition::Members {
+                members: json["members"].as_array().expect("fixture members").iter().map(|member| MemberEvent {
+                    owner: member["owner"].as_str().expect("member owner").into(),
+                    slot: member["slot"].as_str().expect("member slot").into(),
+                    child_id: member["childId"].as_str().expect("member child id").into(),
+                    genesis: member["genesisHex"].as_str().map(bytes),
+                    events: bytes(member["eventsHex"].as_str().expect("member events")),
+                    part: member["part"].as_u64().expect("part") as u32,
+                    parts: member["parts"].as_u64().expect("parts") as u32,
+                    digest: bytes(member["digestHex"].as_str().expect("digest")),
+                }).collect(),
+            }
         }
         "branch" => HistoryTransition::Branch { alternative_id: text("alternativeId"), name: text("name"), checkpoint_id: text("checkpointId") },
         "checkout" => HistoryTransition::Checkout { checkpoint_id: text("checkpointId"), alternative_id: optional("alternativeId") },

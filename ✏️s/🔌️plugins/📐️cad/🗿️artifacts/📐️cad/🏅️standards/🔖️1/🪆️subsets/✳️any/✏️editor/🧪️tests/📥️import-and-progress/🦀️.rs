@@ -21,6 +21,17 @@ fn find<'a>(node: &'a Value, key: &str) -> Option<&'a Value> {
     node["children"].as_array()?.iter().find_map(|child| find(child, key))
 }
 
+/// 🪜️ The keys and component kinds from `node` down to the node keyed `key`.
+fn path(node: &Value, key: &str) -> Option<Vec<(String, String)>> {
+    let own = (node["key"].as_str()?.to_string(), node["component"]["type"].to_string());
+    if node["key"] == key {
+        return Some(vec![own]);
+    }
+    let mut below = node["children"].as_array()?.iter().find_map(|child| path(child, key))?;
+    below.insert(0, own);
+    Some(below)
+}
+
 fn has_text(value: &Value, text: &str) -> bool {
     match value {
         Value::String(value) => value == text,
@@ -566,6 +577,8 @@ fn world_windows_show_localized_progress_and_cancel_only_for_their_own_operation
             assert!(has_text(&find(&own, &key).unwrap()["accessibility"], label));
             assert_eq!(find(&own, &format!("{key}.status")).unwrap()["accessibility"]["live"], "polite");
             assert!(has_text(&find(&own, &format!("{key}.status")).unwrap()["component"], caption));
+            let idle = scene(body, locale, Some("window-a"), &[]);
+            assert_eq!(path(&idle, &surface), path(&own, &surface), "{body}: an operation never moves the surface in the tree");
             let foreign = scene(body, locale, Some("window-b"), &[operation(Some("window-a"), cancelling)]);
             assert!(find(&foreign, &key).is_none(), "{body} of another window shows nothing");
         }

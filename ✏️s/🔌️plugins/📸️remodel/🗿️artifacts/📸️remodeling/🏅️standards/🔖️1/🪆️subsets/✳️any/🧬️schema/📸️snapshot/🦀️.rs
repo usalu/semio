@@ -58,6 +58,20 @@ pub struct RemodelingSnapshot {
     #[dsl(block)]
     #[state(artifact)]
     pub results: ReconstructionResults,
+    #[value(default, skip_serializing_if = "Vec::is_empty")]
+    #[dsl(table)]
+    #[state(artifact)]
+    pub frame_priors: Vec<FramePrior>,
+    /// 📍️ Position, turn and size of the reconstruction in the world.
+    #[value(default, skip_serializing_if = "Placement::is_default")]
+    #[dsl(block)]
+    #[state(artifact)]
+    pub placement: Placement,
+    /// 📦️ The part of the reconstruction that is worked on, in reconstruction coordinates (before `placement`); absent for the whole scene.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(block)]
+    #[state(artifact)]
+    pub region: Option<RegionBox>,
 }
 
 impl Default for RemodelingSnapshot {
@@ -72,6 +86,9 @@ impl Default for RemodelingSnapshot {
             params: ReconstructionParams::default(),
             gcps: Vec::new(),
             results: ReconstructionResults::default(),
+            frame_priors: Vec::new(),
+            placement: Placement::default(),
+            region: None,
         }
     }
 }
@@ -127,6 +144,14 @@ pub use reconstruction_params::{
 mod reconstruction_results;
 pub use reconstruction_results::{CameraTrajectory, DenseCloud, GeoProducts, MotionTrackSummary, QcReportSnapshot, ReconstructionResults, RemodelingMesh, SparseCloud, TrackClass, WatertightReportSnapshot, QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING, QC_WARNING_MESH_NOT_WATERTIGHT};
 
+#[path = "🧭️frame-priors/🦀️.rs"]
+mod frame_priors;
+pub use frame_priors::{CameraPose, DepthReference, FramePrior, GeoFix, MaskReference};
+
+#[path = "📍️scene-frame/🦀️.rs"]
+mod scene_frame;
+pub use scene_frame::{Placement, RegionBox};
+
 //#endregion 🧩️Composition
 
 //#region 🔖️Domain
@@ -144,6 +169,9 @@ pub fn default_remodeling_scene() -> RemodelingSnapshot {
         params: ReconstructionParams::default(),
         gcps: Vec::new(),
         results: ReconstructionResults { mesh: RemodelingMesh { mesh: placeholder_remodeling_mesh_handle(), source: MeshSource::Placeholder, ..RemodelingMesh::default() }, ..ReconstructionResults::default() },
+        frame_priors: Vec::new(),
+        placement: Placement::default(),
+        region: None,
     }
 }
 //#endregion 🔖️Domain
@@ -161,10 +189,11 @@ retained_stored_key!(MediaStream, id);
 retained_stored_key!(GroundControlPoint, id);
 retained_stored_key!(CameraCalibration, id);
 retained_stored_key!(RigExtrinsic, camera_id);
+retained_stored_key!(FramePrior, asset_id);
 
 /// 🔢️ Insertion point that keeps a keyed collection in ascending key order. Every collection this
 /// vocabulary addresses by key — `streams` and `gcps` by `id`, `calibration.cameras` by `id`,
-/// `calibration.rig` by `camera_id`, a stream's `frames` by `(index, asset_id)`, a GCP's
+/// `calibration.rig` by `camera_id`, `framePriors` by `asset_id`, a stream's `frames` by `(index, asset_id)`, a GCP's
 /// `observations` by `(stream_id, frame_index)` — is a canonically ordered document invariant, so a
 /// `create-*`/`add-*` puts its member exactly where a later `delete-*`/`remove-*` took it from and
 /// `inverse(m, before)` applied to `after` restores `before` member positions included.
@@ -175,5 +204,5 @@ pub fn ordered_index<T, K: Ord>(items: &[T], key: &K, key_of: impl Fn(&T) -> K) 
 
 //#region 🔖️Leaves
 /// 🧾️ The snapshot facet's five format leaves.
-pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🧩️asset-handles-and-durable-content/🦀️.rs"), include_str!("🕸️mesh-handles/🦀️.rs"), include_str!("🧮️buffers/🦀️.rs"), include_str!("🎞️media-and-calibration/🦀️.rs"), include_str!("⚙️reconstruction-params/🦀️.rs"), include_str!("📊️reconstruction-results/🦀️.rs")), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
+pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🧩️asset-handles-and-durable-content/🦀️.rs"), include_str!("🕸️mesh-handles/🦀️.rs"), include_str!("🧮️buffers/🦀️.rs"), include_str!("🎞️media-and-calibration/🦀️.rs"), include_str!("⚙️reconstruction-params/🦀️.rs"), include_str!("📊️reconstruction-results/🦀️.rs"), include_str!("🧭️frame-priors/🦀️.rs"), include_str!("📍️scene-frame/🦀️.rs")), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🔖️Leaves

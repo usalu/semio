@@ -1073,7 +1073,7 @@
             },
             "size": {
               "type": "number",
-              "description": "Requested panel size. A negative or non-finite request is representable here and rejected by reduce() with ShellError.invalidPanelSize."
+              "description": "Requested panel size, compared by JSON number value and written in the canonical form of RFC 8785 (an integral number has no fraction) by every implementation and fixture. A negative or non-finite request is representable here and rejected by reduce() with ShellError.invalidPanelSize."
             }
           }
         },

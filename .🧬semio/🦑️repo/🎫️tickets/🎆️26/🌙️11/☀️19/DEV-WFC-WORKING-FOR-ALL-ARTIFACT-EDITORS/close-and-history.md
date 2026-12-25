@@ -503,3 +503,33 @@ Contract points that still produce an `Error` or `Fatal`:
 
 - Rule 2 says "`Fatal` only for an invalid payload or if nothing at all can be applied". The second half quarantines.
 - The packed-operation rule asks for `mutation.target-missing` (fixed at `Error`) when a by-position layout changed.
+
+
+## Framework patches carried over to `tree2` (24 December)
+
+`~/.cache/semio-wfc/tree2` holds all three changes, adapted by hand. Nothing was built there. The live tree is unchanged.
+
+Apply to the live tree at the end, in this order (checked on a copy of the live files: applies cleanly and gives exactly
+the `tree2` files):
+
+1. `batch-inverse-limit-current.patch` (13 files)
+2. `receiving-fuel-current.patch` (1 file)
+3. `receiving-text-runs-current.patch` (9 files; same file as 2, so after it)
+
+The patches without `-current` are superseded.
+
+| Change | Solved by others? | What was adapted |
+|---|---|---|
+| Inverses count against the edit limit | Partly. The limit is now 64 MiB (`EDIT_MAXIMUM_BYTES`) and a commit counts the inverse; appends and amends of a tool transaction still do not, and the sealer does not | Their constant is kept; `apply_command` and `open_transaction_edit` use the byte count of their `mint_list_edit_id` |
+| Fuel of the receiving round trip | No. The turn loop is new (`receive_in_turns`) | A turn is refused only if the stock cannot pay what the cursor asks, so a larger offered batch is still cut to the stock |
+| Text received in runs | Partly. Byte payloads have runs (`take_byte_run`) and pack values are batched; inline text of typed operations still takes one byte per turn | Run also capped at their `BYTE_RUN_PAGE` |
+| `history_head_edit_id` | Yes, it exists and is exported | `apply-history-head.py` is not needed |
+
+Found on the way: the limit went to 64 MiB, but the fixture `published-reload/🔣️.json` still says 16 MiB, so its
+"refused" edit of 16 MiB + 4 KiB would now be accepted and the Rust law should fail (by reading). Patch 1 moves the
+fixture to 64 MiB. That law then holds documents of about 64 MiB, so it needs more memory and time than before.
+
+The shared two-user law is byte for byte the live one in `tree2`, and the signatures it calls still match (by reading).
+
+Checked: the changed Rust files parse; the TypeScript oracles of published-reload (11/11) and of the text runs (15/15)
+pass under node with a small `bun:test` stand-in. No Rust was compiled.

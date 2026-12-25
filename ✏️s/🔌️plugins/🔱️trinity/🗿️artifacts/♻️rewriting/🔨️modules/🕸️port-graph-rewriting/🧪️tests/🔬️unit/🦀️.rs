@@ -41,8 +41,8 @@ fn incremental_indexes_equal_rebuilt_indexes_and_effects_invert() {
                 inverses.push(inverse);
             }
             let rebuilt = PortGraph::from_parts(graph.nodes().cloned().collect(), graph.edges().cloned().collect()).unwrap();
-            assert_eq!(graph.structural_hash(), rebuilt.structural_hash(), "seed {seed} {effect:?}");
-            assert_eq!(graph.kinds, rebuilt.kinds);
+            assert_eq!(graph.structural_hash(31), rebuilt.structural_hash(31), "seed {seed} {effect:?}");
+            assert_eq!((&graph.kinds, &graph.edge_kinds), (&rebuilt.kinds, &rebuilt.edge_kinds));
             for (id, slot) in &graph.nodes {
                 let other = &rebuilt.nodes[id];
                 assert_eq!((&slot.links, &slot.ports, slot.around), (&other.links, &other.ports, other.around), "seed {seed} {effect:?}");
@@ -52,6 +52,6 @@ fn incremental_indexes_equal_rebuilt_indexes_and_effects_invert() {
             graph.apply(inverse).unwrap();
         }
         assert_eq!(graph, PortGraph::new());
-        assert_eq!(graph.structural_hash(), 0);
+        assert_eq!(graph.structural_hash(0), 0);
     }
 }

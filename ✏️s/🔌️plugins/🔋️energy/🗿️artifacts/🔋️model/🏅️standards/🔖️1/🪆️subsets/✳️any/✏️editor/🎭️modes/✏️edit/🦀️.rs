@@ -97,15 +97,13 @@ pub const MODEL_DATA_COLUMN_SHARE: f64 = 1.0 - MODEL_VIEWPORT_SHARE;
 
 //#region 🪟️Windows
 #[path = "🪟️windows"] pub mod windows {
-    #[path = "🧊️model/🦀️.rs"]
-    pub mod model;
+    pub use semio_s_artifact_energy_model_editor_window_model as model;
     #[path = "⚡️simulation/🦀️.rs"]
     pub mod simulation;
     #[path = "🌳️structure/🦀️.rs"]
     pub mod structure;
     #[path = "📊️zones/🦀️.rs"]
     pub mod zones;
-    #[path = "📈️results/🦀️.rs"]
-    pub mod results;
+    pub use semio_s_artifact_energy_model_editor_window_results as results;
 }
 //#endregion 🪟️Windows

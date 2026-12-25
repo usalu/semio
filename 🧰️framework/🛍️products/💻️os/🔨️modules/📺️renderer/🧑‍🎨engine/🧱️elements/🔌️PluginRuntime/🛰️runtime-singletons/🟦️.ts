@@ -1,6 +1,7 @@
 import { createOpeningLossRegistry } from "./opening-loss.ts";
 import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
 import { createActorTrapRegistryV1 } from "./actor-trap.ts";
+import { createDeadActorRouterV1 } from "./dead-actor.ts";
 /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -15,6 +16,7 @@ import { type ShardWorkerLike } from "@semio-tech/framework/actor/shard-client/q
 import { shardWorkerUrl,DEFAULT_SHARD_BUDGET } from "@semio-tech/framework/actor/shard-runtime";
 import { OwnedResidentLedger } from "@semio-tech/framework/value/resident";
 import { rendererResidentLedger } from "@semio-tech/framework/canvas/renderer-resident";
+import { browserSupportV1, showUnsupportedBrowserV1, UNSUPPORTED_BROWSER_TEXTS_V1, watchPackedLoadsV1 } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
 import { notePluginLoadProgressForInFlightV1 } from "../🫀️load-progress/🟦️.ts";
 
 //#region 🔖️plugin-runtime
@@ -161,6 +163,33 @@ export function handlePluginShardLost(shardIndex: number, actorIds: readonly str
   if (lost.length > 0) notifyPluginInstancesLost(shardIndex, lost);
 }
 
+const deadActors = createDeadActorRouterV1({
+  release: (actorId) => {
+    openingLossRegistry.lost([actorId]);
+    return releaseInstancesForLostActors([actorId]);
+  },
+  recover: (actorId, message, lost) => {
+    console.error(`PluginRuntime: guest of actor ${actorId} is dead: ${message}`);
+    try {
+      getActivationRegistry().cancel(actorId);
+    } catch (error) {
+      console.error(`PluginRuntime: freeing the dead actor ${actorId} failed`, error);
+    }
+    notifyPluginInstancesLost(null, lost);
+  },
+  creationCrashed: (actorId, message) => pluginActorTraps.trapped(actorId, message),
+});
+
+/** 🪦️ A guest that can take no further turn loses its instances exactly like a lost shard does, and its actor is cancelled so the shard frees it. */
+export function handlePluginActorDead(actorId: string, message: string): void {
+  deadActors.dead(actorId, message);
+}
+
+/** 🤫️ Tells the router that a plugin's lost instances are being recovered. */
+export function setPluginRecoveringV1(pluginId: string, recovering: boolean): void {
+  deadActors.setRecovering(pluginId, recovering);
+}
+
 /** 🚑️ One app instance that died with its shard — the plugin that owned it, the instance id the
  * shell knows it by, and the actor that hosted it. */
 export type LostPluginInstance = {
@@ -179,18 +208,18 @@ export const PLUGIN_ACTOR_INSTANCE_LOST_FAULT = "plugin.actor-instance-lost";
  * ids — it has no handle to ask. Written by `createApp`, cleared by `destroyApp`/`dispose`. */
 const instanceRecoveryByActor = new Map<string, LostPluginInstance & { readonly release: () => void }>();
 
-const pluginInstanceLostSubscribers = new Set<(shardIndex: number, lost: readonly LostPluginInstance[]) => void>();
+const pluginInstanceLostSubscribers = new Set<(shardIndex: number | null, lost: readonly LostPluginInstance[]) => void>();
 
 /** 🚑️ Subscribes to "an app instance died with its worker". Returns the unsubscribe. The shell is
  * the only correct listener: it is what called `createApp`, so it is the only party that can call it
  * again. */
-export function onPluginInstancesLost(listener: (shardIndex: number, lost: readonly LostPluginInstance[]) => void): () => void {
+export function onPluginInstancesLost(listener: (shardIndex: number | null, lost: readonly LostPluginInstance[]) => void): () => void {
   pluginInstanceLostSubscribers.add(listener);
   return () => { pluginInstanceLostSubscribers.delete(listener); };
 }
 
-function notifyPluginInstancesLost(shardIndex: number, lost: readonly LostPluginInstance[]): void {
-  console.error(`PluginRuntime: ${PLUGIN_ACTOR_INSTANCE_LOST_FAULT} — ${lost.map((entry) => `${entry.pluginId}#${entry.instanceId}`).join(", ")} died with shard ${shardIndex} and must be re-created`);
+function notifyPluginInstancesLost(shardIndex: number | null, lost: readonly LostPluginInstance[]): void {
+  console.error(`PluginRuntime: ${PLUGIN_ACTOR_INSTANCE_LOST_FAULT} — ${lost.map((entry) => `${entry.pluginId}#${entry.instanceId}`).join(", ")} died with ${shardIndex === null ? "their guest" : `shard ${shardIndex}`} and must be re-created`);
   for (const listener of Array.from(pluginInstanceLostSubscribers)) {
     try {
       listener(shardIndex, lost);
@@ -242,6 +271,7 @@ export function buildShardClientOptions(createWorker: () => ShardWorkerLike = ()
   readonly createWorker: () => ShardWorkerLike;
   readonly heartbeatTimeoutMs: number;
   readonly onActorTrap: (actorId: string, message: string) => void;
+  readonly onActorDead: (actorId: string, message: string) => void;
   readonly onShardLost: (shardIndex: number, actorIds: readonly string[]) => void;
   readonly onLiveness: (shardIndex: number, phase: string | null) => void;
 } {
@@ -251,7 +281,8 @@ export function buildShardClientOptions(createWorker: () => ShardWorkerLike = ()
     shardCount: poolConcurrency(),
     createWorker,
     heartbeatTimeoutMs: 120_000,
-    onActorTrap: (actorId, message) => pluginActorTraps.trapped(actorId, message),
+    onActorTrap: (actorId, message) => console.error(`PluginRuntime: worker fault of actor ${actorId}: ${message}`),
+    onActorDead: handlePluginActorDead,
     onShardLost: handlePluginShardLost,
     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
   };
@@ -273,6 +304,7 @@ export class PluginBootShardLostError extends Error {
 let sharedShardClient: ShardClient | null = null;
 export function getShardClient(): ShardClient {
   if (sharedShardClient) return sharedShardClient;
+  if (typeof document !== "undefined" && !showUnsupportedBrowserV1(window, UNSUPPORTED_BROWSER_TEXTS_V1, browserSupportV1(window))) watchPackedLoadsV1(document);
   assertShardJspiAvailable();
   sharedShardClient = new ShardClient(buildShardClientOptions());
   sharedShardClient.startWatchdog();

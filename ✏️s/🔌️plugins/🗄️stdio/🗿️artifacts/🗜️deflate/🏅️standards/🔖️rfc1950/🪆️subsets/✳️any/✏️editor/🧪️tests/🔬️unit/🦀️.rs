@@ -128,3 +128,9 @@ async fn natural_zlib_files_round_trip_and_agree_with_the_independent_zlib_codec
     assert!(<DeflateEditor as ArtifactEditor>::decode_natural_file(&corrupt).is_err());
     assert!(<DeflateEditor as ArtifactEditor>::decode_natural_file(&bytes[..3]).is_err());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DeflateEditor>>(create_deflate_editor).await;
+}

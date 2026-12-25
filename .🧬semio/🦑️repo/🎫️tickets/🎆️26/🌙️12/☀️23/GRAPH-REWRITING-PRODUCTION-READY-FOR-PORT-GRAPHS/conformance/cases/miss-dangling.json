@@ -1,0 +1,152 @@
+{
+ "name": "miss-dangling",
+ "hand": "Deleting a would dangle e and dangling is refuse.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [
+     {
+      "id": "o",
+      "kind": "data",
+      "direction": "out",
+      "properties": {}
+     }
+    ],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "refuse",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "explanation": {
+   "reason": "dangling",
+   "elementOneOf": [],
+   "maxPartialSize": 1,
+   "partialOneOf": [
+    {
+     "nodes": {
+      "x": "a"
+     },
+     "edges": {}
+    }
+   ]
+  },
+  "truncated": false,
+  "matches": [],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [
+       {
+        "id": "o",
+        "kind": "data",
+        "direction": "out",
+        "properties": {}
+       }
+      ],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

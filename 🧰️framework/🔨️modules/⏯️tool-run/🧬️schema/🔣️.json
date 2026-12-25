@@ -1013,6 +1013,7 @@
         "traceTruncatedStep",
         "provisionalCapStep",
         "turnRefusedStep",
+        "acceptStalledStep",
         "progressValueText",
         "savingValueText"
       ]

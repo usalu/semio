@@ -28,6 +28,11 @@ use store::MemberOpenOperation;
 #[doc(hidden)]
 pub const PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN: usize = 64;
 
+/// 🚫️ The typed refusal of a member publication; the shell words it by its code.
+fn publication_refused(message: impl Into<String>) -> Fault {
+    Fault::new(semio_framework::FaultOrigin::Plugin, semio_framework::FaultCode::new("plugin.publication.refused"), message)
+}
+
 #[doc(hidden)]
 pub struct PrivateChildGroupSource {
     pub parent: store::MemberStoreOwnedBatch,
@@ -175,7 +180,7 @@ impl<M: SpaceMember + MemberFactory> PrivateChildGroupRow<M> {
         let lane = self.lane.as_mut().expect("private lane is admitted before preparation");
         if lane.staged() { return Ok((true, Default::default())); }
         if lane.prepared_for_staging() && !self.receipt_copied { return Ok((false, Default::default())); }
-        let step = lane.advance(member, visibility, body, grant, receiving).map_err(|error|plugin_sdk_fault(error.to_string()))?;
+        let step = lane.advance(member, visibility, body, grant, receiving).map_err(|error|publication_refused(error.to_string()))?;
         Ok((false, step.ownership_progress()))
     }
     pub fn requires_native_source_close(&self)->bool{self.lane.as_ref().is_some_and(|lane|lane.requires_native_source_close())}
@@ -297,6 +302,17 @@ pub struct PrivateChildPublicationGroup<M: SpaceMember + MemberFactory> {
 
 impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
     pub fn parent_touched(&self) -> bool { self.parent_touched }
+    /// 🪆️ Each member's share of this committed group: its address, the content it was born from when the group created
+    /// it, and whether the group gave it an edit of its own.
+    pub fn member_shares(&self) -> Vec<(protocol::MemberEvent, bool)> {
+        self.rows[..self.count].iter().flatten().map(|row| {
+            let key = row.key();
+            let genesis = if row.new_member { row.raw.as_ref().and_then(|raw| raw.genesis.as_ref()).map(|genesis| genesis.initial_pack.clone()) } else { None };
+            (protocol::MemberEvent { owner: key.owner.to_string(), slot: key.slot.to_string(), child_id: key.child_id.to_string(), genesis, ..Default::default() }, row.lane.is_some())
+        }).collect()
+    }
+    /// 📨️ The parent's publication of this group, to announce over its backbone once the group committed.
+    pub fn parent_publication_mut(&mut self) -> Option<&mut (dyn store::os_store::one_item_publication::ErasedMemberStoreOneItemPublication + 'static)> { self.parent_lane.as_mut()?.publication_mut() }
 
 
     pub fn frame_birth_bytes() -> usize { size_of::<Self>() }
@@ -461,10 +477,10 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
     fn visibility_birth_bytes() -> usize { vcs::ArtifactGroupVisibilityOwner::allocation_bytes() }
     pub fn next_publication_capacity_byte_demand(&self, parent: &impl SpaceMember, registry: &ChildMemberRegistry<M>) -> Result<usize, Fault> {
         if self.visibility.is_none() { return Ok(Self::visibility_birth_bytes()); }
-        if let Some(lane) = self.parent_lane.as_ref().filter(|lane| !lane.staged()) { return lane.next_capacity_byte_demand(parent).map_err(plugin_sdk_fault); }
+        if let Some(lane) = self.parent_lane.as_ref().filter(|lane| !lane.staged()) { return lane.next_capacity_byte_demand(parent).map_err(publication_refused); }
         if self.lane_cursor == self.count { return Ok(0); }
         let row = self.rows[self.lane_cursor].as_ref().unwrap();
-        row.lane.as_ref().map_or(Ok(0), |lane| lane.next_capacity_byte_demand(row.member(registry)?).map_err(plugin_sdk_fault))
+        row.lane.as_ref().map_or(Ok(0), |lane| lane.next_capacity_byte_demand(row.member(registry)?).map_err(publication_refused))
     }
     /// 🪜️ Retains parent and child typed lanes under one pending common visibility owner.
     pub fn advance_publications(&mut self, parent: &mut impl SpaceMember, registry: &mut ChildMemberRegistry<M>, operation: OperationId, body: usize, grant: RetainedCloneGrant, receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<RetainedCloneStep, Fault> {
@@ -490,7 +506,7 @@ impl<M: SpaceMember + MemberFactory> PrivateChildPublicationGroup<M> {
         if let Some(parent_lane) = self.parent_lane.as_mut() {
             if let Some(origins)=self.origins.as_mut(){if let Some(progress)=parent_lane.advance_original_origins(&mut origins[0],grant).map_err(|error|error.into_fault())?{return Ok(RetainedCloneStep::Progress(progress))}}
             if parent_lane.prepared_for_staging() && !self.parent_receipt_copied { return Ok(RetainedCloneStep::Progress(Default::default())); }
-            if !parent_lane.staged() { let step = parent_lane.advance(parent, visibility, body, item, receiving).map_err(|error|plugin_sdk_fault(error.to_string()))?; return Ok(RetainedCloneStep::Progress(step.ownership_progress())); }
+            if !parent_lane.staged() { let step = parent_lane.advance(parent, visibility, body, item, receiving).map_err(|error|publication_refused(error.to_string()))?; return Ok(RetainedCloneStep::Progress(step.ownership_progress())); }
         }
         if self.lane_cursor == self.count { return Ok(RetainedCloneStep::Complete(Default::default())); }
         let row = self.rows[self.lane_cursor].as_mut().unwrap();

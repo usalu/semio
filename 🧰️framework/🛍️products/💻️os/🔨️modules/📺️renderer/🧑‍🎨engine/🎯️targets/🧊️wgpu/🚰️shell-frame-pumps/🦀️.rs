@@ -37,6 +37,21 @@ mod staged_frame_pumps__pumps;
 mod staged_frame_pumps__agent_shell_state;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🌉️agent-artifact-route/🦀️.rs"]
 mod staged_frame_pumps__agent_artifact_route;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🥾️boot/🦀️.rs"]
+mod staged_frame_pumps__boot;
+pub use staged_frame_pumps__boot::ActionsBoot;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/⌨️gesture-and-panel/🦀️.rs"]
+mod staged_frame_pumps__gesture_and_panel;
+pub use staged_frame_pumps__gesture_and_panel::ActionsGesture;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🏁️open-completions/🦀️.rs"]
+mod staged_frame_pumps__open_completions;
+use staged_frame_pumps__open_completions::ActionsOpenCompletion;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧯️rejection-notice/🦀️.rs"]
+mod staged_frame_pumps__rejection_notice;
+pub use staged_frame_pumps__rejection_notice::command_rejection_notice;
+#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧾️shell-commands/🦀️.rs"]
+mod staged_frame_pumps__shell_commands;
+pub use staged_frame_pumps__shell_commands::ActionsShellCommands;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🧺️bundle/🦀️.rs"]
 mod staged_frame_pumps__bundle;
 pub use staged_frame_pumps__bundle::*;

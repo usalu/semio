@@ -339,7 +339,9 @@ where
         }
     }
     *store.live.tail_undo_cache = next_tail;
+    let unsent = store.replay.pending_report.take_outbound();
     retirement.report = Some(semio_os_store_ledger::ArtifactStorePendingReportRetirement::new(std::mem::take(&mut *store.replay.pending_report)));
+    store.replay.pending_report.author_outbound(unsent);
     let diagnostic_receipt=publish_prepared_diagnostics(store, &mut root.diagnostics,grant).map_err(|_|DurableOwnedGroupDecisionError::InvalidOutcome)?;
 
     if let Some(authority) = root.authority.take() {

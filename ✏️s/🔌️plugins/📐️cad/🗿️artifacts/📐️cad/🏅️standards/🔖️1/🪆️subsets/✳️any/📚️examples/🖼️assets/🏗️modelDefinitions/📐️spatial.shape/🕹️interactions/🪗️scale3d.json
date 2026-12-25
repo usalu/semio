@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "transform.scale3d",
   "version": "1.0.0",
-  "label": {"native": {"en": "Scale3D", "de": "Skalieren 3D"}, "reuse": {"en": "Scale3D", "de": "Skalieren 3D"}},
+  "label": {"native": {"en": "Scale in 3D", "de": "3D-Skalierung"}, "reuse": {"en": "Scale in 3D", "de": "3D-Skalierung"}},
   "key": "sc",
   "produces": {"typology": "spatial.shape.transform.scale3d"},
   "definitions": [

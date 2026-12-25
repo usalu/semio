@@ -81,9 +81,18 @@ async fn a_pointer_move_re_renders_only_the_overlay_and_the_plan_layer_is_built_
     assert_eq!(marked.layers_json, scene_of(&first_doc, &[], &ghost(3.0)).layers_json, "selection, hover and preview leave the layers lane untouched");
     assert!(marked.overlay_layers_json.expect("an overlay lane").contains("selected:"));
     assert_eq!(render_census(&owner).built, 1, "selection and hover never rebuild the layer");
+    let armed = plan_body(Some(&owner), &first_doc, &cfg, &state, "select", &[], &[], &Preview::default()).expect("the plan renders");
+    let armed = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(&armed).expect("a canvas scene").folded_layers_json().into_owned();
+    assert_ne!(armed, at_rest, "the meta record follows the armed utility");
+    assert_eq!(render_census(&owner).built, 1, "arming a tool never rebuilds the layer");
     let second_doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render(8), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
     painted(&second_doc, &ghost(4.0));
-    assert_eq!(render_census(&owner).built, 2, "a new committed revision builds the layer again");
+    assert_eq!(render_census(&owner).built, 1, "a new committed revision that draws the same keeps the layer");
+    let mut changed = snapshot.clone();
+    (changed.walls, changed.openings) = (Default::default(), Default::default());
+    let third_doc = ArtifactView::with_render_context(&changed, &history, ChildContentView::EMPTY, render(9), "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
+    painted(&third_doc, &ghost(4.0));
+    assert_eq!(render_census(&owner).built, 2, "a changed drawing builds the layer again");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -105,7 +114,8 @@ async fn every_page_request_over_an_unchanged_world_or_section_window_reads_one_
     for (index, (kind, body_key)) in [(world::WINDOW_KIND_ID, world::BODY_KEY), (section::WINDOW_KIND_ID, section::BODY_KEY)].into_iter().enumerate() {
         let mut state = view(Locale::En, &[("window", kind)], Some("window"));
         state.tree_windows = vec![semio_framework::TreeWindowRequest { body_key: body_key.into(), node_key: semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(), open: None, offset: 0, rows: 0 }];
-        for (revision, built, reused) in [(7_u8, 1, requests - 1), (8, 2, 2 * (requests - 1))] {
+        let second = if body_key == section::BODY_KEY { (8, 1, 2 * requests - 1) } else { (8, 2, 2 * (requests - 1)) };
+        for (revision, built, reused) in [(7_u8, 1, requests - 1), second] {
             let render = AppRenderOperationContext { app_instance_id: 1, base_revision: RevisionId(1), canonical_base_revision: [revision; 32], generation: Generation(1), mounted_policy: MountedOwnerPolicyV1::INTERACTIVE_COMPONENT };
             let doc = ArtifactView::with_render_context(&snapshot, &history, ChildContentView::EMPTY, render, "bim-test", None).await.with_committed_render_snapshot(true).with_instance(owner.clone());
             for _ in 0..requests {
@@ -151,14 +161,14 @@ fn a_prepared_scene_is_rebuilt_when_any_one_input_of_its_window_changes() {
             let framing = if is("framing") { 2 } else { 1 };
             let armed = is("armed");
             let committed = [if is("revision") { 8 } else { 7 }; 32];
-            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false);
+            let key = world::SceneKey::of(committed, &config, selection, hover, framing, &preview, armed, false, None);
             let mut built = false;
             let pages = world_pages(Some(&owner), "window", Some(key), |meshes| {
                 built = true;
-                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, Some(committed), meshes, "window")
+                world::pages_over(&snapshot, &inference, &config, selection, hover, framing, &preview, armed, false, None, Some(committed), meshes, "window")
             }).expect("world pages");
             let published = world::render_pages(&pages, Locale::En, &requests).expect("published");
-            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, &requests).expect("uncached");
+            let uncached = world::render_over_with_resources(&snapshot, &inference, &config, selection, hover, framing, Locale::En, &preview, armed, false, None, &requests).expect("uncached");
             assert_eq!(format!("{published:?}"), format!("{uncached:?}"), "world {input}");
             built
         };
@@ -217,10 +227,10 @@ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
 use semio_s_artifact_bim_model_commands::editor::bim::commands::{browse_families, coordinate, import_issues, set_override};
 use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys;
-use semio_s_artifact_bim_model_commands::editor::bim::commands::{clipboard_actions, groups, flip_openings, view_actions, wall_joins};
+use semio_s_artifact_bim_model_commands::editor::bim::commands::{clipboard_actions, groups, flip_openings, tag_untagged, view_actions, wall_joins};
 use semio_s_artifact_bim_model_bim::editor::bim::commands::{export_schedule_csv, export_sheets};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{create_view, edit_family, edit_schedule};
-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, canvas_scene, dispatch, dispatch_in, history_verb, render_text, view, world_scene};
+use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, bim_app_with_demo, canvas_scene, dispatch, dispatch_in, history_verb, render_text, view, world_scene};
 use semio_plugin::app::TypedOperationResultLane;
 use semio_plugin::PluginApp;
 use semio_ui_locale::Locale;
@@ -245,8 +255,26 @@ async fn editor_dialect_matches_the_artifact_coordinate() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn the_editor_starts_from_the_demo_model() {
-    assert!(!BimModelApp::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births").storeys.is_empty());
+async fn the_editor_starts_from_an_empty_model() {
+    assert_eq!(BimModelApp::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births"), Default::default());
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_empty_document_survives_save_and_load() {
+    use semio_os_kernel::snapshot::{ArtifactDsl, ArtifactPack};
+    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+    let empty = ModelSnapshot::default();
+    assert_eq!(empty.schema, BIM_MODEL_DOCUMENT_SCHEMA);
+    assert_eq!(ModelSnapshot::parse_dsl(&empty.print_dsl()).expect("the text form reads back"), empty);
+    assert_eq!(ModelSnapshot::decode_pack(&empty.encode_pack()).expect("the binary form reads back"), empty);
+    assert_eq!(semio_framework_pack_json::from_json_str::<ModelSnapshot>(&semio_framework_pack_json::to_json_string(&empty), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the JSON form reads back"), empty);
+    let mut born = bim_app().await;
+    let saved = born.document_pack().await.expect("the empty document saves");
+    let mut opened = bim_app_with_demo().await;
+    semio_plugin::artifact_app_laws::load_document(&mut opened.0, &saved, &mut semio_plugin::artifact_app_laws::fixture_identity(), opened.1.cx()).await.expect("the empty document loads");
+    assert!(opened.snapshot().expect("snapshot").storeys.is_empty() && opened.snapshot().expect("snapshot").walls.is_empty());
+    let again = opened.document_pack().await.expect("the loaded document saves");
+    assert_eq!(ModelSnapshot::decode_pack(&again.pack).expect("the saved bytes"), ModelSnapshot::decode_pack(&saved.pack).expect("the first bytes"));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -304,15 +332,17 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::ArmDrawElevation(arm_utility::ArmDrawElevation {}),
         BimCommand::ArmCorner(arm_utility::ArmCorner {}),
         BimCommand::ArmMatch(arm_utility::ArmMatch {}),
+        BimCommand::ArmFillet(arm_utility::ArmFillet {}),
         BimCommand::JoinWalls(wall_joins::JoinWalls { ids: vec!["w-south".into()] }),
         BimCommand::UnjoinWalls(wall_joins::UnjoinWalls { ids: vec!["w-south".into()] }),
         BimCommand::AttachWallBases(wall_joins::AttachWallBases { ids: vec!["w-south".into()], target: "sl-1".into() }),
         BimCommand::DetachWalls(wall_joins::DetachWalls { ids: vec!["w-south".into()] }),
         BimCommand::PasteInPlace(clipboard_actions::PasteInPlace {}),
-        BimCommand::DuplicateSelection(clipboard_actions::DuplicateSelection {}),
+        BimCommand::DuplicateSelection(clipboard_actions::DuplicateSelection { ids: vec!["w-south".into()] }),
         BimCommand::SelectPlaced(clipboard_actions::SelectPlaced {}),
         BimCommand::SelectSimilar(clipboard_actions::SelectSimilar {}),
         BimCommand::CopyToStoreys(clipboard_actions::CopyToStoreys { ids: vec!["w-south".into()], storeys: vec!["st-first".into()], range: "above".into() }),
+        BimCommand::TagUntagged(tag_untagged::TagUntagged { categories: vec!["doors".into(), "spaces".into()] }),
         BimCommand::GroupSelection(groups::GroupSelection {}),
         BimCommand::UngroupSelection(groups::UngroupSelection {}),
         BimCommand::RemoveFromGroup(groups::RemoveFromGroup {}),
@@ -367,7 +397,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::PlaceGridColumns(place_grid_columns::PlaceGridColumns { storey: "st-ground".into(), ids: vec![] }),
         BimCommand::SelectFindings(select_findings::SelectFindings { ids: vec!["w-south".into(), "st-ground".into()] }),
         BimCommand::AnalyseModel(analyse_model::AnalyseModel { pressed: None }),
-        BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), locale: None, pressed: None }),
+        BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), pressed: None, locale: None }),
         BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }),
         BimCommand::RemoveClassification(remove_classification::RemoveClassification { ids: vec!["w-south".into()], system: "cs-uni".into() }),
         BimCommand::ApplyTemplate(apply_template::ApplyTemplate { ids: vec!["w-south".into()], template: "pt-wall".into() }),
@@ -442,6 +472,12 @@ async fn command_ids_are_unique_and_cover_the_tool_roster() {
     roster.sort_unstable();
     assert_eq!(covered, roster, "every command row is a bounded tool and every_command() covers every row");
     assert_eq!(BimCommand::TOOL_JOB_IDS, BIM_TOOL_IDS);
+}
+
+#[test]
+fn every_command_proves_its_cancellation() {
+    let proven: Vec<&str> = <BimModelApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().map(|proof| proof.tool_id).collect();
+    assert_eq!(proven, BIM_TOOL_IDS);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -533,8 +569,8 @@ fn the_bridge_folds_host_arguments_into_typed_commands() {
     assert_eq!(bridge("engagementInput", json!({})), BimCommand::EngagementInput(engagement_input::EngagementInput { value: String::new() }));
     assert_eq!(bridge("armSlabWalls", json!({})), BimCommand::ArmSlabWalls(arm_utility::ArmSlabWalls {}));
     assert_eq!(bridge("selectFindings", json!({ "id": "w-south" })), BimCommand::SelectFindings(select_findings::SelectFindings { ids: vec!["w-south".into()] }));
-    assert_eq!(bridge("exportModel", json!({ "format": "glb", "pressed": true })), BimCommand::ExportModel(export_model::ExportModel { format: "glb".into(), locale: None, pressed: Some(true) }));
-    assert_eq!(bridge("exportModel", json!({})), BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), locale: None, pressed: None }));
+    assert_eq!(bridge("exportModel", json!({ "format": "glb", "pressed": true })), BimCommand::ExportModel(export_model::ExportModel { format: "glb".into(), pressed: Some(true), locale: None }));
+    assert_eq!(bridge("exportModel", json!({})), BimCommand::ExportModel(export_model::ExportModel { format: "ifc2x3".into(), pressed: None, locale: None }));
     assert_eq!(bridge("analyseModel", json!({ "pressed": false })), BimCommand::AnalyseModel(analyse_model::AnalyseModel { pressed: Some(false) }));
     assert_eq!(bridge("setClassification", json!({ "ids": ["w-south"], "system": "cs-uni", "code": "Ss_25" })), BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }));
     assert_eq!(bridge("setClassification", json!({ "id": "w-south", "system": "cs-uni", "value": "Ss_25" })), BimCommand::SetClassification(set_classification::SetClassification { ids: vec!["w-south".into()], system: "cs-uni".into(), code: "Ss_25".into() }));
@@ -551,7 +587,7 @@ fn the_bridge_folds_host_arguments_into_typed_commands() {
 //#region 🔖️Dispatch
 #[semio_framework_async_macros::async_test]
 async fn creating_a_storey_stacks_it_on_the_last_one_and_undo_redo_round_trips() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let result = dispatch(&mut app, BimCommand::CreateEntity(semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::CreateEntity { kind: "storey".into(), parent: "bldg-1".into(), name: "Attic".into() })).await;
     assert!(result.edited_document(), "creating an entity writes the document lane");
     let snapshot = app.snapshot().expect("snapshot");
@@ -566,7 +602,7 @@ async fn creating_a_storey_stacks_it_on_the_last_one_and_undo_redo_round_trips()
 
 #[semio_framework_async_macros::async_test]
 async fn a_default_name_comes_from_the_addressed_locale_and_an_unknown_kind_is_refused() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let german = view(Locale::De, &[], None);
     let result = dispatch_in(&mut app, BimCommand::CreateEntity(semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::CreateEntity { kind: "storey".into(), parent: String::new(), name: String::new() }), &german).await;
     assert!(result.edited_document());
@@ -575,7 +611,7 @@ async fn a_default_name_comes_from_the_addressed_locale_and_an_unknown_kind_is_r
 
 #[semio_framework_async_macros::async_test]
 async fn resizing_a_storey_through_set_field_re_infers_the_walls_above_it() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let result = dispatch(&mut app, BimCommand::SetField(semio_s_artifact_bim_model_coordination::editor::bim::commands::set_field::SetField { ids: vec!["st-ground".into()], field: "height".into(), value: "3.6".into() })).await;
     assert!(result.edited_document());
     let snapshot = app.snapshot().expect("snapshot");
@@ -586,7 +622,7 @@ async fn resizing_a_storey_through_set_field_re_infers_the_walls_above_it() {
 
 #[semio_framework_async_macros::async_test]
 async fn renaming_deleting_and_undoing_walks_the_history() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::RenameEntity(rename_entity::RenameEntity { id: "st-first".into(), name: "Upper".into() })).await.edited_document());
     assert_eq!(app.snapshot().expect("snapshot").storeys["st-first"].name, "Upper");
     assert!(dispatch(&mut app, BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into()] })).await.edited_document());
@@ -598,7 +634,7 @@ async fn renaming_deleting_and_undoing_walks_the_history() {
 
 #[semio_framework_async_macros::async_test]
 async fn deleting_walls_is_one_history_row_and_undo_restores_them() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into(), "w-east".into()] })).await.edited_document());
     let snapshot = app.snapshot().expect("snapshot");
     assert_eq!(snapshot.walls.keys().cloned().collect::<Vec<_>>(), vec!["w-north".to_string(), "w-west".to_string()]);
@@ -624,7 +660,7 @@ fn two_plan_windows_keep_their_own_storey_and_camera_and_the_document_stays_unto
         .stack_size(8 * 1024 * 1024)
         .spawn(|| {
             let mut future = std::pin::pin!(async {
-                let mut app = bim_app().await;
+                let mut app = bim_app_with_demo().await;
                 let (left, right) = two_plans();
                 let before = app.document_pack().await.expect("pack");
                 let moved = dispatch_in(&mut app, BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }), &left).await;
@@ -656,7 +692,7 @@ fn two_plan_windows_keep_their_own_storey_and_camera_and_the_document_stays_unto
 
 #[semio_framework_async_macros::async_test]
 async fn the_world_window_renders_one_instance_per_wall_with_the_elements_domain() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let world_view = view(Locale::En, &[("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)], Some("bim-world"));
     let scene = world_scene(&mut app, &world_view).await;
     assert_eq!(scene.domain_id.as_deref(), Some(semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN));
@@ -668,7 +704,7 @@ async fn the_world_window_renders_one_instance_per_wall_with_the_elements_domain
 //#region 🔖️Panels
 #[semio_framework_async_macros::async_test]
 async fn the_outliner_nests_the_model_and_speaks_both_languages() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let english = render_text(&mut app, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY, &plain(Locale::En)).await;
     for expected in ["Demo House", "Plot", "House", "Ground", "First", "Walls"] {
         assert!(english.contains(expected), "the English outliner shows '{expected}': {english}");
@@ -679,7 +715,7 @@ async fn the_outliner_nests_the_model_and_speaks_both_languages() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_properties_panel_summarises_the_model_when_nothing_is_selected() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let english = render_text(&mut app, semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY, &plain(Locale::En)).await;
     assert!(english.contains("Nothing selected") && english.contains("s.bim.model@1"), "{english}");
     let german = render_text(&mut app, semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY, &plain(Locale::De)).await;
@@ -688,7 +724,7 @@ async fn the_properties_panel_summarises_the_model_when_nothing_is_selected() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_library_lists_the_types_and_materials_of_the_model() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let text = render_text(&mut app, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY, &plain(Locale::En)).await;
     for expected in ["Materials", "Brick", "Mineral Wool", "Wall types", "Brick 300"] {
         assert!(text.contains(expected), "the library shows '{expected}': {text}");
@@ -697,7 +733,7 @@ async fn the_library_lists_the_types_and_materials_of_the_model() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_schedule_lists_the_walls_and_the_section_cuts_them() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::CreateEntity(create_entity::CreateEntity { kind: "schedule".into(), parent: "wall".into(), name: "Wall schedule".into() })).await.edited_document());
     let created = app.snapshot().expect("snapshot").schedules.keys().next().cloned().expect("the new wall schedule");
     let schedule_window = view(Locale::En, &[("bim-schedule", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID)], Some("bim-schedule"));
@@ -753,3 +789,67 @@ semio_plugin::history_edit_acceptance_law!(
     semio_s_artifact_bim_model_bim::editor::bim::fixture::context::bim_app_manifest_for_tests,
     fixtures_root = semio_framework_test_fixtures::repo_root!().join("✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any")
 );
+
+#[test]
+fn a_window_reads_its_drawing_once_per_revision_and_keys_an_unchanged_one_like_the_first() {
+    use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{drawn_since, kept, GestureOwner};
+    let owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(GestureOwner::default()));
+    let reads = std::cell::Cell::new(0);
+    let since = |revision: u8, drawing: &str| {
+        drawn_since(Some(&owner), "window", (), [revision; 32], || {
+            reads.set(reads.get() + 1);
+            drawing.to_string()
+        })
+    };
+    assert_eq!((since(1, "a"), since(1, "a"), since(2, "a"), since(3, "b"), since(4, "b")), ([1; 32], [1; 32], [1; 32], [3; 32], [3; 32]));
+    assert_eq!(reads.get(), 4, "one read for each new revision");
+    let shown = |view: u8, revision: u8, drawing: &str| drawn_since(Some(&owner), "other", view, [revision; 32], || drawing.to_string());
+    assert_eq!((shown(1, 1, "a"), shown(2, 1, "ab"), shown(2, 2, "a")), ([1; 32], [1; 32], [2; 32]), "a view switch never carries the drawing of the view before");
+    let made = std::cell::Cell::new(0);
+    let layers = |key: u8| {
+        kept(Some(&owner), "window", key, || {
+            made.set(made.get() + 1);
+            key.to_string()
+        })
+    };
+    assert_eq!((layers(1), layers(1), layers(2), made.get()), ("1".to_string(), "1".to_string(), "2".to_string(), 2));
+}
+
+#[test]
+fn every_window_kind_of_the_manifest_takes_arm_escape_enter_and_submit() {
+    std::thread::Builder::new()
+        .name("bim-window-kinds-commands".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(|| {
+            let mut future = std::pin::pin!(async {
+                let definition = create_bim_app();
+                let kinds: Vec<String> = definition.window_kinds.iter().map(|kind| kind.id.clone()).collect();
+                let mut app = bim_app_with_demo().await;
+                for kind in &kinds {
+                    let addressed = view(Locale::En, &[("window", kind.as_str())], Some("window"));
+                    let armed = dispatch_in(&mut app, BimCommand::ArmWall(arm_utility::ArmWall {}), &addressed).await;
+                    assert!(format!("{:?}", armed.result.requested_effects).contains("SetActiveUtility"), "{kind}: the tool is armed");
+                    dispatch_in(&mut app, BimCommand::CanvasEscape(canvas_escape::CanvasEscape {}), &addressed).await;
+                    dispatch_in(&mut app, BimCommand::CanvasCommitDraft(canvas_commit_draft::CanvasCommitDraft {}), &addressed).await;
+                    dispatch_in(&mut app, BimCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: String::new() }), &addressed).await;
+                }
+            });
+            let waker = std::task::Waker::noop();
+            let mut context = std::task::Context::from_waker(waker);
+            loop {
+                if let std::task::Poll::Ready(()) = future.as_mut().poll(&mut context) {
+                    break;
+                }
+                std::thread::yield_now();
+            }
+        })
+        .expect("spawn")
+        .join()
+        .expect("window kinds law");
+}
+
+#[test]
+fn delete_declares_every_lane_of_the_back_step_it_hands_a_running_gesture() {
+    let lanes = |id: &str| semio_s_artifact_bim_model_bim::editor::bim::BIM_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == id).expect("a declared command").lanes;
+    assert!(lanes("gestureBack").iter().all(|lane| lanes("deleteSelection").contains(lane)));
+}

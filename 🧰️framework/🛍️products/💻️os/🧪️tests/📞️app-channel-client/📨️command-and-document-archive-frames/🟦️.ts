@@ -72,6 +72,31 @@ export function registerCommandAndDocumentArchiveFrameTests(): void {
     expect(actual).toEqual(documentArchive);
     expect(client.documentPack()).toEqual({ pack: new Uint8Array([1, 2]), spr: new Uint8Array([3]) });
   });
+  it("readDocumentArchive() cancels at once, sends nothing for a cancel before admission, never caches a late reply and counts the archive's bytes", async () => {
+    let answers = false;
+    const seen: AppCommandValue[] = [];
+    const handle = fakeHandle((_instanceId, commands) => {
+      seen.push(...commands);
+      const command = commands[0]!;
+      return answers && "ReadDocumentArchive" in command ? [{ DocumentArchive: { in_reply_to: command.ReadDocumentArchive.seq, archive: documentArchive } }] : [];
+    });
+    const client = new AppChannelClient(handle, new AppChannelRequestSequence(), 1, "app.demo");
+    const early = new AbortController();
+    early.abort(new Error("cancelled before admission"));
+    await expect(client.readDocumentArchive(early.signal)).rejects.toThrow("cancelled before admission");
+    expect(seen).toEqual([]);
+    const running = new AbortController();
+    const counts: [number, number | null][] = [];
+    const reading = client.readDocumentArchive(running.signal, (completed, total) => counts.push([completed, total]));
+    running.abort(new Error("cancelled while the guest reads"));
+    await expect(reading).rejects.toThrow("cancelled while the guest reads");
+    expect([counts, client.documentPack()]).toEqual([[[0, null]], null]);
+    answers = true;
+    counts.length = 0;
+    await client.readDocumentArchive(new AbortController().signal, (completed, total) => counts.push([completed, total]));
+    const bytes = documentArchive.members.reduce((total, member) => total + member.envelope_pack.length, documentArchive.parent_pack.length + documentArchive.parent_spr.length);
+    expect(counts).toEqual([[0, null], [bytes, bytes]]);
+  });
   it("loadDocumentArchive() sends nothing for a cancel before admission, and cancels, polls and acknowledges the exact retained operation after it", async () => {
     const seen: AppCommandValue[] = [];
     const controller = new AbortController();

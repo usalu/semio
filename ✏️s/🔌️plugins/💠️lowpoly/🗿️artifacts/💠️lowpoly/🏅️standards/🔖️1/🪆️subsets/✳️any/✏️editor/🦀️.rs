@@ -203,7 +203,6 @@ semio_plugin::app_commands! {
         "fillHoles" as "fill-holes" => fill_holes::FillHoles,
         "bridge" as "bridge" => bridge::Bridge,
         "recalculateNormals" as "recalculate-normals" => recalculate_normals::RecalculateNormals,
-        "selectAll" as "select-all" => select_all::SelectAll,
         "selectNone" as "select-none" => select_none::SelectNone,
         "selectInvert" as "select-invert" => select_invert::SelectInvert,
         "selectGrow" as "select-grow" => select_grow::SelectGrow,
@@ -262,7 +261,7 @@ use uv::{align_uv, average_uv_scale, distribute_uv, pack_uv_islands, project_uv,
 use add_primitive::update_primitive;
 use mesh_edit::{knife, knife_path, fill_holes, bridge, recalculate_normals};
 use object::{toggle_object_hidden, toggle_object_locked, move_object_order, join_objects, separate_selection, set_object_origin, apply_transform, set_object_transform, align_objects, distribute_objects};
-use selection::{select_all, select_none, select_invert, select_grow, select_shrink, select_loop, select_ring, select_linked, select_similar};
+use selection::{select_none, select_invert, select_grow, select_shrink, select_loop, select_ring, select_linked, select_similar};
 //#endregion 🔖️Commands
 
 //#region 🔖️ActionBridge

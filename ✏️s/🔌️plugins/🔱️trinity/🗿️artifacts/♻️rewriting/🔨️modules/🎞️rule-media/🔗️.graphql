@@ -1,0 +1,5 @@
+# 🎞️ The portable rule and the parameter bindings used to execute it.
+# import Rule from "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql"
+# import PropertyValueEntry from "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🔗️.graphql"
+type RewriteInvocation { rule: Rule! bindings: [PropertyValueEntry!]! }
+input RewriteInvocationInput { rule: RuleInput! bindings: [PropertyValueEntryInput!]! }

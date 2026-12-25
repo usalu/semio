@@ -13,7 +13,6 @@ use crate::editor::grid3d::transient::Grid3dTransient;
 
 
 use crate::Grid3dSnapshot;
-use semio_plugin::world3d_camera_json;
 use semio_plugin::world3d_scene;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
@@ -57,7 +56,7 @@ pub fn source_matches(source:&[u8],revision:Option<&[u8;32]>)->bool {revision.is
 
 /// 🪣️ Only a running fill at the current document revision supplies a live preview.
 pub fn select_fill_payload<R:std::io::Read>(tool_id:&str,state:semio_framework_tool_run::ToolRunState,base_revision:&[u8;32],reader:R,revision:Option<&[u8;32]>)->Option<Grid3dFillPayload>{
-    if (tool_id!=fill::TOOL_ID&&tool_id!=fill::COLLAPSE_TOOL_ID)||matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted)||!source_matches(base_revision,revision){return None;}
+    if tool_id!=fill::TOOL_ID||matches!(state,semio_framework_tool_run::ToolRunState::Aborting|semio_framework_tool_run::ToolRunState::Aborted)||!source_matches(base_revision,revision){return None;}
     let payload:Grid3dFillPayload=serde_json::from_reader(reader).ok()?;
     ((state!=semio_framework_tool_run::ToolRunState::Finalized||payload.done)&&source_matches(&payload.source_revision,revision)).then_some(payload)
 }
@@ -122,7 +121,6 @@ pub fn world_surface(id: &str, scene: semio_ui_declaration::ui::World3dScene, na
 
 /// 👁️ The scene `render` paints.
 pub fn scene(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], payload: Option<&Grid3dFillPayload>) -> semio_ui_declaration::ui::World3dScene {
-    let (position, target) = super::grid::framed_camera(document, config);
     let (states, marks) = shown_states(document, payload);
     let volume = volume(document, &states, config.layers(), &marks);
     let (meshes, instances) = volume_json(&volume);
@@ -131,7 +129,7 @@ pub fn scene(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &
         domain_granularity_id: Some(grid::INTERACTION_GRANULARITY_CELL.into()),
         status_json: Some(status_json(document, payload)),
         ..world3d_scene(
-            world3d_camera_json(position, target, 45.0),
+            super::grid::camera_json(document, config),
             meshes,
             instances,
             semio_plugin::world3d_selection_json_with_granularity("interactionSelect", selected, None, Some(grid::INTERACTION_GRANULARITY_CELL)),

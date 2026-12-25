@@ -116,3 +116,9 @@ fn the_independent_container_reader_accepts_the_edited_glb_and_returns_the_edite
     let projected = semio_s_artifact_stdio_gltf_test_oracle::standards::v2_0::subsets::any::project_gltf(&glb);
     assert!(projected.is_ok() && !saved.is_empty());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<GltfAnyEditor>>(create_gltf_any_editor).await;
+}

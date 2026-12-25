@@ -70,7 +70,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
       if(missing.length){const geometry=child.geometry.clone();for(const set of missing){const attribute=geometry.getAttribute(`texcoord_${set}`);if(!attribute){geometry.dispose();throw new Error("GLB texture references an absent UV set");}geometry.setAttribute(set?`uv${set}`:"uv",attribute);}child.geometry=geometry;geometries.add(geometry);}
 
     }else{
-      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity) : new MeshStandardMaterial({color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity});
+      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity});
       child.material=material;owned.add(material);
     }
   });}catch(error){cloned.userData.semioOwnedSurfaceTextures=new Set([...textures.values()].flatMap(roles=>[...roles.values()]));disposeWorldGlbSurface(cloned);throw error;}

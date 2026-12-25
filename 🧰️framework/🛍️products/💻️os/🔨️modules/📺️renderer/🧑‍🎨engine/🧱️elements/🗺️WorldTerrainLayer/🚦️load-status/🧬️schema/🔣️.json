@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TerrainLoadStatus",
+  "oneOf": [
+    { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "engine" } } },
+    { "type": "object", "additionalProperties": false, "required": ["kind", "failure"], "properties": { "kind": { "const": "failed" }, "failure": { "enum": ["data", "engine", "grid", "source"] } } },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "total", "loaded", "failed", "retrying", "stopped", "pick"],
+      "properties": {
+        "kind": { "const": "tiles" },
+        "total": { "type": "integer", "minimum": 0 },
+        "loaded": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "retrying": { "type": "integer", "minimum": 0 },
+        "stopped": { "type": "boolean" },
+        "pick": { "type": "boolean" },
+        "strokeLimited": { "type": "boolean" }
+      }
+    }
+  ]
+}

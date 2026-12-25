@@ -304,6 +304,70 @@ export interface ReconstructionResults {
   qc: QcReportSnapshot | null;
 }
 
+/** 🎯️ A camera pose given with the capture, camera-to-world, camera axes x right, y down, z forward. */
+export interface CameraPose {
+  position: [Binary64, Binary64, Binary64];
+  rotationWxyz: [Binary64, Binary64, Binary64, Binary64] | null;
+  positionFixed: boolean;
+  rotationFixed: boolean;
+  positionSigmaM: Binary64 | null;
+  rotationSigmaDeg: Binary64 | null;
+}
+
+/** 🛰️ A WGS 84 position and camera heading read from the picture or video. */
+export interface GeoFix {
+  latitudeDeg: Binary64;
+  longitudeDeg: Binary64;
+  altitudeM: Binary64 | null;
+  horizontalSigmaM: Binary64 | null;
+  verticalSigmaM: Binary64 | null;
+  yawDeg: Binary64 | null;
+  pitchDeg: Binary64 | null;
+  rollDeg: Binary64 | null;
+}
+
+/** 🥽️ Depth along the optical axis as a 16-bit gray PNG asset: metres = value × metresPerUnit, 0 = unknown. */
+export interface DepthReference {
+  assetId: string;
+  width: number;
+  height: number;
+  metresPerUnit: Binary64;
+  confidenceAssetId: string | null;
+}
+
+/** 🎭️ An 8-bit gray PNG asset over the field of view of the picture: 0 = ignore. */
+export interface MaskReference {
+  assetId: string;
+  width: number;
+  height: number;
+}
+
+/** 🗂️ Everything a capture states about the frame that shows `assetId`. */
+export interface FramePrior {
+  assetId: string;
+  fileName: string;
+  capturedAtMs: Binary64 | null;
+  pose: CameraPose | null;
+  geo: GeoFix | null;
+  depth: DepthReference | null;
+  mask: MaskReference | null;
+}
+
+/** 📍️ Maps a reconstruction point p to scale * R * p + translation in metres. */
+export interface Placement {
+  scale: Binary64;
+  rotationWxyz: [Binary64, Binary64, Binary64, Binary64];
+  translation: [Binary64, Binary64, Binary64];
+}
+
+/** 📦️ An oriented box in reconstruction coordinates, before the placement: changing the placement leaves these values unchanged,
+ *  so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. */
+export interface RegionBox {
+  center: [Binary64, Binary64, Binary64];
+  rotationWxyz: [Binary64, Binary64, Binary64, Binary64];
+  halfExtents: [Binary64, Binary64, Binary64];
+}
+
 export interface RemodelingSnapshot {
   schema: string;
   id: string;
@@ -314,6 +378,9 @@ export interface RemodelingSnapshot {
   params: ReconstructionParams;
   gcps: GroundControlPoint[];
   results: ReconstructionResults;
+  framePriors: FramePrior[];
+  placement: Placement;
+  region: RegionBox | null;
 }
 //#endregion 🔖️Domain
 
@@ -351,6 +418,8 @@ export interface FieldSpec {
   jsonOptional?: boolean;
   /** 🫥 `#[serde(skip_serializing_if = "Option::is_none")]` — the key is absent while the value is `null`. */
   omittedWhenNone?: boolean;
+  /** 🕳️ `#[value(skip_serializing_if)]` for a default value — the key is absent while the value equals the default. */
+  omittedWhenDefault?: boolean;
   /** 🗣️ DSL key when the record's own `DslField` impl does not use the kebab rename. */
   dslKey?: string;
 }
@@ -703,6 +772,56 @@ export const RECONSTRUCTION_RESULTS_SPEC: RecordSpec = {
   ],
 };
 
+export const CAMERA_POSE_SPEC: RecordSpec = {
+  title: "CameraPose",
+  serdeDefault: true,
+  fields: [f("position", tuple(3), () => zeros(3)), f("rotation_wxyz", opt(tuple(4)), () => null), f("position_fixed", bool, () => false), f("rotation_fixed", bool, () => false), f("position_sigma_m", opt(f64), () => null), f("rotation_sigma_deg", opt(f64), () => null)],
+};
+
+export const GEO_FIX_SPEC: RecordSpec = {
+  title: "GeoFix",
+  serdeDefault: true,
+  fields: [f("latitude_deg", f64, () => 0), f("longitude_deg", f64, () => 0), f("altitude_m", opt(f64), () => null), f("horizontal_sigma_m", opt(f64), () => null), f("vertical_sigma_m", opt(f64), () => null), f("yaw_deg", opt(f64), () => null), f("pitch_deg", opt(f64), () => null), f("roll_deg", opt(f64), () => null)],
+};
+
+export const DEPTH_REFERENCE_SPEC: RecordSpec = {
+  title: "DepthReference",
+  serdeDefault: true,
+  fields: [f("asset_id", text, () => ""), f("width", uint, () => 0), f("height", uint, () => 0), f("metres_per_unit", f64, () => 0), f("confidence_asset_id", opt(text), () => null)],
+};
+
+export const MASK_REFERENCE_SPEC: RecordSpec = {
+  title: "MaskReference",
+  serdeDefault: true,
+  fields: [f("asset_id", text, () => ""), f("width", uint, () => 0), f("height", uint, () => 0)],
+};
+
+export const FRAME_PRIOR_SPEC: RecordSpec = {
+  title: "FramePrior",
+  serdeDefault: true,
+  fields: [
+    f("asset_id", text, () => ""),
+    f("file_name", text, () => ""),
+    f("captured_at_ms", opt(f64), () => null),
+    f("pose", opt(rec(() => CAMERA_POSE_SPEC)), () => null),
+    f("geo", opt(rec(() => GEO_FIX_SPEC)), () => null),
+    f("depth", opt(rec(() => DEPTH_REFERENCE_SPEC)), () => null),
+    f("mask", opt(rec(() => MASK_REFERENCE_SPEC)), () => null),
+  ],
+};
+
+export const PLACEMENT_SPEC: RecordSpec = {
+  title: "Placement",
+  serdeDefault: true,
+  fields: [f("scale", f64, () => 1), f("rotation_wxyz", tuple(4), identityQuat), f("translation", tuple(3), () => zeros(3))],
+};
+
+export const REGION_BOX_SPEC: RecordSpec = {
+  title: "RegionBox",
+  serdeDefault: true,
+  fields: [f("center", tuple(3), () => zeros(3)), f("rotation_wxyz", tuple(4), () => zeros(4)), f("half_extents", tuple(3), () => zeros(3))],
+};
+
 export const REMODELING_DOCUMENT_SCHEMA = "remodeling.scene";
 
 export const REMODELING_SNAPSHOT_SPEC: RecordSpec = {
@@ -718,6 +837,9 @@ export const REMODELING_SNAPSHOT_SPEC: RecordSpec = {
     f("params", rec(() => RECONSTRUCTION_PARAMS_SPEC), () => defaultsOf(RECONSTRUCTION_PARAMS_SPEC), { jsonOptional: true }),
     f("gcps", list(rec(() => GROUND_CONTROL_POINT_SPEC)), () => [], { jsonOptional: true }),
     f("results", rec(() => RECONSTRUCTION_RESULTS_SPEC), () => defaultsOf(RECONSTRUCTION_RESULTS_SPEC), { jsonOptional: true }),
+    f("frame_priors", list(rec(() => FRAME_PRIOR_SPEC)), () => [], { jsonOptional: true, omittedWhenDefault: true }),
+    f("placement", rec(() => PLACEMENT_SPEC), () => defaultsOf(PLACEMENT_SPEC), { jsonOptional: true, omittedWhenDefault: true }),
+    f("region", opt(rec(() => REGION_BOX_SPEC)), () => null, { jsonOptional: true, omittedWhenDefault: true }),
   ],
 };
 //#endregion 🔖️Spec
@@ -822,10 +944,10 @@ export function decodeRecord(value: unknown, spec: RecordSpec, path: string): Re
   const out: Record<string, unknown> = {};
   for (const field of spec.fields) {
     const key = camelOf(field.name);
-    if (!(key in source) && !field.omittedWhenNone) {
+    if (!(key in source) && !field.omittedWhenNone && !field.omittedWhenDefault) {
       fail(`${path}.${key}`, `missing required key for ${spec.title}`);
     }
-    out[key] = key in source ? decodeValue(source[key], field.spec, `${path}.${key}`) : null;
+    out[key] = key in source ? decodeValue(source[key], field.spec, `${path}.${key}`) : field.omittedWhenDefault ? field.dflt() : null;
   }
   return out;
 }

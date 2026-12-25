@@ -1,0 +1,69 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
+@@ -23,17 +23,15 @@
+     }
+ }
+ 
+-/// 🪪️ One local native authoring identity for a fixture call: `&mut fixture_identity()` lives for the whole statement, awaits included.
+-/// Its no-op observer is a zero-sized closure, so leaking it allocates nothing; every hop commits under the fixture's own Work loan.
++/// 🪪️ One local authoring identity for a fixture call, holding no Work loan, like the identity a guest turn is handed:
++/// production code that authors through it without lending Work is refused natively as it is in the browser. Its no-op
++/// observer is a zero-sized closure, so leaking it allocates nothing.
+ pub fn fixture_identity() -> crate::control::EntityIdentityAuthority<'static> {
+     let observer: &'static mut crate::control::Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
+     crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("fixture authoring identity admission")
+-        .with_work_lender(Box::new(FixtureIdentityWork(semio_framework_value::native_encoding::OriginalWorkAuthority::new(FixtureWork))))
+ }
+ 
+-/// 🪪️ The identity a guest turn is handed: it holds no Work loan. A law that drives a turn through it fails wherever
+-/// production code authors through the handed identity, which [`fixture_identity`] cannot show.
+-pub fn bare_identity() -> crate::control::EntityIdentityAuthority<'static> {
+-    let observer: &'static mut crate::control::Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
+-    crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("bare authoring identity admission")
++/// 🎟️ A [`fixture_identity`] with its own Work loan, for a test that itself authors through a store and says so.
++pub fn lending_identity() -> crate::control::EntityIdentityAuthority<'static> {
++    fixture_identity().with_work_lender(Box::new(FixtureIdentityWork::new()))
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+@@ -437,7 +437,7 @@
+     }
+ }
+ 
+-pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::{bare_identity, fixture_identity};
++pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::{fixture_identity, lending_identity};
+ 
+ /// 🛬️ The archive operation a law's whole-document load runs under: bit 61 alone, below the restore (62) and cold-pair
+ /// (63) namespaces.
+@@ -638,7 +638,7 @@
+         fixture_renew_turn(cx, fresh, fresh_grant)?;
+         cx.consume_fuel(1);let grant=cx.retained_grant();PluginApp::maintenance_step(app,cx,grant)?;
+         let stage = cx.stage();
+-        let status = PluginApp::poll_document_archive_load(app, operation, &mut bare_identity(),cx).await?;
++        let status = PluginApp::poll_document_archive_load(app, operation, &mut fixture_identity(),cx).await?;
+         observe(app, stage, cx.original_work_units_spent().checked_sub(work_before).expect("original Work ledger remains cumulative across fixture turns"));
+         let running = law_load_running(&status, &mut polls).map_err(|fault| semio_framework::Fault::from(format!("{} [{}]", fault.message, super::fixture_document_load_diagnostic(app, cx))))?;
+         if !running {
+@@ -723,7 +723,7 @@
+     plugin_exchange_idle(runtime,instance_id,identity,cx).await?;
+     let cell=semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime,instance_id)?;
+     {let mut instance=cell.host_instance().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"document load maintenance requires its exact available instance"))?;let grant=cx.retained_grant();instance.app.maintenance_step(cx,grant)?;}
+-    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, &mut bare_identity(),cx).await.map_err(Into::into)
++    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, &mut fixture_identity(),cx).await.map_err(Into::into)
+ }
+ 
+ /// 📜️ [`plugin_load_document`] for a text pair typed by `S`/`Mutation`: parsed and printed to the pack and SPR the archive
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -296,7 +296,7 @@
+             Ok(())
+         })
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: the funded cleanup failed: {failure:?}"));
+-        let status = PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::bare_identity(), cx).await
++        let status = PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::fixture_identity(), cx).await
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
+         match status.state {
+             DocumentArchiveLoadState::Ready => {

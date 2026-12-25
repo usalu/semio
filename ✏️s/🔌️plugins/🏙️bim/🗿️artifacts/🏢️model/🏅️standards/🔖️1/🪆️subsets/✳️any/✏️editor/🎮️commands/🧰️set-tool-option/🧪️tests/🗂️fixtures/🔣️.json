@@ -10,6 +10,15 @@
     { "tool": "wall", "option": "height", "value": "tall", "stored": null },
     { "tool": "slab", "option": "height", "value": "3", "stored": null },
     { "tool": "wall-arc", "option": "type", "value": "wt-1", "stored": null },
-    { "tool": "select", "option": "type", "value": "wt-1", "stored": null }
+    { "tool": "select", "option": "type", "value": "wt-1", "stored": null },
+    { "tool": "fillet", "option": "radius", "value": "0.75", "stored": "0.75" },
+    { "tool": "fillet", "option": "radius", "value": "0", "stored": null },
+    { "tool": "stair", "option": "shape", "value": "l-turn", "stored": "l-turn" },
+    { "tool": "stair", "option": "shape", "value": "spiral", "stored": null },
+    { "tool": "stair", "option": "turn", "value": "right", "stored": "right" },
+    { "tool": "stair", "option": "split", "value": "1", "stored": null },
+    { "tool": "stair", "option": "gap", "value": "0", "stored": "0" },
+    { "tool": "stair", "option": "landing", "value": "", "stored": "" },
+    { "tool": "stair", "option": "type", "value": "x", "stored": null }
   ]
 }

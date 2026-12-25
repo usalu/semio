@@ -559,6 +559,15 @@ async fn read_fold_payload(bytes: &(impl ByteReadSource+?Sized), pos: &mut usize
     Ok(payload.take())
 }
 
+async fn read_fold_member_bytes(bytes: &(impl ByteReadSource+?Sized), pos: &mut usize, control: &HistoryFoldControl) -> Result<Vec<u8>, semio_framework_replication_error::ProtocolError> {
+    control.pulse().await?;
+    let length = control.read_varint(bytes, pos).await?;
+    let end = original_fold_offset(usize::try_from(length).ok().and_then(|length| pos.checked_add(length)).filter(|end| *end <= bytes.byte_len()),*pos,"truncated member bytes",control).await?;
+    let mut payload = control.vector(end - *pos).await?;
+    control.copy_bytes_into(&mut payload,bytes,pos,end).await?;
+    Ok(payload.take())
+}
+
 /// 🔀️ Decodes every transition field and repeated member cooperatively; malformed and cancelled partial owners retire.
 pub async fn decode_history_transition_controlled(bytes: &(impl ByteReadSource+?Sized), control: &HistoryFoldControl) -> Result<HistoryTransition, semio_framework_replication_error::ProtocolError> {
     let mut pos = 0;
@@ -634,6 +643,24 @@ pub async fn decode_history_transition_controlled(bytes: &(impl ByteReadSource+?
             let mut archive = control.vector(length as usize).await?;
             control.copy_bytes_into(&mut archive, bytes, &mut pos, end).await?;
             HistoryTransition::Load(HistoryLoad { redo, head: head.take(), edits, archive_bytes, archive: archive.take() })
+        }
+        HISTORY_MEMBERS_TAG => {
+            let count = control.read_varint(bytes, &mut pos).await?;
+            if count > bytes.byte_len().saturating_sub(pos) as u64 { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("member count exceeds payload")],control).await?); }
+            let mut members = control.vector(count as usize).await?;
+            for _ in 0..count {
+                let owner = control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+                let slot = control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+                let child_id = control.track(read_fold_string(bytes, &mut pos, control).await?).unwrap_or_else(|_| unreachable!("fold schema declares tracked ownership")).await;
+                let genesis = match control.read_byte(bytes, &mut pos).await? { 0 => None, 1 => Some(read_fold_member_bytes(bytes, &mut pos, control).await?), other => return Err(original_fold_refusal("history transition",pos-1,&[FoldErrorPart::Text("invalid option tag "),FoldErrorPart::Unsigned(other as u64)],control).await?) };
+                let events = read_fold_member_bytes(bytes, &mut pos, control).await?;
+                let part = control.read_varint(bytes, &mut pos).await?;
+                let parts = control.read_varint(bytes, &mut pos).await?;
+                if parts > u64::from(MEMBER_PARTS_MAXIMUM) || part > parts { return Err(original_fold_refusal("history transition",pos,&[FoldErrorPart::Text("member part out of range")],control).await?); }
+                let digest = read_fold_member_bytes(bytes, &mut pos, control).await?;
+                members.push(MemberEvent { owner: owner.take(), slot: slot.take(), child_id: child_id.take(), genesis, events, part: part as u32, parts: parts as u32, digest });
+            }
+            HistoryTransition::Members { members: members.take() }
         }
         tag => return Err(original_fold_refusal("history transition",0,&[FoldErrorPart::Text("unknown transition tag "),FoldErrorPart::Unsigned(tag as u64)],control).await?),
     };
@@ -854,7 +881,7 @@ pub async fn fold_history_for_controlled(document_id: &ArtifactId, edits: &[Fold
             HistoryTransition::Checkout { checkpoint_id, .. } => { if control.get_text(&checkpoint_lookup, checkpoint_id).await?.is_none() { return Err(original_fold_refusal("history fold",0,&[FoldErrorPart::Text("checkout names unknown checkpoint "),FoldErrorPart::Text(&checkpoint_id)],control).await?); } }
             HistoryTransition::Repin { .. } => fold_repin(&mut transition,&mut checkpoint_lookup,&mut renamed,&mut fold,control).await?,
             HistoryTransition::Supersede(_) => fold_supersede(&mut transition,event,head,&owners,&mut fold,control).await?,
-            HistoryTransition::Load(_) => {}
+            HistoryTransition::Load(_) | HistoryTransition::Members { .. } => {}
         }
     }
     fold_finish(fold,head,edits,&mut active,&redo,&renamed,&checkpoint_lookup,&change_lookup,&alternative_lookup,&edit_lookup,control).await

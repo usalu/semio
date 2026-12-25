@@ -42,6 +42,8 @@ export type PluginCatalogTarget = {
 export type PlaygroundCatalogTarget = {
   readonly variant: string;
   readonly pluginId: string;
+  /** 🤝️ Components a hosted row loads next to its host shell; such a row never widens to the whole catalog. */
+  readonly guests?: readonly string[];
   readonly app?: string;
   readonly aliases: readonly string[];
 };

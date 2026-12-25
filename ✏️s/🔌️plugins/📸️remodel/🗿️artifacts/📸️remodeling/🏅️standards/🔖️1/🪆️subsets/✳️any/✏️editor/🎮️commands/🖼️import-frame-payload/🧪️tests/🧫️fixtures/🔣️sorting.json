@@ -1,0 +1,17 @@
+{
+ "frames": ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg"],
+ "companions": ["depth/IMG_1.png", "IMG_2.depth.png", "IMG_1.mask.png", "masks/IMG_3.png", "IMG_2_conf.png", "IMG_9.pfm"],
+ "poses": ["images/IMG_1.jpg", "IMG_3", "IMG_7.jpg"],
+ "expected": {
+  "posed": 2,
+  "depth": 2,
+  "confidence": 1,
+  "masks": 2,
+  "unmatched": ["IMG_7.jpg", "IMG_9.pfm"],
+  "frames": {
+   "IMG_1.jpg": { "pose": true, "depth": true, "mask": true },
+   "IMG_2.jpg": { "pose": false, "depth": true, "mask": false },
+   "IMG_3.jpg": { "pose": true, "depth": false, "mask": true }
+  }
+ }
+}

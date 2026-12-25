@@ -517,3 +517,17 @@ fn owned_growth_wire_is_closed() {
     let duplicate = format!(r#"{{"v":1,"op":"growth-detach","attempt":1,"attempt":2,"sourceDigest":"{0}","localInputKey":"{0}"}}"#, "a".repeat(64));
     assert!(super::read_owned_growth_frame(&duplicate).is_none());
 }
+
+#[test]
+fn a_cold_metadata_forecast_stays_below_its_class_like_the_shared_vectors() {
+    let fixture = json(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧊️cold-ceiling/🔣️.json"));
+    for case in fixture["cases"].as_array().unwrap() {
+        let key = case["key"].as_str().unwrap();
+        let history: std::collections::BTreeMap<String, Vec<Observation>> = case["rows"].as_array().unwrap().iter().map(|row| {
+            let key = row["key"].as_str().unwrap().to_owned();
+            (key.clone(), vec![Observation { v: 1, key, peak_rss_bytes: row["peakMegabytes"].as_u64().unwrap() << 20, output_bytes: 0, wall_ms: 0, cpu_ms: 0, remaining_ms: 0, at_ms: 0, lines: None }])
+        }).collect();
+        let cold = broker::predict_peak_bytes(&[], &broker::Cold { kloc: case["kloc"].as_f64().unwrap(), ..Default::default() });
+        assert_eq!(broker::class_ceiling_bytes(key, cold, &history), case["bytes"].as_u64().unwrap(), "{case}");
+    }
+}

@@ -4,7 +4,6 @@
 pub mod run_validation {
     use crate::editor::architect::config::{snapshot, ArchitectConfig, ArchitectConfigMutation};
     use crate::standards::v1::subsets::any::schema::mutations::ProgramMutation;
-    use crate::standards::v1::subsets::any::schema::registers::catalog::RegisterRow;
     use crate::standards::v1::subsets::any::schema::inferences::validate_plugin;
     use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
     use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -24,6 +23,7 @@ pub mod run_validation {
 }
 
 pub mod run_analysis {
+    use crate::standards::v1::subsets::any::schema::registers::catalog::RegisterRow;
     use crate::editor::architect::catalog::{analysis_kind_from_str, analysis_record_from};
     use crate::editor::architect::config::{snapshot, ArchitectConfig, ArchitectConfigMutation};
     use crate::standards::v1::subsets::any::schema::mutations::ProgramMutation;
@@ -54,6 +54,7 @@ pub mod run_analysis {
 }
 
 pub mod run_report {
+    use crate::standards::v1::subsets::any::schema::registers::catalog::RegisterRow;
     use crate::editor::architect::catalog::{report_kind_from_str, report_record_from};
     use crate::editor::architect::config::{ArchitectConfig, ArchitectConfigMutation};
     use crate::editor::architect::modes::edit::windows::report::config;

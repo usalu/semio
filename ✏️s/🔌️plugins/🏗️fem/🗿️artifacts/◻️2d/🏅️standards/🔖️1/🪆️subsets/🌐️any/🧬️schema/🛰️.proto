@@ -21,15 +21,13 @@ message Fem2dArtifact {
   repeated FemCombination combinations = 8;
   // @state artifact
   FemAnalysisSettings analysis = 9;
+  // @state artifact
+  optional FemMeshSettings mesh = 10;
   // @state config
 }
 
 
-message FemAnalysisSettings {
-  uint32 modal_count = 1;
-  uint32 buckling_count = 2;
-  double deformation_scale = 3;
-}
+message FemAnalysisSettings { uint64 modal_count = 1; uint64 buckling_count = 2; double deformation_scale = 3; optional string solver = 4; optional double tolerance = 5; optional uint64 max_iterations = 6; optional string preconditioner = 7; optional double residual_limit = 8; optional double eigen_tolerance = 9; optional uint64 eigen_max_iterations = 10; optional string formulation = 11; }
 
 message FemNode {
   string id = 1;
@@ -43,6 +41,7 @@ message FemMaterial {
   double e = 3;
   double nu = 4;
   double rho = 5;
+  double alpha = 6;
 }
 
 message FemSection {
@@ -52,8 +51,31 @@ message FemSection {
   double iy = 4;
 }
 
+message FemSupportSpring {
+  double tx = 1;
+  double ty = 2;
+  double rz = 3;
+}
+
+message FemSupportEdge {
+  string region_id = 1;
+  uint64 index = 2;
+  string end_node_id = 3;
+}
+
 message FemSupport {
   string id = 1;
   string node_id = 2;
   repeated string fixed = 3;
+  FemSupportSpring spring = 4;
+  FemSupportEdge edge = 5;
 }
+message FemSingularitySettings { string mode = 1; double corner_angle = 2; double size_ratio = 3; optional double radius = 4; bool point_loads = 5; bool point_supports = 6; }
+message FemAdaptiveSettings { bool enabled = 1; double target_error = 2; uint32 max_iterations = 3; double singular_reach = 4; double pass_growth = 5; }
+message FemNodeMeshTarget { string id = 1; }
+message FemElementMeshTarget { string id = 1; }
+message FemRegionMeshTarget { string id = 1; }
+message FemPointMeshTarget { repeated double at = 1; }
+message FemMeshTarget { oneof kind { FemNodeMeshTarget node = 1; FemElementMeshTarget element = 2; FemRegionMeshTarget region = 3; FemPointMeshTarget point = 4; } }
+message FemMeshSize { string id = 1; FemMeshTarget target = 2; double size = 3; optional double radius = 4; }
+message FemMeshSettings { string order = 1; optional double size = 2; double min_size = 3; double max_size = 4; double growth_rate = 5; double min_angle = 6; uint64 max_elements = 7; uint32 smoothing_iterations = 8; FemSingularitySettings singularities = 9; FemAdaptiveSettings adaptive = 10; repeated FemMeshSize sizes = 11; }

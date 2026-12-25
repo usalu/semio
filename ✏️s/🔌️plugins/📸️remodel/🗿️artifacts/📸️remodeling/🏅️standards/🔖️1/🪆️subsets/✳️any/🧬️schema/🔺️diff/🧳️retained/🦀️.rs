@@ -5,6 +5,8 @@ use semio_framework_value::retained_clone::{retained_clone_grant_admits, Retaine
 use semio_framework_value::retirement::RetireOwned;
 use semio_framework_value::{NativeDecodeControl, OriginalRetirementCloseLoan, OriginalRetirementFailure, OriginalRetirementOutcome, OriginalRetirementPoll, RetainedAllocationEffect, RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ReconstructionParams;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Placement;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RegionBox;
 use std::marker::PhantomData;
 use std::mem::{size_of, ManuallyDrop};
 
@@ -12,7 +14,7 @@ impl RetainedDiff<RemodelingSnapshot> for RemodelingDiff {
     type Apply = RemodelingApply;
 }
 
-const SLOTS: usize = 10;
+const SLOTS: usize = 12;
 type Diff<'a> = RetainedCloneRef<'a, RemodelingDiff>;
 type Base<'a> = RetainedCloneRef<'a, RemodelingSnapshot>;
 
@@ -25,6 +27,7 @@ fn check_supported_rows(diff: &RemodelingDiff) -> Result<(), ValueError> {
         || diff.durable_artifacts.as_ref().is_some_and(|delta| !delta.is_empty())
         || diff.calibration.as_ref().is_some_and(|delta| !delta.cameras.is_empty() || !delta.rig.is_empty())
         || diff.gcps.as_ref().is_some_and(|delta| !delta.is_empty())
+        || diff.frame_priors.as_ref().is_some_and(|delta| !delta.is_empty())
     {
         return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "remodeling retained apply requires keyed row preparation"));
     }
@@ -84,6 +87,8 @@ spec!(TrajectorySpec, Option<CameraTrajectory>, |d| d.results.as_ref().is_some_a
 spec!(TracksSpec, Vec<MotionTrackSummary>, |d| d.results.as_ref().is_some_and(|r| r.tracks.is_some()), |d| d.project(8, |d| d.results.as_ref().expect("declared results field")).project(4, |r| r.tracks.as_ref().expect("declared result slot")), |p| &mut p.results.tracks);
 spec!(GeoSpec, Option<GeoProducts>, |d| d.results.as_ref().is_some_and(|r| r.geo.is_some()), |d| d.project(8, |d| d.results.as_ref().expect("declared results field")).project(5, |r| &r.geo.as_ref().expect("declared result slot").value), |p| &mut p.results.geo);
 spec!(QcSpec, Option<QcReportSnapshot>, |d| d.results.as_ref().is_some_and(|r| r.qc.is_some()), |d| d.project(8, |d| d.results.as_ref().expect("declared results field")).project(6, |r| &r.qc.as_ref().expect("declared result slot").value), |p| &mut p.results.qc);
+spec!(PlacementSpec, Placement, |d| d.placement.is_some(), |d| d.project(10, |d| d.placement.as_ref().expect("declared placement field")), |p| &mut p.placement);
+spec!(RegionSpec, Option<RegionBox>, |d| d.region.is_some(), |d| d.project(11, |d| &d.region.as_ref().expect("declared region field").value), |p| &mut p.region);
 
 /// 🧩️ One assigned snapshot slot: a field preparation, the staged owned value and the displaced original it exchanges for.
 trait Stage: Send {
@@ -412,6 +417,8 @@ pub struct RemodelingApply {
     geo: FieldSlot<GeoSpec>,
     qc: FieldSlot<QcSpec>,
     params: ParamsSlot,
+    placement: FieldSlot<PlacementSpec>,
+    region: FieldSlot<RegionSpec>,
     flight: Flight,
     phase: usize,
     commit: usize,
@@ -429,7 +436,9 @@ impl RemodelingApply {
             6 => &self.tracks,
             7 => &self.geo,
             8 => &self.qc,
-            _ => &self.params,
+            9 => &self.params,
+            10 => &self.placement,
+            _ => &self.region,
         }
     }
     fn slot_mut(&mut self, index: usize) -> &mut dyn Stage {
@@ -443,7 +452,9 @@ impl RemodelingApply {
             6 => &mut self.tracks,
             7 => &mut self.geo,
             8 => &mut self.qc,
-            _ => &mut self.params,
+            9 => &mut self.params,
+            10 => &mut self.placement,
+            _ => &mut self.region,
         }
     }
     fn open(&self) -> Option<usize> {

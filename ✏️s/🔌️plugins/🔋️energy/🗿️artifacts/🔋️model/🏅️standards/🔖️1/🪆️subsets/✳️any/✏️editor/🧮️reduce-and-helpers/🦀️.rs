@@ -1,6 +1,7 @@
 //! 🧮️ The editor reducer, its run-period, ordering and lookup helpers and the camera emit.
 
 use super::*;
+use crate::editor_interaction::catalogue;
 
 /// 📤️ An emission of host effects only: a download, a file dialog, a document load or a notice.
 fn effects_emit(effects: Vec<semio_plugin::kernel::Effect>) -> Emit<EnergyModelMutation, EnergyModelConfigMutation> {
@@ -65,36 +66,39 @@ fn orderings(items: &[usize]) -> Vec<Vec<usize>> {
 /// in `📐️cad`'s `reset_document_effect` and `🔱️trinity`'s. A freshly minted envelope has no edits,
 /// so its spr encode is infallible.
 fn load_document_effect(model: &crate::model::Model) -> Result<semio_plugin::kernel::Effect, Fault> {
-    let pack = EnergyModelSnapshot::encode_model_pack(model, &Default::default())
+    let pack = EnergyModelSnapshot::encode_weathered_model_pack(model, &example_weather(), &Default::default())
         .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), error.to_string()))?;
     let spr = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::empty_document_spr("model", ENERGY_MODEL_DOCUMENT_SCHEMA));
     Ok(semio_plugin::kernel::Effect::LoadDocument { pack, spr })
 }
 
-/// 🆔️ Mints the next free `EntityId` for a collection addressed by its own ids — `max + 1`, so an
-/// id is never reused after a delete and every reference in the document stays unambiguous.
-fn next_entity_id(existing: impl Iterator<Item = EntityId>) -> EntityId {
-    EntityId(existing.map(|id| id.0).max().unwrap_or(0).saturating_add(1))
+/// 🗂️ A catalogue operation answers native mutations, or a refusal carried as a two-language fault.
+fn catalogue_steps(outcome: Result<Vec<EnergyModelMutation>, catalogue::Refusal>) -> Result<Vec<EnergyModelMutation>, Fault> {
+    outcome.map_err(|refused| refusal("app.command.invalid-payload", refused.en, refused.de))
 }
 
-fn target_in_use(entity: &str, id: u32, blocker: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.target-in-use"), format!("{entity} {id} is still referenced by at least one {blocker}"))
+fn delete_steps(view: &crate::snapshot::state::EnergyModelView<'_>, target: &str) -> Result<Vec<EnergyModelMutation>, Fault> {
+    catalogue::delete(view, target).map_err(|refused| {
+        let code = if catalogue::resolve(view, target).is_some() { "app.command.target-in-use" } else { "mutation.target-missing" };
+        refusal(code, refused.en, refused.de)
+    })
 }
 //#endregion 🧬️MutationSeam
 
 /// 🧩️ The one pure reducer both `ArtifactEditor::handle` and the retained bounded work step run —
 /// identical semantics on the interactive path and on the retained path by construction. Each command is read against the live
 /// snapshot and answers the concrete semantic mutations that carry it, one per field it changes; nothing is copied or differenced.
-pub(super) fn reduce(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
+pub(super) fn reduce(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
     let latch = crate::snapshot::state::ProjectionFault::default();
     let view = doc.snapshot.model.read();
     let rows = view.rows(&latch);
-    let outcome = reduce_rows(command, doc, &rows);
+    let outcome = reduce_rows(command, doc, &rows, view_state).map_err(|fault| localized(fault, view_state.map(|view| view.locale)));
     latch.finish().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("energy.model.projection"), error.to_string()))?;
     outcome
 }
 
-fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, model: &crate::snapshot::state::EnergyRowsView<'_>) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
+fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, model: &crate::snapshot::state::EnergyRowsView<'_>, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
+    let locale = view_state.map(|view| view.locale);
     let steps = match command {
         EnergyModelEditorCommand::SetStructureField { field, value } => match field.as_str() {
             "name" => step_if(model.name != *value, || crate::model_mutations::rename_model(value.clone())),
@@ -127,9 +131,9 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::CreateZone { name, volume_m3, multiplier, conditioned } => {
             if *volume_m3 <= 0.0 {
-                return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "a zone volume must be strictly positive"));
+                return Err(refusal("app.command.invalid-payload", "a zone volume must be strictly positive", "ein Zonenvolumen muss größer als null sein"));
             }
-            let id = next_entity_id(model.zones.native().map(|zone| zone.id));
+            let id = EntityId(catalogue::next_entity_id(&doc.snapshot.model.read()));
             vec![crate::zone_mutations::create_zone(id, name.clone(), *volume_m3, (*multiplier).max(1), *conditioned, true, None)]
         }
         EnergyModelEditorCommand::RenameZone { zone, new_name } => {
@@ -137,20 +141,21 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             step_if(target.name != *new_name, || crate::zone_mutations::rename_zone(target.id, new_name.clone()))
         }
         EnergyModelEditorCommand::DeleteZone { zone } => {
-            let id = EntityId(*zone);
-            if !model.zones.holds(|entry| entry.id == id) {
+            if !model.zones.holds(|entry| entry.id.0 == *zone) {
                 return Err(target_missing("zone", *zone));
             }
-            if model.spaces.holds(|space| space.zone_id == id) {
-                return Err(target_in_use("zone", *zone, "space"));
-            }
-            if model.surfaces.holds(|surface| surface.zone_id == id) {
-                return Err(target_in_use("zone", *zone, "surface"));
-            }
-            if model.thermostats.holds(|thermostat| thermostat.zone_id == id) {
-                return Err(target_in_use("zone", *zone, "thermostat"));
-            }
-            vec![crate::zone_mutations::delete_zone(id)]
+            delete_steps(&doc.snapshot.model.read(), &zone.to_string())?
+        }
+        EnergyModelEditorCommand::CreateEntity { family, name, parent } => catalogue_steps(catalogue::create(&doc.snapshot.model.read(), family, name, parent))?,
+        EnergyModelEditorCommand::DeleteEntity { target } => delete_steps(&doc.snapshot.model.read(), target)?,
+        EnergyModelEditorCommand::SetEntityField { target, field, value } => catalogue_steps(catalogue::set(&doc.snapshot.model.read(), target, field, value))?,
+        EnergyModelEditorCommand::InsertLibraryItem { item, parent, language } => {
+            let locale = match language.as_str() {
+                "en" => semio_ui_locale::Locale::En,
+                "de" => semio_ui_locale::Locale::De,
+                _ => return Err(refusal("app.command.invalid-payload", "name the language of the new names: en or de", "die Sprache der neuen Namen angeben: en oder de")),
+            };
+            catalogue_steps(catalogue::library::insert(&doc.snapshot.model.read(), item, parent, locale))?
         }
         EnergyModelEditorCommand::CreateSurface { name, zone, construction, class } => {
             let zone_id = EntityId(*zone);
@@ -161,8 +166,8 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             if !model.constructions.holds(|entry| entry.id == construction_id) {
                 return Err(target_missing("construction", *construction));
             }
-            let class = surface_class_from_id(class).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{class}' is not a surface class")))?;
-            let id = next_entity_id(model.surfaces.native().map(|surface| surface.id));
+            let class = surface_class_from_id(class).ok_or_else(|| refusal("app.command.invalid-payload", format!("'{class}' is not a surface class"), format!("„{class}“ ist keine Flächenklasse")))?;
+            let id = EntityId(catalogue::next_entity_id(&doc.snapshot.model.read()));
             let vertices = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 1.0]];
             vec![crate::surface_mutations::create_surface(id, name.clone(), zone_id, class, vertices, construction_id, OutsideBoundary::OutdoorAir.kind(), None, true, true, 1, None)]
         }
@@ -193,19 +198,16 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             set_glazing_material_property(&target, property, value)?
         }
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
-            let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| Fault::from(format!("{} / {}", error.en, error.de)))?;
-            vec![crate::model_mutations::bind_weather_file(link)]
+            let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| refusal("energy.weather.link", error.en, error.de))?;
+            vec![crate::model_weather_mutations::bind_weather_file(link)]
         }
-        EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format)?)),
-        EnergyModelEditorCommand::ExportResults { format } => {
+        EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format, locale)?)),
+        EnergyModelEditorCommand::ExportSurfaceResults { format } => {
             let results = doc.original_tool_run().filter(|run| run.tool_id == crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run| run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
             let surface_name = |id: u32| model.surfaces.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone()).or_else(|| model.fenestrations.find(|entry| entry.id.0 == id).map(|entry| entry.name.clone())).unwrap_or_default();
-            return Ok(effects_emit(crate::file_transfer::export_results(results.as_ref(), &surface_name, &model.name, format)?));
+            return Ok(effects_emit(crate::file_transfer::export_results(results.as_ref(), &surface_name, &model.name, format, locale)?));
         }
-        EnergyModelEditorCommand::ImportModel { payload, name } => {
-            return Ok(effects_emit(if payload.is_empty() { vec![crate::file_transfer::request_import()] } else { crate::file_transfer::import_model(payload, name)? }));
-        }
-        EnergyModelEditorCommand::ClearWeatherFile => step_if(doc.snapshot.weather_link.is_some(),crate::model_mutations::unbind_weather_file),
+        EnergyModelEditorCommand::ClearWeatherFile => step_if(doc.snapshot.weather_link.is_some(),crate::model_weather_mutations::unbind_weather_file),
         EnergyModelEditorCommand::ApplyNativeMutation { .. } => return Err(Fault::from("app.command.original-admission-required")),
         EnergyModelEditorCommand::SetHvacProperty { system, property, value } => set_hvac_property(model, *system, property, value)?,
         EnergyModelEditorCommand::SetSpaceProperty { space, property, value } => set_space_property(model, *space, property, value)?,
@@ -241,7 +243,7 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::SetSite { latitude_deg, longitude_deg, elevation_m, time_zone_hours, north_axis_deg } => {
             if latitude_deg.is_some_and(|value| !(-90.0..=90.0).contains(&value)) || longitude_deg.is_some_and(|value| !(-180.0..=180.0).contains(&value)) {
-                return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "the site latitude/longitude are outside their SI ranges"));
+                return Err(refusal("app.command.invalid-payload", "the site latitude/longitude are outside their SI ranges", "Breiten- oder Längengrad des Standorts liegt außerhalb des zulässigen Bereichs"));
             }
             let site = &model.site;
             [
@@ -258,25 +260,25 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         EnergyModelEditorCommand::SetRunPeriod { start_month, start_day, end_month, end_day } => {
             let valid = (1..=12).contains(start_month) && (1..=12).contains(end_month) && (1..=31).contains(start_day) && (1..=31).contains(end_day);
             if !valid {
-                return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "the run period must address real calendar months and days"));
+                return Err(refusal("app.command.invalid-payload", "the run period must address real calendar months and days", "der Simulationszeitraum muss gültige Kalendermonate und -tage nennen"));
             }
             let now = crate::calendar::RunPeriod { start_month: *start_month as u8, start_day: *start_day as u8, end_month: *end_month as u8, end_day: *end_day as u8, year: model.run_period.year };
             run_period_steps(model.run_period, now)
         }
         EnergyModelEditorCommand::SetActiveExample { example_id } => {
-            let loaded = example_model(example_id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("mutation.target-missing"), format!("this artifact bundles no example {example_id:?}")))?;
+            let loaded = example_model(example_id).ok_or_else(|| refusal("mutation.target-missing", format!("this artifact bundles no example {example_id:?}"), format!("dieses Artefakt enthält kein Beispiel {example_id:?}")))?;
             return Ok(Emit { effects: vec![load_document_effect(&loaded)?], ..Default::default() });
         }
         EnergyModelEditorCommand::SetSimulationSettings { zone_timestep_minutes, system_timestep_minutes, warmup_days } => {
             let settings = ChangeSimulationSettings { zone_timestep_minutes: *zone_timestep_minutes, system_timestep_minutes: *system_timestep_minutes, warmup_days: *warmup_days };
             if !settings.config().is_valid() {
-                return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "the simulation settings are outside the engine's admissible timestep and warmup ranges"));
+                return Err(refusal("app.command.invalid-payload", "the simulation settings are outside the engine's admissible timestep and warmup ranges", "die Simulationseinstellungen liegen außerhalb der zulässigen Zeitschritt- und Vorlaufbereiche"));
             }
             return Ok(Emit { config_mutations: vec![EnergyModelConfigMutation::ChangeSimulationSettings(settings)], ..Default::default() });
         }
         EnergyModelEditorCommand::SetResultField { field } => {
             let Some(selected) = crate::editor_config::ResultField::from_id(field) else {
-                return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{field}' is not a published per-surface result field")));
+                return Err(refusal("app.command.invalid-payload", format!("'{field}' is not a published per-surface result field"), format!("„{field}“ ist kein veröffentlichtes Flächenergebnis")));
             };
             return Ok(Emit {
                 config_mutations: vec![EnergyModelConfigMutation::ChangeResultField(ChangeResultField { field: selected.id().to_string() })],
@@ -292,8 +294,12 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
                 ..Default::default()
             });
         }
+        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], view_state, &Default::default()).map(|(emit, _)| emit),
+        EnergyModelEditorCommand::SetResultsView { .. } | EnergyModelEditorCommand::KeepResultsRun | EnergyModelEditorCommand::DiscardResultsRuns | EnergyModelEditorCommand::ExportResults { .. } => {
+            return Err(refusal("energy.results.window-required", "this action requires a results window", "diese Aktion braucht ein Ergebnisfenster"));
+        }
         EnergyModelEditorCommand::SetCamera { .. } => {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("energy.model.3d.window-required"), "a camera change requires a concrete 3d model window"));
+            return Err(refusal("energy.model.3d.window-required", "a camera change requires a concrete 3d model window", "eine Kameraänderung braucht ein bestimmtes 3D-Modellfenster"));
         }
     };
     Ok(Emit { artifact_mutations: steps, ..Default::default() })
@@ -309,15 +315,15 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
 /// later reads the stored pose on its own first render.
 pub(super) fn camera_emit(command: &EnergyModelEditorCommand, view_state: Option<&semio_plugin::ViewModel>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
     let EnergyModelEditorCommand::SetCamera { camera } = command else { return None };
-    Some((|| {
-        let view = view_state.ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("energy.model.3d.window-required"), "a camera change requires a concrete 3d model window"))?;
+    Some((|| -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault> {
+        let view = view_state.ok_or_else(|| refusal("energy.model.3d.window-required", "a camera change requires a concrete 3d model window", "eine Kameraänderung braucht ein bestimmtes 3D-Modellfenster"))?;
         if camera.is_empty() {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "setCamera carries no {position,target,zoom} pose"));
+            return Err(refusal("app.command.invalid-payload", "setCamera carries no {position,target,zoom} pose", "setCamera enthält keine Kameralage {position,target,zoom}"));
         }
-        let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("the camera pose is not a value: {error}")))?;
-        let pose = <model_window::config::EnergyModelCameraPose as semio_framework_value::FromValue>::from_value(value).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("the camera pose is malformed: {error}")))?;
+        let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(camera, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refusal("app.command.invalid-payload", format!("the camera pose is not a value: {error}"), format!("die Kameralage ist kein Wert: {error}")))?;
+        let pose = <model_window::config::EnergyModelCameraPose as semio_framework_value::FromValue>::from_value(value).map_err(|error| refusal("app.command.invalid-payload", format!("the camera pose is malformed: {error}"), format!("die Kameralage ist fehlerhaft: {error}")))?;
         if !pose.is_valid() {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), "the camera pose is not finite, or its zoom is not positive"));
+            return Err(refusal("app.command.invalid-payload", "the camera pose is not finite, or its zoom is not positive", "die Kameralage ist nicht endlich oder ihr Zoom nicht positiv"));
         }
         let mutation = model_window::config::EnergyModelWindowConfigMutation::SetCamera(model_window::config::SetCamera { camera: pose });
         Ok(Emit {
@@ -325,6 +331,29 @@ pub(super) fn camera_emit(command: &EnergyModelEditorCommand, view_state: Option
             ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
             ..Default::default()
         })
-    })())
+    })().map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
 }
 
+/// 📈️ The verbs of the results window: view changes and kept runs publish window config, an export is one
+/// download effect. `None` for every other command.
+pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: Option<&semio_plugin::ViewModel>, stored: Option<&results_window::config::EnergyResultsWindowConfig>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
+    let view = results_window::stored(stored);
+    let publish = |next: results_window::config::ResultsViewState| -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault> { Ok(Emit { window_config_mutations: vec![results_window::view_mutation(view_state, next)?], ui_scope: UiDirtyScope::Partial { window_bodies: vec![results_window::BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }, ..Default::default() }) };
+    let published = || -> Result<_, Fault> {
+        let source = results_window::ledger_of(run).ok_or_else(|| refusal("energy.results.unavailable", "no results have been published yet", "es wurden noch keine Ergebnisse veröffentlicht"))?;
+        let figures = crate::results_ledger::LedgerFigures::read(&source).ok_or_else(|| refusal("energy.results.unreadable", "the published results cannot be read", "die veröffentlichten Ergebnisse sind nicht lesbar"))?;
+        Ok((figures, source))
+    };
+    Some(match command {
+        EnergyModelEditorCommand::SetResultsView { field, value } => results_window::with_choice(&view, field, value).ok_or_else(|| refusal("app.command.invalid-payload", "this results choice is not admissible", "diese Auswahl ist nicht zulässig")).and_then(publish),
+        EnergyModelEditorCommand::KeepResultsRun => published().and_then(|(figures, source)| publish(results_window::with_kept_run(&view, &figures, &source))),
+        EnergyModelEditorCommand::DiscardResultsRuns => publish(results_window::config::ResultsViewState { kept: String::new(), kept_count: 0, ..view.clone() }),
+        EnergyModelEditorCommand::ExportResults { format } => published().and_then(|(figures, source)| {
+            let locale = view_state.ok_or_else(|| refusal("energy.results.window-required", "an export requires a results window", "ein Export braucht ein Ergebnisfenster"))?.locale;
+            let (filename, mime_type, data) = results_window::export(&figures, &source, &view, format, locale)?;
+            Ok(Emit::effect(semio_plugin::kernel::Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }))
+        }),
+        _ => return None,
+    }
+    .map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
+}

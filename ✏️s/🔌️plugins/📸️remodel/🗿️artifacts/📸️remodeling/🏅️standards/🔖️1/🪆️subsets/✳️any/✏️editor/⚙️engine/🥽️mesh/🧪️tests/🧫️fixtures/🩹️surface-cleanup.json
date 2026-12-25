@@ -1,0 +1,15 @@
+{
+  "coincidentRimPair": { "cells": 6, "gap": 1e-10 },
+  "curvedHole": { "radius": 1.0, "stacks": 40, "slices": 60, "capDegrees": 20, "maximumRadiusErrorShare": 0.01, "minimumNewVertices": 10 },
+  "raggedRim": { "cells": 48, "domeRadius": 1.5, "keptRadius": 0.85, "spikeEvery": 6, "smoothingWindow": 4, "minimumRoughnessBefore": 1.5, "maximumRoughnessAfter": 1.05 },
+  "halfSeenSphere": { "radius": 0.5, "voxel": 0.03, "minimumEyeHeight": 0.3, "maximumRoughness": 1.25 },
+  "islands": {
+    "minimumShare": 0.1,
+    "spheres": [
+      { "radius": 1.0, "centre": [0.0, 0.0, 0.0], "kept": true },
+      { "radius": 0.5, "centre": [3.0, 0.0, 0.0], "kept": true },
+      { "radius": 0.1, "centre": [0.0, 3.0, 0.0], "kept": false },
+      { "radius": 0.2, "centre": [0.0, 0.0, 40.0], "kept": false }
+    ]
+  }
+}

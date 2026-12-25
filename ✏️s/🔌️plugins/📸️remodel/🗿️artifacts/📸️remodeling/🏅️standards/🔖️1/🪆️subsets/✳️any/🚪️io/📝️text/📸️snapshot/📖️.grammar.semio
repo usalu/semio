@@ -17,7 +17,7 @@ document = artifact-mark snapshot-body
 snapshot-body = schema-line id-line snapshot-part*
 schema-line = "schema" "=" "remodeling.scene"
 id-line = "id" "=" name
-snapshot-part = assets-map | durable-artifacts-map | calibration-block | params-block | results-block | streams-table | gcps-table
+snapshot-part = assets-map | durable-artifacts-map | calibration-block | params-block | results-block | placement-block | region-block | streams-table | gcps-table | frame-priors-table
 
 name = IDENT | TEXT
 num = INT | FLOAT
@@ -62,6 +62,23 @@ gcp-row = name name coord3 observation-list
 observation-list = "[" observation-item* "]"
 observation-item = "{" observation-field+ "}"
 observation-field = "stream-id" "=" name | "frame-index" "=" INT | "pixel" "=" pair
+
+placement-block = "placement" "{" placement-field* "}"
+region-block = "region" "{" region-field* "}"
+frame-priors-table = "frame-priors" frame-priors-header "{" frame-prior-row* "}"
+frame-priors-header = "[" "asset-id" ":" "TEXT" "file-name" ":" "TEXT" "captured-at-ms" ":" "NUM" "pose" ":" "BLOCK" "geo" ":" "BLOCK" "depth" ":" "BLOCK" "mask" ":" "BLOCK" "]"
+frame-prior-row = name name {num | cell} {pose-block | cell} {geo-block | cell} {depth-block | cell} {mask-block | cell}
+pose-block = "{" pose-field+ "}"
+geo-block = "{" geo-field+ "}"
+depth-block = "{" depth-field+ "}"
+mask-block = "{" mask-field+ "}"
+pose-field = "position" "=" coord3 | "rotation-wxyz" "=" quad | "position-fixed" "=" BOOL | "rotation-fixed" "=" BOOL | "position-sigma-m" "=" num | "rotation-sigma-deg" "=" num
+geo-field = "latitude-deg" "=" num | "longitude-deg" "=" num | "altitude-m" "=" num | "horizontal-sigma-m" "=" num | "vertical-sigma-m" "=" num | "yaw-deg" "=" num | "pitch-deg" "=" num | "roll-deg" "=" num
+depth-field = "asset-id" "=" name | "width" "=" INT | "height" "=" INT | "metres-per-unit" "=" num | "confidence-asset-id" "=" name
+mask-field = "asset-id" "=" name | "width" "=" INT | "height" "=" INT
+placement-field = "scale" "=" num | "rotation-wxyz" "=" quad | "translation" "=" coord3
+region-field = "center" "=" coord3 | "rotation-wxyz" "=" quad | "half-extents" "=" triple
+triple = num "," num "," num
 
 params-block = "params" "{" params-part* "}"
 params-part = ingest-block | feature-block | matching-block | sfm-block | dense-block | mesh-params-block | motion-block | geo-block

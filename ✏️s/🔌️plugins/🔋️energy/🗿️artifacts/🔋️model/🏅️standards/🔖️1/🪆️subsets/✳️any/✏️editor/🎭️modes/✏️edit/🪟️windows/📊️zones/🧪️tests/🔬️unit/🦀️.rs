@@ -44,10 +44,21 @@ async fn render_lists_one_row_per_zone() {
     let empty = render(&EnergyModelSnapshot::empty().unwrap(), semio_ui_locale::Locale::En).expect("the empty table window assembles");
     assert_eq!(empty.key.as_str(), WINDOW_KIND_ID);
     assert!(rows(&empty).is_empty());
-    let mut document = EnergyModelSnapshot::empty().unwrap();
-    document.model.zones = vec![zone(1, "Ground floor"), zone(2, "Attic")];
+    let model = crate::model::Model { zones: vec![zone(1, "Ground floor"), zone(2, "Attic")], ..crate::model::Model::default() };
+    let document = EnergyModelSnapshot::from_model(&model).expect("admissible fixture model");
     let rows = rows(&render(&document, semio_ui_locale::Locale::En).expect("the table window assembles"));
     assert_eq!(rows.len(), 2);
     assert_eq!((rows[0]["0"].as_str(), rows[0]["1"].as_str()), (Some("1"), Some("Ground floor")));
     assert_eq!((rows[1]["0"].as_str(), rows[1]["1"].as_str()), (Some("2"), Some("Attic")));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn headers_and_values_are_told_in_the_readers_language() {
+    let model = crate::model::Model { zones: vec![zone(1, "Attic")], ..crate::model::Model::default() };
+    let document = EnergyModelSnapshot::from_model(&model).expect("admissible fixture model");
+    for (locale, header, volume, yes) in [(semio_ui_locale::Locale::En, "Conditioned", "129.6", "Yes"), (semio_ui_locale::Locale::De, "Konditioniert", "129,6", "Ja")] {
+        assert_eq!(columns(locale)[4], header);
+        let rows = rows(&render(&document, locale).expect("the table window assembles"));
+        assert_eq!((rows[0]["2"].as_str(), rows[0]["4"].as_str(), rows[0]["5"].as_str()), (Some(volume), Some(yes), Some(yes)));
+    }
 }

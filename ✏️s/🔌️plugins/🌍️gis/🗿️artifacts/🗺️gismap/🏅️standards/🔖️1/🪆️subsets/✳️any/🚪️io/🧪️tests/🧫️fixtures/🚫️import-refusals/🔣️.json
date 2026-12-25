@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "id": "geojson-latitude-out-of-range",
+      "format": "geojson",
+      "source": "{\"type\":\"Feature\",\"id\":\"p\",\"properties\":null,\"geometry\":{\"type\":\"Point\",\"coordinates\":[0,500]}}",
+      "reason": "gismap←geojson"
+    },
+    {
+      "id": "geojson-not-json",
+      "format": "geojson",
+      "source": "{",
+      "reason": "gismap←geojson"
+    },
+    {
+      "id": "json-latitude-out-of-range",
+      "format": "json",
+      "source": {
+        "positions": [
+          {
+            "id": "p",
+            "data": {
+              "lon": 0,
+              "lat": 500
+            }
+          }
+        ],
+        "routes": [],
+        "regions": []
+      },
+      "reason": "Geometry entry \"lat\" of positions"
+    },
+    {
+      "id": "json-one-vertex-route",
+      "format": "json",
+      "source": {
+        "positions": [],
+        "routes": [
+          {
+            "id": "r",
+            "data": {
+              "points": [
+                [
+                  0,
+                  0
+                ]
+              ]
+            }
+          }
+        ],
+        "regions": []
+      },
+      "reason": "Geometry entry \"points\" of routes"
+    },
+    {
+      "id": "txt-foreign-text",
+      "format": "txt",
+      "source": "not a map",
+      "reason": ""
+    }
+  ],
+  "hex": [
+    "a",
+    "a€",
+    "é€a",
+    "+f",
+    "zz"
+  ]
+}

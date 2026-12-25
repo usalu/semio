@@ -41,6 +41,7 @@ extern crate semio_s_artifact_energy_model_mut_lighting_gain_emission as lightin
 extern crate semio_s_artifact_energy_model_mut_load_center as load_center_mutations;
 extern crate semio_s_artifact_energy_model_mut_material as material_mutations;
 extern crate semio_s_artifact_energy_model_mut_model as model_mutations;
+extern crate semio_s_artifact_energy_model_mut_model_weather as model_weather_mutations;
 extern crate semio_s_artifact_energy_model_mut_model_simulation as model_simulation_mutations;
 extern crate semio_s_artifact_energy_model_mut_outdoor_air as outdoor_air_mutations;
 extern crate semio_s_artifact_energy_model_mut_people_gain as people_gain_mutations;
@@ -71,6 +72,7 @@ extern crate semio_s_artifact_energy_model_mut_ventilation as ventilation_mutati
 extern crate semio_s_artifact_energy_model_mut_water_system as water_system_mutations;
 extern crate semio_s_artifact_energy_model_mut_week_schedule as week_schedule_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer as window_layer_mutations;
+extern crate semio_s_artifact_energy_model_mut_window_layer_gas as window_layer_gas_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer_optics as window_layer_optics_mutations;
 extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_layer_optics_visible_mutations;
 extern crate semio_s_artifact_energy_model_mut_year_schedule as year_schedule_mutations;
@@ -112,8 +114,8 @@ pub enum EnergyModelMutation {
     ReplaceAirflowNetwork(crate::model_simulation_mutations::ReplaceAirflowNetwork),
     AddOutputVariable(crate::model_simulation_mutations::AddOutputVariable),
     RemoveOutputVariable(crate::model_simulation_mutations::RemoveOutputVariable),
-    BindWeatherFile(crate::model_mutations::BindWeatherFile),
-    UnbindWeatherFile(crate::model_mutations::UnbindWeatherFile),
+    BindWeatherFile(crate::model_weather_mutations::BindWeatherFile),
+    UnbindWeatherFile(crate::model_weather_mutations::UnbindWeatherFile),
     ConnectReferencedModel(crate::model_mutations::ConnectReferencedModel),
     DisconnectReferencedModel(crate::model_mutations::DisconnectReferencedModel),
     RenameZone(crate::zone_mutations::RenameZone),
@@ -387,9 +389,9 @@ pub enum EnergyModelMutation {
     ChangeGlazingMaterialVisibleTransmittance(crate::window_layer_optics_visible_mutations::ChangeGlazingMaterialVisibleTransmittance),
     ChangeGlazingMaterialInfraredEmissivity(crate::window_layer_optics_mutations::ChangeGlazingMaterialInfraredEmissivity),
     RenameGlazingMaterial(crate::window_layer_mutations::RenameGlazingMaterial),
-    ChangeGasMaterialThickness(crate::window_layer_mutations::ChangeGasMaterialThickness),
-    ChangeGasMaterialGas(crate::window_layer_mutations::ChangeGasMaterialGas),
-    RenameGasMaterial(crate::window_layer_mutations::RenameGasMaterial),
+    ChangeGasMaterialThickness(crate::window_layer_gas_mutations::ChangeGasMaterialThickness),
+    ChangeGasMaterialGas(crate::window_layer_gas_mutations::ChangeGasMaterialGas),
+    RenameGasMaterial(crate::window_layer_gas_mutations::RenameGasMaterial),
     ChangeMaterialRoughness(crate::finish_mutations::ChangeMaterialRoughness),
     ChangeGlazingMaterialSolarReflectanceFront(crate::window_layer_optics_mutations::ChangeGlazingMaterialSolarReflectanceFront),
     ChangeGlazingMaterialSolarReflectanceBack(crate::window_layer_optics_mutations::ChangeGlazingMaterialSolarReflectanceBack),
@@ -402,8 +404,8 @@ pub enum EnergyModelMutation {
     ChangePvSystemMounting(crate::pv_system_mutations::ChangePvSystemMounting),
     CreateGlazingMaterial(crate::window_layer_mutations::CreateGlazingMaterial),
     DeleteGlazingMaterial(crate::window_layer_mutations::DeleteGlazingMaterial),
-    CreateGasMaterial(crate::window_layer_mutations::CreateGasMaterial),
-    DeleteGasMaterial(crate::window_layer_mutations::DeleteGasMaterial),
+    CreateGasMaterial(crate::window_layer_gas_mutations::CreateGasMaterial),
+    DeleteGasMaterial(crate::window_layer_gas_mutations::DeleteGasMaterial),
 }
 
 

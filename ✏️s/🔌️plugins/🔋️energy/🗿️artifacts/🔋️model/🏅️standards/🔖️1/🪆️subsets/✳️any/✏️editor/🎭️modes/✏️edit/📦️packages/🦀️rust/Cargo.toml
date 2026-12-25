@@ -4,7 +4,7 @@ name = "semio-s-artifact-energy-model-editor-edit"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Energy model editor edit mode: the simulation tool and the model, simulation, structure and zones windows"
+description = "Energy model editor edit mode: the simulation tool and the simulation, structure and zones windows"
 
 [package.metadata.semio]
 role = "library"
@@ -38,6 +38,8 @@ semio-s-artifact-energy-model-editor-commands = { workspace = true }
 semio-s-artifact-energy-model-editor-config = { workspace = true }
 semio-s-artifact-energy-model-editor-interaction = { workspace = true }
 semio-s-artifact-energy-model-editor-results = { workspace = true }
+semio-s-artifact-energy-model-editor-window-model = { workspace = true }
+semio-s-artifact-energy-model-editor-window-results = { workspace = true }
 semio-s-artifact-energy-model-session = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-artifact-energy-model-structure = { workspace = true }

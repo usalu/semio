@@ -287,7 +287,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
                 type={LeafLabel === "button" ? "button" : undefined}
                 data-slot="tree-label"
                 title={controlHint}
-                className={cn(treeItemLabelSlotClassName, "flex-auto truncate font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
+                className={cn(treeItemLabelSlotClassName, "flex-auto break-words leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
                 style={treePresentationLabelStyle}
               >
                 {resolvedLabel as React.ReactNode}

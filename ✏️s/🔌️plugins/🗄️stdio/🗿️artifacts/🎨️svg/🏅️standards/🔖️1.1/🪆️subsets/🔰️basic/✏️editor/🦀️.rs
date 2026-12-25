@@ -316,3 +316,12 @@ mod artifact_tree_contract {
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
     }
 }
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::SvgBasicEditor>>(super::create_svg_basic_editor).await;
+    }
+}

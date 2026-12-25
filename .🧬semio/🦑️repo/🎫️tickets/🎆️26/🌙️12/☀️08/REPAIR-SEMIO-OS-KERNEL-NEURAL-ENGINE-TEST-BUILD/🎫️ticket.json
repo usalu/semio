@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio Os Kernel Neural Engine Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-os-kernel-neural-engine` (Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0061 this method takes 2 arguments but 1 argument was supplied (🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🚦️owned-control-laws/🦀️.rs:21). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-os-kernel-db-security -p semio-os-kernel-db-state -p semio-os-kernel-db-index -p semio-os-kernel-db-preview -p semio-os-kernel-db-storage-neo4j -p semio-os-kernel-db-storage-postgres -p semio-os-kernel-db-storage-fs -p semio-os-kernel-db-io-registry -p semio-os-kernel-db-storage-log -p semio-os-kernel-db-storage -p semio-os-kernel-db-storage-memory -p semio-os-kernel-db-io-driver -p semio-os-kernel-db-io-core -p semio-os-kernel-db-io-core-laws -p semio-os-kernel-db-storage-driver-runtime -p semio-os-kernel-db-compact -p semio-os-kernel-db-artifact-engine -p semio-os-kernel-db-artifact-history -p semio-os-kernel-db-artifact -p semio-os-kernel-db-artifact-contract -p semio-os-kernel-db-fault-testing -p semio-os-kernel-neural-engine-budgeted -p semio-os-kernel-neural-engine-registry -p semio-os-kernel-neural-engine`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-os-kernel-neural-engine` compiles its tests again: `repo cargo --store=shared --configuration=prototype -- check --tests --keep-going` including this crate exited 0 on g1-server on 2026-12-12 (run 20261212T173116066Z-80016-sdbqnr). Compile proof only.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2863"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -28,6 +31,15 @@
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust/Cargo.toml"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-24 11:30:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-os-kernel-neural-engine` broke its tests check again at revision stage-agent-mesh-20261224T044746-973aaa: E0061 this function takes 5 arguments but 4 arguments were supplied (🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🔀️wire-channel-and-collect-laws/🦀️.rs:58). The first errors are in first-errors.md."
     }
   ]
 }

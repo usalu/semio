@@ -55,10 +55,10 @@ export function shellCatalogProbePlugins(
  * `fatal` additionally bolded so a rejected dispatch's worst level reads as more severe than a
  * plain `error`. */
 export const TRANSIENT_NOTICE_TONE_CLASS: Record<Severity, string> = {
-  info: "border-border bg-popover text-popover-foreground",
-  warning: "border-warning bg-warning/10 text-warning-ink",
-  error: "border-destructive bg-destructive text-destructive-foreground",
-  fatal: "border-destructive bg-destructive text-destructive-foreground font-semibold",
+  info: "border-border bg-background text-foreground",
+  warning: "border-warning bg-background text-warning-ink",
+  error: "border-destructive bg-background text-destructive-foreground",
+  fatal: "border-destructive bg-background text-destructive-foreground font-semibold",
 };
 
 /** ⏰️ Browser timer duration shared with the native Shell chrome deadline contract. */

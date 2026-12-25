@@ -371,18 +371,83 @@ pub(super) const MIN_OBJECT_CELLS: f64 = 24.0;
 
 const MAX_LATTICE_CELLS_PER_AXIS: i32 = 200;
 
-/// 📦️ The 2nd to 98th percentile box of a point set, so a few stray points cannot stretch the lattice.
-pub(super) fn robust_bounds(points: &[[f64; 3]]) -> Option<([f64; 3], [f64; 3])> {
+/// 🎥️ One camera for the region of interest: its centre, its unit viewing axis and the tangent of half its view angle
+/// across the shorter image side.
+pub(super) type ViewCone = ([f64; 3], [f64; 3], f64);
+
+/// 🎯️ Least determinant of the mean of `I - d dᵀ` over the viewing axes `d` at which they meet in one place: below
+/// it they are nearly parallel (a wall, a walk forward).
+const CONVERGENCE_MINIMUM_DETERMINANT: f64 = 0.03;
+
+/// 🎯️ Least share of the cameras that have the meeting place in front of them; outward-looking captures have not.
+const CONVERGENCE_VIEWS_IN_FRONT: f64 = 0.8;
+
+/// 🎯️ Fewest sparse points the sphere around the meeting place has to hold to stand for the region.
+const REGION_MINIMUM_POINTS: usize = 8;
+
+/// 🎯️ The point closest to all viewing axes, `None` when the cameras do not look at one common place.
+fn convergence_point(views: &[ViewCone]) -> Option<[f64; 3]> {
+    let determinant = |m: &[[f64; 3]; 3]| m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    if views.len() < 3 {
+        return None;
+    }
+    let (mut matrix, mut right) = ([[0.0; 3]; 3], [0.0; 3]);
+    for (centre, axis, _) in views {
+        for row in 0..3 {
+            for column in 0..3 {
+                let value = (f64::from(u8::from(row == column)) - axis[row] * axis[column]) / views.len() as f64;
+                matrix[row][column] += value;
+                right[row] += value * centre[column];
+            }
+        }
+    }
+    let whole = determinant(&matrix);
+    if whole < CONVERGENCE_MINIMUM_DETERMINANT {
+        return None;
+    }
+    let point: [f64; 3] = std::array::from_fn(|column| {
+        let mut replaced = matrix;
+        for row in 0..3 {
+            replaced[row][column] = right[row];
+        }
+        determinant(&replaced) / whole
+    });
+    let ahead = views.iter().filter(|(centre, axis, _)| (0..3).map(|k| (point[k] - centre[k]) * axis[k]).sum::<f64>() > 0.0).count();
+    (ahead as f64 >= CONVERGENCE_VIEWS_IN_FRONT * views.len() as f64).then_some(point)
+}
+
+/// 📦️ The box of what the capture is about. Cameras looking at one common place keep the points within the sphere that
+/// fills half a picture at the median distance from that place, so far background stays out and a table is cut at a
+/// straight face; otherwise all points count. Each axis spans the 2nd to 98th percentile of the points weighted by
+/// their observations.
+pub(super) fn region_of_interest(points: &[[f64; 3]], observations: &[u32], views: &[ViewCone]) -> Option<([f64; 3], [f64; 3])> {
     if points.is_empty() {
         return None;
     }
+    let distance = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt();
+    let mut chosen: Vec<usize> = (0..points.len()).collect();
+    if let Some(focus) = convergence_point(views) {
+        let mut radii: Vec<f64> = views.iter().map(|&(centre, _, half_tangent)| distance(centre, focus) * half_tangent).collect();
+        radii.sort_by(f64::total_cmp);
+        let radius = radii[radii.len() / 2];
+        let near: Vec<usize> = (0..points.len()).filter(|&index| distance(points[index], focus) <= radius).collect();
+        if near.len() >= REGION_MINIMUM_POINTS {
+            chosen = near;
+        }
+    }
+    let weight = |index: usize| u64::from(observations.get(index).copied().unwrap_or(1).max(1));
+    let trim = chosen.iter().map(|&index| weight(index)).sum::<u64>() / 50;
     let (mut low, mut high) = ([0.0; 3], [0.0; 3]);
     for axis in 0..3 {
-        let mut values: Vec<f64> = points.iter().map(|point| point[axis]).collect();
-        values.sort_by(f64::total_cmp);
-        let trim = values.len() / 50;
-        low[axis] = values[trim];
-        high[axis] = values[values.len() - 1 - trim];
+        chosen.sort_by(|&a, &b| points[a][axis].total_cmp(&points[b][axis]));
+        let past_trim = |sum: &mut u64, index: &usize| {
+            *sum += weight(*index);
+            *sum > trim
+        };
+        let mut sum = 0;
+        low[axis] = chosen.iter().find(|&index| past_trim(&mut sum, index)).map_or(0.0, |&index| points[index][axis]);
+        sum = 0;
+        high[axis] = chosen.iter().rev().find(|&index| past_trim(&mut sum, index)).map_or(0.0, |&index| points[index][axis]);
     }
     Some((low, high))
 }

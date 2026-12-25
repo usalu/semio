@@ -1,0 +1,245 @@
+{
+ "name": "degree",
+ "hand": "a has 3 incident edges, b 2, c 1, d 0.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "c",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "d",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e2",
+    "kind": "E",
+    "source": {
+     "node": "c"
+    },
+    "target": {
+     "node": "a"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e3",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "condition": {
+   "binary": {
+    "operator": "greaterEqual",
+    "left": {
+     "degree": {
+      "var": "x"
+     }
+    },
+    "right": {
+     "literal": 2.0
+    }
+   }
+  },
+  "conditionText": "degree(x) >= 2",
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   },
+   {
+    "nodes": {
+     "x": "b"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "c",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "d",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e2",
+      "kind": "E",
+      "source": {
+       "node": "c"
+      },
+      "target": {
+       "node": "a"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e3",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

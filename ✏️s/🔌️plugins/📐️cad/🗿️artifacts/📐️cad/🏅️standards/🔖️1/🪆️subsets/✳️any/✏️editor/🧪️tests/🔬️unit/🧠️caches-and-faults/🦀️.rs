@@ -45,6 +45,9 @@ async fn an_edit_invalidates_the_edited_pane_only() {
     assert_eq!(after.pane(CadPaneId::Shape).objects.len(), before.pane(CadPaneId::Shape).objects.len() + 1);
     assert!(!std::sync::Arc::ptr_eq(before.shared(CadPaneId::Shape), after.shared(CadPaneId::Shape)));
     assert!(std::sync::Arc::ptr_eq(before.shared(CadPaneId::Building), after.shared(CadPaneId::Building)));
+    settle_history_verb(&mut app.0, "undo", TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = CadComposedPanes::compose(&app.snapshot().expect("snapshot"), &app.test_child_content_view());
+    assert!(std::sync::Arc::ptr_eq(before.shared(CadPaneId::Shape), undone.shared(CadPaneId::Shape)), "an undo returns to the composition held before the edit");
     close(&mut app);
 }
 
@@ -57,7 +60,7 @@ async fn a_pointer_move_over_a_thousand_objects_recomputes_only_the_overlay() {
     let empty = std::sync::Arc::new(CadComposedPane::default());
     let mut runtime = CadPlayRuntime::default();
     assert!(start_interaction_session(&mut runtime, CadPaneId::Shape, "primitive.box"));
-    let mut view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape, empty.clone(), empty.clone(), empty.clone()]), runtime, interaction: CadInteractionSnapshot::default(), axes: None };
+    let mut view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape, empty.clone(), empty.clone(), empty.clone()]), runtime, shapes: Default::default(), interaction: CadInteractionSnapshot::default(), axes: None };
     let render = |view: &CadPlayView| {
         let _ = edit::build_world_scene_for_pane(view, CadPaneId::Shape, "cad.play.scene3d/shape", None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
     };

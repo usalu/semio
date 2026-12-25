@@ -14,15 +14,21 @@ use crate::editor::wfc2d::collapse_view::collapse_view;
 /// commits through the drag tool as ONE transaction minted from `authoring_seed` (the admission's; empty for a view
 /// without command authority, which publishes plainly).
 pub fn dispatch(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
-    dispatch_shown(command, document, config, authoring_seed, &Default::default(), None)
+    dispatch_shown(command, document, config, authoring_seed, &Default::default(), None, None)
 }
 
 /// ✏️ [`dispatch`] with the assignment the preview shows, which `keep-preview` turns into pins.
-fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, shown: &std::collections::BTreeMap<String, String>, window_id: Option<&str>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
+fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, shown: &std::collections::BTreeMap<String, String>, window_id: Option<&str>, locale: Option<semio_ui_locale::Locale>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
     let mutation = match command {
         Wfc2dEditorCommand::ChangeCamera { x, y, zoom } => {
             let mutations = vec![Wfc2dConfigMutation::ChangeCamera(crate::editor::wfc2d::config::ChangeCamera { x: *x, y: *y, zoom: *zoom })];
             return Ok(Emit::config(mutations));
+        }
+        Wfc2dEditorCommand::SyncCamera { surface_id, x, y, zoom } => {
+            if !preview::owns_surface(surface_id) || !(x.is_finite() && y.is_finite() && zoom.is_finite() && *zoom > 0.0) {
+                return Ok(Emit::default());
+            }
+            return Ok(Emit::config(vec![Wfc2dConfigMutation::ChangeCamera(crate::editor::wfc2d::config::ChangeCamera { x: *x, y: *y, zoom: *zoom })]));
         }
         Wfc2dEditorCommand::ChangeActiveTile { tile_id } => {
             let mutations = vec![Wfc2dConfigMutation::ChangeActiveTile(crate::editor::wfc2d::config::ChangeActiveTile { tile_id: tile_id.clone() })];
@@ -66,15 +72,20 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
             return Ok(Emit { effects: fill::start_fill_effects(window_id), ..Default::default() });
         }
         Wfc2dEditorCommand::CanvasPointerDown {} | Wfc2dEditorCommand::CanvasPointerMove {} | Wfc2dEditorCommand::CanvasPointerUp { cancelled: true, .. } => return Ok(Emit::default()),
-        Wfc2dEditorCommand::CanvasPointerUp { x, y, merge, .. } => {
-            let picked: Vec<String> = preview::preview_pick(document, *x, *y, config.camera_zoom).into_iter().collect();
+        Wfc2dEditorCommand::CanvasPointerUp { x, y, drag_x, drag_y, merge, .. } => {
+            let zoom = if config.camera_zoom.is_finite() && config.camera_zoom > 0.0 { config.camera_zoom } else { 1.0 };
+            let dragged = drag_x.hypot(*drag_y) >= WFC_2D_DRAG_TRAVEL;
+            let picked: Vec<String> = match dragged {
+                true => preview::preview_pick_rect(document, [x - drag_x / zoom, y - drag_y / zoom], [*x, *y]),
+                false => preview::preview_pick(document, *x, *y, zoom).into_iter().collect(),
+            };
             if picked.is_empty() && merge != "replace" {
                 return Ok(Emit::default());
             }
-            return Ok(Emit::effect(wfc2d_select_effect(&picked, merge)?));
+            return Ok(Emit::effect(wfc2d_select_effect(&picked, merge, if dragged { "rectangle" } else { "pick" })?));
         }
-        Wfc2dEditorCommand::SelectNeighbours { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::with_neighbours(document, require_chosen(ids)?), "replace")?)),
-        Wfc2dEditorCommand::SelectConnected { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::connected(document, require_chosen(ids)?), "replace")?)),
+        Wfc2dEditorCommand::SelectNeighbours { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::with_neighbours(document, require_chosen(ids)?), "replace", "pick")?)),
+        Wfc2dEditorCommand::SelectConnected { ids } => return Ok(Emit::effect(wfc2d_select_effect(&slot_facts::connected(document, require_chosen(ids)?), "replace", "pick")?)),
         Wfc2dEditorCommand::NodeGraphEdit { operations_json } => {
             let gesture = wfc2d_node_graph_edit(document, operations_json)?;
             return Ok(drag::wfc2d_drag_tool(WFC_2D_NODE_GRAPH_EDIT, authoring_seed, document, gesture.prepared, &gesture.records, WFC_2D_GRAPH_VIEW_SCALE).into());
@@ -86,7 +97,7 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
             let content = crate::schema::mutations::replace_content::Wfc2dContent::of(&next);
             return Ok(if content.is_held_by(document) { Emit::default() } else { Emit::mutations(vec![crate::mutations::replace_content(content)]) });
         }
-        Wfc2dEditorCommand::ExportMedia { format } => return media::export(document, shown, format),
+        Wfc2dEditorCommand::ExportMedia { format } => return media::export(document, shown, format, locale),
         Wfc2dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
         Wfc2dEditorCommand::ImportMediaFile { name, payload } => return media::import(document, name, payload),
         Wfc2dEditorCommand::ChangeSeed { seed } => change_seed(*seed),
@@ -189,9 +200,25 @@ fn dispatch_shown(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config
     Ok(Emit::mutations(vec![mutation]))
 }
 
+/// 📏️ How far a press must travel on the preview, in surface pixels, to be a rectangle rather than a click.
+const WFC_2D_DRAG_TRAVEL: f64 = 4.0;
+
+/// 🔲️ The surface vector of a released drag: from where the canvas's `path` began to the release point; none without a path.
+fn wfc2d_drag(args: Option<&semio_framework_value::DslValue>) -> (f64, f64) {
+    let Some(semio_framework_value::DslValue::Object(entries)) = args else { return (0.0, 0.0) };
+    let start = entries.iter().find(|(name, _)| name == "path").and_then(|(_, path)| match path {
+        semio_framework_value::DslValue::Array(points) => match points.first() {
+            Some(semio_framework_value::DslValue::Array(point)) if point.len() >= 2 => point[0].as_f64().zip(point[1].as_f64()),
+            _ => None,
+        },
+        _ => None,
+    });
+    start.map_or((0.0, 0.0), |(x, y)| (arg_f64(args, "x", x) - x, arg_f64(args, "y", y) - y))
+}
+
 /// 🎯️ The ids one interaction domain currently selects, empty when the domain was never selected.
 pub fn wfc2d_selection(interaction: &protocol::InteractionState, domain: &str) -> Vec<String> {
-    interaction.selection.get(domain).map(|selection| selection.ids.clone()).unwrap_or_default()
+    interaction.selection.get(domain).map(|selection| artifact_panel::editor_ids(&selection.ids)).unwrap_or_default()
 }
 
 /// 🎯️ The `nth` selected id of one kind: a slot id is bare, every other entity carries its `kind:` prefix.
@@ -226,16 +253,16 @@ pub fn wfc2d_merge(shift: bool, command: bool) -> semio_plugin::MergeMode {
 }
 
 /// 🕹️ Writes `ids` into the artifact's one selection through the framework's own interaction verb; each id's prefix names its granularity.
-fn wfc2d_select_effect(ids: &[String], merge: &str) -> Result<semio_framework::kernel::Effect, Fault> {
+fn wfc2d_select_effect(ids: &[String], merge: &str, method: &str) -> Result<semio_framework::kernel::Effect, Fault> {
     let text = |value: &str| semio_framework_pack_json::Value::String(value.into());
     let targets: Vec<semio_framework_pack_json::Value> = ids
         .iter()
         .map(|id| {
             let granularity = if id.starts_with("edge:") { artifact_panel::WFC_2D_GRANULARITY_EDGE } else { artifact_panel::WFC_2D_GRANULARITY_SLOT };
-            semio_framework_pack_json::object([("granularity".into(), text(granularity)), ("id".into(), text(id))])
+            semio_framework_pack_json::object([("granularity".into(), text(granularity)), ("id".into(), text(&artifact_panel::target_of(id)))])
         })
         .collect();
-    let args = semio_framework_pack_json::object([("domainId".into(), text(WFC_2D_SLOT_DOMAIN)), ("targets".into(), text(&semio_framework_pack_json::to_string(&semio_framework_pack_json::array(targets)))), ("merge".into(), text(merge)), ("method".into(), text("pick"))]);
+    let args = semio_framework_pack_json::object([("domainId".into(), text(WFC_2D_SLOT_DOMAIN)), ("targets".into(), text(&semio_framework_pack_json::to_string(&semio_framework_pack_json::array(targets)))), ("merge".into(), text(merge)), ("method".into(), text(method))]);
     Ok(semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: semio_plugin::INTERACTION_SELECT_ACTION_ID.into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 })
 }
 
@@ -287,13 +314,18 @@ fn wfc2d_with_selection(mut command: Wfc2dEditorCommand, document: &Wfc2dSnapsho
 }
 
 /// ✏️ [`dispatch`] after naming the blanks of `command` from the selection.
-pub fn dispatch_selected(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, selection: &[String], shown: &std::collections::BTreeMap<String, String>, window_id: Option<&str>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
-    dispatch_shown(&wfc2d_with_selection(command.clone(), document, selection), document, config, authoring_seed, shown, window_id)
+pub fn dispatch_selected(command: &Wfc2dEditorCommand, document: &Wfc2dSnapshot, config: &Wfc2dConfig, authoring_seed: &str, selection: &[String], shown: &std::collections::BTreeMap<String, String>, window_id: Option<&str>, locale: Option<semio_ui_locale::Locale>) -> Result<Emit<Wfc2dMutation, Wfc2dConfigMutation>, Fault> {
+    dispatch_shown(&wfc2d_with_selection(command.clone(), document, selection), document, config, authoring_seed, shown, window_id, locale)
 }
 
-/// 🪟️ The window a solve started from: the dispatching one, else the focused one.
+/// 🪟️ The window a solve runs in, one per view so that every window addresses the same run: the dispatching or focused
+/// preview, else the first preview, else (with no preview open) the dispatching or focused window.
 pub fn wfc2d_run_window(view_state: Option<&semio_plugin::ViewModel>) -> Option<&str> {
-    view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref()))
+    let view = view_state?;
+    let dispatching = view.window_id.as_deref().or(view.focused_window_id.as_deref());
+    let mut previews = view.window_instances.iter().filter(|window| window.window_kind_id == preview::WFC_2D_PREVIEW_WINDOW).map(|window| window.id.as_str());
+    let first = previews.clone().next();
+    previews.find(|id| Some(*id) == dispatching).or(first).or(dispatching)
 }
 
 /// 🖼️ The whole render rule set, likewise free of the framework's view bundle so a test can call it.
@@ -337,7 +369,7 @@ fn render_body_with_selection(body_key:&str,document:&Wfc2dSnapshot,config:&Wfc2
     match body_key {
         artifact_panel::WFC_2D_BODY_ARTIFACT => artifact_panel::render(document, view).map(semio_plugin::built_to_component_tree),
         graph::WFC_GRAPH_BODY => {
-            let camera = graph::GraphCamera { x: config.camera_x, y: config.camera_y, zoom: config.camera_zoom };
+            let camera = graph::GraphCamera::default();
             let overlay = wfc2d_graph_overlay(document, &collapse_view(document, transient, fill.as_ref()), selected, locale);
             graph::render(&Wfc2dGraphView(document), camera, WFC_2D_SLOT_DOMAIN, &overlay, locale).map(semio_plugin::built_to_component_tree)
         }
@@ -381,6 +413,7 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.id.taken", LocalizedLabel::native("This id is already in use.", "Diese Id ist bereits vergeben.")),
             ("wfc2d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
             ("wfc2d.retained.route", LocalizedLabel::native("This action cannot run at this point. Try it again.", "Diese Aktion kann an dieser Stelle nicht laufen. Erneut versuchen.")),
+            ("wfc2d.solve.closing", LocalizedLabel::native("The cancelled solve is still closing. Try again in a moment.", "Der abgebrochene Lösevorgang wird noch beendet. Gleich erneut versuchen.")),
             ("wfc2d.solver.invalid", LocalizedLabel::native("These solver settings are not valid.", "Diese Solver-Einstellungen sind ungültig.")),
             ("wfc2d.retained.extent", LocalizedLabel::native("This action is not available for this document.", "Diese Aktion ist für dieses Dokument nicht verfügbar.")),
             ("wfc2d.media.invalid", LocalizedLabel::native("The tile look needs a shape (square, diamond, triangle, bitmap) and a colour like #rrggbb.", "Das Kachelaussehen braucht eine Form (Quadrat, Raute, Dreieck, Bitmap) und eine Farbe wie #rrggbb.")),
@@ -394,6 +427,7 @@ impl ArtifactEditor for Wfc2dEditor {
             ("wfc2d.keep.nothing-shown", LocalizedLabel::native("Nothing left to keep. Solve first.", "Nichts zu übernehmen. Zuerst lösen.")),
             ("wfc2d.keep.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
             ];
+            notices.extend(crate::standards::v1::subsets::any::io::exchange::REFUSALS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))));
             notices.extend(fill::WFC_2D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
             notices
         });
@@ -576,12 +610,21 @@ impl ArtifactEditor for Wfc2dEditor {
             "collapse-selected-slots" => Wfc2dEditorCommand::CollapseSelectedSlots { ids: arg_list(args, "ids") },
             "canvasPointerDown" => Wfc2dEditorCommand::CanvasPointerDown {},
             "canvasPointerMove" => Wfc2dEditorCommand::CanvasPointerMove {},
-            "canvasPointerUp" => Wfc2dEditorCommand::CanvasPointerUp {
-                x: arg_f64(args, "worldX", 0.0),
-                y: arg_f64(args, "worldY", 0.0),
-                merge: wfc2d_merge(arg_bool(args, "shift", false), arg_bool(args, "ctrl", false) || arg_bool(args, "meta", false)).wire_label().into(),
-                cancelled: arg_bool(args, "cancelled", false),
-            },
+            "canvasPointerUp" => {
+                let (drag_x, drag_y) = wfc2d_drag(args);
+                Wfc2dEditorCommand::CanvasPointerUp {
+                    x: arg_f64(args, "worldX", 0.0),
+                    y: arg_f64(args, "worldY", 0.0),
+                    drag_x,
+                    drag_y,
+                    merge: wfc2d_merge(arg_bool(args, "shift", false), arg_bool(args, "ctrl", false) || arg_bool(args, "meta", false)).wire_label().into(),
+                    cancelled: arg_bool(args, "cancelled", false),
+                }
+            }
+            "setCamera" => {
+                let camera = arg(args, "camera");
+                Wfc2dEditorCommand::SyncCamera { surface_id: arg_string(args, "surfaceId"), x: arg_f64(camera, "x", 0.0), y: arg_f64(camera, "y", 0.0), zoom: arg_f64(camera, "zoom", 1.0) }
+            }
             "select-neighbours" => Wfc2dEditorCommand::SelectNeighbours { ids: arg_list(args, "ids") },
             "select-connected" => Wfc2dEditorCommand::SelectConnected { ids: arg_list(args, "ids") },
             fill::COMMIT_FILL_ACTION_ID => {
@@ -642,7 +685,7 @@ impl ArtifactEditor for Wfc2dEditor {
         contract: ToolExecutionContract::bounded_first_step(WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_WORK_ITEMS, 1, WFC_2D_RETAINED_OUTPUT_BYTES, 7_500),
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
-            "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "select-neighbours", "select-connected",
+            "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "setCamera", "select-neighbours", "select-connected",
             "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge-relation",
             "change-camera", "change-active-tile", "solve", "commit-fill", "setActiveExample", "nodeGraphEdit",
             "exportMedia", "loadMediaRequest", "importMediaFile"
@@ -658,7 +701,7 @@ impl ArtifactEditor for Wfc2dEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation>, Fault> {
-        dispatch_selected(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &interaction.selection(WFC_2D_SLOT_DOMAIN).ids, &Default::default(), wfc2d_run_window(view_state))
+        dispatch_selected(command, doc.snapshot, cfg.snapshot, doc.operation_optional().map(|operation| operation.authoring_seed.as_str()).unwrap_or_default(), &artifact_panel::editor_ids(&interaction.selection(WFC_2D_SLOT_DOMAIN).ids), &Default::default(), wfc2d_run_window(view_state), view_state.map(|view| view.locale))
     }
 
     /// 🫧️ The bare `render` is the trait's transient-LESS entry point: its signature carries no
@@ -684,7 +727,7 @@ impl ArtifactEditor for Wfc2dEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_with_selection(body_key, doc, cfg, transient, view_state, &interaction.selection(WFC_2D_SLOT_DOMAIN).ids)
+        render_with_selection(body_key, doc, cfg, transient, view_state, &artifact_panel::editor_ids(&interaction.selection(WFC_2D_SLOT_DOMAIN).ids))
 
         })();
         rendered.map(Some).map_err(Into::into)

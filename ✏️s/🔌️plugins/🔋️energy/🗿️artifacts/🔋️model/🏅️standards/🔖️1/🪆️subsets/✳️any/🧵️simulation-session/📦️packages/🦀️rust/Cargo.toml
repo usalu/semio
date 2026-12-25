@@ -16,6 +16,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+pack = { workspace = true }
+semio-plugin = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-framework-pack-json = { workspace = true }
 semio-framework-value-persistent = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

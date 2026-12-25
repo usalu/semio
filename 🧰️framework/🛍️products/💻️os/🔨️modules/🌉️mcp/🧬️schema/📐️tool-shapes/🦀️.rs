@@ -102,6 +102,17 @@ pub fn tool_result_wrapper_shape() -> serde_json::Value {
     })
 }
 
+/// ⏳️ The answer of a call that outlived its wait: the job it became, read with `job_get` and stopped with `job_cancel`.
+pub fn deferred_call_shape() -> serde_json::Value {
+    serde_json::json!({
+        "type": "object",
+        "description": "The call is still running as a job: read its result with job_get, stop it with job_cancel.",
+        "properties": { "status": { "const": "RUNNING" }, "jobHandle": { "type": "string" }, "tool": { "type": "string" } },
+        "required": ["status", "jobHandle", "tool"],
+        "additionalProperties": false,
+    })
+}
+
 /// 🧯️ Widens one tool's `outputSchema` to `anyOf [its success shape, the typed tool error, the result wrapper]`. The [Design notes](README.md#source-notes-120).
 pub fn admit_tool_errors(output_schema: &mut serde_json::Value) {
     let error = tool_error_shape();

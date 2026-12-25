@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "one crash restarts", "crashesMs": [0], "phases": ["restarted"] },
+    { "name": "twice within thirty seconds stops", "crashesMs": [0, 29999], "phases": ["restarted", "stopped"] },
+    { "name": "thirty seconds apart restarts again", "crashesMs": [0, 30000, 60000], "phases": ["restarted", "restarted", "restarted"] },
+    { "name": "a stopped program stays stopped within the window", "crashesMs": [0, 1000, 2000], "phases": ["restarted", "stopped", "stopped"] }
+  ]
+}

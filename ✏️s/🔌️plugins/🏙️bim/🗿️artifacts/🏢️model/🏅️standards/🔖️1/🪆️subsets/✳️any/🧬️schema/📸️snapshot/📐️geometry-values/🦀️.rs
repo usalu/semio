@@ -296,3 +296,26 @@ pub struct ViewCrop {
     #[dsl(block)] pub min: Point2,
     #[dsl(block)] pub max: Point2,
 }
+
+/// 📋️ How a schedule lies on a sheet: the frame its table flows into. Rows fill one column block down to the height, then the next block beside it; every block repeats the header row.
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub struct TableFrame {
+    /// The width of one column block in paper millimetres.
+    pub width: f64,
+    /// The greatest height of a block in paper millimetres; 0 lets the table grow with its rows.
+    pub height: f64,
+    /// How many blocks stand side by side.
+    pub columns: u32,
+    /// The height of the text in paper millimetres.
+    pub text_size: f64,
+    /// The viewport whose last row this one follows, so that a long list continues on another sheet.
+    #[value(default, skip_serializing_if = "Option::is_none")] pub continues: Option<String>,
+}
+
+impl TableFrame {
+    /// 📋️ The frame of a schedule newly placed on a sheet: one block of 180 mm that grows with its rows, 2.5 mm text.
+    pub fn standard() -> Self {
+        Self { width: 180.0, height: 0.0, columns: 1, text_size: 2.5, continues: None }
+    }
+}

@@ -1,0 +1,234 @@
+{
+ "name": "ensure-smallest-id-code-points",
+ "hand": "z10 sorts before z2.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "z2",
+    "kind": "Z",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "z10",
+    "kind": "Z",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "l1",
+    "kind": "L",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "z2"
+    },
+    "properties": {}
+   },
+   {
+    "id": "l2",
+    "kind": "L",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "z10"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "z",
+     "kind": "Z",
+     "ports": [],
+     "ensure": true
+    }
+   ],
+   "edges": [
+    {
+     "var": "g",
+     "kind": "L",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "z"
+     },
+     "directed": true,
+     "ensure": true
+    },
+    {
+     "var": "m",
+     "kind": "M",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "z"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "z10",
+      "kind": "Z",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "z2",
+      "kind": "Z",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "l1",
+      "kind": "L",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "z2"
+      },
+      "properties": {}
+     },
+     {
+      "id": "l2",
+      "kind": "L",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "z10"
+      },
+      "properties": {}
+     },
+     {
+      "id": "m-1",
+      "kind": "M",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "z10"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

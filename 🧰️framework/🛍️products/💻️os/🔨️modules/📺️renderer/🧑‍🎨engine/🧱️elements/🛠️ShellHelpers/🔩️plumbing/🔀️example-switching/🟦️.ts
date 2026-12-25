@@ -69,6 +69,36 @@ export function exampleRestoredAfterUnappliedLoadV1(before: string | undefined, 
   return before === undefined ? undefined : { memory: { exampleId: before, inputSeq: committed?.inputSeq ?? 0 }, visibleExampleId: before };
 }
 
+/** 🧭️ The shell command an undo or redo of a document load sends ahead of the restored document. */
+export const DOCUMENT_RESTORED_ACTION_ID = "shell.documentRestored";
+
+type ExampleWayV1 = { readonly back: string[]; readonly forward: string[] };
+
+const exampleWaysV1 = new WeakMap<object, Map<string, ExampleWayV1>>();
+
+function exampleWayV1(owner: object, key: string): ExampleWayV1 {
+  const ways = exampleWaysV1.get(owner) ?? new Map<string, ExampleWayV1>();
+  exampleWaysV1.set(owner, ways);
+  const way = ways.get(key) ?? { back: [], forward: [] };
+  ways.set(key, way);
+  return way;
+}
+
+/** 📌️ Notes the example a document load replaced, so that undoing the load shows it again; a new load ends the way forward. */
+export function noteReplacedExampleV1(owner: object, key: string, replaced: string): void {
+  const way = exampleWayV1(owner, key);
+  way.back.push(replaced);
+  way.forward.length = 0;
+}
+
+/** ⏪️ The example an undone (`redo` false) or redone load returns to, `shown` becoming the way the other direction; nothing when no load was noted. */
+export function restoredExampleV1(owner: object, key: string, redo: boolean, shown: string): string | undefined {
+  const way = exampleWayV1(owner, key);
+  const restored = (redo ? way.forward : way.back).pop();
+  if (restored !== undefined) (redo ? way.back : way.forward).push(shown);
+  return restored;
+}
+
 /** 🧾️ Applies an example only after its input settles, keeping the last successful explicit example for redo. */
 export function exampleSelectionAfterInputV1(
   action: { readonly action: string; readonly args?: unknown },

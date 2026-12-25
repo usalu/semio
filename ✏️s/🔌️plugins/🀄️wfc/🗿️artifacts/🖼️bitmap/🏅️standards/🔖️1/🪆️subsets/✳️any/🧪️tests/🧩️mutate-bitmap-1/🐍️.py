@@ -594,8 +594,8 @@ def variant_of(kind):
 def committed(ctx):
     """🧫️ The committed quintet of this scenario's row, read through the plan's declared fixtures."""
     spec = ctx.doc_json()
-    if spec["kind"] != ctx.row():
-        raise AssertionError("scenario %s: the doc string names %r" % (ctx.scenario["id"], spec["kind"]))
+    if any(spec["kind"] + "/" not in spec[leaf] for leaf in LEAVES):
+        raise AssertionError("scenario %s: the doc string addresses a vector of another kind than %r" % (ctx.scenario["id"], spec["kind"]))
     return {leaf: json.loads(ctx.input_bytes(spec[leaf]).decode("utf-8")) for leaf in LEAVES}
 
 
@@ -609,7 +609,7 @@ def adapter():
         return Outcome(document, raw=json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
 
     def mutate_oracle(ctx):
-        kind, leaves = ctx.row(), committed(ctx)
+        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
         if list(leaves["mutation"]) != [variant_of(kind)]:
             raise AssertionError("mutate-%s: the committed payload declares %r" % (kind, list(leaves["mutation"])))
         produced, messages = apply_mutation(leaves["before"], leaves["mutation"])
@@ -623,7 +623,7 @@ def adapter():
         return answer(produced)
 
     def inverse_oracle(ctx):
-        kind, leaves = ctx.row(), committed(ctx)
+        kind, leaves = ctx.doc_json()["kind"], committed(ctx)
         moved, declared = moved_lanes(leaves["before"], leaves["after"]), declared_lanes(leaves["diff"])
         if moved - declared:
             raise AssertionError("inverse-%s: lanes %r moved but the committed diff does not declare them" % (kind, sorted(moved - declared)))
@@ -656,6 +656,19 @@ def adapter():
 def read(directory, *leaf):
     with open(os.path.join(directory, *leaf), encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def pin_rows(diff):
+    """📌️ The `(removed, inserted)` pin rows a committed diff names, each with its index."""
+    pinned = diff.get("pinned") or {}
+    return [(row["id"], row["index"]) for row in pinned.get("removed", [])], [(row["index"], row["row"]) for row in pinned.get("inserted", [])]
+
+
+def changed_pins(before, after):
+    """📌️ The rows that leave `before`, by their index there, and the rows that enter `after`, by their index there."""
+    held, kept = before.get("pinned", []), after.get("pinned", [])
+    removed = [("%d:%d" % (pin["x"], pin["y"]), index) for index, pin in enumerate(held) if pin not in kept]
+    return removed, [(index, pin) for index, pin in enumerate(kept) if pin not in held]
 
 
 def vectors():
@@ -743,6 +756,26 @@ def verify_solver_cases():
     return len(accepted) + len(refused), jsonschema is not None
 
 
+def verify_order_cases():
+    """🧭️ Python's own sort and set state the row order and the repeated pixel every decoder must reproduce."""
+    fixture = read(os.path.join(SUBSET, "🚪️io", "🔀️exchange", "🧫️fixtures"), "🧭️pixel-order.json")
+    row_order = lambda row: (row[1], row[0], row[2])
+    case = fixture["unordered"]
+    for rows, ordered in (("pins", "orderedPins"), ("restrictions", "orderedRestrictions")):
+        if sorted(case[rows], key=row_order) != case[ordered]:
+            raise AssertionError("unordered %s: the committed order differs" % rows)
+    for case in fixture["repeated"]:
+        cells = [(x, y) for x, y, _ in case["pins"]] if case["pins"] else [(x, y, color) for x, y, color in case["restrictions"]]
+        repeated = sorted({cell[:2] for cell in cells if cells.count(cell) > 1})
+        if repeated != [tuple(case["pixel"])]:
+            raise AssertionError(case["id"] + ": the committed pixel differs")
+        kept_pins = sorted({(x, y): [x, y, color] for x, y, color in case["pins"]}.values(), key=row_order)
+        kept_rows = sorted({tuple(row): row for row in case["restrictions"]}.values(), key=row_order)
+        if (kept_pins, kept_rows) != (case["keptPins"], case["keptRestrictions"]):
+            raise AssertionError(case["id"] + ": the committed reading of a saved document differs")
+    return 1 + len(fixture["repeated"])
+
+
 def verify_retained_cases():
     """🧳️ Validate portable decisions and sample carriers with Pillow's indexed image codec."""
     from PIL import Image
@@ -789,6 +822,8 @@ def main():
             restored, _ = apply_mutation(restored, step)
         if restored != before:
             failures.append(label + ": the reference's own inverse did not restore the before-snapshot")
+        if kind_dir.endswith(("restore-pins", "pin-solution", "restrict-pixels")) and pin_rows(diff) != changed_pins(before, after):
+            failures.append(label + ": the committed diff does not name exactly the pins that change")
         moved, declared_set = moved_lanes(before, after), declared_lanes(diff)
         if moved - declared_set:
             failures.append(label + ": lanes " + repr(sorted(moved - declared_set)) + " moved but the committed diff does not declare them")
@@ -798,7 +833,8 @@ def main():
     batch_cases = verify_batch_cases()
     solver_cases, schema_checked = verify_solver_cases()
     retained_cases = verify_retained_cases()
-    print("checked " + str(checked) + " committed vectors and " + str(batch_cases) + " pin-batch cases and " + str(solver_cases) + " solver cases (jsonschema " + ("checked" if schema_checked else "not installed") + ") and " + str(retained_cases) + " retained/Pillow cases, " + str(len(failures)) + " failures")
+    order_cases = verify_order_cases()
+    print("checked " + str(checked) + " committed vectors and " + str(batch_cases) + " pin-batch cases and " + str(solver_cases) + " solver cases (jsonschema " + ("checked" if schema_checked else "not installed") + ") and " + str(retained_cases) + " retained/Pillow cases and " + str(order_cases) + " pixel-order cases, " + str(len(failures)) + " failures")
     return 1 if failures else 0
 
 

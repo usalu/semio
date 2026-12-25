@@ -53,3 +53,9 @@ fn action_bridge_accepts_routing_metadata_and_rejects_other_fields() {
 fn viewer_registration_accepts_every_navigation_cancellation_proof() {
     let _ = semio_plugin::app::viewer_registration::<RasterViewer>(create_raster_viewer());
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<RasterViewer>>(create_raster_viewer).await;
+}

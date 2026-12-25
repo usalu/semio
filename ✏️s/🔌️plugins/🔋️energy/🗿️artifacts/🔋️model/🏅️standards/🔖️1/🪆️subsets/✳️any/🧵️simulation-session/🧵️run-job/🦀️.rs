@@ -114,7 +114,7 @@ impl EnergyRunCursor {
     }
 
     /// 🔭️ Folds actual numerical activity while keeping identity bytes separate from timestep counters.
-    fn observe(&mut self, cursor: EnergyJobCursor, writer: &mut ToolRunTickWriter) -> bool {
+    pub(super) fn observe(&mut self, cursor: EnergyJobCursor, writer: &mut ToolRunTickWriter) -> bool {
         let input_progress = cursor.input_identity_bytes as u64 / 4096 > self.input_identity_bytes / 4096 || cursor.input_identity_ready && !self.input_identity_ready;
         self.input_identity_bytes = cursor.input_identity_bytes as u64;
         self.input_identity_ready = cursor.input_identity_ready;

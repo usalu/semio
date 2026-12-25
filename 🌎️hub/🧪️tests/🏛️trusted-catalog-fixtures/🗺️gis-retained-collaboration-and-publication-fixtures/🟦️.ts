@@ -71,7 +71,7 @@ export async function proveTrustedGisRetainedBrowserFixture(repoRoot: string): P
   const gateStart = gateSource.indexOf("\nclass TrustedStdioGisBundleCheckScript");
   const gate = gateSource.slice(gateStart, gateSource.indexOf("\n}\n", gateStart) + 3);
   const mode = gate.lastIndexOf('if (segments[0] === "--browser" || segments[0] === "--two-author-shell")');
-  assert(mode >= 0 && gate.indexOf("const initialPlan = await validateAndPublishTrustedStdioGisCandidate") < mode);
+  assert(mode >= 0 && gate.indexOf("const initialPlan = await validateAndPublishTrustedCandidate") < mode);
   assert(gate.slice(mode).includes("await proveTrustedGisClosedActorV1(this.repoRoot, dataRoot, receipt, artifactPath)"));
   console.log("trusted-retained-gis-browser: pinned-tables=3 deep-equal=" + fixture.cases.length + " SHA256=node+webcrypto source-hostiles=" + hostiles.length + "; neutral bytes only, no browser execution claim");
 }
@@ -207,8 +207,8 @@ export async function proveTrustedGisPublicationFixture(repoRoot: string, fixtur
     assert(first >= 0 && last > first, start);
     return source.slice(first, last);
   };
-  const candidate = body("\nasync function validateAndPublishTrustedStdioGisCandidate", "\n}\n");
-  const proof="await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt,sourceRoot);";
+  const candidate = body("\nasync function validateAndPublishTrustedCandidate", "\n}\n");
+  const proof="for(const row of proofs.applicable)await TRUSTED_PUBLISH_PROOFS[row.proof].qualify(invocation,control,repoRoot,receipt,sourceRoot);";
   const stage="stageTrustedBootstrapCandidateCurrent(candidateContext.dataRoot,receipt,()=>{checkResourceLeaseControl(candidateContext.control);});";
   const conforms = (value: string): boolean => value.includes(proof)
     && value.indexOf(proof) < value.indexOf(stage)
@@ -235,10 +235,10 @@ export async function proveTrustedGisPublicationFixture(repoRoot: string, fixtur
   const bootstrap = moduleClassBody("🎛️commands/🏷️trusted-catalog", "\nclass TrustedCatalogBootstrapScript");
   const native = moduleClassBody("🧪️tests/🎁️trusted-stdio-gis-bundle-check", "\nclass TrustedStdioGisBundleCheckScript");
   for (const [name, caller] of [["development", development], ["bootstrap", bootstrap]] as const) {
-    assert(caller.includes("await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt)"), name + " must join mandatory proof");
+    assert(caller.includes("await validateAndPublishTrustedCandidate(host,actualPhase,receipt)"), name + " must join mandatory proof");
     assert(!caller.includes("publishTrustedBootstrapCurrent("), name + " cannot publish directly");
   }
-  assert(native.includes("await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt)"), "native must join mandatory proof");
-  assert(native.includes("await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,rotated,initialPlan)"), "rotation must join mandatory proof");
+  assert(native.includes("await validateAndPublishTrustedCandidate(host,actualPhase,receipt)"), "native must join mandatory proof");
+  assert(native.includes("await validateAndPublishTrustedCandidate(host,actualPhase,rotated,initialPlan)"), "rotation must join mandatory proof");
   console.log("trusted-gis-publication: AJV=1 sqlite-traces=" + fixture.entryPoints.length * fixture.cases.length + " source-hostiles=" + hostiles.length + "; no native component or browser claim");
 }

@@ -67,6 +67,7 @@ serde_json = { workspace = true }
 dxf = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 lopdf = "0.44"
+png = "0.18"
 roxmltree = "0.20"
 semio-s-artifact-wfc-grid2d-inferences = { path = "../../../../../../💡️inferences/📦️packages/🦀️rust" , features = ["testkit"] }
 semio-framework-async-macros = { path = "../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

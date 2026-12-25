@@ -101,6 +101,11 @@ export function sizeSharedBorderOverlay(svg: SVGSVGElement | null, width: number
   } else if (svg.style.getPropertyValue("translate") !== "") svg.style.removeProperty("translate");
 }
 
+/** 🧮️ A table row renders its overlay as an anonymous cell, so there it has to stay the last child: before cells that were added later it would push them one column away from their headers. */
+function overlayMisplaced(svg: SVGSVGElement, host: HTMLElement): boolean {
+  return svg.parentElement !== host || (host.tagName === "TR" && host.lastElementChild !== svg);
+}
+
 /** 🎨️ Shared state paint used by automatic frame overlays as well as window segments. */
 export function sharedBorderStroke(state: BorderState): string {
   if (state === "hover") return "var(--hover-base)";
@@ -582,7 +587,7 @@ export class BorderCompositor {
         this.resize?.observe(element);
       }
       const attach = frame;
-      if (attach.svg.parentElement !== element) writes.push(() => { if (attach.svg.parentElement !== element) element.append(attach.svg); });
+      if (overlayMisplaced(attach.svg, element)) writes.push(() => { if (overlayMisplaced(attach.svg, element)) element.append(attach.svg); });
       geometry.set(element, { rect, scaleX, scaleY, width, height });
       frameSources.set(frame.id, { element, frame, width, height, sides: own?.kind === "frame" && !element.matches(implicitBorderless) ? edgesOf(element) : null });
     }

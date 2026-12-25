@@ -1,0 +1,1044 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs
+@@ -4,8 +4,8 @@
+ use semio_framework_pixels::compositing::{inverse, multiply, CompositeAffine};
+ use semio_framework_pixels::editing::PixelProgress;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+-use semio_s_artifact_raster_raster_model::{asset_extent, asset_pixels, find_layer, layer_transform, AssetPending, InlineAssets, RasterLayerNode};
+-use std::borrow::Cow;
++use semio_s_artifact_raster_raster_model::{asset_carried, asset_extent, find_layer, layer_transform, AssetPending, RasterLayerNode, SemioImageSnapshot};
++use std::sync::Arc;
+ 
+ /// 🎨️ Where the coverage comes from: the alpha of RGBA layer pixels, the values of RGBA mask pixels, or one value everywhere.
+ pub enum OpaqueSource<'a> {
+@@ -77,17 +77,21 @@
+     Ok(PixelProgress { completed: matched.len(), total: count, done: matched.len() == count })
+ }
+ 
+-/// 🖼️ The extent and pixels of the image `key`.
+-fn resident<'a>(document: &'a RasterSnapshot, key: &str) -> Result<([u32; 2], Cow<'a, [u8]>), &'static str> {
++/// 🖼️ The extent and image of `key`, assembled once for all turns that read it.
++fn resident(document: &RasterSnapshot, key: &str) -> Result<([u32; 2], Arc<SemioImageSnapshot>), &'static str> {
+     let asset = document.assets.get(key).ok_or("raster-selection-source-missing")?;
+     let (width, height) = asset_extent(asset).map_err(|_| AssetPending::CODE)?;
+-    let pixels = asset_pixels(asset, &InlineAssets).map_err(|_| AssetPending::CODE)?;
+-    if pixels.len() != width as usize * height as usize * 4 {
++    let image = asset_carried(asset).map_err(|_| AssetPending::CODE)?;
++    if frame(&image).len() != width as usize * height as usize * 4 {
+         return Err("raster-selection-source-missing");
+     }
+-    Ok(([width, height], pixels))
++    Ok(([width, height], image))
+ }
+ 
++fn frame(image: &SemioImageSnapshot) -> &[u8] {
++    image.frames.first().map_or(&[][..], |frame| frame.rgba8.as_slice())
++}
++
+ /// 🧲️ Extends `matched` with the next opaque coverage of one layer target, read straight from the immutable `document`; the caller passes the same document every turn.
+ pub fn advance_layer(document: &RasterSnapshot, layer_id: &str, target: &str, width: u32, height: u32, matched: &mut Vec<u8>, maximum_work: usize, continue_work: &mut dyn FnMut() -> bool) -> Result<PixelProgress, &'static str> {
+     let node = find_layer(&document.layers, layer_id).ok_or("raster-selection-source-changed")?;
+@@ -99,7 +103,7 @@
+             return advance_opaque(&OpaqueSource::Uniform(if mask.invert { 0 } else { 255 }), None, width, count, matched, maximum_work, continue_work);
+         };
+         let (_, pixels) = resident(document, key)?;
+-        return advance_opaque(&OpaqueSource::Mask { pixels: &pixels, invert: mask.invert }, None, width, count, matched, maximum_work, continue_work);
++        return advance_opaque(&OpaqueSource::Mask { pixels: frame(&pixels), invert: mask.invert }, None, width, count, matched, maximum_work, continue_work);
+     }
+     let RasterLayerNode::Pixel { image_key, width: stated_width, height: stated_height, .. } = node else { return Err("raster-selection-source-missing") };
+     let enabled = mask.filter(|mask| mask.enabled);
+@@ -107,7 +111,7 @@
+         return advance_opaque(&OpaqueSource::Uniform(0), None, width, count, matched, maximum_work, continue_work);
+     };
+     let (size, pixels) = resident(document, key)?;
+-    let source = OpaqueSource::Alpha(&pixels);
++    let source = OpaqueSource::Alpha(frame(&pixels));
+     let Some((mask, mask_key)) = enabled.and_then(|mask| mask.image_key.as_deref().map(|key| (mask, key))) else {
+         return advance_opaque(&source, None, width, count, matched, maximum_work, continue_work);
+     };
+@@ -122,7 +126,7 @@
+         mask_size,
+     )
+     .ok_or("raster-selection-source-changed")?;
+-    let sampled = OpaqueMask { pixels: &covering, width: mask_size[0], height: mask_size[1], from_layer: placement, invert: mask.invert };
++    let sampled = OpaqueMask { pixels: frame(&covering), width: mask_size[0], height: mask_size[1], from_layer: placement, invert: mask.invert };
+     advance_opaque(&source, Some(&sampled), width, count, matched, maximum_work, continue_work)
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -197,7 +197,7 @@
+     for (_, asset) in document.assets.iter() {
+         if asset_arrived(asset) { continue; }
+         let state = instance.and_then(|instance| image_state(instance, &asset.child_id));
+-        let rank = match state { Some(ImageState::Damaged) => 2, Some(ImageState::Missing) => 1, _ => 0 };
++        let rank = match state { Some(ImageState::Damaged | ImageState::Memory) => 2, Some(ImageState::Missing) => 1, _ => 0 };
+         if waiting.is_none_or(|(held, _)| rank > held) { waiting = Some((rank, state.and_then(image_state_texts))); }
+     }
+     let Some((_, words)) = waiting else { return Ok(None) };
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🖼️image-states/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🖼️image-states/🦀️.rs
+@@ -58,6 +58,7 @@
+         ImageState::Loading { .. } => Some(("Loading image…", "Bild wird geladen…")),
+         ImageState::Missing => Some(("Parts of this image are not available yet.", "Teile dieses Bildes sind noch nicht verfügbar.")),
+         ImageState::Damaged => Some(("This image is damaged and cannot be shown.", "Dieses Bild ist beschädigt und kann nicht angezeigt werden.")),
++        ImageState::Memory => Some(("Not enough memory for this image. Remove or merge layers to show it.", "Nicht genug Speicher für dieses Bild. Ebenen entfernen oder zusammenführen, um es anzuzeigen.")),
+         ImageState::Ready => None,
+     }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🫴️whole/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🫴️whole/🦀️.rs
+@@ -91,8 +91,10 @@
+             return Ok(WholeImageStep::Done);
+         }
+         if let Some(child_id) = self.settlement.next(&self.resident) {
+-            if self.settlement.settle(&child_id, &mut self.resident, 1) == Some(ImageState::Damaged) {
+-                return Err(refused("raster.tiles.malformed"));
++            match self.settlement.settle(&child_id, &mut self.resident, 1) {
++                Some(ImageState::Damaged) => return Err(refused("raster.tiles.malformed")),
++                Some(ImageState::Memory) => return Err(refused("raster.tiles.memory")),
++                _ => {}
+             }
+         } else {
+             let Some(hash) = self.settlement.wanted(&self.resident, &BTreeSet::new()) else { return Err(refused("raster.asset.pending")) };
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎞️scene-projection/🦀️.rs
+@@ -267,12 +267,13 @@
+         None => "\"pending\":true",
+         Some(AssetFault::Missing) => "\"pending\":true,\"state\":\"missing\"",
+         Some(AssetFault::Damaged) => "\"pending\":true,\"state\":\"damaged\"",
++        Some(AssetFault::Memory) => "\"pending\":true,\"state\":\"memory\"",
+     }
+ }
+ 
+ /// 🧩️ The assets lane `{ assetId: { digest, mime, width, height, <member> } }` of `images`, `member` writing the last member of one
+ /// entry. A pending image keeps its entry as `{ digest, mime, pending: true }`, so no host takes it for removed, with
+-/// `state` `"missing"` or `"damaged"` where waiting alone does not bring it. An image that arrives tile by tile names its
++/// `state` `"missing"`, `"damaged"` or `"memory"` where waiting alone does not bring it. An image that arrives tile by tile names its
+ /// batches instead, under `pieces`, and its damaged areas under `holes`; it keeps that form once whole, so it is never sent again.
+ /// An image that replaced another in a slot names the images it starts `from`, the batch of `changed` tiles and the content
+ /// key `whole` that asks for all of it.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
+@@ -4,6 +4,7 @@
+ 
+ #[path="🧵️prepare/🦀️.rs"]
+ mod retained_prepare;
++use semio_framework_pixels::retirement::{RasterLease,RasterSourceLease,TiledRaster,TiledRasterLease};
+ pub use retained_prepare::RasterStackPreparation as RasterStackPreparationWork;
+ #[path="🧵️work/🦀️.rs"]
+ mod retained_composite;
+@@ -35,7 +36,7 @@
+ /// 🌉️ Resolves the images of the layers once; geometry and mask coverage belong to the shared stack job.
+ struct RasterStackAssets<'a> {
+     pub assets:&'a semio_s_artifact_raster_raster_model::RasterOwnedMap<semio_s_artifact_raster_raster_model::RasterAssetChild>,
+-    pub images:BTreeMap<String,Arc<RasterImage>>,
++    pub images:BTreeMap<String,RasterSourceLease>,
+     pub source:&'a dyn semio_s_artifact_raster_raster_model::AssetSource,
+     nodes:usize,
+ }
+@@ -44,11 +45,16 @@
+         if self.images.contains_key(key){return Ok(());}
+         let handle=self.assets.get(key).ok_or_else(||format!("layer references missing asset {key:?}"))?;
+         let (width,height)=semio_s_artifact_raster_raster_model::asset_extent(handle).map_err(|pending|pending.to_string())?;
++        if let Some(tiles)=semio_s_artifact_raster_raster_model::asset_tiled(handle).filter(|tiles|tiles.extent()==(width,height)){
++            let side=semio_framework_pixels_tiles::TILE_SIDE;
++            let shared=(0..height.div_ceil(side)).flat_map(|row|(0..width.div_ceil(side)).map(move |column|(column,row))).map(|(column,row)|semio_framework_value::retirement::arc_custody::ArcLease::new(tiles.tile(column,row).clone())).collect();
++            self.images.insert(key.to_owned(),RasterSourceLease::Tiled(TiledRasterLease(Arc::new(TiledRaster {width,height,side,tiles:shared}))));return Ok(());
++        }
+         let pixels=semio_s_artifact_raster_raster_model::asset_pixels(handle,self.source).map_err(|pending|pending.to_string())?;
+         let count=validate_extent(width,height).map_err(|error|error.to_string())?;
+         if pixels.is_empty(){return Err("a layer's image asset carries no decoded frame".into());}
+         if pixels.len()!=count*4{return Err("a layer's image asset frame length does not match width*height*4".into());}
+-        self.images.insert(key.to_owned(),Arc::new(RasterImage {width,height,pixels:Vec::with_capacity(count*4)}));Ok(())
++        self.images.insert(key.to_owned(),RasterSourceLease::Contiguous(RasterLease(Arc::new(RasterImage {width,height,pixels:Vec::with_capacity(count*4)}))));Ok(())
+     }
+     fn mask(&mut self,value:&Option<semio_s_artifact_raster_raster_model::RasterLayerMask>)->Result<Option<RasterStackMask>,String>{
+         let Some(mask)=value else{return Ok(None);};
+@@ -108,7 +114,7 @@
+ /// 🧵️ Copies each unique source image in bounded grants from one captured immutable document.
+ pub struct RasterStackPreparation {
+     pub layers:Vec<RasterStackLayer>,
+-    pub images:BTreeMap<String,Arc<RasterImage>>,
++    pub images:BTreeMap<String,RasterSourceLease>,
+     keys:Vec<String>,
+     styles:BTreeMap<String,semio_s_artifact_raster_raster_model::LayerStyle>,
+     pub index:usize,
+@@ -127,10 +133,11 @@
+         let mut remaining=maximum.min(32768);
+         while remaining>0&&self.index<self.keys.len() {
+             let key=&self.keys[self.index];
++            let RasterSourceLease::Contiguous(RasterLease(image))=self.images.get_mut(key).ok_or("Composite source image is unavailable")? else {self.index+=1;continue};
+             let handle=document.assets.get(key).ok_or("Composite source image is unavailable")?;
+             let extent=semio_s_artifact_raster_raster_model::asset_extent(handle).map_err(|pending|pending.to_string())?;
+             let pixels=semio_s_artifact_raster_raster_model::asset_pixels(handle,source).map_err(|pending|pending.to_string())?;
+-            let image=Arc::get_mut(self.images.get_mut(key).unwrap()).ok_or("Composite preparation was shared before completion")?;
++            let image=Arc::get_mut(image).ok_or("Composite preparation was shared before completion")?;
+             if pixels.is_empty(){return Err("Composite source image has no frame".into());}
+             let total=image.width as usize*image.height as usize;
+             if extent!=(image.width,image.height)||pixels.len()!=total*4 {return Err("Composite source extent changed".into());}
+@@ -142,7 +149,7 @@
+     }
+     pub fn into_job(self,anchor:Option<[f64;2]>)->Result<RasterStackJob,String> {
+         if self.cancelled||self.index!=self.keys.len() {return Err("Composite preparation is incomplete or cancelled".into());}
+-        let input=RasterStackInput {layers:self.layers,images:self.images.into_iter().map(|(key,image)|(key,semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(image)))).collect()};
++        let input=RasterStackInput {layers:self.layers,images:self.images.into_iter().collect()};
+         let input=semio_framework_pixels_layer_style_render::styled_input(input,self.styles,anchor).map_err(|error|error.to_string())?;
+         Ok(RasterStackJob::new(input))
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs
+@@ -2,11 +2,13 @@
+ use super::*;
+ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkPoll,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind,retained_clone::RetainedCloneClose,work::RetainedWorkLedger};
+ use std::mem::ManuallyDrop;
+-use semio_framework_pixels::retirement::{RasterLease,RasterSourceLease};
++use semio_framework_pixels::retirement::{RasterLease,RasterSourceLease,TiledRaster,TiledRasterLease};
++use semio_framework_value::retirement::arc_custody::ArcLease;
++use semio_framework_pixels_tiles::TILE_SIDE;
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+-struct Data {layers:Vec<RasterStackLayer>,images:Vec<(String,RasterSourceLease)>,current:Option<RasterStackLayer>,image:Option<RasterImage>,lease:Option<RasterSourceLease>,scratch:String,at:[usize;33],out_at:[usize;33],locks:[bool;33],depth:usize,base:usize,end:usize,nodes:usize,phase:u8,key_slot:usize,candidate:usize,offset:usize,asset:usize,skip:Vec<String>}
+-impl Default for Data {fn default()->Self{Self{layers:Vec::new(),images:Vec::new(),current:None,image:None,lease:None,scratch:String::new(),at:[0;33],out_at:[0;33],locks:[false;33],depth:0,base:0,end:0,nodes:0,phase:0,key_slot:0,candidate:0,offset:0,asset:0,skip:Vec::new()}}}
++struct Data {layers:Vec<RasterStackLayer>,images:Vec<(String,RasterSourceLease)>,current:Option<RasterStackLayer>,image:Option<RasterImage>,tiled:Option<TiledRaster>,lease:Option<RasterSourceLease>,scratch:String,at:[usize;33],out_at:[usize;33],locks:[bool;33],depth:usize,base:usize,end:usize,nodes:usize,phase:u8,key_slot:usize,candidate:usize,offset:usize,asset:usize,skip:Vec<String>}
++impl Default for Data {fn default()->Self{Self{layers:Vec::new(),images:Vec::new(),current:None,image:None,tiled:None,lease:None,scratch:String::new(),at:[0;33],out_at:[0;33],locks:[false;33],depth:0,base:0,end:0,nodes:0,phase:0,key_slot:0,candidate:0,offset:0,asset:0,skip:Vec::new()}}}
+ 
+ /// 🔒️ The caller retains this exact immutable snapshot until preparation has transferred or closed.
+ pub struct RasterStackPreparation {document:usize,wanted:usize,length:usize,edit:bool,data:ManuallyDrop<Option<Data>>,retirement:RetainedCloneClose,pending:RetirementDemand,closing:bool,failed:bool}
+@@ -47,7 +49,7 @@
+             9=>{if let Some((candidate,_))=data.images.get(data.candidate){let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if let Some(equal)=compare(source,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.key_slot+=1;data.phase=8;}else{data.candidate+=1;}}}else{if data.images.len()==64{return Err(refusal("raster.stack-asset-budget"))}data.phase=10;}},
+             10=>{let source=key(data.current.as_ref().unwrap(),data.key_slot).unwrap();if copy(source,&mut data.scratch,body,work,actual)?{data.candidate=0;data.offset=0;data.phase=11;}},
+             11=>{let Some((candidate,_))=document.assets.iter().nth(data.candidate)else{return Err(refusal("raster.stack-asset-missing"))};if let Some(equal)=compare(&data.scratch,candidate,&mut data.offset,body,work)?{data.offset=0;if equal{data.asset=data.candidate;data.phase=12;}else{data.candidate+=1;}}},
+-            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let(width,height)=semio_s_artifact_raster_raster_model::asset_extent(child)?;let count=validate_extent(width,height).map_err(|_|refusal("raster.stack-image-extent"))?;if semio_s_artifact_raster_raster_model::asset_pixels(child,assets)?.len()!=count*4{return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width,height,pixels:Vec::new()});data.phase=13;},
++            12=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let(width,height)=semio_s_artifact_raster_raster_model::asset_extent(child)?;let count=validate_extent(width,height).map_err(|_|refusal("raster.stack-image-extent"))?;if semio_s_artifact_raster_raster_model::asset_tiled(child).is_some_and(|tiles|tiles.extent()==(width,height)){data.tiled=Some(TiledRaster{width,height,side:TILE_SIDE,tiles:Vec::new()});data.phase=20;return Ok(())}if semio_s_artifact_raster_raster_model::asset_pixels(child,assets)?.len()!=count*4{return Err(refusal("raster.stack-image-frame"))}data.image=Some(RasterImage{width,height,pixels:Vec::new()});data.phase=13;},
+             13=>{let image=data.image.as_mut().unwrap();let count=image.width as usize*image.height as usize*4;if work.contiguous(&mut image.pixels,count,actual).map_err(refusal)?{data.phase=14;}},
+             14=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let extent=semio_s_artifact_raster_raster_model::asset_extent(child)?;let source=semio_s_artifact_raster_raster_model::asset_pixels(child,assets)?;let target=data.image.as_mut().unwrap();let total=target.width as usize*target.height as usize*4;if extent!=(target.width,target.height)||source.len()!=total{return Err(refusal("raster.stack-source-image-changed"))}let start=target.pixels.len();let count=(total-start).min(body.min(32768));if !work.copy_bytes(count){return Ok(())}target.pixels.extend_from_slice(&source[start..start+count]);if target.pixels.len()==total{data.phase=15;}},
+             15=>{if !work.arc_ready::<RasterImage>().map_err(refusal)?{return Ok(())}let image=data.image.take().unwrap();match work.arc_new(image,actual){Ok(image)=>{data.lease=Some(RasterSourceLease::Contiguous(RasterLease(image)));data.phase=16;},Err((error,image))=>{data.image=Some(image);return Err(refusal(error));}}},
+@@ -55,6 +57,9 @@
+             17=>{let (_,layer)=source(document,data)?;let child_count=match layer{RasterLayerNode::Group{children,..}=>children.len(),_=>0};let inherited=data.locks[data.depth]||locked(layer);let current=data.current.take().unwrap();let destination=output(data)?;if !work.vec_slot(destination).map_err(refusal)?{data.current=Some(current);return Ok(())}let index=destination.len();if let Err((error,current))=work.vec_push(destination,current){data.current=Some(current);return Err(refusal(error))}if child_count>0{if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.out_at[data.depth-data.base]=index;data.locks[data.depth+1]=inherited;data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}data.phase=18;},
+             18=>{let done=if data.depth==data.base{data.at[data.depth]>=data.end}else{data.at[data.depth]>=source_layers(document,data)?.len()};if done{if data.depth==data.base{data.phase=30;}else{data.depth-=1;data.at[data.depth]+=1;}}else{data.phase=3;}},
+             19=>{let layers=source_layers(document,data)?;let done=if data.depth==data.base{data.at[data.depth]>=data.end}else{data.at[data.depth]>=layers.len()};if done{if data.depth==data.base{data.at[data.depth]=data.end-self.length;data.nodes=0;data.phase=1;}else{data.depth-=1;data.at[data.depth]+=1;}return Ok(())}let layer=&layers[data.at[data.depth]];data.nodes+=1;if data.nodes>1024{return Err(refusal("raster.stack-layer-budget"))}if data.locks[data.depth]||locked(layer){return Err(refusal("raster-layer-locked"))}if let RasterLayerNode::Group{children,..}=layer{if !children.is_empty(){if data.depth==32{return Err(refusal("raster.stack-depth-budget"))}data.locks[data.depth+1]=data.locks[data.depth]||locked(layer);data.depth+=1;data.at[data.depth]=0;}else{data.at[data.depth]+=1;}}else{data.at[data.depth]+=1;}},
++            20=>{let tiled=data.tiled.as_mut().unwrap();let count=tiled.width.div_ceil(TILE_SIDE) as usize*tiled.height.div_ceil(TILE_SIDE) as usize;if work.contiguous(&mut tiled.tiles,count,actual).map_err(refusal)?{data.phase=21;}},
++            21=>{let (_,child)=document.assets.iter().nth(data.asset).ok_or_else(||refusal("raster.stack-source-asset-changed"))?;let source=semio_s_artifact_raster_raster_model::asset_tiled(child).ok_or_else(||refusal("raster.stack-source-image-changed"))?;let tiled=data.tiled.as_mut().unwrap();if source.extent()!=(tiled.width,tiled.height){return Err(refusal("raster.stack-source-image-changed"))}let across=tiled.width.div_ceil(TILE_SIDE) as usize;let total=across*tiled.height.div_ceil(TILE_SIDE) as usize;let count=(total-tiled.tiles.len()).min(body.min(32768)/std::mem::size_of::<ArcLease<Vec<u8>>>()).max(1).min(total-tiled.tiles.len());if !work.copy_bytes(count*std::mem::size_of::<ArcLease<Vec<u8>>>()){return Ok(())}for at in tiled.tiles.len()..tiled.tiles.len()+count{tiled.tiles.push(ArcLease::new(source.tile((at%across) as u32,(at/across) as u32).clone()));}if tiled.tiles.len()==total{data.phase=22;}},
++            22=>{if !work.arc_ready::<TiledRaster>().map_err(refusal)?{return Ok(())}let tiled=data.tiled.take().unwrap();match work.arc_new(tiled,actual){Ok(tiled)=>{data.lease=Some(RasterSourceLease::Tiled(TiledRasterLease(tiled)));data.phase=16;},Err((error,tiled))=>{data.tiled=Some(tiled);return Err(refusal(error));}}},
+             30=>{},_=>return Err(refusal("raster.stack-preparation-phase")),
+         }Ok(())
+     }
+@@ -67,8 +72,8 @@
+         let grant = effect.grant();
+         if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand) { return idle(); }
+         let maximum_work = match self.data.as_ref().unwrap().phase {
+-            15 => 3,
+-            1 | 2 | 4 | 5 | 6 | 7 | 10 | 13 | 16 | 17 => 2,
++            15 | 22 => 3,
++            1 | 2 | 4 | 5 | 6 | 7 | 10 | 13 | 16 | 17 | 20 => 2,
+             _ => 1,
+         };
+         match effect.remaining_work_units() {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -155,12 +155,13 @@
+     let mut duplicate=document.layers[0].clone();if let RasterLayerNode::Pixel {id,..}=&mut duplicate {id.push_str("-copy");}document.layers.push(duplicate);
+     let mut preparation=RasterStackPreparation::new(&document,&semio_s_artifact_raster_raster_model::InlineAssets).unwrap();
+     assert_eq!(preparation.images.len(),fixture["uniqueImages"].as_u64().unwrap() as usize);
+-    assert!(preparation.images.values().all(|image|image.pixels.is_empty()));
++    let copied=|image:&semio_framework_pixels::retirement::RasterSourceLease|match image {semio_framework_pixels::retirement::RasterSourceLease::Contiguous(image)=>image.pixels.len(),_=>0};
++    assert!(preparation.images.values().all(|image|copied(image)==0));
+     assert!(!preparation.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,0).unwrap());
+     for expected in fixture["completedPixels"].as_array().unwrap() {
+         let expected=expected.as_u64().unwrap() as usize;
+         let done=preparation.advance(&document,&semio_s_artifact_raster_raster_model::InlineAssets,usize::MAX).unwrap();
+-        assert_eq!(preparation.images.values().map(|image|image.pixels.len()/4).sum::<usize>(),expected);
++        assert_eq!(preparation.images.values().map(|image|copied(image)/4).sum::<usize>(),expected);
+         assert_eq!(done,expected==(width*height) as usize);
+     }
+     let mut job=preparation.into_job(None).unwrap();while !advance_stack(&mut job,32768).unwrap().done {}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -27,6 +27,7 @@
+             ("raster.tiles.store-refused", LocalizedLabel::native("The storage refused an image part ({cause}). Your document is unchanged. Try again.", "Der Speicher hat einen Bildteil abgelehnt ({cause}). Das Dokument bleibt unverändert. Erneut versuchen.")),
+             ("raster.tiles.address-mismatch", LocalizedLabel::native("The storage did not keep an image part as it was sent. Your document is unchanged. Try again.", "Der Speicher hat einen Bildteil nicht so abgelegt, wie er gesendet wurde. Das Dokument bleibt unverändert. Erneut versuchen.")),
+             ("raster.tiles.content-mismatch", LocalizedLabel::native("A stored part of an image is damaged. Your document is unchanged. Store the image tiles again, then retry.", "Ein gespeicherter Bildteil ist beschädigt. Das Dokument bleibt unverändert. Die Bildkacheln erneut speichern und dann noch einmal versuchen.")),
++            ("raster.tiles.memory", LocalizedLabel::native("There is not enough memory for all images of this document. Your document is unchanged. Remove or merge layers, then retry.", "Für alle Bilder dieses Dokuments reicht der Speicher nicht. Ihr Dokument ist unverändert. Entfernen oder vereinen Sie Ebenen und versuchen Sie es erneut.")),
+             ("raster.tiles.malformed", LocalizedLabel::native("The stored tile index of an image cannot be read. Your document is unchanged. Store the image tiles again, then retry.", "Das gespeicherte Kachelverzeichnis eines Bildes ist nicht lesbar. Das Dokument bleibt unverändert. Die Bildkacheln erneut speichern und dann noch einmal versuchen.")),
+             ("raster.paint.content-layer", LocalizedLabel::native("Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.", "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.")),
+             ("raster.content.not-editable", LocalizedLabel::native("This layer holds no text or shape that can be edited.", "Diese Ebene enthält keinen Text und keine Form, die sich bearbeiten lassen.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
+@@ -4,7 +4,7 @@
+ use super::*;
+ use std::any::Any;
+ use std::borrow::Cow;
+-pub use semio_s_artifact_raster_raster_tile_delivery::{ArrivedPiece, AssetFault, TileDelivery};
++pub use semio_s_artifact_raster_raster_tile_delivery::{held_image_bytes, ArrivedPiece, AssetFault, TileDelivery};
+ use semio_framework_pixels_tiles::TilePixels;
+ use std::sync::{Arc, OnceLock, Weak};
+ 
+@@ -211,17 +211,25 @@
+     references
+ }
+ 
+-fn inline(asset: &RasterAsset) -> Option<&SemioImageSnapshot> {
+-    let owner = asset.local_owner.as_deref()?;
+-    owner.downcast_ref::<SemioImageSnapshot>().or_else(|| owner.downcast_ref::<RasterTileAsset>()?.delivery.whole().map(Arc::as_ref))
++fn frame(image: &SemioImageSnapshot) -> &[u8] {
++    image.frames.first().map_or(&[][..], |frame| frame.rgba8.as_slice())
+ }
+ 
+ /// 🔍️ The row-major RGBA8 pixels of the first frame of `asset`, empty for an image without a frame.
+ pub fn asset_pixels<'a>(asset: &'a RasterAsset, source: &'a dyn AssetSource) -> Result<Cow<'a, [u8]>, AssetPending> {
+-    match inline(asset) {
+-        Some(image) => Ok(Cow::Borrowed(image.frames.first().map_or(&[][..], |frame| frame.rgba8.as_slice()))),
+-        None => source.resident(asset_id_of(asset)).ok_or_else(|| AssetPending::of(asset)),
++    let owner = asset.local_owner.as_deref();
++    if let Some(image) = owner.and_then(|owner| owner.downcast_ref::<SemioImageSnapshot>()) {
++        return Ok(Cow::Borrowed(frame(image)));
+     }
++    if let Some(delivery) = owner.and_then(|owner| owner.downcast_ref::<RasterTileAsset>()).map(|tiles| &tiles.delivery) {
++        if let Some(tiles) = delivery.tiles() {
++            return Ok(Cow::Owned(tiles.flatten()));
++        }
++        if let Some(image) = delivery.whole() {
++            return Ok(Cow::Owned(frame(&image).to_vec()));
++        }
++    }
++    source.resident(asset_id_of(asset)).ok_or_else(|| AssetPending::of(asset))
+ }
+ 
+ /// 📐️ The `(width, height)` of `asset` in pixels.
+@@ -237,7 +245,7 @@
+ 
+ /// 📦️ The whole decoded image `asset` carries, profile and metadata included, for the code that moves it as one value.
+ pub fn asset_carried(asset: &RasterAsset) -> Result<Arc<SemioImageSnapshot>, AssetPending> {
+-    asset.local_owner::<SemioImageSnapshot>().or_else(|| asset_tiles(asset)?.delivery.whole().cloned()).ok_or_else(|| AssetPending::of(asset))
++    asset.local_owner::<SemioImageSnapshot>().or_else(|| asset_tiles(asset)?.delivery.whole()).ok_or_else(|| AssetPending::of(asset))
+ }
+ 
+ /// 🪙️ A token that lives as long as any child carries the pixels of `asset`, for caches of derived forms.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧩️tile-delivery/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧩️tile-delivery/🦀️.rs
+@@ -1,11 +1,59 @@
+ //! 🧩️ What has arrived of one tiled image: the pieces a surface draws while it loads, what went wrong, and at last its
+-//! pixels, held as tiles shared with other versions of the image. The whole image is put together only where asked for.
++//! pixels, held as tiles shared with other versions of the image. The whole image is put together only where asked for
++//! and only the last [`KEPT_WHOLE`] put together are kept.
+ 
+-use semio_framework_pixels_tiles::TilePixels;
++use semio_framework_pixels_tiles::{TilePixels, TILE_SIDE};
+ use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
+ use std::sync::atomic::{AtomicU8, Ordering};
+-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
++use std::collections::{BTreeMap, VecDeque};
++use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+ 
++/// 🪣️ How many assembled images stay alive without a reader: a layer and its mask, which one tool reads turn by turn.
++pub const KEPT_WHOLE: usize = 2;
++
++static KEPT: Mutex<VecDeque<Arc<SemioImageSnapshot>>> = Mutex::new(VecDeque::new());
++
++/// 🧾️ What every delivery of the process holds: each decoded tile buffer once however many images share it, and the
++/// display PNGs.
++#[derive(Default)]
++struct Ledger {
++    tiles: BTreeMap<usize, (usize, usize)>,
++    decoded: u64,
++    pieces: u64,
++}
++
++static LEDGER: Mutex<Ledger> = Mutex::new(Ledger { tiles: BTreeMap::new(), decoded: 0, pieces: 0 });
++
++/// 🧮️ The bytes of decoded tiles and display PNGs held by all images of the process.
++pub fn held_image_bytes() -> u64 {
++    let ledger = held(&LEDGER);
++    ledger.decoded + ledger.pieces
++}
++
++fn count(tiles: &TilePixels, add: bool) {
++    let (width, height) = tiles.extent();
++    let mut ledger = held(&LEDGER);
++    for row in 0..height.div_ceil(TILE_SIDE) {
++        for column in 0..width.div_ceil(TILE_SIDE) {
++            let tile = tiles.tile(column, row);
++            let (at, bytes) = (Arc::as_ptr(tile) as usize, tile.len());
++            if add {
++                let entry = ledger.tiles.entry(at).or_insert((0, bytes));
++                entry.0 += 1;
++                if entry.0 == 1 {
++                    ledger.decoded += bytes as u64;
++                }
++            } else if let Some(entry) = ledger.tiles.get_mut(&at) {
++                entry.0 -= 1;
++                if entry.0 == 0 {
++                    ledger.tiles.remove(&at);
++                    ledger.decoded -= bytes as u64;
++                }
++            }
++        }
++    }
++}
++
+ /// 🧩️ One tile that has arrived, as the PNG a surface draws over `area` (`[x, y, width, height]` of its image). A piece
+ /// that is not `exact` comes from a reduced level: its PNG is smaller than the area, is scaled up and is replaced later.
+ #[derive(Debug)]
+@@ -20,14 +68,16 @@
+ pub enum AssetFault {
+     Missing,
+     Damaged,
++    /// 🪫️ Reading the image would exceed the memory budget for decoded pixels.
++    Memory,
+ }
+ 
+ /// 🧵️ Puts a flat image together from `width`, `height` and its RGBA8 rows.
+ pub type Assemble = fn(u32, u32, Vec<u8>) -> SemioImageSnapshot;
+ 
+-struct Arrived {
+-    tiles: Option<(Arc<TilePixels>, Assemble)>,
+-    whole: OnceLock<Arc<SemioImageSnapshot>>,
++enum Arrived {
++    Tiles(Arc<TilePixels>, Assemble, Mutex<Weak<SemioImageSnapshot>>),
++    Whole(Arc<SemioImageSnapshot>),
+ }
+ 
+ /// 📬️ The arrival state of one image, shared by every clone of its asset.
+@@ -46,12 +96,14 @@
+ impl TileDelivery {
+     /// 📥️ Keeps the loaded image as tiles; the first arrival stays.
+     pub fn arrive_tiles(&self, tiles: Arc<TilePixels>, assemble: Assemble) {
+-        let _ = self.arrived.set(Arrived { tiles: Some((tiles, assemble)), whole: OnceLock::new() });
++        if self.arrived.set(Arrived::Tiles(tiles.clone(), assemble, Mutex::new(Weak::new()))).is_ok() {
++            count(&tiles, true);
++        }
+     }
+ 
+     /// 📥️ Keeps an image that came as one value.
+     pub fn arrive_whole(&self, image: Arc<SemioImageSnapshot>) {
+-        let _ = self.arrived.set(Arrived { tiles: None, whole: OnceLock::from(image) });
++        let _ = self.arrived.set(Arrived::Whole(image));
+     }
+ 
+     /// 🚦️ Whether the pixels are here, without putting anything together.
+@@ -59,29 +111,45 @@
+         self.arrived.get().is_some()
+     }
+ 
+-    /// 🧮️ Whether the whole image has been put together out of its tiles.
++    /// 🧮️ Whether an assembled copy of the tiles is alive now.
+     pub fn assembled(&self) -> bool {
+-        self.arrived.get().is_some_and(|arrived| arrived.tiles.is_some() && arrived.whole.get().is_some())
++        matches!(self.arrived.get(), Some(Arrived::Tiles(_, _, whole)) if held(whole).strong_count() > 0)
+     }
+ 
+     pub fn tiles(&self) -> Option<Arc<TilePixels>> {
+-        self.arrived.get()?.tiles.as_ref().map(|(tiles, _)| tiles.clone())
++        match self.arrived.get()? {
++            Arrived::Tiles(tiles, _, _) => Some(tiles.clone()),
++            Arrived::Whole(_) => None,
++        }
+     }
+ 
+-    /// 🖼️ The image as one value: copied out of its tiles on first use, then kept.
+-    pub fn whole(&self) -> Option<&Arc<SemioImageSnapshot>> {
+-        let arrived = self.arrived.get()?;
+-        if arrived.whole.get().is_none() {
+-            let (tiles, assemble) = arrived.tiles.as_ref()?;
+-            let (width, height) = tiles.extent();
+-            let _ = arrived.whole.set(Arc::new(assemble(width, height, tiles.flatten())));
++    /// 🖼️ The image as one value: the one that came so, or a copy of the tiles that is shared while a reader or the last
++    /// [`KEPT_WHOLE`] assembled images hold it.
++    pub fn whole(&self) -> Option<Arc<SemioImageSnapshot>> {
++        match self.arrived.get()? {
++            Arrived::Whole(image) => Some(image.clone()),
++            Arrived::Tiles(tiles, assemble, whole) => {
++                let mut slot = held(whole);
++                if let Some(image) = slot.upgrade() {
++                    return Some(image);
++                }
++                let (width, height) = tiles.extent();
++                let image = Arc::new(assemble(width, height, tiles.flatten()));
++                *slot = Arc::downgrade(&image);
++                let mut kept = held(&KEPT);
++                kept.push_back(image.clone());
++                while kept.len() > KEPT_WHOLE {
++                    kept.pop_front();
++                }
++                Some(image)
++            }
+         }
+-        arrived.whole.get()
+     }
+ 
+     /// 📦️ Appends one batch of arrived tiles.
+     pub fn deliver(&self, batch: Vec<ArrivedPiece>) {
+         if !batch.is_empty() {
++            held(&LEDGER).pieces += batch.iter().map(|piece| piece.png.len() as u64).sum::<u64>();
+             held(&self.batches).push(batch.into());
+         }
+     }
+@@ -111,6 +179,7 @@
+         match self.fault.load(Ordering::Relaxed) {
+             1 if !self.arrived() => Some(AssetFault::Missing),
+             2 if !self.arrived() => Some(AssetFault::Damaged),
++            3 if !self.arrived() => Some(AssetFault::Memory),
+             _ => None,
+         }
+     }
+@@ -127,3 +196,38 @@
+         covered == u64::from(right.saturating_sub(left)) * u64::from(bottom.saturating_sub(top))
+     }
+ }
++
++/// 🧹️ An image that leaves gives its bytes back to the ledger.
++impl Drop for TileDelivery {
++    fn drop(&mut self) {
++        if let Some(Arrived::Tiles(tiles, _, _)) = self.arrived.get() {
++            count(tiles, false);
++        }
++        let pieces = held(&self.batches).iter().flat_map(|batch| batch.iter()).map(|piece| piece.png.len() as u64).sum::<u64>();
++        held(&LEDGER).pieces -= pieces;
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn assemble(_: u32, _: u32, _: Vec<u8>) -> SemioImageSnapshot {
++        unreachable!("the ledger reads tiles only")
++    }
++
++    #[test]
++    fn a_shared_tile_and_a_piece_are_counted_once_and_given_back() {
++        let before = held_image_bytes();
++        let tiles = Arc::new(TilePixels::new(2, 2, vec![Arc::new(vec![0_u8; 16])]).unwrap());
++        let (first, second) = (TileDelivery::default(), TileDelivery::default());
++        first.arrive_tiles(tiles.clone(), assemble);
++        second.arrive_tiles(tiles, assemble);
++        first.deliver(vec![ArrivedPiece { area: [0, 0, 2, 2], exact: true, png: vec![0; 5] }]);
++        assert_eq!(held_image_bytes() - before, 21);
++        drop(first);
++        assert_eq!(held_image_bytes() - before, 16);
++        drop(second);
++        assert_eq!(held_image_bytes(), before);
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🚪️asset-door/🧫️fixtures/🔣️.json
+@@ -29,12 +29,14 @@
+     ],
+     "carriers": {
+       "✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs": 2,
++      "✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs": 2,
+       "✏️editor/🪄️image-store/📚️document/🦀️.rs": 2,
+       "🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs": 1,
+       "🚪️io/🧿️image-hub/🦀️.rs": 3,
+       "🧬️schema/🖼️asset-content-and-patch/🦀️.rs": 3
+     },
+     "reasons": {
++      "✏️editor/🎮️commands/🫥️select-opaque-pixels/🧮️coverage/🦀️.rs": "Every turn reads the same image and mask; holding the assembled value spares a copy of both per turn.",
+       "✏️editor/🪄️image-store/📚️document/🦀️.rs": "Storing an inline image carries its text entries and bit depth into the asset metadata.",
+       "🚪️io/🧿️image-hub/🦀️.rs": "Flattening and export need the profile, metadata and frames of the whole image."
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧱️resident-tiles/🦀️.rs
+@@ -6,13 +6,16 @@
+ use semio_framework_pixels::encode_png_rgba8;
+ use semio_framework_pixels_tiles::{blob_links, diff_tiles, image_link, node_tiles, TilePixels, ReadJob, Rect, TileBlobKind, TileBlobs, TileError, TileHash, TiledImageRef, BLOCK_TILES, MAXIMUM_BLOB_BYTES, TILE_SIDE};
+ use crate::{LoadClass, PlannedTile, Reduced, ReducedTiles};
+-use semio_s_artifact_raster_raster_model::{asset_arrived, asset_id_of, asset_tiles, ArrivedPiece, AssetFault, semio_image_from_rgba8, AssetSource, RasterAssetChild, RasterImageContentHash, RasterTileAsset, SemioImageSnapshot};
++use semio_s_artifact_raster_raster_model::{held_image_bytes, asset_arrived, asset_id_of, asset_tiles, ArrivedPiece, AssetFault, semio_image_from_rgba8, AssetSource, RasterAssetChild, RasterImageContentHash, RasterTileAsset, SemioImageSnapshot};
+ use std::borrow::Cow;
+ use std::collections::{BTreeMap, BTreeSet, VecDeque};
+ use std::sync::Arc;
+ 
+ /// 📥️ The most fetched blob bytes held; an older one is fetched again when a job asks for it.
+ pub const RESIDENT_LOADED_BYTES: usize = 96 << 20;
++/// 🧱️ The most bytes of decoded tiles and display PNGs the process holds where the environment states no other budget: a
++/// third of what a 32-bit guest can address, which leaves room for compositing, assembled images and the document itself.
++pub const RESIDENT_DECODED_BYTES: u64 = 1536 << 20;
+ /// 🏭️ The most computed blob bytes held before they are dropped together with what the materializer remembers about them.
+ pub const RESIDENT_MADE_BYTES: usize = 96 << 20;
+ const MATERIALIZER_CACHE_BYTES: usize = 8 << 20;
+@@ -121,11 +124,13 @@
+     Loading { completed: usize, total: usize },
+     Missing,
+     Damaged,
++    /// 🪫️ The image would take the decoded pixels past the budget, so it is not read.
++    Memory,
+     Ready,
+ }
+ 
+ struct Decode {
+-    slots: Vec<Option<Arc<[u8]>>>,
++    slots: Vec<Option<Arc<Vec<u8>>>>,
+     done: Vec<bool>,
+     left: usize,
+     cursor: usize,
+@@ -238,7 +243,7 @@
+ struct Delta {
+     base: (TiledImageRef, Arc<TilePixels>),
+     todo: Option<VecDeque<(u32, u32)>>,
+-    read: Vec<(u32, u32, Arc<[u8]>)>,
++    read: Vec<(u32, u32, Arc<Vec<u8>>)>,
+     current: Option<(ReadJob, Vec<u8>)>,
+ }
+ 
+@@ -364,15 +369,26 @@
+     ready: BTreeSet<String>,
+     planned: BTreeMap<String, Vec<(usize, u32, u32)>>,
+     urgent: usize,
++    budget: u64,
+ }
+ 
+ impl Default for ImageSettlement {
+     fn default() -> Self {
+-        Self { materializer: Materializer::new(MATERIALIZER_CACHE_BYTES), pending: BTreeMap::new(), ready: BTreeSet::new(), planned: BTreeMap::new(), urgent: 0 }
++        Self { materializer: Materializer::new(MATERIALIZER_CACHE_BYTES), pending: BTreeMap::new(), ready: BTreeSet::new(), planned: BTreeMap::new(), urgent: 0, budget: RESIDENT_DECODED_BYTES }
+     }
+ }
+ 
+ impl ImageSettlement {
++    /// 🪣️ States how many bytes of decoded images may be held.
++    pub fn budget(&mut self, bytes: u64) {
++        self.budget = bytes;
++    }
++
++    /// 🧮️ What the images of the process hold, and what the images being read here will add.
++    fn image_bytes(&self) -> u64 {
++        held_image_bytes() + self.pending.values().filter(|settling| settling.decode.is_some()).map(|settling| settling.area() * 4).sum::<u64>()
++    }
++
+     /// 🌱️ Asks for the pixels of `asset`; an image that already has them, or travels inline, needs nothing.
+     pub fn begin(&mut self, asset: &RasterAssetChild, resident: &ResidentTiles) {
+         self.begin_after(asset, resident, None);
+@@ -435,7 +451,14 @@
+     pub fn retain(&mut self, keep: &BTreeSet<String>, resident: &mut ResidentTiles) {
+         self.pending.retain(|child_id, _| keep.contains(child_id));
+         self.ready.retain(|child_id| keep.contains(child_id));
++        let held = resident.images.len();
+         resident.images.retain(|child_id, _| keep.contains(child_id));
++        if resident.images.len() < held {
++            for settling in self.pending.values_mut().filter(|settling| settling.state == ImageState::Memory) {
++                settling.tiles.report(None);
++                settling.state = ImageState::Loading { completed: 0, total: 0 };
++            }
++        }
+     }
+ 
+     /// 🔁️ Gives a damaged image another try.
+@@ -456,7 +479,7 @@
+     /// waits for is among them.
+     pub fn batch_due(&self, most: usize) -> bool {
+         let waiting = self.undelivered();
+-        waiting >= most || (waiting > 0 && self.urgent > 0 && self.pending.iter().all(|(child_id, settling)| settling.state == ImageState::Damaged || self.rank(child_id, settling) >= self.urgent))
++        waiting >= most || (waiting > 0 && self.urgent > 0 && self.pending.iter().all(|(child_id, settling)| matches!(settling.state, ImageState::Damaged | ImageState::Memory) || self.rank(child_id, settling) >= self.urgent))
+     }
+ 
+     /// 📦️ Hands every waiting tile to its asset, one batch per image.
+@@ -483,7 +506,7 @@
+     /// ⏭️ The image that goes on now, not damaged and not waiting for a blob that has not come: the one holding the
+     /// earliest tile of the fetch order, and the smallest where no order says.
+     pub fn next(&self, resident: &ResidentTiles) -> Option<String> {
+-        let runs = |settling: &Settling| settling.state != ImageState::Damaged && settling.waits.is_none_or(|hash| resident.holds(&hash) || resident.damaged.contains(&hash));
++        let runs = |settling: &Settling| !matches!(settling.state, ImageState::Damaged | ImageState::Memory) && settling.waits.is_none_or(|hash| resident.holds(&hash) || resident.damaged.contains(&hash));
+         self.pending.iter().filter(|(_, settling)| runs(settling)).min_by_key(|(child_id, settling)| (self.rank(child_id, settling), settling.area())).map(|(child_id, _)| child_id.clone())
+     }
+ 
+@@ -504,11 +527,20 @@
+             let hash = settling.waits.filter(|hash| !resident.holds(hash) && !skip.contains(hash))?;
+             Some(((self.rank(child_id, settling), settling.area()), hash))
+         };
+-        self.pending.iter().filter(|(_, settling)| settling.state != ImageState::Damaged).filter_map(waiting).min_by_key(|(order, _)| *order).map(|(_, hash)| hash)
++        self.pending.iter().filter(|(_, settling)| !matches!(settling.state, ImageState::Damaged | ImageState::Memory)).filter_map(waiting).min_by_key(|(order, _)| *order).map(|(_, hash)| hash)
+     }
+ 
+     /// 👣️ Advances one image by at most `units` work units and hands its asset the pixels once all of them are here.
+     pub fn settle(&mut self, child_id: &str, resident: &mut ResidentTiles, units: usize) -> Option<ImageState> {
++        let decoded = self.image_bytes();
++        let budget = self.budget;
++        if let Some(settling) = self.pending.get_mut(child_id).filter(|settling| settling.decode.is_none() && settling.delta.is_none()) {
++            if decoded.saturating_add(settling.area() * 4) > budget {
++                settling.tiles.report(Some(AssetFault::Memory));
++                settling.state = ImageState::Memory;
++                return Some(ImageState::Memory);
++            }
++        }
+         let planned = self.planned.get(child_id).map_or(&[][..], Vec::as_slice);
+         let settling = self.pending.get_mut(child_id)?;
+         if settling.decode.is_none() && settling.waits.is_some_and(|hash| resident.damaged.contains(&hash)) {
+--- a/🧰️framework/🔨️modules/🔲️pixels/♻️retirement/🖼️image/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/♻️retirement/🖼️image/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! ♻️ Image read leases retain the codec's original allocation through funded close.
+ use crate::RasterImage;
+-use semio_framework_value::retirement::{RetireOwned,arc_custody::ArcLeaseRetirement};
++use semio_framework_value::retirement::{RetireOwned,arc_custody::{ArcLease,ArcLeaseRetirement}};
+ use std::{sync::Arc,ops::Deref,mem::size_of};
+ #[derive(Clone,Debug)]
+ pub struct RasterLease(pub Arc<RasterImage>);
+@@ -21,14 +21,38 @@
+  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
+  fn controlled_retirement_supported()->bool{true}
+ }
++/// 🔲️ RGBA8 pixels as `side`×`side` tiles, row major, each clipped to the image and shared with its other owners; an
++/// absent tile has no samples.
++#[derive(Clone,Debug,Default,semio_framework_value::RetireOwned)]
++pub struct TiledRaster{pub width:u32,pub height:u32,pub side:u32,pub tiles:Vec<ArcLease<Vec<u8>>>}
++impl TiledRaster{
++ /// 🔍️ The pixel at row-major `index`, `None` outside the image or in an absent tile.
++ pub fn rgba(&self,index:usize)->Option<[u8;4]>{
++  let(width,side)=(self.width as usize,self.side as usize);if width==0||side==0||index/width>=self.height as usize{return None;}
++  let(x,y)=(index%width,index/width);let column=x/side;
++  let tile=self.tiles.get(y/side*width.div_ceil(side)+column)?.get().ok()?;
++  let at=(y%side*side.min(width-column*side)+x%side)*4;
++  tile.get(at..at+4)?.try_into().ok()
++ }
++}
++/// 🧩️ Shares a tiled source until its table can be retired; the tiles stay with their other owners.
++#[derive(Clone,Debug)]
++pub struct TiledRasterLease(pub Arc<TiledRaster>);
++impl Deref for TiledRasterLease{type Target=TiledRaster;fn deref(&self)->&Self::Target{&self.0}}
++impl RetireOwned for TiledRasterLease{
++ type RetirementCursor=ArcLeaseRetirement<TiledRaster>;
++ fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::lease(self.0)}
++ fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
++ fn controlled_retirement_supported()->bool{true}
++}
+ /// 🎨️ Original RGBA sources may own contiguous generated pixels or independently retired pages; a window reads the
+ /// `[left, top, width, height]` rectangle of paged pixels without copying them.
+ #[derive(Clone,Debug,semio_framework_value::RetireOwned)]
+-pub enum RasterSourceLease{Contiguous(RasterLease),Paged(PagedRasterLease),Window(PagedRasterLease,[u32;4])}
++pub enum RasterSourceLease{Contiguous(RasterLease),Paged(PagedRasterLease),Window(PagedRasterLease,[u32;4]),Tiled(TiledRasterLease)}
+ impl RasterSourceLease{
+- pub fn width(&self)->u32{match self{Self::Contiguous(image)=>image.width,Self::Paged(image)=>image.width,Self::Window(_,[_,_,width,_])=>*width}}
+- pub fn height(&self)->u32{match self{Self::Contiguous(image)=>image.height,Self::Paged(image)=>image.height,Self::Window(_,[_,_,_,height])=>*height}}
+- pub fn byte_len(&self)->usize{match self{Self::Contiguous(image)=>image.pixels.len(),Self::Paged(image)=>image.samples.len().saturating_mul(4),Self::Window(image,[left,top,width,height])=>if left.checked_add(*width).is_some_and(|right|right<=image.width)&&top.checked_add(*height).is_some_and(|bottom|bottom<=image.height){(*width as usize).saturating_mul(*height as usize).saturating_mul(4)}else{0}}}
+- pub fn same_owner(&self,other:&Self)->bool{match(self,other){(Self::Contiguous(a),Self::Contiguous(b))=>Arc::ptr_eq(&a.0,&b.0),(Self::Paged(a),Self::Paged(b))=>Arc::ptr_eq(&a.0,&b.0),(Self::Window(a,from),Self::Window(b,to))=>Arc::ptr_eq(&a.0,&b.0)&&from==to,_=>false}}
+- pub fn rgba(&self,index:usize)->Option<[u8;4]>{match self{Self::Contiguous(image)=>{let at=index.checked_mul(4)?;image.pixels.get(at..at.checked_add(4)?)?.try_into().ok()},Self::Paged(image)=>image.samples.get(index).copied(),Self::Window(image,[left,top,width,height])=>{let width=*width as usize;if width==0||index/width>=*height as usize{return None;}image.samples.get((index/width+*top as usize)*image.width as usize+index%width+*left as usize).copied()}}}
++ pub fn width(&self)->u32{match self{Self::Contiguous(image)=>image.width,Self::Paged(image)=>image.width,Self::Window(_,[_,_,width,_])=>*width,Self::Tiled(image)=>image.width}}
++ pub fn height(&self)->u32{match self{Self::Contiguous(image)=>image.height,Self::Paged(image)=>image.height,Self::Window(_,[_,_,_,height])=>*height,Self::Tiled(image)=>image.height}}
++ pub fn byte_len(&self)->usize{match self{Self::Contiguous(image)=>image.pixels.len(),Self::Paged(image)=>image.samples.len().saturating_mul(4),Self::Window(image,[left,top,width,height])=>if left.checked_add(*width).is_some_and(|right|right<=image.width)&&top.checked_add(*height).is_some_and(|bottom|bottom<=image.height){(*width as usize).saturating_mul(*height as usize).saturating_mul(4)}else{0},Self::Tiled(image)=>(image.width as usize).saturating_mul(image.height as usize).saturating_mul(4)}}
++ pub fn same_owner(&self,other:&Self)->bool{match(self,other){(Self::Contiguous(a),Self::Contiguous(b))=>Arc::ptr_eq(&a.0,&b.0),(Self::Paged(a),Self::Paged(b))=>Arc::ptr_eq(&a.0,&b.0),(Self::Window(a,from),Self::Window(b,to))=>Arc::ptr_eq(&a.0,&b.0)&&from==to,(Self::Tiled(a),Self::Tiled(b))=>Arc::ptr_eq(&a.0,&b.0),_=>false}}
++ pub fn rgba(&self,index:usize)->Option<[u8;4]>{match self{Self::Contiguous(image)=>{let at=index.checked_mul(4)?;image.pixels.get(at..at.checked_add(4)?)?.try_into().ok()},Self::Paged(image)=>image.samples.get(index).copied(),Self::Window(image,[left,top,width,height])=>{let width=*width as usize;if width==0||index/width>=*height as usize{return None;}image.samples.get((index/width+*top as usize)*image.width as usize+index%width+*left as usize).copied()},Self::Tiled(image)=>image.rgba(index)}}
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/♻️retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/♻️retirement/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! ♻️ Raster and mask read leases retain original allocations through explicitly funded close.
+-pub use semio_framework_pixels_codecs::retirement::{RasterLease,PagedRasterLease,RasterSourceLease};
++pub use semio_framework_pixels_codecs::retirement::{RasterLease,PagedRasterLease,RasterSourceLease,TiledRaster,TiledRasterLease};
+ /// ✅️ Validates either retained RGBA representation against its exact extent.
+ pub fn validate_raster_source(image:&RasterSourceLease)->Result<(),crate::editing::PixelEditError>{let count=crate::editing::validate_extent(image.width(),image.height())?;if count.checked_mul(4)!=Some(image.byte_len()){return Err(crate::editing::PixelEditError::Invalid("RGBA8 length does not match image extent"))}Ok(())}
+ use semio_framework_value::retirement::{RetireOwned,arc_custody::ArcLeaseRetirement};
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🦀️.rs
+@@ -202,7 +202,7 @@
+             }
+             Command::Draw {image,inverse,style}=>{
+                 let(low,high)=tiles::row_span(inverse,origin[0],y,image.width(),image.height(),from,from+n);
+-                let flat=match image{RasterSourceLease::Contiguous(image)=>Some(image.pixels.as_slice()),RasterSourceLease::Paged(_)|RasterSourceLease::Window(..)=>None};
++                let flat=match image{RasterSourceLease::Contiguous(image)=>Some(image.pixels.as_slice()),RasterSourceLease::Paged(_)|RasterSourceLease::Window(..)|RasterSourceLease::Tiled(_)=>None};
+                 let(width,height)=(image.width(),image.height());
+                 for(px,target) in (low..high).zip(&mut self.buffers[step.depth][low-left..high-left]){
+                     let x=at_x(px);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🦀️.rs
+@@ -22,6 +22,9 @@
+ 
+ #[path = "🧊️shared/🦀️.rs"]
+ mod shared;
++#[path = "🪣️cache/🦀️.rs"]
++mod cache;
++pub use cache::{CacheRefusal, TileCache};
+ pub use shared::{diff_tiles, Overview, TilePixels};
+ pub use edit::EditJob;
+ pub use encode::EncodeJob;
+--- a/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧊️shared/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧊️shared/🦀️.rs
+@@ -6,7 +6,7 @@
+ use std::collections::BTreeSet;
+ use std::sync::Arc;
+ 
+-type Tile = Arc<[u8]>;
++type Tile = Arc<Vec<u8>>;
+ 
+ /// 🔍️ The tiles, `(column, row)`, in which the trees of two images of one extent differ: a subtree of one digest is never
+ /// descended into.
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🟦️.ts
+@@ -0,0 +1,52 @@
++/** 🪣️ Decoded tiles under a byte budget: the least recently read leaves first and comes again from its origin. Rust
++ * twin: `🦀️.rs`. */
++
++export type CacheRefusal = "missing" | "oversized";
++
++/** 🚧️ Why a tile cannot be given. */
++export class CacheError extends Error {
++  readonly refusal: CacheRefusal;
++  constructor(refusal: CacheRefusal, key: string) {
++    super(`${refusal} ${key}`);
++    this.refusal = refusal;
++  }
++}
++
++/** 🪣️ Tiles by key; the bytes held never exceed the budget, so a reader that keeps what it was given holds only that
++ * beside it. A `Map` keeps its keys in the order of the last read. */
++export class TileCache {
++  private readonly entries = new Map<string, Uint8Array>();
++  held = 0;
++  peak = 0;
++  loads = 0;
++  evictions = 0;
++  readonly budget: number;
++
++  constructor(budget: number) {
++    this.budget = budget;
++  }
++
++  /** 🔍️ The tile `key`, loaded from its origin where it is not held. */
++  read(key: string, load: () => Uint8Array | undefined): Uint8Array {
++    const held = this.entries.get(key);
++    if (held) {
++      this.entries.delete(key);
++      this.entries.set(key, held);
++      return held;
++    }
++    const tile = load();
++    if (!tile) throw new CacheError("missing", key);
++    if (tile.length > this.budget) throw new CacheError("oversized", key);
++    for (const [oldest, evicted] of this.entries) {
++      if (this.held + tile.length <= this.budget) break;
++      this.entries.delete(oldest);
++      this.held -= evicted.length;
++      this.evictions++;
++    }
++    this.entries.set(key, tile);
++    this.held += tile.length;
++    this.peak = Math.max(this.peak, this.held);
++    this.loads++;
++    return tile;
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🦀️.rs
+@@ -0,0 +1,80 @@
++//! 🪣️ Decoded tiles under a byte budget: the least recently read leaves first and comes again from its origin.
++//! TypeScript twin: `🟦️.ts`.
++
++use std::collections::BTreeMap;
++use std::sync::Arc;
++
++/// 🚧️ Why a tile cannot be given.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum CacheRefusal {
++    Missing,
++    Oversized,
++}
++
++/// 🪣️ Tiles by `K`; the bytes held never exceed the budget, so a reader that keeps what it was given holds only that beside it.
++pub struct TileCache<K> {
++    budget: usize,
++    held: usize,
++    peak: usize,
++    clock: u64,
++    loads: u64,
++    evictions: u64,
++    entries: BTreeMap<K, (u64, Arc<Vec<u8>>)>,
++    order: BTreeMap<u64, K>,
++}
++
++impl<K: Ord + Clone> TileCache<K> {
++    /// 🌱️ An empty cache of at most `budget` bytes.
++    pub fn new(budget: usize) -> Self {
++        Self { budget, held: 0, peak: 0, clock: 0, loads: 0, evictions: 0, entries: BTreeMap::new(), order: BTreeMap::new() }
++    }
++
++    /// 🔍️ The tile `key`, loaded from its origin where it is not held.
++    pub fn read(&mut self, key: &K, load: impl FnOnce() -> Option<Arc<Vec<u8>>>) -> Result<Arc<Vec<u8>>, CacheRefusal> {
++        self.clock += 1;
++        if let Some((used, tile)) = self.entries.get_mut(key) {
++            self.order.remove(used);
++            *used = self.clock;
++            self.order.insert(self.clock, key.clone());
++            return Ok(tile.clone());
++        }
++        let tile = load().ok_or(CacheRefusal::Missing)?;
++        if tile.len() > self.budget {
++            return Err(CacheRefusal::Oversized);
++        }
++        while self.held + tile.len() > self.budget {
++            let Some((_, oldest)) = self.order.pop_first() else { break };
++            if let Some((_, evicted)) = self.entries.remove(&oldest) {
++                self.held -= evicted.len();
++                self.evictions += 1;
++            }
++        }
++        self.held += tile.len();
++        self.peak = self.peak.max(self.held);
++        self.loads += 1;
++        self.order.insert(self.clock, key.clone());
++        self.entries.insert(key.clone(), (self.clock, tile.clone()));
++        Ok(tile)
++    }
++
++    pub fn held(&self) -> usize {
++        self.held
++    }
++
++    /// 📈️ The most bytes ever held.
++    pub fn peak(&self) -> usize {
++        self.peak
++    }
++
++    pub fn loads(&self) -> u64 {
++        self.loads
++    }
++
++    pub fn evictions(&self) -> u64 {
++        self.evictions
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🧪️tests/🟦️.ts
+@@ -0,0 +1,23 @@
++/** 🧪️ The shared cache laws are schema valid and hold. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import fixture from "./🧫️fixtures/🔣️.json";
++import schema from "../🧬️schema/🔣️.json";
++import { CacheError, TileCache } from "../🟦️.ts";
++
++test("reads follow the shared law", () => {
++  expect(new Ajv({ strict: false, validateSchema: false }).compile(schema)(fixture)).toBe(true);
++  const cache = new TileCache(fixture.budget);
++  for (const row of fixture.reads) {
++    const loads = cache.loads;
++    let answer: string;
++    try {
++      cache.read(row.key, () => (row.bytes === null ? undefined : new Uint8Array(row.bytes)));
++      answer = cache.loads === loads ? "hit" : "loaded";
++    } catch (error) {
++      answer = (error as CacheError).refusal;
++    }
++    expect({ key: row.key, answer, held: cache.held, loads: cache.loads, evictions: cache.evictions }).toEqual({ key: row.key, answer: row.answer, held: row.held, loads: row.loads, evictions: row.evictions });
++  }
++  expect(cache.peak).toBeLessThanOrEqual(fixture.budget);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🧪️tests/🦀️.rs
+@@ -0,0 +1,20 @@
++//! 🧪️ The shared cache laws: what each read answers and what the cache holds afterwards.
++
++use super::*;
++
++#[test]
++fn reads_follow_the_shared_law() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let mut cache = TileCache::<String>::new(law["budget"].as_u64().unwrap() as usize);
++    for row in law["reads"].as_array().unwrap() {
++        let loads = cache.loads();
++        let answer = match cache.read(&row["key"].as_str().unwrap().to_owned(), || row["bytes"].as_u64().map(|bytes| Arc::new(vec![0; bytes as usize]))) {
++            Ok(_) if cache.loads() == loads => "hit",
++            Ok(_) => "loaded",
++            Err(CacheRefusal::Missing) => "missing",
++            Err(CacheRefusal::Oversized) => "oversized",
++        };
++        assert_eq!((answer, cache.held() as u64, cache.loads(), cache.evictions()), (row["answer"].as_str().unwrap(), row["held"].as_u64().unwrap(), row["loads"].as_u64().unwrap(), row["evictions"].as_u64().unwrap()), "{}", row["key"]);
++    }
++    assert!(cache.peak() <= law["budget"].as_u64().unwrap() as usize);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "budget": 10,
++  "reads": [
++    { "key": "a", "bytes": 4, "answer": "loaded", "held": 4, "loads": 1, "evictions": 0 },
++    { "key": "b", "bytes": 4, "answer": "loaded", "held": 8, "loads": 2, "evictions": 0 },
++    { "key": "a", "bytes": 4, "answer": "hit", "held": 8, "loads": 2, "evictions": 0 },
++    { "key": "c", "bytes": 4, "answer": "loaded", "held": 8, "loads": 3, "evictions": 1 },
++    { "key": "a", "bytes": 4, "answer": "hit", "held": 8, "loads": 3, "evictions": 1 },
++    { "key": "b", "bytes": 4, "answer": "loaded", "held": 8, "loads": 4, "evictions": 2 },
++    { "key": "x", "bytes": null, "answer": "missing", "held": 8, "loads": 4, "evictions": 2 },
++    { "key": "big", "bytes": 11, "answer": "oversized", "held": 8, "loads": 4, "evictions": 2 },
++    { "key": "d", "bytes": 10, "answer": "loaded", "held": 10, "loads": 5, "evictions": 4 }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🪣️cache/🧬️schema/🔣️.json
+@@ -0,0 +1,28 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/pixels/tiles/cache/component.json",
++  "title": "TileCacheLaws",
++  "description": "Decoded tiles under a byte budget: the least recently read leaves first and comes again from its origin.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["budget", "reads"],
++  "properties": {
++    "budget": { "type": "integer", "minimum": 0 },
++    "reads": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["key", "bytes", "answer", "held", "loads", "evictions"],
++        "properties": {
++          "key": { "type": "string" },
++          "bytes": { "type": ["integer", "null"], "minimum": 0 },
++          "answer": { "enum": ["hit", "loaded", "missing", "oversized"] },
++          "held": { "type": "integer", "minimum": 0 },
++          "loads": { "type": "integer", "minimum": 0 },
++          "evictions": { "type": "integer", "minimum": 0 }
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/⏳️image-loading/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/⏳️image-loading/🟦️.tsx
+@@ -11,8 +11,8 @@
+ import type { Paint2dImageFault } from "../🖼️images/🟦️.ts";
+ 
+ export const PAINT2D_IMAGE_LABELS = {
+-  en: { placeholder: "Image not loaded yet", missing: "Parts of this image are not available yet.", damaged: "This image is damaged and cannot be shown.", loading: "Loading images", cancelled: "Image loading cancelled", cancel: "Cancel", resume: "Resume" },
+-  de: { placeholder: "Bild noch nicht geladen", missing: "Teile dieses Bildes sind noch nicht verfügbar.", damaged: "Dieses Bild ist beschädigt und kann nicht angezeigt werden.", loading: "Bilder werden geladen", cancelled: "Laden der Bilder abgebrochen", cancel: "Abbrechen", resume: "Fortsetzen" },
++  en: { placeholder: "Image not loaded yet", missing: "Parts of this image are not available yet.", damaged: "This image is damaged and cannot be shown.", memory: "Not enough memory for this image. Remove or merge layers to show it.", loading: "Loading images", cancelled: "Image loading cancelled", cancel: "Cancel", resume: "Resume" },
++  de: { placeholder: "Bild noch nicht geladen", missing: "Teile dieses Bildes sind noch nicht verfügbar.", damaged: "Dieses Bild ist beschädigt und kann nicht angezeigt werden.", memory: "Nicht genug Speicher für dieses Bild. Ebenen entfernen oder zusammenführen, um es anzuzeigen.", loading: "Bilder werden geladen", cancelled: "Laden der Bilder abgebrochen", cancel: "Abbrechen", resume: "Fortsetzen" },
+ } as const;
+ 
+ /** ⏱️ How long an image may take before its layer gets a placeholder, so that a fast load never flickers. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 🧮️ Which images the canvas of one paint session holds, by content digest, so an unchanged image is never sent or decoded again. */
+ 
+ /** 🚧️ Why an awaited image is not merely loading: parts of it are not available, or it cannot be shown at all. */
+-export type Paint2dImageFault = "missing" | "damaged";
++export type Paint2dImageFault = "missing" | "damaged" | "memory";
+ 
+ /** 🧩️ One tile of an image that arrives tile by tile: the PNG `data` drawn over `width`×`height` pixels at `(x, y)`; a PNG
+  * smaller than that comes from a reduced level and is scaled up until the tile itself arrives. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -925,7 +925,7 @@
+ function Paint2dWasmCanvas({ sessionFactory, onSessionReady, onCancel }: { readonly sessionFactory: () => RasterWasmSession; readonly onSessionReady: (session: RasterWasmSession) => void; readonly onCancel: () => void }) {
+   const {i18n}=useTranslation();
+   const language=i18n.resolvedLanguage?.split("-")[0];
+-  const text=language==="en"?{rendering:"Rendering image",cancel:"Cancel rendering",failed:"Image rendering failed"}:language==="de"?{rendering:"Bild wird gerendert",cancel:"Rendern abbrechen",failed:"Bild konnte nicht gerendert werden"}:null;
++  const text=language==="en"?{rendering:"Rendering image",cancel:"Cancel rendering",failed:"Image rendering failed",memory:"Not enough memory to show every layer. Remove or merge layers."}:language==="de"?{rendering:"Bild wird gerendert",cancel:"Rendern abbrechen",failed:"Bild konnte nicht gerendert werden",memory:"Nicht genug Speicher, um jede Ebene anzuzeigen. Ebenen entfernen oder zusammenführen."}:null;
+   const [progress,setProgress]=useState<{pending:boolean;completed:number;total:number;error:string|null}>({pending:false,completed:0,total:0,error:null});
+   const cancelRef=useRef<()=>void>(()=>{});
+   const containerRef = useRef<HTMLDivElement>(null);
+@@ -990,7 +990,7 @@
+           <button data-shared-border-cell="" type="button" className="px-single" onClick={() => { onCancel(); cancelRef.current(); }}>{text.cancel}</button>
+         </SharedBorderRow>
+       )}
+-      {text&&progress.error&&<SharedBorderRow overlay="chip" className="absolute bottom-2 left-2 z-50 p-2 text-sm" role="alert">{text.failed}: {progress.error}</SharedBorderRow>}
++      {text&&progress.error&&<SharedBorderRow overlay="chip" className="absolute bottom-2 left-2 z-50 p-2 text-sm" role="alert">{progress.error==="raster.surface.memory"?text.memory:<>{text.failed}: {progress.error}</>}</SharedBorderRow>}
+     </div>
+   );
+ }

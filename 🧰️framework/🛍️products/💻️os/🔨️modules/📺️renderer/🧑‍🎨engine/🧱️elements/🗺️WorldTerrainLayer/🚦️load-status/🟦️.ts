@@ -10,6 +10,7 @@ export type TerrainTileCounts = {
   readonly retrying: number;
   readonly stopped: boolean;
   readonly pick: boolean;
+  readonly strokeLimited?: boolean;
 };
 
 export type TerrainLoadStatus = { readonly kind: "engine" } | { readonly kind: "failed"; readonly failure: TerrainLoadFailure } | TerrainTileCounts;
@@ -24,30 +25,32 @@ const NUMBERS: Readonly<Record<Language, Intl.NumberFormat>> = { en: new Intl.Nu
 
 const TEXTS = {
   en: {
-    engine: "Loading terrain engine…",
-    data: "The terrain description could not be read.",
-    engineFailed: "The terrain engine could not be started.",
+    engine: "Loading terrain view…",
+    data: "The terrain description could not be read. Reopen the terrain.",
+    engineFailed: "The terrain view could not be started. Try again.",
     grid: "The elevation grid was rejected. Check its size and values.",
-    source: "No elevation source: the tile address is empty.",
-    pick: "The point under the pointer could not be read.",
+    source: "No elevation source is configured. Create or import an elevation grid.",
+    pick: "The point under the pointer could not be read. Move the pointer and try again.",
     loading: (loaded: string, total: string) => `Loading terrain: ${loaded} of ${total} tiles.`,
     retrying: (count: number, text: string) => `Retrying ${text} ${count === 1 ? "tile" : "tiles"}.`,
-    failed: (_count: number, text: string, total: string) => `${text} of ${total} terrain tiles could not be loaded.`,
+    failed: (_count: number, text: string, total: string) => `${text} of ${total} terrain tiles could not be loaded. Retry to load them.`,
     stopped: (loaded: string, total: string) => `Terrain loading stopped: ${loaded} of ${total} tiles.`,
+    strokeLimit: "The brush stroke is too large. Use a smaller radius or a shorter stroke.",
     retry: "Retry",
     cancel: "Stop loading",
   },
   de: {
-    engine: "Gelände-Modul wird geladen …",
-    data: "Die Geländebeschreibung konnte nicht gelesen werden.",
-    engineFailed: "Das Gelände-Modul konnte nicht gestartet werden.",
+    engine: "Geländeansicht wird geladen…",
+    data: "Die Geländebeschreibung konnte nicht gelesen werden. Das Gelände erneut öffnen.",
+    engineFailed: "Die Geländeansicht konnte nicht gestartet werden. Erneut versuchen.",
     grid: "Das Höhenraster wurde abgelehnt. Größe und Werte prüfen.",
-    source: "Keine Höhenquelle: Die Kacheladresse ist leer.",
-    pick: "Der Punkt unter dem Zeiger konnte nicht gelesen werden.",
+    source: "Keine Höhenquelle ist konfiguriert. Ein Höhenraster erstellen oder importieren.",
+    pick: "Der Punkt unter dem Zeiger konnte nicht gelesen werden. Den Zeiger bewegen und erneut versuchen.",
     loading: (loaded: string, total: string) => `Gelände wird geladen: ${loaded} von ${total} Kacheln.`,
-    retrying: (count: number, text: string) => (count === 1 ? `${text} Kachel wird erneut angefragt.` : `${text} Kacheln werden erneut angefragt.`),
-    failed: (count: number, text: string, total: string) => `${text} von ${total} Geländekacheln ${count === 1 ? "konnte" : "konnten"} nicht geladen werden.`,
+    retrying: (count: number, text: string) => (count === 1 ? `${text} Kachel wird erneut geladen.` : `${text} Kacheln werden erneut geladen.`),
+    failed: (count: number, text: string, total: string) => `${text} von ${total} Geländekacheln ${count === 1 ? "konnte" : "konnten"} nicht geladen werden. Zum Nachladen erneut versuchen.`,
     stopped: (loaded: string, total: string) => `Laden des Geländes abgebrochen: ${loaded} von ${total} Kacheln.`,
+    strokeLimit: "Der Pinselstrich ist zu groß. Verwende einen kleineren Radius oder einen kürzeren Strich.",
     retry: "Erneut versuchen",
     cancel: "Laden abbrechen",
   },
@@ -76,7 +79,7 @@ function noticeText(status: TerrainLoadStatus, language: Language): { readonly p
     : stopped
       ? texts.stopped(number(loaded), number(total))
       : [texts.loading(number(loaded), number(total)), retrying ? texts.retrying(retrying, number(retrying)) : ""].filter(Boolean).join(" ");
-  const alert = [failed ? texts.failed(failed, number(failed), number(total)) : "", status.pick ? texts.pick : ""].filter(Boolean).join(" ");
+  const alert = [failed ? texts.failed(failed, number(failed), number(total)) : "", status.pick ? texts.pick : "", status.strokeLimited ? texts.strokeLimit : ""].filter(Boolean).join(" ");
   return { progress, alert };
 }
 
@@ -91,7 +94,7 @@ export function terrainLoadNotice(status: TerrainLoadStatus, locale: string): Te
   };
 }
 
-export type TerrainElevationPick = { readonly sample: readonly [number, number]; readonly coordinates: readonly [number, number] };
+export type TerrainElevationPick = { readonly position?: readonly [number, number, number]; readonly sample: readonly [number, number]; readonly coordinates: readonly [number, number] };
 
 /** 🎯️ The session's pick answer: a hit, `null` for a miss, `undefined` when it cannot be read. */
 export function parseTerrainPick(raw: string): TerrainElevationPick | null | undefined {

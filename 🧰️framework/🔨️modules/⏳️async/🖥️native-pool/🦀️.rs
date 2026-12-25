@@ -76,7 +76,7 @@ impl PoolInner {
     }
 
     fn now_ms(&self) -> u64 {
-        self.start.elapsed().as_millis() as u64
+        semio_framework_trace::awake_instant().duration_since(self.start).as_millis() as u64
     }
 
     fn timer_due(&self) -> Option<Duration> {
@@ -284,7 +284,7 @@ impl WorkerPool {
             interactive_reserve: config.interactive_reserve,
             ledger: PermitLedger::new(worker_count as u32),
             trace_workers: semio_framework_trace::WorkerCounters::new(),
-            start: Instant::now(),
+            start: semio_framework_trace::awake_instant(),
             handles: Mutex::new(Vec::with_capacity(worker_count)),
         });
         let parking = Arc::clone(&inner.parking);

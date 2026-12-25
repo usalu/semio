@@ -10,7 +10,7 @@ pub(super) fn owned_wasi_nanoseconds(duration: std::time::Duration) -> Result<u6
 
 pub(super) fn owned_wasi_monotonic_clock() -> Result<Value, PluginHostError> {
     static ORIGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let nanoseconds = owned_wasi_nanoseconds(ORIGIN.get_or_init(std::time::Instant::now).elapsed())?;
+    let nanoseconds = owned_wasi_nanoseconds(semio_framework_trace::awake_instant().saturating_duration_since(*ORIGIN.get_or_init(semio_framework_trace::awake_instant)))?;
     Ok(Value::I64(i64::from_ne_bytes(nanoseconds.to_ne_bytes())))
 }
 

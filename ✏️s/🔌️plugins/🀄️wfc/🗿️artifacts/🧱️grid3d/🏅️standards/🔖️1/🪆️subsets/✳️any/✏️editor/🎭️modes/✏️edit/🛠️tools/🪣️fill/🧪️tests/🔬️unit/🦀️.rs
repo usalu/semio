@@ -53,20 +53,19 @@ fn tick_payload(outcome: Stepped) -> Option<Grid3dFillPayload> {
 
 
 #[test]
-fn the_tool_declares_the_read_only_grid3d_fill_runs() {
+fn the_tool_declares_the_read_only_grid3d_fill_run() {
     let windows = [preview::WINDOW_KIND_ID, grid::WINDOW_KIND_ID];
-    for (tool, id, label) in [(definition(&windows), TOOL_ID, LocalizedLabel::native("Fill", "Füllen")), (collapse_definition(&windows), COLLAPSE_TOOL_ID, LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"))] {
-        assert_eq!(tool.id, id);
-        assert_eq!(tool.label, label);
-        let run = tool.run.expect("fill declares a run");
-        assert!(!run.mutating);
-        assert_eq!(run.run_job.as_str(), RUN_JOB_KIND);
-        assert!(run.revalidate_job.is_none());
-        assert_eq!(run.trace, ToolRunTraceKind::None);
-        assert_eq!(run.windows, windows.map(str::to_string).to_vec());
-        assert!(run.stages.iter().any(|stage| stage.id == "wfc.initialize-domains"));
-        assert!(run.counters.iter().any(|counter| counter.id == "decided"));
-    }
+    let tool = definition(&windows);
+    assert_eq!(tool.id, TOOL_ID);
+    assert_eq!(tool.label, LocalizedLabel::native("Fill", "Füllen"));
+    let run = tool.run.expect("fill declares a run");
+    assert!(!run.mutating);
+    assert_eq!(run.run_job.as_str(), RUN_JOB_KIND);
+    assert!(run.revalidate_job.is_none());
+    assert_eq!(run.trace, ToolRunTraceKind::None);
+    assert_eq!(run.windows, windows.map(str::to_string).to_vec());
+    assert!(run.stages.iter().any(|stage| stage.id == "wfc.initialize-domains"));
+    assert!(run.counters.iter().any(|counter| counter.id == "decided"));
 }
 
 #[test]

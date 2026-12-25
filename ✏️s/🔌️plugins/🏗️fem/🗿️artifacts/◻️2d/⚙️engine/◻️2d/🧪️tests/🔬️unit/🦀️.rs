@@ -24,12 +24,13 @@ fn simply_supported_beam_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "n1".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "n2".into(), x: 6.0, y: 0.0 }],
         elements: vec![FemElement::Beam { id: "e1".into(), start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "ipe300".into() }],
         regions: vec![],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![FemSection { id: "ipe300".into(), name: "ipe300".into(), area: 0.005381, iy: 8.356e-5 }],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "dead".into(), name: "dead".into(), loads: vec![FemLoad::MemberUdl { id: "l1".into(), element_id: "e1".into(), wx: 0.0, wy: -10000.0 }], self_weight: false }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -41,9 +42,9 @@ fn simply_supported_beam_two_span_doc() -> Fem2dSnapshotValue {
             FemElement::Beam { id: "e2".into(), start: "n2".into(), end: "n3".into(), material_id: "steel".into(), section_id: "ipe300".into() },
         ],
         regions: vec![],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![FemSection { id: "ipe300".into(), name: "ipe300".into(), area: 0.005381, iy: 8.356e-5 }],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "n3".into(), fixed: vec![FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "n3".into(), fixed: vec![FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase {
             id: "dead".into(),
             name: "dead".into(),
@@ -52,6 +53,7 @@ fn simply_supported_beam_two_span_doc() -> Fem2dSnapshotValue {
         }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -63,9 +65,9 @@ fn truss_doc() -> Fem2dSnapshotValue {
             FemElement::Bar { id: "e2".into(), start: "n2".into(), end: "n3".into(), material_id: "steel".into(), section_id: "rod".into() },
         ],
         regions: vec![],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![FemSection { id: "rod".into(), name: "rod".into(), area: 0.001, iy: 0.0 }],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase {
             id: "dead".into(),
             name: "dead".into(),
@@ -74,6 +76,7 @@ fn truss_doc() -> Fem2dSnapshotValue {
         }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -85,12 +88,13 @@ fn rectangle_region_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "c0".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "c1".into(), x: 4.0, y: 0.0 }, FemNodeValue { id: "c2".into(), x: 4.0, y: 2.0 }, FemNodeValue { id: "c3".into(), x: 0.0, y: 2.0 }],
         elements: vec![],
         regions: vec![FemRegion { id: "r1".into(), name: "slab".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]], holes: vec![], thickness: 0.02, material_id: "steel".into(), mesh_size: 1.0 }],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "self".into(), name: "self weight".into(), loads: vec![], self_weight: true }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 

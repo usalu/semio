@@ -535,7 +535,9 @@ fn a_whole_solve_grant_settles_the_inference_in_a_bounded_state_walk() {
     let ceiling = grant["maxCrossings"].as_u64().expect("crossing ceiling");
     let mut driver = semio_s_plugin_wfc_engine_oracle::step_context::TestJobDriver::with_work_stock(operation.operation, operation.generation, fuel);
     let relayed_started = std::time::Instant::now();
+    let mut stages = std::collections::BTreeMap::<String, usize>::new();
     let settled = (1..=ceiling).find_map(|crossings| {
+        *stages.entry(format!("{:?}", job.position().0)).or_default() += 1;
         driver.step(&mut job, fuel, |outcome| match outcome {
             Some(JobOutcomeBorrow::Complete { .. }) => Some((crossings, true)),
             Some(JobOutcomeBorrow::Fault { .. } | JobOutcomeBorrow::Cancelled { .. }) => Some((crossings, false)),
@@ -544,7 +546,7 @@ fn a_whole_solve_grant_settles_the_inference_in_a_bounded_state_walk() {
     });
     let relayed = relayed_started.elapsed();
     driver.close(&mut job);
-    assert!(matches!(settled, Some((_, true))), "the solve did not complete within {ceiling} crossings: {settled:?}");
+    assert!(matches!(settled, Some((_, true))), "the solve did not complete within {ceiling} crossings: {settled:?}; by stage {stages:?}");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();
     let wall_ceiling = grant["maxWallRatioToHeadlessNative"].as_f64().expect("wall ratio");
     assert!(ratio <= wall_ceiling, "the job protocol took {relayed:?} against {native:?} for the headless native driver ({ratio:.2}x); the law allows {wall_ceiling}x");

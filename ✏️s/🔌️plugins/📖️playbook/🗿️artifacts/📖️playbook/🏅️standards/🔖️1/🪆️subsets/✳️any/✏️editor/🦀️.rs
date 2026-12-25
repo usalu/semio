@@ -10,6 +10,7 @@
 //! not a command).
 
 use crate::editor::playbook::commands::{add_block, add_step, move_block, move_step, remove_block, remove_step, set_active_example, set_contributions, update_playbook};
+use crate::editor::playbook::commands::media::{self, export_document, import_document_file, load_document_request};
 use crate::editor::playbook::config::{PlaybookConfig, PlaybookConfigMutation};
 use crate::editor::playbook::engine::{playbook_io, PlaybookChapterPayload};
 use crate::editor::playbook::modes::builder;
@@ -103,6 +104,9 @@ semio_plugin::app_commands! {
         "updatePlaybook" as "update-playbook" => update_playbook::UpdatePlaybook,
         "setContributions" as "contributions" => set_contributions::SetContributions,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "loadDocumentRequest" as "load-document-request" => load_document_request::LoadDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 //#endregion 🔖️Commands
@@ -181,6 +185,11 @@ pub fn reset_playbook_document_effect(document: &PlaybookSnapshot) -> semio_plug
 /// `updatePlaybook` emits the absolute `change-title` once per dispatch (palette, agent, a blur-committed field): one
 /// edit per committed title, never a coalesced typing burst.
 pub const PLAYBOOK_RETAINED_TOOL_IDS: &[&str] = &["setContributions", "setActiveExample", "addStep", "removeStep", "moveStep", "addBlock", "removeBlock", "moveBlock", "updatePlaybook"];
+/// 📁️ The file verbs, retained by their own factory because a file is far larger than any other command.
+pub const PLAYBOOK_FILE_TOOL_IDS: &[&str] = &["exportDocument", "loadDocumentRequest", "importDocumentFile"];
+/// 🧱️ The raw wire of a file command: the largest payload, its name and the record framing.
+const PLAYBOOK_FILE_COMMAND_RAW_BYTES: usize = media::PLAYBOOK_FILE_BYTES + PLAYBOOK_RETAINED_RAW_BYTES;
+const PLAYBOOK_FILE_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
 const PLAYBOOK_RETAINED_PAYLOAD_SCHEMA: &str = "playbook.program.tool-command.v1";
 const PLAYBOOK_RETAINED_RAW_BYTES: usize = 8_192;
 const PLAYBOOK_RETAINED_WORK_ITEMS: usize = 64;
@@ -208,9 +217,12 @@ fn playbook_retained_extent(command: &PlaybookCommand, _snapshot: &PlaybookSnaps
         PlaybookCommand::SetContributions(payload) => payload.json.len(),
         PlaybookCommand::SetActiveExample(payload) => payload.example_id.len(),
         PlaybookCommand::UpdatePlaybook(payload) => payload.value.len(),
+        PlaybookCommand::ExportDocument(payload) => payload.format.len(),
+        PlaybookCommand::ImportDocumentFile(payload) => payload.name.len() + payload.payload.len(),
         _ => 0,
     };
-    (bytes <= PLAYBOOK_RETAINED_RAW_BYTES && PLAYBOOK_RETAINED_TOOL_IDS.contains(&command.command_id())).then_some(1)
+    let (tools, maximum) = if PLAYBOOK_FILE_TOOL_IDS.contains(&command.command_id()) { (PLAYBOOK_FILE_TOOL_IDS, PLAYBOOK_FILE_COMMAND_RAW_BYTES) } else { (PLAYBOOK_RETAINED_TOOL_IDS, PLAYBOOK_RETAINED_RAW_BYTES) };
+    (bytes <= maximum && tools.contains(&command.command_id())).then_some(1)
 }
 
 /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into the typed `PlaybookCommand` every
@@ -252,6 +264,9 @@ fn playbook_command_from_action(action: &str, args: Option<&semio_framework_valu
         "updatePlaybook" => Ok(PlaybookCommand::UpdatePlaybook(update_playbook::UpdatePlaybook { value: text(&["value", "title"], "") })),
         "setContributions" => Ok(PlaybookCommand::SetContributions(set_contributions::SetContributions { json: text(&["json", "value"], "{}") })),
         "setActiveExample" => Ok(PlaybookCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text(&["exampleId", "example_id", "id", "value"], crate::examples::demo::ID) })),
+        "exportDocument" => Ok(PlaybookCommand::ExportDocument(export_document::ExportDocument { format: text(&["format", "value"], "md") })),
+        "loadDocumentRequest" => Ok(PlaybookCommand::LoadDocumentRequest(load_document_request::LoadDocumentRequest {})),
+        "importDocumentFile" => Ok(PlaybookCommand::ImportDocumentFile(import_document_file::ImportDocumentFile { name: text(&["name", "filename"], ""), payload: text(&["payload", "contents"], "") })),
         other => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("app.command.unsupported"), format!("action '{other}' is not one of this app's declared verbs"))),
     }
 }
@@ -306,6 +321,79 @@ impl ArtifactOwnedToolJobFactory for PlaybookRetainedCommandJobFactory {
     const TOOL_IDS: &'static [&'static str] = PLAYBOOK_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = PLAYBOOK_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = PLAYBOOK_RETAINED_PUBLICATION_CONTRACTS;
+}
+fn playbook_file_contract() -> ToolExecutionContract {
+    ToolExecutionContract::bounded_first_step(PLAYBOOK_FILE_COMMAND_RAW_BYTES, 64, PLAYBOOK_RETAINED_WORK_ITEMS as u64, PLAYBOOK_FILE_OUTPUT_BYTES, 7_500)
+}
+
+pub struct PlaybookFileJobFactory {
+    keys: Vec<ToolFactoryKey>,
+}
+
+impl PlaybookFileJobFactory {
+    fn new(controller: &str) -> Self {
+        Self { keys: PLAYBOOK_FILE_TOOL_IDS.iter().map(|tool| ToolFactoryKey::new(controller, *tool)).collect() }
+    }
+}
+
+impl ToolJobFactory for PlaybookFileJobFactory {
+    type Payload = ArtifactRetainedCommandPayload<EditorApp<PlaybookPlayApp>>;
+    type Job = ArtifactRetainedCommandJob<EditorApp<PlaybookPlayApp>>;
+
+    fn keys(&self) -> &[ToolFactoryKey] {
+        &self.keys
+    }
+    fn payload_schema_id(&self) -> &str {
+        PLAYBOOK_RETAINED_PAYLOAD_SCHEMA
+    }
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+    fn execution_contract(&self) -> ToolExecutionContract {
+        playbook_file_contract()
+    }
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: PLAYBOOK_FILE_COMMAND_RAW_BYTES, checkpoint_resume: false);
+}
+
+impl ArtifactOwnedToolJobFactory for PlaybookFileJobFactory {
+    type Owner = EditorApp<PlaybookPlayApp>;
+    const TOOL_IDS: &'static [&'static str] = PLAYBOOK_FILE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = PLAYBOOK_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+        ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "loadDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+    ];
+}
+
+struct PlaybookCommandProofs;
+
+impl PlaybookCommandProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<PlaybookPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.playbook.playbook@1/*#editor",
+        artifact_schema: "playbook.program",
+        factory: "PlaybookRetainedCommandJobFactory",
+        factory_type: PlaybookRetainedCommandJobFactory,
+        contract: ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
+        tools: ["setContributions", "setActiveExample", "addStep", "removeStep", "moveStep", "addBlock", "removeBlock", "moveBlock", "updatePlaybook"]
+    }
+}
+
+struct PlaybookFileProofs;
+
+impl PlaybookFileProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<PlaybookPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.playbook.playbook@1/*#editor",
+        artifact_schema: "playbook.program",
+        factory: "PlaybookFileJobFactory",
+        factory_type: PlaybookFileJobFactory,
+        contract: playbook_file_contract(),
+        tools: ["exportDocument", "loadDocumentRequest", "importDocumentFile"]
+    }
 }
 //#endregion 🧵️RetainedCommands
 
@@ -394,32 +482,32 @@ impl ArtifactEditor for PlaybookPlayApp {
         Some(semio_plugin::no_transient_store_disposer())
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<PlaybookPlayApp>,
-        owner_file: "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.playbook.playbook@1/*#editor",
-        artifact_schema: "playbook.program",
-        factory: "PlaybookRetainedCommandJobFactory",
-        factory_type: PlaybookRetainedCommandJobFactory,
-        contract: ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
-        tools: ["setContributions", "setActiveExample", "addStep", "removeStep", "moveStep", "addBlock", "removeBlock", "moveBlock", "updatePlaybook"]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        PlaybookCommandProofs::bounded_first_step_tool_proofs().into_iter().chain(PlaybookFileProofs::bounded_first_step_tool_proofs()).collect()
+    }
+
+    /// 📏️ A document file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importDocumentFile" { media::PLAYBOOK_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(PlaybookRetainedCommandJobFactory::new(&controller))
+        registry.register(PlaybookRetainedCommandJobFactory::new(&controller))?;
+        registry.register(PlaybookFileJobFactory::new(&controller))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !PLAYBOOK_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        let file_tool = PLAYBOOK_FILE_TOOL_IDS.contains(&original.tool_id.as_str());
+        if !file_tool && !PLAYBOOK_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id || playbook_retained_extent(&original.command, &original.snapshot, &original.interaction_state) != Some(1) {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Playbook command does not match its exact registered tool or exceeds its declared extent").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, PlaybookCommand::command_id, PLAYBOOK_RETAINED_RAW_BYTES, PLAYBOOK_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, playbook_retained_reduce, playbook_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, PlaybookCommand::command_id, if file_tool { PLAYBOOK_FILE_COMMAND_RAW_BYTES } else { PLAYBOOK_RETAINED_RAW_BYTES }, PLAYBOOK_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, playbook_retained_reduce, playbook_retained_extent))
     }
 
     fn app_schema() -> Option<semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -553,6 +641,25 @@ pub fn create_playbook_play_app() -> semio_plugin::AppDefinition {
         .action_destructive("removeBlock")
         .app_command("moveBlock", LocalizedLabel::native("Move Block", "Baustein verschieben"), "document", ActionKind::Mutation)
         .app_command("updatePlaybook", LocalizedLabel::native("Update Playbook", "Playbook aktualisieren"), "document", ActionKind::Mutation)
+        .app_command("exportDocument", LocalizedLabel::native("Export Document…", "Dokument exportieren…"), "transfer", ActionKind::Shell)
+        .app_command("loadDocumentRequest", LocalizedLabel::native("Import Document…", "Dokument importieren…"), "transfer", ActionKind::Shell)
+        .command(CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import Document File", "Dokumentdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+        .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadDocumentRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
+        .command_args("exportDocument", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+            ActionArgOption::new("md", LocalizedLabel::native("Markdown", "Markdown")),
+            ActionArgOption::new("docx", LocalizedLabel::native("Word document (DOCX)", "Word-Dokument (DOCX)")),
+            ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
+            ActionArgOption::new("html", LocalizedLabel::native("Web page (HTML)", "Webseite (HTML)")),
+            ActionArgOption::new("txt", LocalizedLabel::native("Plain text (TXT)", "Reiner Text (TXT)")),
+            ActionArgOption::new("json", LocalizedLabel::native("Playbook data (JSON)", "Playbook-Daten (JSON)")),
+        ]).default_value(&"md")])
+        .command_args("importDocumentFile", ActionArgDef::file_drop(&media::PLAYBOOK_FILE_EXTENSIONS, media::PLAYBOOK_FILE_RAW_BYTES))
+        .action_describe("exportDocument", LocalizedLabel::native("Downloads the playbook as Markdown, Word, PDF, HTML, plain text or JSON, and reports what the format cannot hold.", "Lädt das Playbook als Markdown, Word, PDF, HTML, reinen Text oder JSON herunter und meldet, was das Format nicht fassen kann."))
+        .action_describe("loadDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a playbook document, which then replaces the title and the steps.", "Öffnet die Dateiauswahl des Hosts für ein Playbook-Dokument, das dann Titel und Schritte ersetzt."))
+        .action_describe("importDocumentFile", LocalizedLabel::native("Replaces the title and the steps with those of a Markdown, Word, HTML, text or JSON file as one undoable edit.", "Ersetzt Titel und Schritte durch die einer Markdown-, Word-, HTML-, Text- oder JSON-Datei in einer rückgängig machbaren Änderung."))
+        .action_destructive("importDocumentFile")
         .action_interactive_job("addStep", InteractiveJobClassification::Migrated)
         .action_interactive_job("removeStep", InteractiveJobClassification::Migrated)
         .action_interactive_job("moveStep", InteractiveJobClassification::Migrated)

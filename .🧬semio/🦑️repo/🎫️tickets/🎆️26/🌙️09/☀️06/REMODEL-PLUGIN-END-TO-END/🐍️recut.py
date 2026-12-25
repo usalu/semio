@@ -56,7 +56,7 @@ def published(path):
     return os.path.basename(path) == "🔣️.json" and os.path.exists(os.path.join(copy, os.path.dirname(path), "🛂️.descriptor.semio"))
 
 
-HELD = ("🔌️plugin/🎞️media/📤️snapshot/🦀️.rs", "✏️editor/🧪️tests/📸️snapshot-export/🦀️.rs", "✏️editor/🧪️tests/🧫️fixtures/📸️snapshot-export/")
+HELD = ()
 
 
 with open(ticket + "/🩹️component-build-speed-applied-66b1a3dd.patch", encoding="utf8") as handle:
@@ -102,7 +102,6 @@ COMPUTE.append("🧰️framework/🔨️modules/⏯️tool-run/🏷️actions-la
 BUNDLE = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪶️wasm-opt/"
 COMPUTE += [BUNDLE + name for name in ("🟦️.ts", "🧬️schema/🔣️.json", "🧪️tests/🟦️.ts")]
 COMPUTE.append(BUNDLE.replace("🪶️wasm-opt/", "🚀️commands/🟦️.ts"))
-COMPUTE += ["🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/" + name for name in ("🟦️.ts", "🧪️tests/🟦️.ts")]
 if "--containment" in sys.argv[1:]:
     ENGINE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/"
     COMPUTE += [ENGINE + name for name in ("🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🔣️.json", "🧱️elements/🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts",

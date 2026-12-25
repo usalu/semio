@@ -5,6 +5,7 @@ macro_rules! bim_label_rows_review {
         $next! { $($more),*; $($rows)*
     sch_show: "Show", "Anzeigen";
     sch_export_csv: "Export CSV", "CSV exportieren";
+    sch_place_on_sheet: "Place on sheet", "Auf Blatt platzieren";
     sch_edit: "Edit definition", "Definition bearbeiten";
     sch_table: "Show table", "Tabelle anzeigen";
     sch_back: "All schedules", "Alle Listen";
@@ -421,11 +422,13 @@ macro_rules! bim_label_rows_review {
     field_heating_setpoint: "Heating set point (°C)", "Heiz-Solltemperatur (°C)";
     field_cooling_setpoint: "Cooling set point (°C)", "Kühl-Solltemperatur (°C)";
     field_ventilation_rate: "Ventilation (L/s per m²)", "Lüftung (L/s je m²)";
+    field_air_change_rate: "Infiltration air changes (1/h)", "Luftwechsel durch Infiltration (1/h)";
     field_lighting_power_density: "Lighting power density (W/m²)", "Beleuchtungsleistung (W/m²)";
     field_equipment_power_density: "Equipment power density (W/m²)", "Geräteleistung (W/m²)";
     field_schedule_profile: "Schedule profile", "Zeitprofil";
     field_u_value: "U-value (W/m²K)", "U-Wert (W/m²K)";
     field_g_value: "g-value", "g-Wert";
+    field_visible_transmittance: "Visible light transmittance (0-1)", "Lichttransmissionsgrad (0-1)";
     field_frame_fraction: "Frame fraction", "Rahmenanteil";
     field_envelope_surfaces: "Envelope surfaces", "Hüllflächen";
     field_envelope_area: "Envelope area to outside (m²)", "Hüllfläche nach außen (m²)";

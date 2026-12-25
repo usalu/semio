@@ -1,0 +1,145 @@
+{
+ "name": "self-loop-dangling",
+ "hand": "Deleting a takes s and e with it.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "s",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "a"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "x"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {
+     "f": "s"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {
+       "f": "s"
+      }
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "b",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -170,7 +170,7 @@
+ /** ⭕️ The brush outline and source cross in layer coordinates under the view transform. */
+ export function guideGeometry(layerMatrix: readonly number[], camera: { x: number; y: number; zoom: number }, viewport: PixelExtent): string {
+   const [a, b, c, d, e, f] = layerMatrix as [number, number, number, number, number, number], zoom = camera.zoom;
+-  return `matrix(${[a * zoom, b * zoom, c * zoom, d * zoom, (e - camera.x) * zoom + viewport.width / 2, (f - camera.y) * zoom + viewport.height / 2].join(" ")})`;
++  return `matrix(${[a * zoom, b * zoom, c * zoom, d * zoom, (e - camera.x) * zoom + viewport.width / 2, (f - camera.y) * zoom + viewport.height / 2].join(", ")})`;
+ }
+ 
+ /** ✛️ A cross of `radius` layer pixels around `point` as an SVG path. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json
+@@ -1,4 +1,8 @@
+ {
++  "guides": [
++    { "matrix": [1, 0, 0, 1, -256, -256], "camera": { "x": 0, "y": 0, "zoom": 1 }, "viewport": { "width": 737, "height": 710 }, "transform": "matrix(1, 0, 0, 1, 112.5, 99)" },
++    { "matrix": [2, 0, 0, 2, 10, 20], "camera": { "x": 4, "y": 6, "zoom": 0.5 }, "viewport": { "width": 100, "height": 80 }, "transform": "matrix(1, 0, 0, 1, 53, 47)" }
++  ],
+   "refusals": [
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "mask", "source": null, "refusal": null },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts
+@@ -2,7 +2,7 @@
+ import { expect, test } from "bun:test";
+ import sharp from "sharp";
+ import fixture from "./🔣️.json";
+-import { alignSource, retouchStrokeArgs, setRetouchSource, sourceCursorPoint, strokePreview, surfaceTools, toolRefusal, type PaintTools, type Point, type StrokeTool, type Tool } from "../🟦️.ts";
++import { alignSource, guideGeometry, retouchStrokeArgs, setRetouchSource, sourceCursorPoint, strokePreview, surfaceTools, toolRefusal, type PaintTools, type Point, type StrokeTool, type Tool } from "../🟦️.ts";
+ import { LiveStroke } from "../../🖌️live-stroke/🟦️.ts";
+ 
+ for (const row of fixture.refusals) test(`${row.tool} on ${row.target}${row.locked ? " locked" : ""} is ${row.refusal ?? "admitted"}`, () => {
+@@ -46,3 +46,11 @@
+   const preview = strokePreview(row.tool as StrokeTool, { target: row.target as "pixels" | "mask", color: "#2878dc", maskValue: 64, opacity: 1, hardness: 0.5 });
+   expect([preview.paint, preview.color, preview.blend, preview.hardness]).toEqual([row.paint, row.color, row.blend, row.hardness]);
+ });
++
++test("layer placement is one transform that CSS and SVG both accept", () => {
++  for (const row of fixture.guides) {
++    const transform = guideGeometry(row.matrix, row.camera, row.viewport);
++    expect(transform).toBe(row.transform);
++    expect(transform).toMatch(/^matrix\((-?[\d.e+-]+, ){5}-?[\d.e+-]+\)$/);
++  }
++});

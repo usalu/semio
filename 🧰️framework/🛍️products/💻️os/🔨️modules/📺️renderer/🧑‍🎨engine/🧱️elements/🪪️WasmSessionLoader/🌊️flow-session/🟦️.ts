@@ -71,6 +71,8 @@ export interface FlowWasmSession {
   setNeuronKindInfosJson(args: { readonly json: string }): FlowTask<unknown>;
   setNodeStatuses(json: string): FlowTask<unknown>;
   setNodeStatuses(args: { readonly json: string }): FlowTask<unknown>;
+  setMarksJson(json: string): FlowTask<unknown>;
+  setMarksJson(args: { readonly json: string }): FlowTask<unknown>;
   setPreviewOff(json: string): FlowTask<unknown>;
   setPreviewOff(args: { readonly json: string }): FlowTask<unknown>;
   setSelection(json: string): FlowTask<unknown>;

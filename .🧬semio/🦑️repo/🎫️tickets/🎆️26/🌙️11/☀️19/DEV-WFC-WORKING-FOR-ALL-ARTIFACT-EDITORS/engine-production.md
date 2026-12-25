@@ -266,3 +266,21 @@ The digests are not cryptographic: they catch damage and mistakes. A forged chec
 Files: `⚙️engine/💼️job/` (protocol, state, job, queues, propagate, restore, `🦀️.rs`), tests `🪪️binding/` with fixture and TypeScript oracle, `🔁️resume`, `📏️large-documents` (header formula), `🔬️unit` (three tests adjusted: foreign operation now resumes; two forged-bytes tests reseal the digest). Resume tests of the five editors now resume under a new operation, revision and generation; they were not compiled or run by the engine session.
 
 Not rerun after this change: the tests of the `solve` and `oracle` crates, which depend on the job crate. The coordinator stopped the run (it waited on locks of another build) and will call for it later.
+
+## No saved state for a caller that reads none (2026-12-24)
+
+Fault: with `with_terminal_publications()` the job still built the terminal checkpoint and published it as the commit's state, one 16 KiB page per turn. Found by bitmap's genesis law: 141 crossings (126 in Solve) against at most 48.
+
+Proof by reading that nobody needs it in that mode:
+- The mode is set only by the hosts' headless paths (and bitmap's crossing law). The inference services, tool job factories, fill tools and bitmap's board keep the default.
+- The headless runner captures only the `output` payload of a completion (`🧵️job/🏃️headless/🦀️.rs`, `capture_step`).
+- All five host jobs take the solution from `take_completed_commit()`; their completion state is only the child's `commit_state()` handed through, and every `turn()` ignores it.
+- A terminal job is not stepped on; resume takes intermediate checkpoints from `Checkpoint` turns, which this mode never had. No reference to `WfcJob` or `commit_state` in the bridge, sqlite or commands.
+
+Change: in `WfcStage::Complete` such a job goes straight to `begin_commit`; its commit state is the empty payload, as for a state over the checkpoint limit. Jobs with intermediate publications are unchanged.
+
+Law (`🧪️tests/🚶️walk`, fixture, TypeScript oracle): two cases, a final state of 934,608 bytes (57 pages) and one over the checkpoint limit; the headless solve stays within 48 crossings, publishes no state and commits what the interactive run commits.
+
+`tree2`, `engine-job --lib`: 53 passed, 0 failed, 1 ignored. Headless crossings after: 15 and 15. Interactive: 5,623 and 1,347 (the latter is the same count as before the change). Headless crossings before were not measured by this law on the old engine; a saved state of 57 pages alone needs more than 48. TypeScript oracle: 2 pass. `solve` and `oracle` have not run since the checkpoint change (at that point).
+
+Later the same day, `tree2`, after both changes: `engine-solve` 71 passed, `engine-oracle` 8 passed, 0 failed, 0 ignored.

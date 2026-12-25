@@ -1,0 +1,714 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-24 14:09:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-24 14:09:48
+@@ -34,6 +34,11 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️wire/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫙️image-tiles/📦️packages/🦀️rust",
+@@ -526,3 +531,27 @@
+ 
+ [workspace.dependencies.semio-ui-scene]
+ path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust"
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-mounted-fixtures]
++debug = "line-tables-only"
++codegen-units = 64
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-load-tests]
++debug = "line-tables-only"
++codegen-units = 64
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-documents-tests]
++debug = "line-tables-only"
++codegen-units = 64
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-photo-tests]
++debug = "line-tables-only"
++codegen-units = 64
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-reopen-tests]
++debug = "line-tables-only"
++codegen-units = 64
++
++[profile.dev.package.semio-s-artifact-raster-raster-editor-mounted-tests]
++debug = "line-tables-only"
++codegen-units = 64
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,160 @@
++//! 🔁️ Paint, save, close, reopen: a document above the paged threshold comes back through the browser's command door with
++//! the same picture. Prints the turns and the wall time of every open (a native test build with a standing clock: a turn
++//! here ends only when its loan is spent).
++
++use crate::context;
++use semio_os_kernel::os_spr::channel::{encode_app_command, AppCommand, DocumentArchiveLoadState, DocumentArchivePack, PagedAppCommandDecodeCursor};
++use semio_os_kernel::os_store::serialization::ArtifactPackFiles;
++use semio_plugin::artifact_app_laws::{self, fixture_next_host_turn, LAW_DOCUMENT_LOAD_OPERATION};
++use semio_plugin::PluginApp;
++use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterCommand};
++
++const TURN_LIMIT: usize = 1_000_000;
++
++#[semio_framework_async_macros::async_test]
++async fn a_painted_document_above_the_paged_threshold_reopens_with_the_same_picture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for row in fixture["images"].as_array().unwrap() {
++        let size = |name: &str| row[name].as_u64().unwrap() as u32;
++        let mebibytes = size("mebibytes");
++        let files = demo_with_image(size("width"), size("height"));
++        assert!(files.pack.len() > 1 << 20, "{mebibytes} MiB: the archive takes the paged door");
++
++        let mut first = context::app().await;
++        open(&mut first, &files, &format!("{mebibytes} MiB, open")).await;
++        if fixture["paintedMebibytes"] == mebibytes {
++            let untouched = picture(&mut first).await;
++            let stroke = semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "backdrop".into(), tool: "brush".into(), xs: vec![8.5, 116.5, 224.5], ys: vec![8.5, 116.5, 8.5], phase: None, reason: None, gesture: None };
++            context::dispatch(&mut first, RasterCommand::PaintStroke(stroke)).await;
++            assert_ne!(picture(&mut first).await, untouched, "the stroke is visible");
++        }
++        let painted = picture(&mut first).await;
++        let archive = PluginApp::document_archive(&first.0).await.expect("the archive the host stores");
++        drop(first);
++
++        let saved = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: String::new() };
++        let mut second = context::app().await;
++        open(&mut second, &saved, &format!("{mebibytes} MiB, reopen of {} + {} bytes", saved.pack.len(), saved.spr.len())).await;
++        assert_eq!(picture(&mut second).await, painted, "{mebibytes} MiB: the same picture after reopening");
++    }
++}
++
++/// 🖼️ The Demo's document with its emblem replaced by a generated image of the given size, as the files a host stores.
++fn demo_with_image(width: u32, height: u32) -> ArtifactPackFiles {
++    use pack::snapshot::ArtifactPack;
++    use semio_s_artifact_raster_raster_editor::commands::set_active_example::{example_document, example_media};
++
++    let id = semio_s_artifact_raster_raster_examples::art_raster_demo::ID;
++    let mut document = example_document(id).expect("the Demo document");
++    let (asset, mut image) = example_media(id).remove(0);
++    (image.width, image.height) = (width, height);
++    image.frames.truncate(1);
++    image.frames[0].rgba8 = (0..width as usize * height as usize * 4).map(|index| if index % 4 == 3 { 255 } else { (index % 251) as u8 }).collect();
++    let child = semio_s_artifact_raster_raster_model::image_content_child_handle(&asset, &image).with_local_owner(std::sync::Arc::new(image));
++    *document.assets.get_mut(&asset).expect("the Demo names its emblem") = child;
++    let pack = ArtifactPack::encode_pack(&document);
++    let spr = semio_framework_async::poll::resolve_ready(semio_os_kernel::os_store::text_format::empty_document_spr(&document.id.to_string(), semio_s_artifact_raster_raster_model::RASTER_DOCUMENT_SCHEMA));
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
++    ArtifactPackFiles { pack, spr, ops: String::new() }
++}
++
++async fn picture(fixture: &mut context::RasterAppFixture) -> String {
++    let context::RasterAppFixture(app, scope) = fixture;
++    let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++    artifact_app_laws::render_registered_fixture_app(app, body, &context::raster_view_state(), scope.cx()).await.expect("render the composite")
++}
++
++/// 📮️ Opens `files` as the browser does: the load command in wire pages, decoded one step a turn, then one maintenance turn
++/// on the mounted loan and one status poll until the load is ready.
++async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles, label: &str) {
++    let started = std::time::Instant::now();
++    let context::RasterAppFixture(app, scope) = fixture;
++    let cx = scope.cx();
++    let policy = raster_mounted_owner_policy().maintenance;
++    artifact_app_laws::ensure_fixture_cancellation_issuer(app, cx).expect("the cancellation issuer");
++
++    let command = AppCommand::LoadDocumentArchive { seq: 1, archive: DocumentArchivePack { parent_pack: files.pack.clone(), parent_spr: files.spr.clone(), members: Vec::new() } };
++    let mut cursor = PagedAppCommandDecodeCursor::new(encode_app_command(&command).await.expect("the load command's wire pages"));
++    let mut decoded = None;
++    let mut decoding = 0;
++    while decoded.is_none() {
++        decoding += 1;
++        assert!(decoding < TURN_LIMIT, "{label}: never decoded");
++        fixture_next_host_turn(cx).expect("a decode turn");
++        let grant = cx.retained_grant();
++        cx.with_retained_loan(grant, |cx| {
++            cursor.step_original(&mut decoded, cx)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{label}: decode failed: {failure:?}"));
++    }
++    let owner = decoded.as_mut().expect("the decoded command");
++    let Some(AppCommand::LoadDocumentArchive { archive, .. }) = owner.original_command_mut() else { panic!("{label}: another command was decoded") };
++    let mut archive = std::mem::take(archive);
++    let mut admission = semio_plugin::plugin_app_close_prelude::semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty();
++    let mut admitted = false;
++    for turn in 0.. {
++        if admitted {
++            break;
++        }
++        assert!(turn < TURN_LIMIT, "{label}: never admitted");
++        fixture_next_host_turn(cx).expect("an admission turn");
++        let grant = cx.retained_grant();
++        cx.with_retained_loan(grant, |cx| {
++            admitted = match owner.archive_parent_pages_mut() {
++                Some(pages) => PluginApp::begin_command_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut archive, pages, &mut admission, cx)?,
++                None => PluginApp::begin_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut archive, &mut admission, cx)?,
++            };
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{label}: admission failed: {failure:?}"));
++    }
++    for turn in 0.. {
++        assert!(turn < TURN_LIMIT, "{label}: never closed");
++        fixture_next_host_turn(cx).expect("a command close turn");
++        let grant = cx.retained_grant();
++        let mut closed = false;
++        cx.with_retained_loan(grant, |cx| {
++            closed = owner.close_original_step(cx)? && cursor.close_original_step(cx)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{label}: command close failed: {failure:?}"));
++        if closed {
++            break;
++        }
++    }
++
++    let mut turns = 0;
++    loop {
++        turns += 1;
++        assert!(turns < TURN_LIMIT, "{label}: never ready");
++        fixture_next_host_turn(cx).expect("a maintenance turn");
++        let held = cx.retained_grant();
++        let loan = semio_framework_value::RetainedCloneGrant {
++            maximum_items: policy.maximum_items.min(held.maximum_items),
++            maximum_copy_bytes: policy.maximum_copy_bytes.min(held.maximum_copy_bytes),
++            maximum_capacity_bytes: policy.maximum_capacity_bytes.min(held.maximum_capacity_bytes),
++            maximum_release_bytes: policy.maximum_release_bytes.min(held.maximum_release_bytes),
++            maximum_depth: policy.maximum_depth.min(held.maximum_depth),
++        };
++        cx.with_retained_loan(loan, |cx| {
++            PluginApp::maintenance_step(app, cx, loan)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{label}, turn {turns}: maintenance failed: {failure:?}"));
++        fixture_next_host_turn(cx).expect("a poll turn");
++        cx.consume_fuel(1);
++        let status = PluginApp::poll_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::bare_identity(), cx).await.unwrap_or_else(|failure| panic!("{label}, turn {turns}: poll failed: {failure:?}"));
++        match status.state {
++            DocumentArchiveLoadState::Ready => break,
++            DocumentArchiveLoadState::Running | DocumentArchiveLoadState::Pending => {
++                if turns % 64 == 0 {
++                    println!("{label}: turn {turns}, progress {}/{}", status.completed, status.total);
++                }
++            }
++            state => panic!("{label}, turn {turns}: the load ended {state:?} at {}/{}: {}", status.completed, status.total, String::from_utf8_lossy(&status.fault)),
++        }
++    }
++    PluginApp::acknowledge_document_archive_load(app, LAW_DOCUMENT_LOAD_OPERATION).expect("acknowledge the load");
++    println!("{label}: ready after {turns} maintenance turns ({decoding} decode turns) in {:?}", started.elapsed());
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json	2026-12-24 14:09:48
+@@ -0,0 +1,8 @@
++{
++  "images": [
++    { "mebibytes": 1, "width": 512, "height": 512 },
++    { "mebibytes": 5, "width": 1280, "height": 1024 },
++    { "mebibytes": 50, "width": 3200, "height": 4096 }
++  ],
++  "paintedMebibytes": 1
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,95 @@
++/// 🪪️ The authoring identity a browser host drives the guest with: no Work lender of its own, so every hop that needs one
++/// has to be lent by the framework route that takes it.
++fn host_identity() -> semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'static> {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++    let observer: &'static mut Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    EntityIdentityAuthority::new(1usize << 24, observer).expect("host authoring identity admission")
++}
++
++/// 🔎️ Probe: a photo is imported through the staged file command and then painted on, with the browser's stock of
++/// 2^31 per axis, and the first retained sum a 32-bit guest could not hold stops the run with its operands and caller.
++async fn probe_photo_import(side: u32, noise: bool) {
++    #[allow(unused_unsafe)]
++    unsafe {
++        std::env::set_var("SEMIO_WASM32_SUM_PROBE", "1");
++    }
++    let mut seed = 12345_u32;
++    let pixels: Vec<u8> = (0..side * side)
++        .flat_map(|index| {
++            if !noise {
++                return [51, 119, 204, 255];
++            }
++            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345) & 0x7fff_ffff;
++            let grain = ((seed >> 16) & 15) as u8;
++            let (x, y) = (index % side, index / side);
++            [((x * 240 / side) as u8).wrapping_add(grain), ((y * 240 / side) as u8).wrapping_add(grain), 128 + grain * 4, 255]
++        })
++        .collect();
++    let png = semio_framework_pixels::encode_png_rgba8(side, side, &pixels).expect("png");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&png));
++    let mut app = context::app().await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    let chunks = semio_framework::kernel::import_payload_chunks(&payload);
++    let copied = |app: &mut context::RasterAppFixture| app.1.cx().retained_progress().copied_bytes;
++    eprintln!("[probe {side} noise={noise}] png={} payload={} chunks={} copied_at_start={}", png.len(), payload.len(), chunks.len(), copied(&mut app));
++    for chunk in chunks {
++        let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut host_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++        eprintln!("[probe {side}] chunk {} copied={}", chunk.chunk, copied(&mut app));
++    }
++    let outcome = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx(), 1_000_000).await;
++    let total = copied(&mut app);
++    let turns = outcome.as_ref().map(|(_, turns, _)| *turns).ok();
++    eprintln!("[probe-row] side={side} noise={noise} png={} payload={} turns={turns:?} copied={total} per_png_byte={:.1} per_payload_byte={:.1}", png.len(), payload.len(), total as f64 / png.len() as f64, total as f64 / payload.len() as f64);
++    if let Ok((receipt, _, _)) = &outcome {
++        let mut stages = std::collections::BTreeMap::<(&str, &str), [usize; 4]>::new();
++        for turn in &receipt.turn_costs {
++            let row = stages.entry((turn.stage, turn.publication_stage)).or_default();
++            row[0] += 1;
++            row[1] += turn.copied_bytes;
++            row[2] += turn.publication_copied_bytes;
++            row[3] += turn.maintenance_copied_bytes;
++        }
++        for ((stage, publication_stage), [count, bytes, publication, maintenance]) in stages {
++            eprintln!("[probe-stage] side={side} stage={stage} publication_stage={publication_stage} turns={count} copied={bytes} in_publication={publication} in_maintenance={maintenance}");
++        }
++    }
++    assert!(matches!(outcome, Ok((_, _, true))), "retained PNG publication");
++    let current = app.snapshot().expect("the imported document");
++    assert_eq!(current.layers.len(), 1, "the photo is a layer");
++    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&current.layers[0]).to_owned();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
++    let mut stroke = semio_plugin::artifact_app_laws::meta("local");
++    stroke.view_state = Some(context::raster_view_state().into());
++    let command = RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None });
++    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &stroke, policy, &mut host_identity(), app.1.cx()).await.expect("stroke dispatch");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx()).await.expect("settle the stroke");
++    eprintln!("[probe {side}] stroked copied={}", copied(&mut app));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_flat_512() {
++    probe_photo_import(512, false).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_100() {
++    probe_photo_import(100, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_250() {
++    probe_photo_import(250, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_500() {
++    probe_photo_import(500, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_1000() {
++    probe_photo_import(1000, true).await;
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -0,0 +1,47 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-documents-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster archive, reference and collaboration laws"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-framework = { workspace = true }
++semio-framework-async = { workspace = true }
++semio-framework-async-macros = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
++semio-framework-pack-json = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-ui-locale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-s-artifact-raster-raster-editor = { workspace = true }
++semio-s-artifact-raster-raster-examples = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
++semio-s-artifact-stdio-semio-image = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,9 @@
++//! 🧪️ Raster archive, reference and collaboration laws.
++#![cfg(test)]
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++use semio_s_artifact_raster_raster_editor_mounted_fixtures::context;
++include!("../🔬️unit/🧰️prelude/🦀️.rs");
++include!("../🔬️unit/📥️archive-selection/🦀️.rs");
++include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/🧮️import-turns/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -0,0 +1,47 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-load-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster load laws under starved and host grants"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-framework = { workspace = true }
++semio-framework-async = { workspace = true }
++semio-framework-async-macros = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
++semio-framework-pack-json = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-ui-locale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-s-artifact-raster-raster-editor = { workspace = true }
++semio-s-artifact-raster-raster-examples = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
++semio-s-artifact-stdio-semio-image = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,7 @@
++//! 🧪️ Raster load laws under starved and host grants.
++#![cfg(test)]
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++use semio_s_artifact_raster_raster_editor_mounted_fixtures::context;
++include!("../🔬️unit/🧰️prelude/🦀️.rs");
++include!("../🔬️unit/🪫️load-grant-sweep/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -44,3 +44,4 @@
+ serde_json = { workspace = true }
+ semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs	2026-12-24 14:09:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs	2026-12-24 14:09:48
+@@ -4,4 +4,3 @@
+ extern crate semio_os_kernel as store;
+ #[path = "🧪️.rs"]
+ mod unit_tests;
+-include!("../🔬️unit/🪫️load-grant-sweep/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-24 14:09:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-24 14:09:48
+@@ -1,7 +1,3 @@
+-#[path = "../🔬️unit/🧰️context/🦀️.rs"]
+-pub mod context;
++use semio_s_artifact_raster_raster_editor_mounted_fixtures::context;
+ include!("../🔬️unit/🧰️prelude/🦀️.rs");
+ include!("../🔬️unit/🏔️mounted-boot-laws/🦀️.rs");
+-include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+-include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
+-include!("../🔬️unit/🧮️import-turns/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -0,0 +1,44 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-mounted-fixtures"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "The mounted app fixture the raster law crates share, compiled once"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-framework = { workspace = true }
++semio-framework-async = { workspace = true }
++semio-framework-async-macros = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
++semio-framework-pack-json = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-ui-locale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-s-artifact-raster-raster-editor = { workspace = true }
++semio-s-artifact-raster-raster-examples = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
++semio-s-artifact-stdio-semio-image = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,5 @@
++//! 🧰️ The mounted app fixture the raster law crates share: what they instantiate through it is compiled here, once.
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++#[path = "../🔬️unit/🧰️context/🦀️.rs"]
++pub mod context;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -0,0 +1,47 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-photo-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster photo import probe"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-framework = { workspace = true }
++semio-framework-async = { workspace = true }
++semio-framework-async-macros = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
++semio-framework-pack-json = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-ui-locale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-s-artifact-raster-raster-editor = { workspace = true }
++semio-s-artifact-raster-raster-examples = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
++semio-s-artifact-stdio-semio-image = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,7 @@
++//! 🧪️ Raster photo import probe.
++#![cfg(test)]
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++use semio_s_artifact_raster_raster_editor_mounted_fixtures::context;
++include!("../🔬️unit/🧰️prelude/🦀️.rs");
++include!("../🔬️unit/🪫️photo-import-probe/🦀️.rs");
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:09:48
+@@ -0,0 +1,47 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-reopen-tests"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "The reopen law of documents above the paged threshold"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++
++[dev-dependencies]
++semio-os-store-test-support = { path = "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++semio-framework = { workspace = true }
++semio-framework-async = { workspace = true }
++semio-framework-async-macros = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
++semio-framework-pack-json = { workspace = true }
++semio-framework-pixels = { workspace = true }
++semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
++semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
++semio-ui-locale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-s-artifact-raster-raster-editor = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-examples = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
++semio-s-artifact-stdio-semio-image = { workspace = true }
++serde_json = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-editor-mounted-fixtures = { path = "../../../🥣️mounted-fixtures/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs	2026-12-24 14:09:48
+@@ -0,0 +1,7 @@
++//! 🧪️ The reopen law of a raster document above the paged threshold.
++#![cfg(test)]
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++use semio_s_artifact_raster_raster_editor_mounted_fixtures::context;
++#[path = "../🔬️unit/🔁️paged-reopen/🦀️.rs"]
++mod paged_reopen;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts	2026-12-24 14:09:48
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts	2026-12-24 14:09:48
+@@ -1,4 +1,4 @@
+ #!/usr/bin/env repo
+ /** 📦️ raster raster Rust artifact package router. */
+ import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
+-await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-raster-raster", { packages: ["semio-s-artifact-raster-raster", "semio-s-artifact-raster-raster-command-tests", "semio-s-artifact-raster-raster-descriptor", "semio-s-artifact-raster-raster-descriptor-diff", "semio-s-artifact-raster-raster-diff", "semio-s-artifact-raster-raster-editor", "semio-s-artifact-raster-raster-editor-commands", "semio-s-artifact-raster-raster-editor-commands-2", "semio-s-artifact-raster-raster-editor-merge", "semio-s-artifact-raster-raster-editor-commands-3", "semio-s-artifact-raster-raster-merge-set", "semio-s-artifact-raster-raster-opaque-coverage", "semio-s-artifact-raster-raster-editor-modes", "semio-s-artifact-raster-raster-editor-panels", "semio-s-artifact-raster-raster-editor-session", "semio-s-artifact-raster-raster-editor-tests", "semio-s-artifact-raster-raster-editor-scene-tests", "semio-s-artifact-raster-raster-editor-layer-tests", "semio-s-artifact-raster-raster-editor-wire-tests", "semio-s-artifact-raster-raster-editor-mounted-tests", "semio-s-artifact-raster-raster-examples", "semio-s-artifact-raster-raster-fault-notices", "semio-s-artifact-raster-raster-host", "semio-s-artifact-raster-raster-host-retirement-bounds", "semio-s-artifact-raster-raster-host-pixel-pipeline", "semio-s-artifact-raster-raster-host-navigation", "semio-s-artifact-raster-raster-import-ingress", "semio-s-artifact-raster-raster-io", "semio-s-artifact-raster-raster-io-media-bridge", "semio-s-artifact-raster-raster-model", "semio-s-artifact-raster-raster-model-tests", "semio-s-artifact-raster-raster-mutations", "semio-s-artifact-raster-raster-mutations-layer-props", "semio-s-artifact-raster-raster-mutations-layers", "semio-s-artifact-raster-raster-mutations-pixels", "semio-s-artifact-raster-raster-mutations-pixels-tests", "semio-s-artifact-raster-raster-mutations-tests", "semio-s-artifact-raster-raster-selection", "semio-s-artifact-raster-raster-tests", "semio-s-artifact-raster-raster-editor-export-tests", "semio-s-artifact-raster-raster-stroke-history-tests", "semio-s-artifact-raster-raster-vocabulary-tests", "semio-s-artifact-raster-raster-viewer", "semio-s-artifact-raster-raster-io-tests", "semio-s-artifact-raster-raster-flatten-tests", "semio-s-artifact-raster-raster-editor-commands-2-tests", "semio-s-artifact-raster-raster-owned-map"],snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"]});
++await runArtifactRustPackageMain(import.meta.dir, "semio-s-artifact-raster-raster", { packages: ["semio-s-artifact-raster-raster", "semio-s-artifact-raster-raster-command-tests", "semio-s-artifact-raster-raster-descriptor", "semio-s-artifact-raster-raster-descriptor-diff", "semio-s-artifact-raster-raster-diff", "semio-s-artifact-raster-raster-editor", "semio-s-artifact-raster-raster-editor-commands", "semio-s-artifact-raster-raster-editor-commands-2", "semio-s-artifact-raster-raster-editor-merge", "semio-s-artifact-raster-raster-editor-commands-3", "semio-s-artifact-raster-raster-merge-set", "semio-s-artifact-raster-raster-opaque-coverage", "semio-s-artifact-raster-raster-editor-modes", "semio-s-artifact-raster-raster-editor-panels", "semio-s-artifact-raster-raster-editor-session", "semio-s-artifact-raster-raster-editor-tests", "semio-s-artifact-raster-raster-editor-scene-tests", "semio-s-artifact-raster-raster-editor-layer-tests", "semio-s-artifact-raster-raster-editor-wire-tests", "semio-s-artifact-raster-raster-editor-mounted-tests", "semio-s-artifact-raster-raster-editor-mounted-fixtures", "semio-s-artifact-raster-raster-editor-load-tests", "semio-s-artifact-raster-raster-editor-documents-tests", "semio-s-artifact-raster-raster-editor-photo-tests", "semio-s-artifact-raster-raster-editor-reopen-tests", "semio-s-artifact-raster-raster-examples", "semio-s-artifact-raster-raster-fault-notices", "semio-s-artifact-raster-raster-host", "semio-s-artifact-raster-raster-host-retirement-bounds", "semio-s-artifact-raster-raster-host-pixel-pipeline", "semio-s-artifact-raster-raster-host-navigation", "semio-s-artifact-raster-raster-import-ingress", "semio-s-artifact-raster-raster-io", "semio-s-artifact-raster-raster-io-media-bridge", "semio-s-artifact-raster-raster-model", "semio-s-artifact-raster-raster-model-tests", "semio-s-artifact-raster-raster-mutations", "semio-s-artifact-raster-raster-mutations-layer-props", "semio-s-artifact-raster-raster-mutations-layers", "semio-s-artifact-raster-raster-mutations-pixels", "semio-s-artifact-raster-raster-mutations-pixels-tests", "semio-s-artifact-raster-raster-mutations-tests", "semio-s-artifact-raster-raster-selection", "semio-s-artifact-raster-raster-tests", "semio-s-artifact-raster-raster-editor-export-tests", "semio-s-artifact-raster-raster-stroke-history-tests", "semio-s-artifact-raster-raster-vocabulary-tests", "semio-s-artifact-raster-raster-viewer", "semio-s-artifact-raster-raster-io-tests", "semio-s-artifact-raster-raster-flatten-tests", "semio-s-artifact-raster-raster-editor-commands-2-tests", "semio-s-artifact-raster-raster-owned-map"],snapshotSqliteTests:["../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"]});
+diff -ruN a/📋️build-owners.json b/📋️build-owners.json
+--- a/📋️build-owners.json	2026-12-24 14:09:48
++++ b/📋️build-owners.json	2026-12-24 14:09:48
+@@ -16966,6 +16966,36 @@
+       "packages": []
+     },
+     {
++      "name": "semio-s-artifact-raster-raster-editor-mounted-fixtures",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-load-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-documents-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-photo-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-reopen-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
+       "name": "semio-s-artifact-raster-raster-editor-scene-tests",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️scene/📦️packages/🦀️rust/Cargo.toml",
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs	2026-12-24 14:09:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs	2026-12-24 14:09:48
+@@ -156,7 +156,7 @@
+     assert_editor_genesis_children_declared, assert_viewer_genesis_children_declared,
+     admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, arm_host_worker_turns, host_worker_turns_armed, HostWorkerTurnsGuard, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, settle_framework_reserved_admission_counted, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
+     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
+-    fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
++    bare_identity, fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
+     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
+     fixture_step_context_for,fixture_step_context_funded, take_action_turn_gates, load_document, load_paged_document, load_published_documents, load_document_measured, DocumentLoadMeasure, settle_document_archive_load_measured, settle_document_archive_load_observed, join_document, load_document_text, settle_document_archive_load, plugin_load_document, plugin_admit_document_load, plugin_poll_document_load,
+     plugin_load_document_text, plugin_settle_store_constructor, with_document_view,

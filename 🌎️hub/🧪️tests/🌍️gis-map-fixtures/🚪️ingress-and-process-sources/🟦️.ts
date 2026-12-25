@@ -70,7 +70,7 @@ export function checkProcessSources({ repoRoot, committerLaws, fixture, checkpoi
     ? runner.slice(processStart, processEnd).replace("const jobIdB = await cancelGisMapProcessMcpOwner(run, mcpB, fixture.documentId);", runner.slice(cancellationStart, cancellationEnd)) : "";
   const processConforms = (source: string): boolean => {
     const materialize = source.indexOf("await withMaterializedTrustedCatalogBundleV1(");
-    const validate = source.indexOf("await validateAndPublishTrustedStdioGisCandidate(");
+    const validate = source.indexOf("await validateAndPublishTrustedCandidate(");
     const current = source.indexOf("const current = trustedBootstrapCurrent(dataRoot)");
     const publication = source.indexOf("await checkInProcessHeadV1(");
     const peerSubmit = source.indexOf('name: "inference_submit"');
@@ -132,7 +132,7 @@ export function checkProcessSources({ repoRoot, committerLaws, fixture, checkpoi
   };
   if (!processConforms(processSource)) throw new Error("GIS Map proposal process source lost its compiled-generation, two-Author, private-owner, or durable-pair fence");
   const processHostiles = [
-    processSource.replace("await validateAndPublishTrustedStdioGisCandidate(", "void validateAndPublishTrustedStdioGisCandidate("),
+    processSource.replace("await validateAndPublishTrustedCandidate(", "void validateAndPublishTrustedCandidate("),
     processSource.replace("selected.executionProtocol?.appChannelVersion !== DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1", "false"),
     processSource.replace(/await startGisMapProcessMcpClient\(/u, "await Promise.resolve("),
     processSource.replace(/await openGisMapProcessDocumentSocket\(/u, "await Promise.resolve("),

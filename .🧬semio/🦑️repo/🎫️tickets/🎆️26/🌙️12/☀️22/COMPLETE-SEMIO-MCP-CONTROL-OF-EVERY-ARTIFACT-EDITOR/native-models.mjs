@@ -166,8 +166,18 @@ function watched(command, args, options, onLine) {
 
 const capacityArguments = (command, since, grant = memory) => ['capacity', 'run', `--memory=${grant}`, `--cpu=${jobs}`, `--queued-since=${since}`, '--', ...command]
 
+/** 🤐️ Whether the shared store is silent: then `repo capacity run` hangs in a file check without a time limit (blocker g1-m14-668, see native-cargo.sh). */
+const storeSilent = () => process.platform !== 'win32' && spawnSync('stat', [json(join(root, '.cache/f/machine.json')).storeRoot], {stdio: 'ignore', timeout: 5000, killSignal: 'SIGKILL'}).status !== 0
+
 async function governed(command, options, onLine, grant) {
   const since = Date.now()
+  if (storeSilent()) {
+    for (let told = false; hostMiB().spareMiB < (grant ?? memory); told = true) {
+      if (!told) console.error(`the shared store is silent: runs without repo capacity run once ${grant ?? memory} MB are spare`)
+      await new Promise(done => setTimeout(done, 5000))
+    }
+    return watched(command[0], command.slice(1), {...options, shell: false}, onLine)
+  }
   for (let refused = 0; ; ) {
     const status = await watched('repo', capacityArguments(command, since, grant), {...options, shell: process.platform === 'win32'}, onLine)
     if (status !== 75 && !(status === 2 && ++refused < 10)) return status
@@ -185,7 +195,9 @@ function selectors(manifest, producer, target, compositions) {
 function passArguments(pass, base) {
   const args = profile.appendCargoProfileSelectorsV1(base(pass), selectors(pass.manifest, 'artifact', pass.target, pass.packages.map(row => row.name)))
   // MODEL_LEAN links a thin-LTO component lean for a measurement, without a change of the source and its stamp
-  return process.env.MODEL_LEAN ? args.map(argument => argument.startsWith(`--config=profile.${mode}.lto=`) ? `--config=profile.${mode}.lto="off"` : argument) : args
+  const linked = process.env.MODEL_LEAN ? args.map(argument => argument.startsWith(`--config=profile.${mode}.lto=`) ? `--config=profile.${mode}.lto="off"` : argument) : args
+  // MODEL_NAMES keeps the wasm name section, so that a guest profile reads as function names; the instructions are the same
+  return process.env.MODEL_NAMES ? linked.map(argument => argument.startsWith(`--config=profile.${mode}.strip=`) ? `--config=profile.${mode}.strip="none"` : argument) : linked
 }
 
 function queue(wanted, size) {
@@ -535,14 +547,14 @@ const tell = text => {
 
 /** 🔗️ The second Cargo run of a package (link-plan.mjs): a heavy link holds heavy-link.lock, so that none of our builds or gateways runs beside it, and starts when enough memory is available or after ten minutes anyway. */
 async function linkStep(args, read, pass) {
-  const plugin = pass.targets[0].pluginId, peakMiB = linkMiB(pass), repeated = Boolean(process.env.MODEL_LINK_JOBS), since = Date.now()
+  const plugin = pass.targets[0].pluginId, peakMiB = linkMiB(pass), since = Date.now()
   const measured = join(out, `link-${plugin}.time`)
   rmSync(measured, {force: true})
   try {
     let plan
     for (let told = false; ; told = true) {
       const host = hostMiB()
-      plan = planLink({peakMiB, ...host, waitedMinutes: (Date.now() - since) / 60000, repeated})
+      plan = planLink({peakMiB, ...host, waitedMinutes: (Date.now() - since) / 60000})
       if (plan.alone && !existsSync(heavyLock)) writeFileSync(heavyLock, `${process.pid} ${process.env.NATIVE_SLOT ?? ''}\n`)
       if (plan.action === 'link') break
       if (!told) tell(`${plugin}: the link peaks near ${peakMiB} MB and ${host.availableMiB} MB are available; it runs alone and starts at ${linkLimits.startAvailable} MB or after ${linkLimits.waitMinutes} minutes`)

@@ -1,0 +1,179 @@
+{
+ "name": "all-forbidden-not-rechecked",
+ "hand": "Both A nodes see no M in the current graph, so both add one.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [
+   {
+    "group": "g0",
+    "pattern": {
+     "nodes": [
+      {
+       "var": "m",
+       "kind": "M",
+       "ports": [],
+       "ensure": false
+      }
+     ],
+     "edges": []
+    }
+   }
+  ],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "m",
+     "kind": "M",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "all",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   },
+   {
+    "nodes": {
+     "x": "b"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     },
+     {
+      "nodes": {
+       "x": "b"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "m-1",
+      "kind": "M",
+      "name": "",
+      "x": 80.0,
+      "y": 80.0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "m-2",
+      "kind": "M",
+      "name": "",
+      "x": 80.0,
+      "y": 80.0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

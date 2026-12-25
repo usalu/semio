@@ -1,0 +1,251 @@
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+@@ -111,6 +111,7 @@
+     pub fn upload_image_piece_key(&mut self,key:&str,x:u32,y:u32,width:u32,height:u32,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{
+         let refused=||semio_framework_pixels::RasterError::Codec("Image piece outside its picture".into());
+         if width==0||height==0||width>128||height>128{return Err(refused().into());}
++        if self.uploads.contains(key){self.drain_uploads()?;}
+         let mut decoder=PngScanlineDecoder::new(bytes)?;
+         let (across,down)=(decoder.width(),decoder.height());
+         if across==0||down==0||across>width||down>height{return Err(refused().into());}
+@@ -183,6 +184,23 @@
+         if self.share_picture(source,key){self.settle_held();self.images_changed();}
+         true
+     }
++    /// 🕰️ [`RasterHost::share_image_key`] for a picture that is still to change under `key`: held strokes stay on it until
++    /// [`RasterHost::name_image_key`] or a newer picture.
++    pub fn borrow_image_key(&mut self,source:&str,key:&str)->bool{
++        let queued=self.uploads.follow(source,key);
++        let Some(image)=self.picture_of(source).cloned() else{return queued};
++        if !queued{self.uploads.remove(key);}
++        self.set_picture(key,image);
++        self.tag_picture(key,Some(String::new()));
++        self.settle_held();
++        self.images_changed();
++        true
++    }
++    /// 🏷️ Says that the picture of `key` is the published image `name` from now on, after all its changes are drawn.
++    pub fn name_image_key(&mut self,key:&str,name:&str){
++        self.show_picture_as(key,name);
++        self.settle_held();
++    }
+     /// 🗑️ Releases the image of a key the document no longer names, with any decode still queued for it.
+     pub fn release_image_key(&mut self,key:&str){
+         self.uploads.remove(key);
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -186,6 +186,16 @@
+     #[wasm_bindgen(js_name = uploadRasterImagePieceKey)]
+     pub fn upload_raster_image_piece_key(&mut self, key: &str, x: u32, y: u32, width: u32, height: u32, bytes: &[u8]) -> Result<(), JsValue> {
+         self.mutate().host.upload_image_piece_key(key, x, y, width, height, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
++    }
++
++    #[wasm_bindgen(js_name = borrowRasterImageKey)]
++    pub fn borrow_raster_image_key(&mut self, source: &str, key: &str) -> bool {
++        self.mutate().host.borrow_image_key(source, key)
++    }
++
++    #[wasm_bindgen(js_name = nameRasterImageKey)]
++    pub fn name_raster_image_key(&mut self, key: &str, name: &str) {
++        self.mutate().host.name_image_key(key, name);
+     }
+ 
+     #[wasm_bindgen(js_name = shareRasterImageKey)]
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
+@@ -8,7 +8,7 @@
+ //! layer or mask; meanwhile the row says `previous`, the digest of the newest picture of that place which arrived.
+ 
+ use serde_json::Value;
+-use std::{cell::RefCell, collections::{HashMap, HashSet}, sync::Arc};
++use std::{cell::RefCell, collections::{HashMap, HashSet, VecDeque}, sync::Arc};
+ use ui_contract::window_resource::{window_content_key, ContentEntry, SceneContentStore, WindowResource, WindowResourcePage, WindowResourceReader, WINDOW_RESOURCE_CONTENT_BODY_KEY};
+ 
+ /// 📨️ Resources one surface asks for at a time.
+@@ -246,6 +246,7 @@
+ thread_local! {
+     static SURFACES: RefCell<HashMap<(String, String), Surface>> = RefCell::new(HashMap::new());
+     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
++    static COMPLETE: RefCell<VecDeque<String>> = const { RefCell::new(VecDeque::new()) };
+     static NOTICES: RefCell<HashMap<(String, String), PaintImageNotice>> = RefCell::new(HashMap::new());
+ }
+ 
+@@ -303,7 +304,7 @@
+ /// publication that neither names content nor pages a lane.
+ pub fn receive_paint_publication(window: &str, surface_key: &str, paged: &[PagedPaintLane], fields: PaintFields<'_>, carrier: Option<&str>) -> u32 {
+     let key = (window.to_owned(), surface_key.to_owned());
+-    if paged.is_empty() && !fields.assets.contains("\"content\":") && !fields.assets.contains("\"pieces\":") {
++    if paged.is_empty() && !["\"content\":", "\"pieces\":", "\"changed\":"].iter().any(|member| fields.assets.contains(member)) {
+         SURFACES.with(|surfaces| surfaces.borrow_mut().remove(&key));
+         return 0;
+     }
+@@ -339,6 +340,9 @@
+             .chain(rows.iter().flat_map(|(key, row)| {
+                 row.get("pieces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(move |reference| (!visible.contains(key), key.clone(), ContentEntry { name: reference.to_owned(), reference: reference.to_owned() }))
+             }))
++            .chain(rows.iter().flat_map(|(key, row)| {
++                change_content(row).map(move |reference| (!visible.contains(key), key.clone(), ContentEntry { name: reference.to_owned(), reference: reference.to_owned() }))
++            }))
+             .collect::<Vec<_>>();
+         named.sort_by_key(|(hidden, _, _)| *hidden);
+         let shown = named.iter().filter(|(hidden, _, _)| !hidden).count();
+@@ -398,8 +402,46 @@
+     let named = SURFACES.with(|surfaces| surfaces.borrow().values().flat_map(|surface| surface.entries.iter().map(|entry| entry.name.clone()).chain(surface.places.values().filter_map(|place| place.arrived.clone()))).collect::<HashSet<_>>());
+     CACHE.with(|cache| cache.borrow_mut().trim(&named, PAINT_CONTENT_IDLE_BYTES));
+     revision
++}
++
++/// 🧠️ The most images remembered as known whole.
++const PAINT_COMPLETE_KEPT: usize = 64;
++
++fn complete(digest: &str) -> bool {
++    paint_asset_content(digest).is_some() || COMPLETE.with(|held| held.borrow().iter().any(|held| held == digest))
++}
++
++/// 🩹️ The content a change row needs: its changed tiles and, where this page knows none of the images the change starts
++/// from, the key that asks for all of the image. A change whose tiles and base are here makes its image known whole.
++fn change_content(row: &Value) -> impl Iterator<Item = &str> {
++    let changed = row.get("changed").and_then(Value::as_str);
++    let digest = row.get("digest").and_then(Value::as_str);
++    let based = digest.into_iter().chain(row.get("from").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)).any(complete);
++    if let (Some(changed), Some(digest)) = (changed, digest) {
++        if based && paint_asset_content(changed).is_some() {
++            know_paint_image(digest);
++        }
++    }
++    changed.into_iter().chain(row.get("whole").and_then(Value::as_str).filter(|_| !based))
+ }
+ 
++/// 🧠️ Remembers that the image `digest` is known whole.
++pub fn know_paint_image(digest: &str) {
++    COMPLETE.with(|held| {
++        let mut held = held.borrow_mut();
++        held.retain(|held| held != digest);
++        held.push_back(digest.to_owned());
++        if held.len() > PAINT_COMPLETE_KEPT {
++            held.pop_front();
++        }
++    });
++}
++
++/// 🫳️ A canvas could not rebuild `digest` from what the page knows: the next publication asks for the image whole.
++pub fn forget_paint_image(digest: &str) {
++    COMPLETE.with(|held| held.borrow_mut().retain(|held| held != digest));
++}
++
+ /// 🗂️ The content text of a digest, whichever surface received it.
+ pub fn paint_asset_content(digest: &str) -> Option<Arc<String>> {
+     CACHE.with(|cache| cache.borrow().held.get(digest).map(|(body, _)| body.clone()))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -127,9 +127,12 @@
+     }
+     let digest = cache.asset_digests.get(previous).cloned();
+     let flat = cache.placeholders.get(previous).copied();
+-    if (digest.is_none() && flat.is_none()) || !host.share_image_key(previous, &next) {
++    if (digest.is_none() && flat.is_none()) || !host.borrow_image_key(previous, &next) {
+         return;
+     }
++    if cache.drawn.contains(&(previous.to_owned(), PAINT2D_INCOMPLETE.to_owned())) {
++        cache.drawn.insert((next.clone(), PAINT2D_INCOMPLETE.to_owned()));
++    }
+     if let Some((_, unavailable)) = flat {
+         cache.placeholders.insert(next.clone(), (host.image_key_identity(&next), unavailable));
+     }
+@@ -150,6 +153,10 @@
+         .flat_map(|(slot, key)| [Some(key.as_str()), slots.get(&format!("pixels:{}", &slot[5..])).map(String::as_str)]).flatten().collect();
+     for (key, row) in &rows {
+         let digest = paint2d_asset_digest(row);
++        if row.get("from").is_some() {
++            change_raster_picture(host, cache, key, row, digest);
++            continue;
++        }
+         if row.get("pieces").or_else(|| row.get("batches")).is_some() {
+             if !unmasked.contains(key.as_str()) {
+                 draw_raster_pieces(host, cache, key, row, digest);
+@@ -318,21 +325,63 @@
+     }
+     let inline = row.get("batches").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|batch| (paint2d_batch_name(batch), batch.to_owned()));
+     let named = row.get("pieces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)
+-        .filter_map(|reference| semio_ui_retained_tree::paint_content::paint_asset_content(reference).map(|body| (reference.to_owned(), body.as_str().to_owned())));
++        .filter_map(|reference| semio_ui_retained_tree_paint_content::paint_asset_content(reference).map(|body| (reference.to_owned(), body.as_str().to_owned())));
+     for (name, batch) in inline.chain(named) {
+         if !cache.drawn.insert((key.to_owned(), name)) {
+             continue;
+         }
+-        for piece in batch.split(';') {
+-            let mut parts = piece.split(',');
+-            let mut number = || parts.next().and_then(|part| part.parse::<u32>().ok());
+-            let (Some(x), Some(y), Some(width), Some(height)) = (number(), number(), number(), number()) else { continue };
+-            let Some(bytes) = parts.next().and_then(paint2d_png_bytes) else { continue };
+-            let _ = host.upload_image_piece_key(key, x, y, width, height, &bytes);
++        draw_raster_batch(host, key, &batch);
++    }
++    let incomplete = (key.to_owned(), PAINT2D_INCOMPLETE.to_owned());
++    if row.get("pending").is_some() {
++        cache.drawn.insert(incomplete);
++    } else {
++        cache.drawn.remove(&incomplete);
++        if let Some(digest) = cache.asset_digests.get(key) {
++            semio_ui_retained_tree_paint_content::know_paint_image(digest);
++            host.name_image_key(key, digest);
+         }
+     }
+ }
+ 
++/** 🚧️ The member of [`RasterSyncCache::drawn`] that marks a picture as not whole yet. */
++const PAINT2D_INCOMPLETE: &str = "";
++
++fn draw_raster_batch(host: &mut RasterHost, key: &str, batch: &str) {
++    for piece in batch.split(';') {
++        let mut parts = piece.split(',');
++        let mut number = || parts.next().and_then(|part| part.parse::<u32>().ok());
++        let (Some(x), Some(y), Some(width), Some(height)) = (number(), number(), number(), number()) else { continue };
++        let Some(bytes) = parts.next().and_then(paint2d_png_bytes) else { continue };
++        let _ = host.upload_image_piece_key(key, x, y, width, height, &bytes);
++    }
++}
++
++/** 🩹️ Brings the picture of `key` to a changed image: the changed tiles alone over an image it holds whole, all before the
++ * next frame; over the whole earlier picture this page still has where the host holds none; else the picture stays as it is
++ * until the image comes whole. */
++fn change_raster_picture(host: &mut RasterHost, cache: &mut RasterSyncCache, key: &str, row: &Value, digest: String) {
++    if cache.asset_digests.get(key) == Some(&digest) {
++        return;
++    }
++    let Some(batch) = row.get("changed").and_then(Value::as_str).and_then(semio_ui_retained_tree_paint_content::paint_asset_content) else { return };
++    let from: Vec<&str> = row.get("from").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
++    let incomplete = (key.to_owned(), PAINT2D_INCOMPLETE.to_owned());
++    let near = !cache.drawn.contains(&incomplete) && cache.asset_digests.get(key).is_some_and(|held| from.contains(&held.as_str()));
++    if !near {
++        let rebuilt = from.iter().rev().find_map(|base| paint2d_content_bytes(row, base).map(|bytes| (*base, bytes)));
++        if !rebuilt.is_some_and(|(base, bytes)| host.begin_upload_named_image_key(key, base, &bytes).is_ok()) {
++            semio_ui_retained_tree_paint_content::forget_paint_image(&digest);
++            return;
++        }
++        cache.drawn.remove(&incomplete);
++    }
++    draw_raster_batch(host, key, &batch);
++    host.name_image_key(key, &digest);
++    semio_ui_retained_tree_paint_content::know_paint_image(&digest);
++    cache.asset_digests.insert(key.to_owned(), digest);
++}
++
+ /** 🧊️ The encoded bytes of one row whose `mime` this renderer decodes, from its inline `data` or the content that arrived — the wgpu twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
+ fn paint2d_asset_bytes(row: &Value) -> Option<Vec<u8>> {
+     if row.get("mime").and_then(Value::as_str) != Some("image/png") {
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+@@ -122,6 +122,12 @@
+ 
+     /// 🏷️ Notes which published content the picture of `key` holds.
+     pub(crate) fn tag_picture(&mut self,key:&str,tag:Option<String>){self.held.pictures.entry(key.to_owned()).or_default().tag=tag;}
++
++    /// 🪧️ Tags the picture of `key` with `name` where the publication names its pictures; an unnamed one is known by its key.
++    pub(crate) fn show_picture_as(&mut self,key:&str,name:&str){
++        let picture=self.held.pictures.entry(key.to_owned()).or_default();
++        picture.tag=picture.named.is_some().then(||name.to_owned());
++    }
+ 
+     /// 🫂️ Gives `key` the picture of `source`; `false` when it already showed it.
+     pub(crate) fn share_picture(&mut self,source:&str,key:&str)->bool{

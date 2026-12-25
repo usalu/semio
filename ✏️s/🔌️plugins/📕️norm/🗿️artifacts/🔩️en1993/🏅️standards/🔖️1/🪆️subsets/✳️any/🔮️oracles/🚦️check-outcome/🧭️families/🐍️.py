@@ -271,7 +271,7 @@ def fire_rows(doc, fire, combos):
 
     t_req = 0.0 if at(1e-6) <= 0 else brentq(at, 1e-6, 0.5, xtol=1e-7)
     out.append((f"en1993.1-2.prot.{fid}", t_req / fire["protectionThickness"] if fire["protectionThickness"] > 0 else math.inf))
-    out.append((f"en1993.1-2.theta.{fid}", theta_a / theta_cr))
+    out.append((f"en1993.1-2.theta.{fid}", (theta_a + 273.15) / (theta_cr + 273.15)))
     if member and section and material:
         ky, ke = interp(K_Y, theta_a), interp(K_E, theta_a)
         fy = material["fy"]

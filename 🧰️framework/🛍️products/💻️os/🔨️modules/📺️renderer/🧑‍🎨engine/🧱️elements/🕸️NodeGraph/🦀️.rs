@@ -1,6 +1,9 @@
 //! 🕸️ OS DAG render-session composition over neutral General scene records.
 use semio_framework_surface::node_graph::{GraphPortRecord,GraphNodeRecord,GraphEdgeRecord,NodeGraphScenePayload,SelectionGather};
 pub use canvas;
+#[path = "🏷️marks/🦀️.rs"]
+mod marks;
+pub use marks::drop_rows;
 #[path = "⏳️evaluation/🦀️.rs"]
 mod evaluation;
 pub use evaluation::{graph_evaluation, GraphEvaluation, GraphEvaluationPhase};
@@ -306,7 +309,11 @@ impl GraphHost {
         if self.last_payload_signature != Some(signature) {
             let viewport = self.last_payload_signature.map(|_| self.viewport()).or(payload.viewport);
             let fixture = fixture_from_node_graph_records(&payload.nodes, &payload.edges, viewport.as_ref());
+            let marks = std::mem::take(&mut self.dag.paint.marks);
+            let declared = std::mem::take(&mut self.dag.pointer.drop_rows);
             self.dag = DagHost::from_host_snapshot_without_layout(fixture);
+            self.dag.set_marks(marks);
+            self.dag.pointer.drop_rows = declared;
             let (width, height, dpr) = self.viewport_size;
             self.dag.viewport.set_viewport(width, height, dpr);
             self.last_payload_signature = Some(signature);
@@ -373,7 +380,11 @@ impl GraphHost {
     fn sync_from_scene_value(&mut self, value: &Value) -> Result<(), NodeGraphError> {
         let mut payload = payload_from_json(value)?;
         expand_payload_pack_fields(&mut payload)?;
-        self.sync_from_payload(&payload)
+        self.sync_from_payload(&payload)?;
+        self.dag.set_marks(dag::DagMarks::from_json(&value.get("marks").map(Value::to_string).unwrap_or_default()));
+        let editable = value.get("editable").and_then(Value::as_bool) != Some(false);
+        self.dag.pointer.drop_rows = if editable { drop_rows(payload.capabilities_json.as_deref()) } else { Default::default() };
+        Ok(())
     }
 
     pub fn paint_scene(&self, scene: &mut canvas::Scene, width: u32, height: u32, dpr: f64) {

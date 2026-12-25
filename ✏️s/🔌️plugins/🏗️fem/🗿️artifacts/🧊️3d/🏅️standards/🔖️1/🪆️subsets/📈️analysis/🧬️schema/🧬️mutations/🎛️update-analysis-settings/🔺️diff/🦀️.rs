@@ -15,12 +15,7 @@ pub fn diff(payload: &UpdateAnalysisSettings, base: &Fem3dSnapshotValue) -> prot
     if let Some(breach) = analysis_breach(&payload.settings) {
         return invariant(breach, Vec::new());
     }
-    let settings = &payload.settings;
-    let patch = Fem3dAnalysisPatch {
-        modal_count: (settings.modal_count != base.analysis.modal_count).then_some(settings.modal_count),
-        buckling_count: (settings.buckling_count != base.analysis.buckling_count).then_some(settings.buckling_count),
-        deformation_scale: (settings.deformation_scale != base.analysis.deformation_scale).then_some(settings.deformation_scale),
-    };
+    let patch = Fem3dAnalysisPatch::between(&base.analysis, &payload.settings);
     protocol::MutationOutcome::new(Fem3dDiff { analysis: Some(patch), ..Default::default() })
 }
 //#endregion 🔖️Diff

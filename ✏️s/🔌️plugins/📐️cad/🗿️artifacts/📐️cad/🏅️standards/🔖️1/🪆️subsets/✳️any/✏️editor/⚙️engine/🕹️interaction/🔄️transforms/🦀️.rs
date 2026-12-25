@@ -5,7 +5,7 @@
 //! @see [`super::commit_session`]
 
 use super::{CommitRefusal, RefusalReason};
-use super::results::{shape_bounds, topology_of, CreatedObject, Replacement};
+use super::results::{shape_bounds, topology_of, Copied, CreatedObject, Replacement};
 use super::hosts::host_span;
 use super::scene::{add, cross, dot, norm, openings_attribute, rotate, scale, sub, unit, Point};
 use super::{parse_vec3, target_id, CommitOutcome, Request};
@@ -105,8 +105,10 @@ pub fn rotate_selection(request: &Request<'_, impl Fn(&str) -> String>) -> Resul
         let offsets = offsets(request, &ids, map);
         return Ok(CommitOutcome::Rotate { targets: ids, axis: [0.0, 0.0, 1.0], angle, offsets });
     }
-    let created = selection(request, &ids)?.iter().map(|object| keeping_openings(request, object, false, plain(CadObject { id: (request.next_id)("object"), origin: map(object.origin), orientation: Some(compose(turn, orientation(object))), ..object.clone() }))).collect();
-    Ok(CommitOutcome::Replace(Replacement::new(created, Vec::new())))
+    let objects = selection(request, &ids)?;
+    let created: Vec<CreatedObject> = objects.iter().map(|object| keeping_openings(request, object, false, plain(CadObject { id: (request.next_id)("object"), origin: map(object.origin), orientation: Some(compose(turn, orientation(object))), ..object.clone() }))).collect();
+    let copies = objects.iter().zip(&created).map(|(source, copy)| Copied { id: copy.object.id.clone(), source: source.id.clone(), reflected: false }).collect();
+    Ok(CommitOutcome::Replace(Replacement { copies, ..Replacement::new(created, Vec::new()) }))
 }
 
 type Imported = std::cell::OnceCell<std::collections::HashMap<String, String>>;
@@ -193,13 +195,17 @@ pub fn mirror(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOu
     let objects = selection(request, &ids)?;
     let imported = Imported::new();
     let mut created = Vec::new();
+    let mut copies = Vec::new();
     for object in &objects {
         let id = if keep { (request.next_id)("object") } else { object.id.clone() };
+        if keep {
+            copies.push(Copied { id: id.clone(), source: object.id.clone(), reflected: true });
+        }
         let flipped = host_span(request.scene, &object.id).is_some_and(|(start, end, ..)| dot(sub(end, start), rotate(orientation(object), [0.0, 1.0, 0.0])).abs() > 0.5 * norm(sub(end, start)));
         created.push(keeping_openings(request, object, flipped, reflected(request, object, &imported, heading, &reflect, id)?));
     }
     let consumed = if keep { Vec::new() } else { objects.into_iter().map(|object| object.id).collect() };
-    Ok(CommitOutcome::Replace(Replacement::new(created, consumed)))
+    Ok(CommitOutcome::Replace(Replacement { copies, ..Replacement::new(created, consumed) }))
 }
 
 /// 📏️ The factors per local axis that scale `object` by `factor` along the world direction `axis`, when it lies along one.

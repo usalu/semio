@@ -134,10 +134,10 @@ pub async fn submit_commands(handle: &db::ArtifactHandle, actor: &ActorId, batch
 /// 🧾️ Publishes one durable receipt. The relay and the head edit name the operations this submit committed.
 pub async fn submit_admitted_batch(handle: &db::ArtifactHandle, actor: &ActorId, batch_id: u64, batch: db::document::CommandBatch, policy: protocol::MergePolicy) -> (ServerFrame, Option<ServerFrame>) {
     let group_id = batch.atomic_edit().map(|group| group.edit_id.clone());
-    let envelopes = batch.share_envelopes();
+    let envelopes = batch.envelopes.clone();
     match handle.submit(batch, db::document::SubmitOptions { durability: db::DurabilityClass::Fsync, policy }).await {
         Ok(Ok(receipt)) => {
-            let committed: Vec<MutationEnvelope> = envelopes.into_vec().into_iter().zip(&receipt.operations).filter(|(_, operation)| operation.outcome == db::document::OperationOutcome::Applied).map(|(envelope, _)| envelope).collect();
+            let committed: Vec<MutationEnvelope> = envelopes.into_iter().zip(&receipt.operations).filter(|(_, operation)| operation.outcome == db::document::OperationOutcome::Applied).map(|(envelope, _)| envelope).collect();
             let head_edit_id = group_id.or_else(|| committed.last().map(|envelope| envelope.mutation_id.0.clone())).unwrap_or_else(|| receipt.command_id.0.clone());
             let frontier = engine_frontier_to_wire(&receipt.frontier, head_edit_id);
             let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Received, AckStage::Persisted, AckStage::Applied { outcome: Box::new(ApplyOutcome::Accepted) }], frontier: frontier.clone() };

@@ -160,3 +160,7 @@ pub mod presence {
     pub mod schema;
 }
 //#endregion 🪢️Mounts
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

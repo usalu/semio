@@ -113,6 +113,7 @@ macro_rules! bim_label_rows_faults {
     option_automatic: "Automatic", "Automatisch";
     option_height: "Height (0 = storey top)", "Höhe (0 = bis Geschossdecke)";
     option_offset: "Base offset", "Basisversatz";
+    option_radius: "Fillet radius (m)", "Ausrundungsradius (m)";
     option_location: "Location line", "Bezugslinie";
     option_location_center: "Centre line", "Mittellinie";
     option_location_interior: "Interior face", "Innenseite";
@@ -160,7 +161,13 @@ macro_rules! bim_label_rows_faults {
     fault_clipboard_storey_missing: "There is no storey to place the copies on.", "Es gibt kein Geschoss, auf das die Kopien gesetzt werden können.";
     fault_clipboard_rejected: "The copies do not fit the model here, for example because a type is missing.", "Die Kopien passen hier nicht in das Modell, etwa weil ein Typ fehlt.";
     fault_corner_none: "These walls never meet or already form that corner.", "Diese Wände treffen sich nicht oder bilden die Ecke bereits.";
-    fault_match_kind: "Properties are only copied between elements of the same kind.", "Eigenschaften werden nur zwischen Bauteilen derselben Art übertragen.";
+    fault_fillet_parallel: "These members are parallel, so there is nothing to round.", "Diese Bauteile sind parallel, daher gibt es nichts auszurunden.";
+    fault_fillet_curved: "Only straight walls and beams can be rounded.", "Nur gerade Wände und Träger lassen sich ausrunden.";
+    fault_fillet_radius: "The radius does not fit: at most {max} m here.", "Der Radius passt nicht: hier höchstens {max} m.";
+    fault_fillet_mixed: "Pick two walls or two beams.", "Wählen Sie zwei Wände oder zwei Träger.";
+    fault_fillet_opening: "A door, window or void would no longer fit its wall.", "Eine Tür, ein Fenster oder eine Aussparung passt dann nicht mehr in die Wand.";
+    fault_stair_landing: "The landing of an L turn must be at least as deep as the stair is wide, or the flights overlap.", "Das Podest einer L-Treppe muss mindestens so tief sein, wie die Treppe breit ist, sonst überschneiden sich die Läufe.";
+    fault_match_kind:"Properties are only copied between elements of the same kind.", "Eigenschaften werden nur zwischen Bauteilen derselben Art übertragen.";
     fault_match_same: "The element already has the type and properties of the source.", "Das Bauteil hat Typ und Eigenschaften der Vorlage bereits.";
     fault_join_wall_missing: "Select at least one wall.", "Wählen Sie mindestens eine Wand aus.";
     fault_join_unchanged: "The selected walls are already like this.", "Die ausgewählten Wände sind bereits so.";
@@ -172,6 +179,9 @@ macro_rules! bim_label_rows_faults {
     fault_group_too_few: "A group needs at least two elements: select one more.", "Eine Gruppe braucht mindestens zwei Bauteile: wählen Sie ein weiteres aus.";
     fault_group_missing: "No selected element belongs to a group: select a grouped element, or group elements first (Ctrl/Cmd+G).", "Kein ausgewähltes Bauteil gehört zu einer Gruppe: wählen Sie ein gruppiertes Bauteil aus oder gruppieren Sie zuerst Bauteile (Strg/Befehl+G).";
 
+    tags_placed: "{count} tags placed.", "{count} Kennzeichnungen gesetzt.";
+    fault_tag_none_untagged: "Every element of these categories is already tagged.", "Alle Bauteile dieser Kategorien sind bereits gekennzeichnet.";
+    fault_tag_category_unknown: "This category cannot be tagged.", "Diese Kategorie lässt sich nicht kennzeichnen.";
     fault_selection_hidden_elsewhere: "A group in the selection has elements hidden in view {window}. Run Show All Elements, then try again.", "Eine Gruppe der Auswahl hat in der Ansicht {window} ausgeblendete Elemente. Führen Sie „Alle Bauteile anzeigen“ aus und versuchen Sie es erneut.";
     fault_bcf_imported: "{imported} issues imported, {skipped} skipped.", "{imported} Anliegen importiert, {skipped} übersprungen.";
     fault_bcf_imported_unlinked: "{imported} issues imported, {skipped} skipped. Elements named by the issues but missing from this model: {missing}. The issues are not linked to them.", "{imported} Anliegen importiert, {skipped} übersprungen. Von den Anliegen genannte Bauteile, die in diesem Modell fehlen: {missing}. Die Anliegen sind nicht mit ihnen verknüpft.";
@@ -236,6 +246,7 @@ macro_rules! bim_label_rows_faults {
     utility_draw_section: "Draw section", "Schnitt zeichnen";
     utility_draw_elevation: "Draw elevation", "Ansicht zeichnen";
     utility_corner: "Trim or extend two walls to a corner", "Zwei Wände zur Ecke stutzen oder verlängern";
+    utility_fillet: "Fillet two walls or beams", "Zwei Wände oder Träger ausrunden";
     utility_match: "Match type and properties", "Typ und Eigenschaften übertragen";
     utility_split: "Split beam or slab", "Träger oder Decke teilen";
     utility_paste: "Paste", "Einfügen";

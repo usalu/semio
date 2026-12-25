@@ -18,8 +18,8 @@
     {"metresPerPixel": 0.0042, "maxPixels": 100, "metres": 0.2, "pixels": 47.61904761904762, "en": "0.2 m", "de": "0,2 m"}
   ],
   "readouts": [
-    {"lonLat": [8.5417, 47.3769], "text": "47.37690, 8.54170"},
-    {"lonLat": [-0.5, -1], "text": "-1.00000, -0.50000"}
+    {"lonLat": [8.5417, 47.3769], "en": "47.37690, 8.54170", "de": "47,37690; 8,54170"},
+    {"lonLat": [-0.5, -1], "en": "-1.00000, -0.50000", "de": "-1,00000; -0,50000"}
   ],
   "lengthTexts": [
     {"metres": 850, "en": "850 m", "de": "850 m"},
@@ -32,9 +32,9 @@
     {"squareMetres": 2450000, "en": "2.45 km²", "de": "2,45 km²"}
   ],
   "legend": [
-    {"layer": "positions", "geometry": "point", "en": "Positions", "de": "Positionen"},
+    {"layer": "regions", "geometry": "area", "en": "Areas", "de": "Gebiete"},
     {"layer": "routes", "geometry": "line", "en": "Routes", "de": "Routen"},
-    {"layer": "regions", "geometry": "area", "en": "Areas", "de": "Gebiete"}
+    {"layer": "positions", "geometry": "point", "en": "Positions", "de": "Positionen"}
   ],
   "handleNames": [
     {"index": 1, "midpoint": false, "label": "Track", "en": "Vertex 2 of Track", "de": "Stützpunkt 2 von Track"},

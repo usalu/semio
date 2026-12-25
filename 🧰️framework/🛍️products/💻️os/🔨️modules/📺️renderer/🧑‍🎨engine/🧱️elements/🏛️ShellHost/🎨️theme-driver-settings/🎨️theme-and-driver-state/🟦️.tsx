@@ -1,4 +1,6 @@
 /** 🎨️ The theme and driver state and the theme save callbacks of the theme driver settings hook. */
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { type LocalizedLabel } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
@@ -49,22 +51,21 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
     return null;
   }, [appLabelsOverlay, session?.app.actions, session?.app.commands, uiLocale, uiTerminology]);
   const [shortcutQuery, setShortcutQuery] = useState("");
-  const shortcutLocale = uiLocale === "de" ? "de" : "en";
   const shortcuts = useMemo(
     () => ({
       appRows: session ? appShortcutRowsV1(session.app, (label, locale) => resolveManifestLabel(label as LocalizedLabel | string, uiTerminology, locale)) : [],
       overrides: uiKeybindingOverrides,
-      locale: shortcutLocale,
+      locale: uiLocale,
       query: shortcutQuery,
       setQuery: setShortcutQuery,
     } as const),
-    [session?.app, uiKeybindingOverrides, shortcutLocale, shortcutQuery, uiTerminology],
+    [session?.app, uiKeybindingOverrides, uiLocale, shortcutQuery, uiTerminology],
   );
   const openShortcutOverview = useCallback(() => showShortcutOverview(dispatch), [dispatch]);
   useShortcutOverviewKey(openShortcutOverview, uiKeybindingOverrides);
   const osCommands = useMemo(
-    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces),
-    [uiThemeList, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces],
+    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces, { appearance: uiAppearance, themeId: uiThemeId, layout: uiLayout, locale: uiLocale, terminology: uiTerminology, driver: uiDriverId }, offersNewDocumentV1(session?.app)),
+    [uiThemeList, session?.app, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces, uiAppearance, uiThemeId, uiLayout, uiDriverId],
   );
 
   /** 🧭️ Direct theme/appearance/locale/terminology/driver/layout setters below (settings panel, theme/driver
@@ -89,7 +90,7 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
       ) return;
       const { queued, unshared } = commitUiPreferenceOnLaneV1(preferenceVocabulary, scope.storage, mutation, preferenceLaneRef.current, mintPreferenceLaneIdV1);
       if (queued !== null) flushPreferenceLaneRef.current();
-      if (unshared) showTransientNotice(UI_PREFERENCE_UNSHARED_TEXT_V1[uiLocaleRef.current === "de" ? "de" : "en"], "warning");
+      if (unshared) showTransientNotice(localizedLabelTextV1(UI_PREFERENCE_UNSHARED_TEXT_V1, uiLocaleRef.current), "warning");
     },
     [locks, scope.storage, showTransientNotice, preferenceVocabulary],
   );

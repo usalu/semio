@@ -1,6 +1,6 @@
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
-import {createOperationSettleV1} from "../🟦️.ts";
+import {backgroundWorkOvertakenV1,createOperationSettleV1} from "../🟦️.ts";
 
 afterEach(()=>vi.useRealTimers());
 const completion=()=>({instanceId:fixture.instanceId,operation:BigInt(fixture.operation),revision:BigInt(fixture.revision)});
@@ -48,4 +48,9 @@ test("aborting an exact waiter releases its slot for immediate reuse",async()=>{
   ring.settle(handle,row as never);
   expect(await first).toBeNull();
   expect(await second).toBe(row);
+});
+
+test("background work a newer document overtook is no problem, every other fault is",()=>{
+  expect(backgroundWorkOvertakenV1("interactive-job.stale")).toBe(true);
+  for(const code of ["interactive-job.cancelled","actor.poll.failed","mutation.rejected",""])expect(backgroundWorkOvertakenV1(code),code).toBe(false);
 });

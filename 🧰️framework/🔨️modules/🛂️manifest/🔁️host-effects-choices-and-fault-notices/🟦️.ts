@@ -254,15 +254,17 @@ export function validateFaultNotices(notices: readonly FaultNoticeDefinition[]):
   return errors;
 }
 
-/** 📖️ `text` with each `{name}` replaced by the value `params` names; `null` when one is missing or the text is malformed — TS twin
+/** 📖️ `text` with each `{name}` replaced by the value `params` names, its `name.en`/`name.de` variant of `locale` first; `null` when one is missing or the text is malformed — TS twin
  * of Rust `fill_fault_notice` (a notice is never shown half-filled). */
-export function fillFaultNotice(text: string, params: Readonly<Record<string, string>> | undefined): string | null {
+export function fillFaultNotice(text: string, params: Readonly<Record<string, string>> | undefined, locale: ShellLocale): string | null {
   let filled = "";
   let rest = text;
   for (let open = rest.indexOf("{"); open >= 0; open = rest.indexOf("{")) {
     const close = rest.indexOf("}", open);
     if (close < 0) return null;
-    const value = params !== undefined && Object.hasOwn(params, rest.slice(open + 1, close)) ? params[rest.slice(open + 1, close)] : undefined;
+    const name = rest.slice(open + 1, close);
+    const key = params === undefined ? undefined : [`${name}.${locale}`, name].find((candidate) => Object.hasOwn(params, candidate));
+    const value = key === undefined ? undefined : params?.[key];
     if (value === undefined) return null;
     filled += rest.slice(0, open) + value;
     rest = rest.slice(close + 1);
@@ -294,7 +296,7 @@ export function refusalNoticeCode(identifier: string): string | null {
  * TS twin of Rust `fault_notice_text`. */
 export function faultNoticeText(notices: readonly FaultNoticeDefinition[], code: string, params: Readonly<Record<string, string>> | undefined, terminology: ShellTerminology, locale: ShellLocale): string | null {
   const notice = notices.find((candidate) => candidate.code === code);
-  return notice === undefined ? null : fillFaultNotice(notice.label[terminology][locale], params);
+  return notice === undefined ? null : fillFaultNotice(notice.label[terminology][locale], params, locale);
 }
 //#endregion 🔖️FaultNotices
 //#endregion PluginRuntime

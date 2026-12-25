@@ -37,3 +37,16 @@ Both checks compiled the whole framework (about 10 minutes each). Repaired in th
 `check-full` at 02:30: all libraries of the artifact workspace compile, the editor included. The lane also requires that before `check-full GOOD`. Still failing are test targets that use older framework interfaces (`close_with_self_funded_context`, `OriginalTurnFailure.message`, `RetainedAllocationEffect`, the SQLite codec's extra argument, `LowpolySnapshot.groups`).
 - Io: see `peer-io-2026-12-24.md` for the split with another machine and the private overlay.
 - Hub: the IFC catalog packages were deleted from the live tree at 00:34 while still in use. The overlay carries them from a snapshot; the live tree is unchanged and a blocker is filed. Remove them from `~/.lp/overlay` when live resolves again.
+
+## 07:05, component accepted, page prepared
+- `wasm-9` (03:43) passes the framework's complete app definition check and is published. Fixed on the way: layout sizes are fractions, a single window is the root stack, windows list actions only (the UV verbs are commands).
+- The committed lowpoly descriptor is regenerated from that component (host channel 27). The generated plugin list is empty for all other plugins until theirs are.
+- Page: `component-to-page.sh <wasm-name>` builds, publishes and prepares; `lowpoly-serve.sh` with `FAST=1 PREPARE_ONLY=1` prepares only. `~/.lp/page.sh` serves and must run under a grant (`repo capacity run --memory=2048`), otherwise the memory warden ends it after 40 seconds. The preview launcher cannot be used: macOS keeps it out of Documents, so it cannot ask for a grant.
+- Private stand-ins in `~/.lp/overlay` for files of other workers that have not arrived: GIS manifest fields, map place search, terrain labels.
+- The Terminal panel tool can wait hours for the user's approval; it cost 03:52 to 07:01.
+
+## 24 December 09:40
+- 07:10: the shell rendered for the first time and lowpoly started in it. Two start faults fixed since: six tools without a publication contract (now also a compile-time check), and `selectAll`, which the framework registers itself. Lowpoly's own command is gone; `interaction_topology` lists what the framework's verb can take.
+- `wasm-11` (published 09:35) holds both fixes and has not been opened yet. It waited 71 minutes for memory and compiled for 90 seconds.
+- 09:37: the fleet store 192.168.178.70 (NFS) stopped answering. `repo` checks a file on it before every command, without a time limit (`🛰️ensure/🦀️.rs`, `is_file` on the roster), so every `repo` command on this machine hangs, the page server's grant included. Report as a blocker when `repo` answers again: the check needs a time limit.
+- Deployment: `~/Documents/lowpoly.semio-tech.com`, GitHub Pages, branch `⛳wip`, holds `CNAME` and `README.md`. The user commits and deploys. The XLSX session builds the shared static site command (splitting files over 100 MB, no COOP/COEP headers, notice for browsers without JSPI); lowpoly uses it with variant `lowpoly`.

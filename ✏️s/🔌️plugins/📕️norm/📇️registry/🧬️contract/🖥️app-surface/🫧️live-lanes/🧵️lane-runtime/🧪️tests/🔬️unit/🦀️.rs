@@ -170,7 +170,7 @@ fn viewport_actions_fold_into_the_view_lane_and_round_trip() {
     assert_eq!(fold(vec![act(VIEW_ACTION_FIELD, Some("x"), None), act(VIEW_ACTION_FIELD, Some(""), None)]).view.active_field, None);
     assert!(view_event(VIEW_ACTION_SEEK, None, None).is_none() && view_event(VIEW_ACTION_SPEED, None, Some(0.0)).is_none() && view_event("viewportFrame", None, None).is_none());
     let framed = fold(vec![act(VIEW_ACTION_FRAME, None, Some(1.0))]).view;
-    assert!(framed.frame && !fold(vec![act(VIEW_ACTION_FRAME, None, Some(1.0)), act(VIEW_ACTION_FRAME, None, Some(1.0))]).view.frame, "a double tap frames the selection and the next one gives the whole scene back");
+    assert!(framed.frame.as_deref() == Some("selection") && fold(vec![act(VIEW_ACTION_FRAME, None, Some(1.0)), act(VIEW_ACTION_FRAME, None, Some(1.0))]).view.frame.is_none(), "a double tap frames the selection and the next one gives the whole scene back");
     let opened = fold(vec![act(VIEW_ACTION_MENU, None, Some(1.0))]).view;
     assert!(opened.menu && !fold(vec![act(VIEW_ACTION_MENU, None, Some(1.0)), act(VIEW_ACTION_MENU, None, Some(0.0))]).view.menu, "the Edit menu opens and closes by number");
     assert!(menu_closes(true, None) && menu_closes(true, Some(&LaneEvent::ViewCheck(Some(1)))) && menu_closes(true, Some(&LaneEvent::DragCleared)), "any other command (copy, delete, focus a check, a nudge) ends an open menu");
@@ -181,6 +181,13 @@ fn viewport_actions_fold_into_the_view_lane_and_round_trip() {
     for invalid in [-1.0, 1.5, f64::INFINITY, f64::from(u32::MAX) + 1.0] {
         assert!(view_event(VIEW_ACTION_SCENE_PAGE, None, Some(invalid)).is_none());
     }
+    let moved = fold(vec![act(VIEW_ACTION_CAMERA, Some("plan"), None), act(VIEW_ACTION_ORBIT_YAW, None, Some(30.0)), act(VIEW_ACTION_ORBIT_YAW, None, Some(340.0)), act(VIEW_ACTION_PAN_Y, None, Some(0.5)), act(VIEW_ACTION_ZOOM, None, Some(2.0)), act(VIEW_ACTION_ZOOM, None, Some(3.0))]).view;
+    assert_eq!(moved.camera, ViewCamera { preset: Some("plan".into()), yaw: 10.0, pitch: 0.0, pan_x: 0.0, pan_y: 0.5, zoom: Some(6.0) });
+    assert_eq!(fold(vec![act(VIEW_ACTION_ZOOM, None, Some(2.0)), act(VIEW_ACTION_FRAME_TARGET, Some("all"), None)]).view.camera.zoom, None, "framing drops the zoom");
+    assert_eq!(fold(vec![act(VIEW_ACTION_ORBIT_PITCH, None, Some(9.0)), act(VIEW_ACTION_RESET, None, None)]).view, ViewLane::default());
+    let shown = fold(vec![act(VIEW_ACTION_LAYER, Some("loads"), None), act(VIEW_ACTION_LAYER, Some("supports"), None), act(VIEW_ACTION_LAYER, Some("loads"), None), act(VIEW_ACTION_SECTION, None, Some(1.5)), act(VIEW_ACTION_DEFORMATION, None, Some(50.0)), act(VIEW_ACTION_COLOUR_MAP, Some("inferno"), None)]).view;
+    assert_eq!((shown.hidden_layers, shown.section, shown.deformation_scale, shown.colour_map.as_deref()), (vec!["supports".to_string()], Some(1.5), Some(50.0), Some("inferno")));
+    assert!(view_event(VIEW_ACTION_CAMERA, Some("bird"), None).is_none() && view_event(VIEW_ACTION_ZOOM, None, Some(0.0)).is_none());
     let transient = fold(vec![act(VIEW_ACTION_TRACK, Some("fire"), None), page]);
     assert_eq!(NormTransient::from_value(transient.to_value()).expect("decode"), transient);
     assert!(NormTransient::default().apply(act(VIEW_ACTION_TOGGLE, None, None)).is_clear());

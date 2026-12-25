@@ -1,5 +1,4 @@
 use super::*;
-use semio_s_fem_app_surface::FemResultsAnimation;
 use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
 
 fn labels() -> &'static Fem2dLabels {
@@ -7,8 +6,12 @@ fn labels() -> &'static Fem2dLabels {
 }
 
 fn panel_json(window: &Fem2dResultsWindowConfig) -> String {
+    panel_json_at(window, None)
+}
+
+fn panel_json_at(window: &Fem2dResultsWindowConfig, clock: Option<&FemPlaybackClock>) -> String {
     let doc = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::default_fem2d_snapshot().expect("bundled demo loads"));
-    let node = render(&doc, Some(window), None, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
+    let node = render(&doc, Some(window), clock, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
 }
 
@@ -45,8 +48,7 @@ async fn results_panel_play_button_switches_to_pause_while_running() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let stopped = panel_json(&Fem2dResultsWindowConfig::default());
     assert!(stopped.contains(labels().play.as_str()), "{stopped}");
-    let running = Fem2dResultsWindowConfig { animation: FemResultsAnimation { playing: true, ..FemResultsAnimation::default() }, ..Fem2dResultsWindowConfig::default() };
-    let running = panel_json(&running);
+    let running = panel_json_at(&Fem2dResultsWindowConfig::default(), Some(&FemPlaybackClock { playing: true, ..FemPlaybackClock::REST }));
     assert!(running.contains("\"icon\":\"pause\""), "{running}");
 }
 

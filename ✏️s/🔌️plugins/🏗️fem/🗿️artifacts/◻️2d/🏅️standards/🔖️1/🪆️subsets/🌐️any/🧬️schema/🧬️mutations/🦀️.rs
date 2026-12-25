@@ -70,6 +70,11 @@ pub enum Fem2dMutation {
     ChangeLoadCaseName(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::change_load_case_name::ChangeLoadCaseName),
     ReplaceCombination(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::replace_combination::ReplaceCombination),
     MoveSelection(semio_s_artifact_fem_2d_mesh::standards::v1::subsets::any::schema::mutations::move_selection::MoveSelection),
+    ChangeAnalysisSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings::ChangeAnalysisSettings),
+    ChangeMeshSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings::ChangeMeshSettings),
+    CreateMeshSize(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size::CreateMeshSize),
+    ChangeMeshSize(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size::ChangeMeshSize),
+    DeleteMeshSize(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size::DeleteMeshSize),
 }
 dsl::original_pack_value_operation_receiving!(Fem2dMutation);
 dsl::artifact_persisted_pack_value_operation!(Fem2dMutation);
@@ -118,6 +123,11 @@ use semio_s_artifact_fem_2d_mesh_sections::standards::v1::subsets::any::schema::
 use semio_s_artifact_fem_2d_mesh_sections::standards::v1::subsets::any::schema::mutations::change_section;
 use semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::replace_support;
 use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_analysis_settings;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::create_mesh_size;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_size;
+use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::delete_mesh_size;
 //#endregion 🔖️LeafImports
 
 pub type Fem2dEnvelope = ArtifactEnvelope<Fem2dSnapshot, Fem2dMutation>;
@@ -185,6 +195,11 @@ pub const KINDS: &[&str] = &[
     "change-load-case-name",
     "replace-combination",
     "move-selection",
+    "change-analysis-settings",
+    "change-mesh-settings",
+    "create-mesh-size",
+    "change-mesh-size",
+    "delete-mesh-size",
 ];
 //#endregion 🔖️Kinds
 

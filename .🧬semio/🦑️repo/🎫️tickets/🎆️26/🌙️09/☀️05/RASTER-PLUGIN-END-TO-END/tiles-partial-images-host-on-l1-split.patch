@@ -1,0 +1,181 @@
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+@@ -95,6 +95,41 @@
+         self.images_changed();
+         self.image_key_identity(key)
+     }
++    /// 🏁️ Gives `key` a hatched picture of `width`×`height`: what shows wherever no piece of a tiled image has been drawn,
++    /// unmistakable for content.
++    pub fn begin_canvas_image_key(&mut self,key:&str,width:u32,height:u32)->Result<(),FrameworkSurfacePaintError>{
++        let pixels=(width as usize).checked_mul(height as usize).filter(|pixels|(1..=16777216).contains(pixels)).ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG pixel limit exceeded".into()))?;
++        let mut rgba=Vec::with_capacity(pixels*4);
++        for y in 0..height{for x in 0..width{rgba.extend_from_slice(if ((x+y)/8)%2==0{&[190,190,190,255]}else{&[140,140,140,255]});}}
++        self.uploads.remove(key);
++        self.set_picture(key,Arc::new(PixelImage {width,height,pixels:rgba}));
++        self.settle_held();
++        self.images_changed();
++        Ok(())
++    }
++    /// 🧩️ Draws one tile PNG over `width`×`height` pixels of the picture of `key` at `(x, y)`, scaling a smaller one up.
++    pub fn upload_image_piece_key(&mut self,key:&str,x:u32,y:u32,width:u32,height:u32,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{
++        let refused=||semio_framework_pixels::RasterError::Codec("Image piece outside its picture".into());
++        if width==0||height==0||width>128||height>128{return Err(refused().into());}
++        let mut decoder=PngScanlineDecoder::new(bytes)?;
++        let (across,down)=(decoder.width(),decoder.height());
++        if across==0||down==0||across>width||down>height{return Err(refused().into());}
++        let mut piece=Vec::with_capacity(across as usize*down as usize*4);
++        loop{match decoder.step(FRAME_UPLOAD_UNITS)?{PngScanlineStep::Pending=>{}PngScanlineStep::Row(row)=>piece.extend_from_slice(&row),PngScanlineStep::Done=>break}}
++        if piece.len()!=across as usize*down as usize*4{return Err(refused().into());}
++        let mut picture=self.buffers.paint.remove(key).ok_or_else(refused)?;
++        if x.checked_add(width).is_none_or(|end|end>picture.width)||y.checked_add(height).is_none_or(|end|end>picture.height){self.buffers.paint.insert(key.to_owned(),picture);return Err(refused().into());}
++        let target=Arc::make_mut(&mut picture);
++        for row in 0..height{for column in 0..width{
++            let from=((row*down/height*across+column*across/width)*4) as usize;
++            let to=(((y+row)*target.width+x+column)*4) as usize;
++            target.pixels[to..to+4].copy_from_slice(&piece[from..from+4]);
++        }}
++        self.set_picture(key,picture);
++        self.settle_held();
++        self.images_changed();
++        Ok(())
++    }
+     /// 🪪️ Names the picture `key` shows now; it changes exactly when another picture is installed.
+     pub fn image_key_identity(&self,key:&str)->Option<usize>{self.picture_of(key).map(|image|Arc::as_ptr(image) as usize)}
+     /// 🔢️ Identifies admissions, replacements and removals in the upload queue.
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -176,6 +176,16 @@
+     #[wasm_bindgen(js_name = uploadRasterImageKey)]
+     pub fn upload_raster_image_key(&mut self, key: &str, bytes: &[u8]) -> Result<(), JsValue> {
+         self.mutate().host.begin_upload_image_key(key, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
++    }
++
++    #[wasm_bindgen(js_name = beginRasterImageCanvasKey)]
++    pub fn begin_raster_image_canvas_key(&mut self, key: &str, width: u32, height: u32) -> Result<(), JsValue> {
++        self.mutate().host.begin_canvas_image_key(key, width, height).map_err(|e| JsValue::from_str(&e.to_string()))
++    }
++
++    #[wasm_bindgen(js_name = uploadRasterImagePieceKey)]
++    pub fn upload_raster_image_piece_key(&mut self, key: &str, x: u32, y: u32, width: u32, height: u32, bytes: &[u8]) -> Result<(), JsValue> {
++        self.mutate().host.upload_image_piece_key(key, x, y, width, height, bytes).map_err(|e| JsValue::from_str(&e.to_string()))
+     }
+ 
+     #[wasm_bindgen(js_name = shareRasterImageKey)]
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
+@@ -303,7 +303,7 @@
+ /// publication that neither names content nor pages a lane.
+ pub fn receive_paint_publication(window: &str, surface_key: &str, paged: &[PagedPaintLane], fields: PaintFields<'_>, carrier: Option<&str>) -> u32 {
+     let key = (window.to_owned(), surface_key.to_owned());
+-    if paged.is_empty() && !fields.assets.contains("\"content\":") {
++    if paged.is_empty() && !fields.assets.contains("\"content\":") && !fields.assets.contains("\"pieces\":") {
+         SURFACES.with(|surfaces| surfaces.borrow_mut().remove(&key));
+         return 0;
+     }
+@@ -336,6 +336,9 @@
+                 let name = row.get("digest").and_then(Value::as_str).unwrap_or(&reference).to_owned();
+                 Some((!visible.contains(key), key.clone(), ContentEntry { name, reference }))
+             })
++            .chain(rows.iter().flat_map(|(key, row)| {
++                row.get("pieces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(move |reference| (!visible.contains(key), key.clone(), ContentEntry { name: reference.to_owned(), reference: reference.to_owned() }))
++            }))
+             .collect::<Vec<_>>();
+         named.sort_by_key(|(hidden, _, _)| *hidden);
+         let shown = named.iter().filter(|(hidden, _, _)| !hidden).count();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -145,8 +145,17 @@
+  * @see `🧱️elements/🖌️Paint2dHost/🖼️images/🟦️.ts` — `Paint2dImageLedger` */
+ fn sync_raster_images(host: &mut RasterHost, cache: &mut RasterSyncCache, paint: &semio_ui_declaration::ui::Paint2dScene) {
+     let rows = paint2d_asset_rows(&paint.assets_json);
++    let slots = paint2d_image_slots(&paint.document_sync_json);
++    let unmasked: std::collections::BTreeSet<&str> = slots.iter().filter(|(slot, key)| slot.starts_with("mask:") && rows.get(key.as_str()).is_some_and(|row| row.get("pieces").or_else(|| row.get("batches")).is_some() && row.get("pending").is_some()))
++        .flat_map(|(slot, key)| [Some(key.as_str()), slots.get(&format!("pixels:{}", &slot[5..])).map(String::as_str)]).flatten().collect();
+     for (key, row) in &rows {
+         let digest = paint2d_asset_digest(row);
++        if row.get("pieces").or_else(|| row.get("batches")).is_some() {
++            if !unmasked.contains(key.as_str()) {
++                draw_raster_pieces(host, cache, key, row, digest);
++            }
++            continue;
++        }
+         if cache.asset_digests.get(key) == Some(&digest) {
+             continue;
+         }
+@@ -160,11 +169,11 @@
+             }
+         }
+     }
+-    let slots = paint2d_image_slots(&paint.document_sync_json);
+     let unnamed: Vec<String> = cache.asset_digests.keys().chain(cache.placeholders.keys()).filter(|key| !rows.contains_key(key.as_str()) && !slots.values().any(|held| held == *key)).cloned().collect();
+     for key in unnamed {
+         host.release_image_key(&key);
+         cache.asset_digests.remove(&key);
++        cache.drawn.retain(|(held, _)| *held != key);
+         cache.placeholders.remove(&key);
+     }
+     cache.unpainted = slots.iter().filter(|(slot, key)| !key.is_empty() && cache.slots.get(*slot).is_some_and(String::is_empty) && host.image_key_identity(key).is_none()).map(|(_, key)| key.clone()).collect();
+@@ -287,6 +296,34 @@
+     }
+ }
+ 
++/** 🧩️ Draws the batches of one tiled row that the host has not drawn yet; a new picture starts hatched everywhere unless the
++ * key already shows what the same layer had before. */
++fn draw_raster_pieces(host: &mut RasterHost, cache: &mut RasterSyncCache, key: &str, row: &Value, digest: String) {
++    if cache.asset_digests.get(key) != Some(&digest) {
++        let extent = |name: &str| row.get(name).and_then(Value::as_u64).and_then(|extent| u32::try_from(extent).ok()).unwrap_or(1);
++        if host.image_key_identity(key).is_none() && host.begin_canvas_image_key(key, extent("width"), extent("height")).is_err() {
++            return;
++        }
++        cache.drawn.retain(|(held, _)| held != key);
++        cache.asset_digests.insert(key.to_owned(), digest);
++    }
++    let inline = row.get("batches").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|batch| (batch.to_owned(), batch.to_owned()));
++    let named = row.get("pieces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str)
++        .filter_map(|reference| semio_ui_retained_tree::paint_content::paint_asset_content(reference).map(|body| (reference.to_owned(), body.as_str().to_owned())));
++    for (name, batch) in inline.chain(named) {
++        if !cache.drawn.insert((key.to_owned(), name)) {
++            continue;
++        }
++        for piece in batch.split(';') {
++            let mut parts = piece.split(',');
++            let mut number = || parts.next().and_then(|part| part.parse::<u32>().ok());
++            let (Some(x), Some(y), Some(width), Some(height)) = (number(), number(), number(), number()) else { continue };
++            let Some(bytes) = parts.next().and_then(paint2d_png_bytes) else { continue };
++            let _ = host.upload_image_piece_key(key, x, y, width, height, &bytes);
++        }
++    }
++}
++
+ /** 🧊️ The encoded bytes of one row whose `mime` this renderer decodes, from its inline `data` or the content that arrived — the wgpu twin of `base64ToBytes(asset.data)` in `syncAll`'s asset loop. */
+ fn paint2d_asset_bytes(row: &Value) -> Option<Vec<u8>> {
+     if row.get("mime").and_then(Value::as_str) != Some("image/png") {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🗂️engine-surface-registry/🗃️sync-caches-and-surface-helpers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🗂️engine-surface-registry/🗃️sync-caches-and-surface-helpers/🦀️.rs
+@@ -74,6 +74,8 @@
+     pub document_sync_json: Option<String>,
+     pub assets_json: Option<String>,
+     pub asset_digests: std::collections::BTreeMap<String, String>,
++    /// 🧩️ The batches of tiled images already drawn, by key and batch.
++    pub drawn: std::collections::BTreeSet<(String, String)>,
+     /// 🩶️ Keys that show a flat picture: its identity and whether their own can never arrive.
+     pub placeholders: std::collections::BTreeMap<String, (Option<usize>, bool)>,
+     /// ⏳️ Keys without a picture that get a flat one when due: width, height, never arriving and the due time.
+@@ -109,6 +111,7 @@
+     cache.document_sync_json.is_none()
+         && cache.assets_json.is_none()
+         && cache.asset_digests.is_empty()
++        && cache.drawn.is_empty()
+         && cache.placeholders.is_empty()
+         && cache.awaited.is_empty()
+         && cache.slots.is_empty()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🗂️engine-surface-registry/🧯️surface-retirement-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🗂️engine-surface-registry/🧯️surface-retirement-ladder/🦀️.rs
+@@ -246,6 +246,7 @@
+         if Self::close_string(&mut cache.document_sync_json)
+             || Self::close_string(&mut cache.assets_json)
+             || cache.asset_digests.pop_first().is_some()
++            || cache.drawn.pop_first().is_some()
+             || cache.placeholders.pop_first().is_some()
+             || cache.awaited.pop_first().is_some()
+             || cache.slots.pop_first().is_some()

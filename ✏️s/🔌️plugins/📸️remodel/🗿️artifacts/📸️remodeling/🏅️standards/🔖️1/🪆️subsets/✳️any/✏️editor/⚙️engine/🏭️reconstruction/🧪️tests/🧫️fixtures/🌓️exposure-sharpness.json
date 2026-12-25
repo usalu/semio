@@ -1,0 +1,13 @@
+{
+  "side": 48,
+  "photos": [
+    {"gain":1,"blur":0,"sharpness":0.07658471921691944,"accepted":true},
+    {"gain":1,"blur":0,"sharpness":0.07658471921691944,"accepted":true},
+    {"gain":1,"blur":0,"sharpness":0.07658471921691944,"accepted":true},
+    {"gain":0.5,"blur":0,"sharpness":0.07658471921691944,"accepted":true},
+    {"gain":0.25,"blur":0,"sharpness":0.07658471921691944,"accepted":true},
+    {"gain":1,"blur":3,"sharpness":0.00016766207776416523,"accepted":false},
+    {"gain":0.25,"blur":3,"sharpness":0.00028381408441831144,"accepted":false},
+    {"gain":1.1,"blur":0,"sharpness":0.07663234702763448,"accepted":true}
+  ]
+}

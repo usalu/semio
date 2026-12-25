@@ -61,7 +61,7 @@ impl CaptureCensus {
         match self.lane {
             0 => self.charge(source.name.len(), 1)?,
             1 => self.charge(source.version.len(), 1)?,
-            2 => self.charge(1, size_of_val(&source.site))?,
+            2 => self.charge(1, size_of_val(source.site))?,
             3 => nested!(zones, |item: &native::StateZone| (item.name.capacity(), item.name.capacity())),
             4 => nested!(spaces, |item: &native::StateSpace| (item.name.capacity(), item.name.capacity())),
             5 => {
@@ -107,7 +107,7 @@ impl CaptureCensus {
                     }
                     self.index = 1;
                 } else {
-                    self.charge(usize::from(source.airflow_network.is_some()), source.airflow_network.as_ref().map_or(0, size_of_val))?;
+                    self.charge(usize::from(source.airflow_network.is_some()), source.airflow_network.map_or(0, size_of_val))?;
                 }
             }
             27 => nested!(electrical_load_centers, |item: &native::StateElectricalLoadCenter| {
@@ -130,8 +130,8 @@ impl CaptureCensus {
             36 => vector!(sizing_objects),
             37 => vector!(daylight_zones),
             38 => vector!(room_air_models),
-            39 => self.charge(1, size_of_val(&source.ground_temperature))?,
-            40 => self.charge(1, size_of_val(&source.run_period))?,
+            39 => self.charge(1, size_of_val(source.ground_temperature))?,
+            40 => self.charge(1, size_of_val(source.run_period))?,
             41 => vector!(schedules.constants),
             42 => vector!(schedules.daily),
             43 => vector!(schedules.weekly),

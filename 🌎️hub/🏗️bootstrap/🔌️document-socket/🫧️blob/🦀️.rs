@@ -9,6 +9,7 @@ use semio_hub_artifact_authority::chunk_cas::{ArtifactBlobFault, ArtifactBlobGra
 use semio_hub_artifact_authority::{AuthorityLimits, AuthorityOperationControl, AuthorityProgress, OperationContext};
 use semio_hub_runtime::support::now_ms;
 use semio_hub_state::HubState;
+use crate::referenced_payload::{admit_referenced_payloads, ReferencedPayloadFault, REFERENCED_PAYLOAD_INVALID_MESSAGE, REFERENCED_PAYLOAD_MISSING_MESSAGE};
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -115,6 +116,11 @@ impl SocketBlobs {
     /// 🔎️ Whether the space holds every image `envelopes` name: each root and node is read and checked, each tile is
     /// present. A batch that names none reads nothing.
     pub(crate) async fn admit_references(&self, state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferenceRefusal> {
+        admit_referenced_payloads(state, &self.space_id, envelopes).await.map_err(|fault| match fault {
+            ReferencedPayloadFault::Missing => ReferenceRefusal::Missing(REFERENCED_PAYLOAD_MISSING_MESSAGE.into()),
+            ReferencedPayloadFault::Invalid => ReferenceRefusal::Invalid(REFERENCED_PAYLOAD_INVALID_MESSAGE.into()),
+            ReferencedPayloadFault::Store(error) => ReferenceRefusal::Store(error),
+        })?;
         let mut pending = Vec::new();
         for envelope in envelopes {
             let references = envelope.image_references().ok_or_else(|| ReferenceRefusal::Invalid("image references are not canonical".into()))?;

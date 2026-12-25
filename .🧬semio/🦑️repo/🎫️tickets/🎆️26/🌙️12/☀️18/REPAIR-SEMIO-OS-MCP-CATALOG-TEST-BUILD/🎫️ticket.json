@@ -1,9 +1,9 @@
 {
   "title": "Repair Semio Os Mcp Catalog Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-os-mcp-catalog` (Cargo.toml) no longer compiles its tests check at revision tree-20261218T1200: E0433 cannot find type `Path` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📚️catalog-compiler/../🏠️workspace/🧭️plugin-paths-and-descriptor/🦀️.rs:288). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-mcp-process-arena -p semio-os-mcp-shell-channel -p semio-os-mcp-server -p semio-os-mcp-compiled-components -p semio-os-mcp-frame-projection -p semio-os-mcp-schema -p semio-os-mcp-catalog -p semio-os-mcp-warm-ingress -p semio-os-mcp-wire -p semio-os-mcp -p semio-os-mcp-http-transport -p semio-os-mcp-port -p semio-os-mcp-hub-pair -p semio-os-mcp-probe-document -p semio-os-mcp-tools-inference -p semio-os-mcp-consent -p semio-os-mcp-capabilities -p semio-os-mcp-foundation -p semio-os-mcp-routing -p semio-os-mcp-tools-gateway -p semio-os-mcp-bridge-codec -p semio-os-mcp-dispatch -p semio-os-mcp-workspace -p semio-os-mcp-bridge`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
-  "summary": "`semio-os-mcp-catalog` compiles its tests check again at revision tree-20261219T1200 (fleet compile health).",
+  "summary": "`semio-os-mcp-catalog` compiles its tests check again at revision tree-20261224T1200 (fleet compile health).",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2848"
   },
@@ -40,6 +40,20 @@
       "client": "claude-code",
       "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
       "prompt": "`semio-os-mcp-catalog` broke its tests check again at revision tree-20261219T1200: E0433 cannot find type `Path` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📚️catalog-compiler/../🏠️workspace/🧭️plugin-paths-and-descriptor/🦀️.rs:288). The first errors are in first-errors.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 15:16:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-os-mcp-catalog` compiles its tests check again at revision tree-20261224T1200 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️18/REPAIR-SEMIO-OS-MCP-CATALOG-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

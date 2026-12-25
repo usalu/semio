@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "destructive": [
+    "clearResult",
+    "removeStream"
+  ],
+  "harmless": [
+    "exportQcReport",
+    "exportArtifactDocument",
+    "importArtifactDocument"
+  ]
+}

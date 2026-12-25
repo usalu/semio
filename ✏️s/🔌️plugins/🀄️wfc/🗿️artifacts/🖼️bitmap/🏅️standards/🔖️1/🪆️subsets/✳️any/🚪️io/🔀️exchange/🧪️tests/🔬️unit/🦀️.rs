@@ -106,8 +106,9 @@ fn text_exports_hold_the_whole_document_without_a_solve() {
         assert_eq!(imported, Imported::Document(Box::new(document.clone())), "{format}");
         assert!(losses.is_empty());
     }
-    assert_eq!(export_file(&document, "png", None), Err(ExchangeError::Unsolved));
-    assert_eq!(export_file(&document, "dwg", None), Err(ExchangeError::Format("dwg".into())));
+    for (format, code) in [("png", "wfc.bitmap.export.unsolved"), ("dwg", "wfc.bitmap.export.format")] {
+        assert_eq!(export_file(&document, format, None).expect_err(code).code.as_str(), code);
+    }
 }
 
 #[test]
@@ -167,8 +168,89 @@ fn a_picture_import_is_one_undoable_mutation_batch() {
     }
     assert_eq!(state.input, sample());
     assert_eq!(state, target);
-    for mutation in inverses.into_iter().rev().flatten() {
+    for mutation in inverses.into_iter().rev().flat_map(|steps| steps.into_iter().rev()) {
         state = vcs::apply_mutation(&state, &mutation).expect("the inverse applies").0;
     }
     assert_eq!(state, current);
+}
+
+/// 🚫️ Every refused file of the fixture says why, by code, with its places, in each language alone and as data with both.
+#[test]
+fn a_refused_file_says_why_in_each_language() {
+    for case in fixture()["refused"].as_array().expect("refused cases") {
+        let code = case["code"].as_str().expect("code");
+        let bytes = case["text"].as_str().map_or_else(|| case["bytes"].as_array().expect("bytes").iter().map(|byte| number(byte) as u8).collect(), |text| text.as_bytes().to_vec());
+        let reason = import_file(case["name"].as_str().expect("name"), &bytes).expect_err(code);
+        assert_eq!(reason.code.as_str(), code, "{}", reason.text.en);
+        assert!(!reason.text.en.contains('{') || reason.text.en.contains("Technical detail"), "{code}: an unfilled place");
+        assert_ne!(reason.text.en, reason.text.de, "{code}");
+        for expected in case["params"].as_object().expect("params").values() {
+            let expected = expected.as_str().expect("param");
+            assert!(reason.text.en.contains(expected) && reason.text.de.contains(expected), "{code}: {expected}");
+        }
+        let data: serde_json::Value = serde_json::from_str(&refusal_data(&reason)).expect("data");
+        assert_eq!((data["0"]["code"].as_str(), data["0"]["text"]["en"].as_str(), data["0"]["text"]["de"].as_str()), (Some(code), Some(reason.text.en.as_str()), Some(reason.text.de.as_str())));
+    }
+    assert!(REFUSALS.iter().all(|(_, en, de)| !en.contains(" / ") && !de.contains(" / ")));
+}
+
+fn pixel_order() -> serde_json::Value {
+    serde_json::from_str(include_str!("../../🧫️fixtures/🧭️pixel-order.json")).expect("the pixel order cases are json")
+}
+
+fn pixel_rows(value: &serde_json::Value) -> Vec<[u32; 3]> {
+    value.as_array().expect("rows").iter().map(|row| [number(&row[0]), number(&row[1]), number(&row[2])]).collect()
+}
+
+fn with_rows(pins: &serde_json::Value, restrictions: &serde_json::Value) -> BitmapSnapshot {
+    let mut document = BitmapSnapshot::default();
+    document.pinned = pixel_rows(pins).into_iter().map(|[x, y, color]| crate::schema::snapshot::BitmapPinnedPixel { x, y, color }).collect();
+    document.restricted = pixel_rows(restrictions).into_iter().map(|[x, y, color]| crate::schema::snapshot::BitmapRestrictedPixel { x, y, color }).collect();
+    document
+}
+
+#[test]
+fn a_document_arrives_in_row_order_by_every_text_and_pack_carrier() {
+    use pack::snapshot::ArtifactPack;
+    let cases = pixel_order();
+    let case = &cases["unordered"];
+    let arriving = with_rows(&case["pins"], &case["restrictions"]);
+    let ordered = with_rows(&case["orderedPins"], &case["orderedRestrictions"]);
+    for (format, name) in [("json", "a.json"), ("txt", "a.wfcbitmap")] {
+        let file = export_file(&arriving, format, None).expect("a document export needs no solve");
+        let (imported, _) = import_file(name, &file.bytes).expect("the file opens");
+        assert_eq!(imported, Imported::Document(Box::new(ordered.clone())), "{format}");
+    }
+    assert_eq!(<BitmapSnapshot as ArtifactPack>::decode_pack(&arriving.encode_pack()).expect("pack"), ordered);
+}
+
+#[test]
+fn a_pixel_named_twice_is_refused_on_import_and_the_last_one_wins_when_a_saved_document_is_read() {
+    use pack::snapshot::ArtifactPack;
+    for case in pixel_order()["repeated"].as_array().expect("repeated cases") {
+        let document = with_rows(&case["pins"], &case["restrictions"]);
+        let pixel = format!("({}, {})", number(&case["pixel"][0]), number(&case["pixel"][1]));
+        for (format, name) in [("json", "a.json"), ("txt", "a.wfcbitmap")] {
+            let file = export_file(&document, format, None).expect("a document export needs no solve");
+            let reason = import_file(name, &file.bytes).expect_err("a repeated pixel is refused");
+            assert_eq!(reason.code.as_str(), "wfc.bitmap.import.repeated", "{}: {}", case["id"], reason.text.en);
+            assert!(reason.text.en.contains(&pixel) && reason.text.de.contains(&pixel), "{}: {}", case["id"], reason.text.en);
+        }
+        let kept = with_rows(&case["keptPins"], &case["keptRestrictions"]);
+        assert_eq!(<BitmapSnapshot as ArtifactPack>::decode_pack(&document.encode_pack()).expect("a saved document stays readable"), kept, "{}", case["id"]);
+    }
+}
+
+/// 📌️ The registered route writes the kept output and starts no solve: without a pin on every pixel it refuses.
+#[test]
+fn the_registered_export_route_writes_only_a_kept_output() {
+    let mut document = BitmapSnapshot::default();
+    document.output = crate::schema::snapshot::BitmapOutputSpec { width: 2, height: 1, periodic: false };
+    document.input.palette = vec![crate::schema::snapshot::BitmapColor { r: 0, g: 0, b: 0, a: 255 }, crate::schema::snapshot::BitmapColor { r: 255, g: 255, b: 255, a: 255 }];
+    document.pinned = vec![crate::schema::snapshot::BitmapPinnedPixel { x: 1, y: 0, color: 1 }];
+    let refused = crate::standards::v1::subsets::any::io::raster::export_route(&document, "png").err().expect("an open pixel");
+    assert!(format!("{refused:?}").contains("wfc.bitmap.export.unkept"), "{refused:?}");
+    document.pinned.insert(0, crate::schema::snapshot::BitmapPinnedPixel { x: 0, y: 0, color: 0 });
+    assert_eq!(crate::standards::v1::subsets::any::io::raster::kept_output(&document), Some(vec![0, 1]));
+    assert!(crate::standards::v1::subsets::any::io::raster::export_route(&document, "png").is_ok());
 }

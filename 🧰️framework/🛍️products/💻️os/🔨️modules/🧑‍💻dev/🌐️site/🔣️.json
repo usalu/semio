@@ -1,0 +1,16 @@
+{
+  "locales": [{ "id": "en", "name": "English" }, { "id": "de", "name": "Deutsch" }],
+  "home": { "en": "All editors", "de": "Alle Editoren" },
+  "editors": { "en": "Editors", "de": "Editoren" },
+  "chooseLanguage": { "en": "Choose your language", "de": "Sprache wählen" },
+  "notFound": { "en": "This page does not exist. Choose an editor.", "de": "Diese Seite gibt es nicht. Bitte einen Editor wählen." },
+  "firstOpening": { "en": "Opening an editor the first time downloads about {size} MB, once for all editors.", "de": "Beim ersten Öffnen eines Editors werden etwa {size} MB geladen, einmal für alle Editoren." },
+  "firstVisit": { "en": "About {size} MB are downloaded the first time.", "de": "Beim ersten Mal werden etwa {size} MB geladen." },
+  "loading": { "en": "The editor is loading …", "de": "Der Editor wird geladen …" },
+  "unsaved": { "en": "You can edit here, but this browser does not allow saving: your documents are lost when you close the page. Export what you want to keep.", "de": "Bearbeiten geht hier, aber dieser Browser lässt das Speichern nicht zu: Beim Schließen der Seite gehen die Dokumente verloren. Bitte exportieren, was bleiben soll." },
+  "back": { "en": "Back to the start page", "de": "Zurück zur Startseite" },
+  "reload": { "en": "Reload", "de": "Neu laden" },
+  "stoppedTitle": { "en": "The editor stopped", "de": "Der Editor wurde angehalten" },
+  "stopped": { "en": "It could not start or could not go on. Work saved in this browser is kept. Reload the page; if this happens again, this version of the editor does not run in your browser.", "de": "Er konnte nicht starten oder nicht weitermachen. In diesem Browser gespeicherte Arbeit bleibt erhalten. Lade die Seite neu; passiert es wieder, läuft diese Version des Editors in deinem Browser nicht." },
+  "noScript": { "en": "The editors need JavaScript.", "de": "Die Editoren brauchen JavaScript." }
+}

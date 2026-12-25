@@ -1900,12 +1900,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the y divisions, then press Enter",
-                "de": "Teilung in y eingeben, dann Enter drücken"
+                "en": "Type the y divisions, then click or press Enter",
+                "de": "Teilung in y eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Type the y divisions, then press Enter",
-                "de": "Teilung in y eingeben, dann Enter drücken"
+                "en": "Type the y divisions, then click or press Enter",
+                "de": "Teilung in y eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"},
@@ -1917,12 +1917,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the z divisions, then press Enter",
-                "de": "Teilung in z eingeben, dann Enter drücken"
+                "en": "Type the z divisions, then click or press Enter",
+                "de": "Teilung in z eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Type the z divisions, then press Enter",
-                "de": "Teilung in z eingeben, dann Enter drücken"
+                "en": "Type the z divisions, then click or press Enter",
+                "de": "Teilung in z eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"},
@@ -1934,12 +1934,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the x divisions, then press Enter",
-                "de": "Teilung in x eingeben, dann Enter drücken"
+                "en": "Type the x divisions, then click or press Enter",
+                "de": "Teilung in x eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Type the x divisions, then press Enter",
-                "de": "Teilung in x eingeben, dann Enter drücken"
+                "en": "Type the x divisions, then click or press Enter",
+                "de": "Teilung in x eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "solidPromptAnchor"}

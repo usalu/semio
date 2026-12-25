@@ -305,16 +305,18 @@ fn the_introduction_seen_key_is_brand_scoped() {
 // #region 🎛️PaletteCommandRoutes
 
 /// ⚖️ LAW (item 9 / audit row 20): every action string `command_search_items` emits has a live arm in
-/// `activate_search_item`. The audit listed arg-carrying Plugin/App/Mode palette commands as still
+/// `activate_palette_action`, which `activate_search_item` calls. The audit listed arg-carrying Plugin/App/Mode palette commands as still
 /// dead ("listed for completeness"); they are not — an earlier wave replaced that premise and wired
 /// all three shapes. This law pins the two halves TOGETHER, so a new shape cannot be listed without a
 /// route (a live-looking row that silently no-ops) nor a route dropped from under a listed row.
 #[test]
 fn every_palette_command_shape_has_a_live_route() {
     let source = semio_renderer_wgpu_test_support::shell_source().to_string();
-    let routes = rust_fn_body(&source, "pub async fn activate_search_item(&mut self, index: usize) -> Result<(), String> {");
+    let entry = rust_fn_body(&source, "pub async fn activate_search_item(&mut self, index: usize) -> Result<(), String> {");
+    assert!(entry.contains("self.activate_palette_action(action).await?"), "🎛️ `activate_search_item` hands its row to `activate_palette_action`");
+    let routes = rust_fn_body(&source, "pub async fn activate_palette_action(&mut self, action: &str) -> Result<(), String> {");
     for prefix in ["os-command:", "command:", "command-form:"] {
-        assert!(routes.contains(&format!("strip_prefix(\"{prefix}\")")), "🎛️ `{prefix}` is routed in `activate_search_item`");
+        assert!(routes.contains(&format!("strip_prefix(\"{prefix}\")")), "🎛️ `{prefix}` is routed in `activate_palette_action`");
     }
 
     let shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
@@ -322,7 +324,7 @@ fn every_palette_command_shape_has_a_live_route() {
     assert!(!items.is_empty(), "🎛️ the os built-ins alone fill the palette");
     for item in &items {
         let action = item.action.as_deref().unwrap_or_default();
-        assert!(action.starts_with("os-command:") || action.starts_with("command:") || action.starts_with("command-form:"), "🎛️ palette row `{}` carries an action shape `activate_search_item` can route, got {action:?}", item.id);
+        assert!(action.starts_with("os-command:") || action.starts_with("command:") || action.starts_with("command-form:"), "🎛️ palette row `{}` carries an action shape `activate_palette_action` can route, got {action:?}", item.id);
     }
 }
 // #endregion 🎛️PaletteCommandRoutes

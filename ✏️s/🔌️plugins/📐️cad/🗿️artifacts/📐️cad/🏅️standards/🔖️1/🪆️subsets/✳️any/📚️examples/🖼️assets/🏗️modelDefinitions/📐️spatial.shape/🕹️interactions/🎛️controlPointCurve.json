@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "curve.controlPointCurve",
   "version": "1.0.0",
-  "label": {"native": {"en": "ControlPointCurve", "de": "Kontrollpunktkurve"}, "reuse": {"en": "ControlPointCurve", "de": "Kontrollpunktkurve"}},
+  "label": {"native": {"en": "Control Point Curve", "de": "Kontrollpunktkurve"}, "reuse": {"en": "Control Point Curve", "de": "Kontrollpunktkurve"}},
   "key": "u",
   "produces": {"typology": "spatial.shape.curve.control-point-curve"},
   "interaction": {

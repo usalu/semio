@@ -4,6 +4,8 @@ from __future__ import annotations
 
 # region 🔖️Imports
 import base64
+import math
+import struct
 
 from mutate_remodeling_1_vocabulary import (
     PARAMS_KEY,
@@ -11,6 +13,8 @@ from mutate_remodeling_1_vocabulary import (
     RESULT_ARG,
     RASTER_CONTENT_BYTES,
     CONTENT_ENVELOPE,
+    IDENTITY_PLACEMENT,
+    referenced_assets,
     _index_of,
     _find,
     ordered_index,
@@ -31,6 +35,15 @@ from mutate_remodeling_1_appliers import (
 # region 🔖️Vocabulary — refusal rules
 def _finite(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
+def _number(word) -> float:
+    """🔢️ The value of a committed binary64 word, or of a plain number."""
+    return struct.unpack(">d", bytes.fromhex(word["bits"]))[0] if isinstance(word, dict) else float(word)
+
+
+def _unit(words) -> bool:
+    return abs(math.sqrt(sum(_number(word) ** 2 for word in words)) - 1.0) <= 1e-6
 
 
 def refusal_of(kind, base, payload):
@@ -102,10 +115,31 @@ def refusal_of(kind, base, payload):
             return "mutation.target-missing"
         referenced = any(frame["assetId"] == payload["key"] for stream in streams for frame in stream["frames"])
         referenced = referenced or results["mesh"]["textureAssetId"] == payload["key"]
+        referenced = referenced or any(payload["key"] in referenced_assets(prior) for prior in base.get("framePriors", []))
         if results["geo"] is not None:
             referenced = referenced or any(results["geo"][slot] == payload["key"] for slot in ("dsmAssetId", "dtmAssetId", "orthoAssetId"))
         # 🔗 Removing content the document still names would leave a reference pointing at nothing.
         return "mutation.target-referenced" if referenced else None
+    if kind == "set-frame-prior":
+        prior = payload["prior"]
+        if any(asset_id not in base["assets"] for asset_id in referenced_assets(prior)):
+            return "mutation.target-missing"
+        return "mutation.no-op" if prior in base.get("framePriors", []) else None
+    if kind == "discard-frame-prior":
+        return None if _index_of(base.get("framePriors", []), payload["assetId"], key="assetId") >= 0 else "mutation.target-missing"
+    if kind == "update-placement":
+        placement = payload["placement"]
+        words = [placement["scale"], *placement["rotationWxyz"], *placement["translation"]]
+        if not all(_finite(_number(word)) for word in words) or _number(placement["scale"]) <= 0 or not _unit(placement["rotationWxyz"]):
+            return "mutation.invariant"
+        return "mutation.no-op" if placement == base.get("placement", IDENTITY_PLACEMENT) else None
+    if kind == "update-region":
+        region = payload["region"]
+        if region is not None:
+            words = [*region["center"], *region["rotationWxyz"], *region["halfExtents"]]
+            if not all(_finite(_number(word)) for word in words) or not _unit(region["rotationWxyz"]) or any(_number(word) <= 0 for word in region["halfExtents"]):
+                return "mutation.invariant"
+        return "mutation.no-op" if region == base.get("region") else None
     if kind == "create-camera-calibration":
         return "mutation.duplicate-id" if _index_of(cameras, payload["camera"]["id"]) >= 0 else None
     if kind == "update-camera-calibration":
@@ -292,6 +326,18 @@ def inverse_mutation(kind, base, payload):
         return [("__restore-asset-handle", captured)]
     if kind == "delete-asset":
         return [("__restore-asset-handle", _captured_asset(base, payload["key"]))]
+    if kind == "set-frame-prior":
+        if any(asset_id not in base["assets"] for asset_id in referenced_assets(payload["prior"])):
+            return []
+        index = _index_of(base.get("framePriors", []), payload["prior"]["assetId"], key="assetId")
+        return [("discard-frame-prior", {"assetId": payload["prior"]["assetId"]})] if index < 0 else [("set-frame-prior", {"prior": base["framePriors"][index]})]
+    if kind == "discard-frame-prior":
+        _, prior = _find(base.get("framePriors", []), payload["assetId"], key="assetId")
+        return [("set-frame-prior", {"prior": prior})]
+    if kind == "update-placement":
+        return [("update-placement", {"placement": base.get("placement", IDENTITY_PLACEMENT)})]
+    if kind == "update-region":
+        return [("update-region", {"region": base.get("region")})]
     if kind == "create-camera-calibration":
         return [("delete-camera-calibration", {"cameraId": payload["camera"]["id"]})]
     if kind == "update-camera-calibration":

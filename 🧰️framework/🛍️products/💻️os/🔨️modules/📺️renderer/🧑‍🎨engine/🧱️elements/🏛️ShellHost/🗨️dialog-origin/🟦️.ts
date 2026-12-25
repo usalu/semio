@@ -108,6 +108,15 @@ export function shellRequesterOwnerV1<Owner extends Readonly<{ presentation: She
   return { ...requested, presentation: now.presentation, source: requested.source?.document === null ? now.source : requested.source, inputSeq: null };
 }
 
+/** 🌱️ The owner of a program's own follow-up actions once its FIRST document is mounted: what a program asked for while it
+ * had no document (its first check at start) is still its own when the document arrives. A program that had a document
+ * keeps that one, so a replaced or detached document still ends the pass. */
+export function shellOwnerAfterFirstMountV1<Owner extends Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>>(owner: Owner, now: Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>): Owner {
+  const mounted = (before: ShellDialogOriginV1 | null, after: ShellDialogOriginV1 | null): ShellDialogOriginV1 | null =>
+    before !== null && after !== null && before.document === null && shellDialogOriginIsCurrentV1(before, { ...after, document: null }) ? after : before;
+  return { ...owner, presentation: mounted(owner.presentation, now.presentation), source: mounted(owner.source, now.source) };
+}
+
 /** 🚪️ Creation is admitted before its await and before publication; an expired result is retired exactly once. */
 export async function createAdmittedShellInstanceV1<T>(admit: () => boolean, create: () => Promise<T>, retire: (instance: T) => Promise<void>): Promise<T | null> {
   if (!admit()) return null;

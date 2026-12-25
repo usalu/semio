@@ -28,7 +28,7 @@ pub use level_of_detail::{
 mod surface_theme_reorganize_and_render;
 pub use surface_theme_reorganize_and_render::{
     FlowAction2575, FlowAction2576, FlowAction2577, FlowAction2578, FlowAction2579, FlowAction2580,
-    FlowAction2581, FlowAction2612, FlowAction2613, FlowAction2614,
+    FlowAction2581, FlowAction2612, FlowAction2613, FlowAction2614, FlowAction2615,
 };
 
 #[path = "🎯️pointer-and-picking/🦀️.rs"]

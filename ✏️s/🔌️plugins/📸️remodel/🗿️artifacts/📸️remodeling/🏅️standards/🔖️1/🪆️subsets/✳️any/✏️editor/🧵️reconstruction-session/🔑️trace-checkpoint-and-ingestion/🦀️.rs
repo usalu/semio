@@ -118,12 +118,13 @@ pub(super) struct FrameIngestion {
     pub(super) source_extent: [u32; 2],
     sharpness_cursor: usize,
     pub(super) sharpness_sum: f64,
+    pub(super) luma_sum: f64,
 }
 
 pub(super) fn frame_ingestion(scene: &RemodelingSnapshot, frame: &FrameRef) -> Option<FrameIngestion> {
     let source = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset_chunk_source(scene, &frame.asset_id)?;
     let compressed = CompressedChunkRope::from_leaves(source.leaves, MAX_STILL_INPUT_BYTES).ok()?;
-    Some(FrameIngestion { frame: frame.clone(), decoder: Some(BoundedStillDecoder::new(&source.mime, compressed)), resize: None, image: None, source_extent: [0, 0], sharpness_cursor: 0, sharpness_sum: 0.0 })
+    Some(FrameIngestion { frame: frame.clone(), decoder: Some(BoundedStillDecoder::new(&source.mime, compressed)), resize: None, image: None, source_extent: [0, 0], sharpness_cursor: 0, sharpness_sum: 0.0, luma_sum: 0.0 })
 }
 
 /// 📐️ Fits a frame within the requested long edge without enlarging it.
@@ -152,7 +153,7 @@ pub(super) fn mirror(coordinate: i64, length: usize) -> usize {
     }
 }
 
-/// 🔍️ Folds one bounded window of Scharr gradient energy; `true` once every pixel was scored.
+/// 🔍️ Folds one bounded window of Scharr gradient energy and brightness; `true` once every pixel was scored.
 pub(super) fn advance_frame_sharpness(ingestion: &mut FrameIngestion) -> bool {
     let Some(image) = ingestion.image.as_ref() else { return true };
     let pixels = image.width as usize * image.height as usize;
@@ -164,6 +165,7 @@ pub(super) fn advance_frame_sharpness(ingestion: &mut FrameIngestion) -> bool {
         let gx = (3.0 * (sample(1, -1) - sample(-1, -1)) + 10.0 * (sample(1, 0) - sample(-1, 0)) + 3.0 * (sample(1, 1) - sample(-1, 1))) / 32.0;
         let gy = (3.0 * (sample(-1, 1) - sample(-1, -1)) + 10.0 * (sample(0, 1) - sample(0, -1)) + 3.0 * (sample(1, 1) - sample(1, -1))) / 32.0;
         ingestion.sharpness_sum += gx * gx + gy * gy;
+        ingestion.luma_sum += rgba_luma(image, index);
     }
     ingestion.sharpness_cursor = end;
     end == pixels

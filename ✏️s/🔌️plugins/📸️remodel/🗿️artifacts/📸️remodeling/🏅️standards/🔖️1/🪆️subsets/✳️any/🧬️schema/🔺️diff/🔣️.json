@@ -96,6 +96,39 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "framePriors": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RemodelingFramePriorsDelta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "placement": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/Placement"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "region": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RemodelingAssignedRegionBox"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -1051,6 +1084,115 @@
         }
       },
       "title": "RemodelingResultsDiff"
+    },
+    "RemodelingFramePriorRow": {
+      "title": "RemodelingFramePriorRow",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "entity"
+          ],
+          "properties": {
+            "row": {
+              "const": "insert"
+            },
+            "entity": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/FramePrior"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "entity"
+          ],
+          "properties": {
+            "row": {
+              "const": "replace"
+            },
+            "entity": {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/FramePrior"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "key"
+          ],
+          "properties": {
+            "row": {
+              "const": "remove"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "key",
+            "patch"
+          ],
+          "properties": {
+            "row": {
+              "const": "patch"
+            },
+            "key": {
+              "type": "string"
+            },
+            "patch": {
+              "$ref": "#/$defs/RemodelingNoPatch"
+            }
+          }
+        }
+      ]
+    },
+    "RemodelingFramePriorsDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemodelingFramePriorRow"
+          }
+        }
+      },
+      "title": "RemodelingFramePriorsDelta"
+    },
+    "RemodelingAssignedRegionBox": {
+      "type": "object",
+      "title": "RemodelingAssignedRegionBox",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RegionBox"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }

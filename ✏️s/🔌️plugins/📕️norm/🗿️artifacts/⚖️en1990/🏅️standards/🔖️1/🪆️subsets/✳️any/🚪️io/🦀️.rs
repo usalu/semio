@@ -12,10 +12,10 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_norm_en1990_model::En1990Snapshot;
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["s.norm-eurocode.en1990"]
+    semio_s_artifact_norm_en1990_model::EN1990_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["s.norm-eurocode.en1990"]
+    semio_s_artifact_norm_en1990_model::EN1990_EXPORT_STDIO_KINDS
 }
 
 /// 📖️ Parses `.en1990` DSL bytes into a snapshot.

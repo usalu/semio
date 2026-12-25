@@ -1,7 +1,7 @@
 //! 🔌️ Plugin root contract — typestate `Plugin::builder` registration for this owner.
 
 use semio_plugin::__semio_dispatch_PluginApp;
-use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
+use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest, QuotaSchema};
 use semio_plugin::plugin_app_close_prelude::*;
 use semio_plugin::{ExecutionMode, Plugin, PluginApp};
 use semio_plugin::PluginBuilder;
@@ -35,6 +35,7 @@ pub fn plugin() -> Result<Plugin<RemodelApps>, PluginAssemblyError> {
         .viewer_mutation_roster::<crate::viewer::remodeling::RemodelingViewer>()
         .activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_remodel_remodeling_schema::standards::v1::subsets::any::schema::artifact_kind().id })
         .execution(ExecutionMode::Isolated)
+        .quota(QuotaSchema { memory_bytes: Some(2 * 1024 * 1024 * 1024), minimum_memory_bytes: Some(512 * 1024 * 1024), ..QuotaSchema::default() })
         .requests(CapabilityRequest {
             id: CapabilityId("artifacts.write".into()),
             scope: "plugin".into(),

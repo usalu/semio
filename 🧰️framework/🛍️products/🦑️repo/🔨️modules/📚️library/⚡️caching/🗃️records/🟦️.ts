@@ -1,4 +1,4 @@
-import { closeSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { createHash, hash, randomBytes } from "node:crypto";
 import { dirname, join, relative, resolve } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
@@ -243,13 +243,13 @@ const STATIC_IMPORT = /(?:^|[\s;])(?:import|export)\s[^"'`;]*?\bfrom\s*["']([^"'
 
 /**
  * 🧬️ A digest of one module's source closure: its own bytes plus, recursively, every relative module it imports statically or through a
- * literal dynamic `import()`, in path order. Records keyed by it are invalidated by any edit to the code that could have produced them.
+ * literal dynamic `import()`, in path order. A specifier that names no file (an example in a comment or string) is not part of the closure. Records keyed by it are invalidated by any edit to the code that could have produced them.
  */
 export function moduleSourceClosureDigest(entry: string): string {
-  const seen = new Map<string, Buffer>(), pending = [resolve(entry)];
+  const seen = new Map<string, Buffer>(), root = resolve(entry), pending = [root];
   while (pending.length > 0) {
     const file = pending.pop()!;
-    if (seen.has(file)) continue;
+    if (seen.has(file) || (file !== root && !existsSync(file))) continue;
     const bytes = readFileSync(file);
     seen.set(file, bytes);
     for (const match of bytes.toString("utf8").matchAll(STATIC_IMPORT)) {

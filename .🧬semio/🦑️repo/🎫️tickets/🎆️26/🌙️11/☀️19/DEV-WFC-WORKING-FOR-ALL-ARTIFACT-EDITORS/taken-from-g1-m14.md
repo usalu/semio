@@ -72,3 +72,10 @@ the wfc editors, flow brep, process3d and generation3d still use them.
 - `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🦀️.rs`
 - `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧪️tests/🟦️.ts`
 - `🧰️framework/🔨️modules/🧵️job/🚧️turn-verdict/🧫️fixtures/🔣️.json`
+- ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs (g1-m21, 22:50 version, held back here; 23:50)
+
+## Fetched from g1-m15, 24 December (MCP build surface)
+
+The owner published the surface that covers `stage quickcheck` and `fleet agents`; it had not arrived here. Taken unchanged; it replaces the `excluded` entry added for `stage quickcheck`:
+
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json`

@@ -240,6 +240,7 @@ async fn pane_addressed_by_open_window_instance_id_resolves() {
     assert_eq!(runtime.selected_reference_model_definition_id.as_deref(), Some(CadPaneId::Energy.model_definition_id()));
 
     let placement = &corpus["placement"];
+    let position: Vec<f64> = serde_json::from_value(placement["point"].clone()).expect("placement point");
     let interaction = placement["interaction"].as_str().expect("interaction id");
     let address = format!("window:{invoking}");
     let (_, mut transient) = drive_engagement_in_view(
@@ -251,7 +252,7 @@ async fn pane_addressed_by_open_window_instance_id_resolves() {
     assert_eq!(session.interaction_id, interaction);
 
     let (pick, next) = drive_engagement_in_view(
-        &scene, "worldPointerDown", Some(json!({ "pane": address, "position": placement["point"] })),
+        &scene, "worldPointerDown", Some(json!({ "pane": address, "position": position.clone() })),
         &config, &transient, Some(view()),
     ).expect("the first pointer event belongs to the Building interaction");
     assert!(pick.transaction.is_none(), "the first point does not commit a wall");

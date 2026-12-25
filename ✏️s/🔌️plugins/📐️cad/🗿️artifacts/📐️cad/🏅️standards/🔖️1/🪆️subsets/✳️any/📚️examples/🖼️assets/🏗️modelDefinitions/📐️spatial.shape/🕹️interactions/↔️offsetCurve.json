@@ -1115,12 +1115,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Click the distance, or type it (D); negative takes the right side. Corners: R round, C chamfer, P sharp; B both sides",
-                "de": "Abstand anklicken oder eingeben (D); negativ nimmt die rechte Seite. Ecken: R rund, C gefast, P spitz; B beide Seiten"
+                "en": "Click the distance, or type it; negative takes the right side",
+                "de": "Abstand anklicken oder eingeben; negativ nimmt die rechte Seite"
               },
               "reuse": {
-                "en": "Click the distance, or type it (D); negative takes the right side. Corners: R round, C chamfer, P sharp; B both sides",
-                "de": "Abstand anklicken oder eingeben (D); negativ nimmt die rechte Seite. Ecken: R rund, C gefast, P spitz; B beide Seiten"
+                "en": "Click the distance, or type it; negative takes the right side",
+                "de": "Abstand anklicken oder eingeben; negativ nimmt die rechte Seite"
               }
             },
             "position": {

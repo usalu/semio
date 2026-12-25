@@ -16104,6 +16104,7 @@ version = "0.1.0"
 dependencies = [
  "image",
  "lopdf",
+ "png",
  "semio-framework",
  "semio-framework-2d-compute",
  "semio-framework-action-bus",

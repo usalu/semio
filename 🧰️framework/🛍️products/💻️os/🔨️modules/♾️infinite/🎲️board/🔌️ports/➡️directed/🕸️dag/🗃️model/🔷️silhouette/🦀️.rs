@@ -31,7 +31,7 @@ pub enum DagNodeShape {
 
 /// 📚️ Every shape, in declaration order.
 pub const DAG_NODE_SHAPES: [DagNodeShape; 22] = {
-    use DagNodeShape::*;
+    use self::DagNodeShape::*;
     [Operator, Slider, Toggle, Choice, Colour, Date, Text, Button, Note, Image, Variable, Preview, Action, Export, Cluster, Call, Loop, ArtifactRead, ArtifactCreate, ArtifactUpdate, Screen, App]
 };
 
@@ -102,7 +102,7 @@ pub fn dag_node_shape(node: &DagNodeSpec, facts: Option<&DagNodeFacts>) -> DagNo
 
 /// 📐️ Which corners of the outline are cut: top left, top right, bottom right, bottom left.
 fn cut_corners(shape: DagNodeShape) -> [f64; 4] {
-    use DagNodeShape::*;
+    use self::DagNodeShape::*;
     match shape {
         Operator | Cluster | Call | App | Screen => [0.0; 4],
         Slider | Toggle | Choice | Colour | Date | Text | Button => [1.0, 0.0, 0.0, 1.0],
@@ -127,7 +127,7 @@ pub fn dag_shape_outline(shape: DagNodeShape, [x0, y0, x1, y1]: [f64; 4], cut: f
 
 /// 📏️ The lines inside the outline that belong to the silhouette: folds, side bars, a stack or a title bar.
 pub fn dag_shape_lines(shape: DagNodeShape, [x0, y0, x1, y1]: [f64; 4], cut: f64) -> Vec<Vec<(f64, f64)>> {
-    use DagNodeShape::*;
+    use self::DagNodeShape::*;
     let cut = cut.min((x1 - x0).min(y1 - y0) * 0.2);
     let fold = 1.5 * cut;
     match shape {
@@ -144,7 +144,7 @@ pub fn dag_shape_lines(shape: DagNodeShape, [x0, y0, x1, y1]: [f64; 4], cut: f64
 
 /// ✏️ The line drawing of `shape` in the unit square.
 pub fn dag_shape_glyph(shape: DagNodeShape) -> &'static [&'static [(f64, f64)]] {
-    use DagNodeShape::*;
+    use self::DagNodeShape::*;
     match shape {
         Operator => &[&[(0.5, 0.05), (0.95, 0.5), (0.5, 0.95), (0.05, 0.5), (0.5, 0.05)], &[(0.35, 0.5), (0.65, 0.5)]],
         Slider => &[&[(0.0, 0.5), (0.45, 0.5)], &[(0.8, 0.5), (1.0, 0.5)], &[(0.45, 0.25), (0.8, 0.25), (0.8, 0.75), (0.45, 0.75), (0.45, 0.25)]],

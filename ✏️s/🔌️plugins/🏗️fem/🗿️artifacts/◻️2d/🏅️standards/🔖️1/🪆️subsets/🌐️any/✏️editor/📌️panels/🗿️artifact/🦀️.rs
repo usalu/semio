@@ -140,7 +140,14 @@ pub fn fem2d_region_label(region: &FemRegion, labels: &Fem2dLabels) -> String {
 pub fn fem2d_support_label(support: &FemSupport, labels: &Fem2dLabels) -> String {
     let dofs = support.fixed.iter().map(|dof| dof_symbol(*dof, labels)).collect::<Vec<_>>().join(" ");
     let dofs = if dofs.is_empty() { labels.none.as_str().to_string() } else { dofs };
-    format!("{} · {} · {dofs}", support.id, support.node_id)
+    let target = if !support.edge.region_id.is_empty() {
+        format!("{} · {} {}", support.edge.region_id, labels.edge.as_str(), support.edge.index)
+    } else if !support.edge.end_node_id.is_empty() {
+        format!("{} → {}", support.node_id, support.edge.end_node_id)
+    } else {
+        support.node_id.clone()
+    };
+    format!("{} · {target} · {dofs}", support.id)
 }
 
 pub fn fem2d_load_label(load: &FemLoad, labels: &Fem2dLabels) -> String {
@@ -154,6 +161,11 @@ pub fn fem2d_load_label(load: &FemLoad, labels: &Fem2dLabels) -> String {
             }
         }
         FemLoad::Area { region_id, pressure, .. } => format!("{} Pa @ {region_id}", fem2d_scalar(*pressure)),
+        FemLoad::Edge { region_id, edge, fx0, fy0, fx1, fy1, .. } => format!("({}, {}) → ({}, {}) N/m @ {region_id} · {} {edge}", fem2d_scalar(*fx0), fem2d_scalar(*fy0), fem2d_scalar(*fx1), fem2d_scalar(*fy1), labels.edge.as_str()),
+        FemLoad::Point { region_id, x, y, fx, fy, .. } => format!("({}, {}) N @ {region_id} ({}, {})", fem2d_scalar(*fx), fem2d_scalar(*fy), fem2d_scalar(*x), fem2d_scalar(*y)),
+        FemLoad::Thermal { region_id, delta_t, .. } => format!("{} K @ {region_id}", fem2d_scalar(*delta_t)),
+        FemLoad::MemberThermal { element_id, delta_t, .. } => format!("{} K @ {element_id}", fem2d_scalar(*delta_t)),
+        FemLoad::Prescribed { node_id, dof, value, .. } => format!("{} = {} @ {node_id}", dof_symbol(*dof, labels), fem2d_scalar(*value)),
     }
 }
 
@@ -231,11 +243,18 @@ fn element_is_dangling(document: &Fem2dSnapshot, element: &FemElement) -> bool {
     !has_node(document, start) || !has_node(document, end) || !document.materials.iter().any(|material| material.id.as_str() == material_id.as_str()) || !document.sections.iter().any(|section| &section.id == section_id)
 }
 
+fn support_is_dangling(document: &Fem2dSnapshot, support: &FemSupport) -> bool {
+    if !support.edge.region_id.is_empty() {
+        return !document.regions.iter().any(|region| region.id == support.edge.region_id && support.edge.index < region.edges().count());
+    }
+    !has_node(document, &support.node_id) || (!support.edge.end_node_id.is_empty() && !has_node(document, &support.edge.end_node_id))
+}
+
 fn load_is_dangling(document: &Fem2dSnapshot, load: &FemLoad) -> bool {
     match load {
-        FemLoad::Nodal { node_id, .. } => !has_node(document, node_id),
-        FemLoad::MemberUdl { element_id: target, .. } => !document.elements.iter().any(|element| element_id(element) == target),
-        FemLoad::Area { region_id, .. } => !document.regions.iter().any(|region| &region.id == region_id),
+        FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => !has_node(document, node_id),
+        FemLoad::MemberUdl { element_id: target, .. } | FemLoad::MemberThermal { element_id: target, .. } => !document.elements.iter().any(|element| element_id(element) == target),
+        FemLoad::Area { region_id, .. } | FemLoad::Edge { region_id, .. } | FemLoad::Point { region_id, .. } | FemLoad::Thermal { region_id, .. } => !document.regions.iter().any(|region| &region.id == region_id),
     }
 }
 //#endregion 🔖️Predicates
@@ -289,7 +308,7 @@ pub fn build_artifact_tree(document: &Fem2dSnapshot, interaction: &Fem2dInteract
             Some(section_label(&labels.supports, document.supports.len())?),
             true,
             &document.supports,
-            |support| entity_row(&support.id, FEM2D_GRANULARITY_SUPPORT, &fem2d_support_label(support, labels), labels.support.as_str(), "triangle", !has_node(document, &support.node_id)),
+            |support| entity_row(&support.id, FEM2D_GRANULARITY_SUPPORT, &fem2d_support_label(support, labels), labels.support.as_str(), "triangle", support_is_dangling(document, support)),
             placeholder.clone(),
         )?
         .window_section_or_placeholder(

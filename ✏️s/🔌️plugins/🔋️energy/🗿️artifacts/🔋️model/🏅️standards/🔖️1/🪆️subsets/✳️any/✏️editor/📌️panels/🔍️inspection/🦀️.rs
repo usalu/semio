@@ -233,8 +233,19 @@ fn glazing_construction_options(model: &EnergyRowsView<'_>, locale: Locale) -> V
     options
 }
 
-fn class_options() -> Vec<(String, String)> {
-    SURFACE_CLASS_IDS.iter().map(|id| ((*id).to_string(), (*id).to_string())).collect()
+/// 🏷️ Each id of a closed vocabulary with its label in the reader's language, by position.
+fn labelled_options<const N: usize>(ids: &[&str], locale: Locale, en: [&str; N], de: [&str; N]) -> Vec<(String, String)> {
+    let labels = if locale == Locale::De { de } else { en };
+    ids.iter().zip(labels).map(|(id, label)| ((*id).to_string(), label.to_string())).collect()
+}
+
+fn class_options(locale: Locale) -> Vec<(String, String)> {
+    labelled_options(
+        SURFACE_CLASS_IDS,
+        locale,
+        ["Exterior wall", "Interior wall", "Roof", "Ceiling", "Floor", "Between zones", "Adiabatic", "Ground contact"],
+        ["Außenwand", "Innenwand", "Dach", "Decke", "Boden", "Zwischen Zonen", "Adiabat", "Erdberührt"],
+    )
 }
 
 /// 🚧️ The boundary kinds a select alone can apply. `interzone` is deliberately ABSENT: it needs a
@@ -242,8 +253,9 @@ fn class_options() -> Vec<(String, String)> {
 /// every pick of it (review finding 2). The partner select below is what makes a surface interzone —
 /// and picking any kind here on a surface that already IS interzone keeps its neighbour, because
 /// `set_surface_property` carries the held partner forward.
-fn boundary_options() -> Vec<(String, String)> {
-    OUTSIDE_BOUNDARY_KIND_IDS.iter().filter(|id| **id != "interzone").map(|id| ((*id).to_string(), (*id).to_string())).collect()
+fn boundary_options(locale: Locale) -> Vec<(String, String)> {
+    let options = labelled_options(OUTSIDE_BOUNDARY_KIND_IDS, locale, ["Outdoor air", "Ground", "Other side temperature", "Adiabatic", "Adjacent zone"], ["Außenluft", "Erdreich", "Temperatur der Gegenseite", "Adiabat", "Angrenzende Zone"]);
+    options.into_iter().filter(|(id, _)| id != "interzone").collect()
 }
 
 /// 🏞️ The other surfaces of the model — the interzone partner picker's options. A surface is never
@@ -252,8 +264,12 @@ fn partner_options(model: &EnergyRowsView<'_>, surface: &Surface) -> Vec<(String
     model.surfaces.native().filter(|entry| entry.id != surface.id).map(|entry| (energy_target_id(entry.id), entry.name.get().clone())).collect()
 }
 
-fn roughness_options() -> Vec<(String, String)> {
-    SURFACE_ROUGHNESS_IDS.iter().map(|id| ((*id).to_string(), (*id).to_string())).collect()
+fn roughness_options(locale: Locale) -> Vec<(String, String)> {
+    labelled_options(SURFACE_ROUGHNESS_IDS, locale, ["Very rough", "Rough", "Medium rough", "Medium smooth", "Smooth", "Very smooth"], ["Sehr rau", "Rau", "Mittelrau", "Mittelglatt", "Glatt", "Sehr glatt"])
+}
+
+fn gas_options(locale: Locale) -> Vec<(String, String)> {
+    labelled_options(GAS_KIND_IDS, locale, ["Air", "Argon", "Krypton", "Xenon"], ["Luft", "Argon", "Krypton", "Xenon"])
 }
 
 /// 🧱️ Every catalogue entry a construction layer may name, grouped by catalogue in the label so a
@@ -297,14 +313,14 @@ fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: 
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("surface.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("surface.name", say(locale, "Name", "Bezeichnung"), &surface.name, SET_SURFACE_PROPERTY_ACTION_ID, "name", &id))?;
-    push(&mut rows, select_row("surface.class", say(locale, "Class", "Klasse"), surface_class_id(surface.class), class_options(), SET_SURFACE_PROPERTY_ACTION_ID, "class", &id))?;
+    push(&mut rows, select_row("surface.class", say(locale, "Class", "Klasse"), surface_class_id(surface.class), class_options(locale), SET_SURFACE_PROPERTY_ACTION_ID, "class", &id))?;
     push(
         &mut rows,
         select_row(
             "surface.boundary",
             say(locale, "Boundary", "Randbedingung"),
             outside_boundary_kind_id(surface.outside_boundary_condition.kind()),
-            boundary_options(),
+            boundary_options(locale),
             SET_SURFACE_PROPERTY_ACTION_ID,
             "boundary",
             &id,
@@ -527,7 +543,7 @@ fn material_rows(material: &Material, locale: Locale) -> UiAssemblyResult<UiFixe
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("material.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("material.name", say(locale, "Name", "Bezeichnung"), &material.name, action, "name", &id))?;
-    push(&mut rows, select_row("material.roughness", say(locale, "Roughness", "Rauigkeit"), surface_roughness_id(material.roughness), roughness_options(), action, "roughness", &id))?;
+    push(&mut rows, select_row("material.roughness", say(locale, "Roughness", "Rauigkeit"), surface_roughness_id(material.roughness), roughness_options(locale), action, "roughness", &id))?;
     push(&mut rows, number_row("material.thickness", say(locale, "Thickness (m)", "Dicke (m)"), material.thickness_m, 0.01, action, "thicknessM", &id))?;
     push(&mut rows, number_row("material.conductivity", say(locale, "Conductivity (W/mK)", "Leitfähigkeit (W/mK)"), material.conductivity_w_m_k, 0.01, action, "conductivityWMK", &id))?;
     push(&mut rows, number_row("material.density", say(locale, "Density (kg/m³)", "Rohdichte (kg/m³)"), material.density_kg_m3, 10.0, action, "densityKgM3", &id))?;
@@ -562,12 +578,11 @@ fn glazing_material_rows(material: &GlazingMaterial, locale: Locale) -> UiAssemb
 fn gas_material_rows(material: &GasMaterial, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(material.id);
     let action = SET_GAS_MATERIAL_PROPERTY_ACTION_ID;
-    let gases = GAS_KIND_IDS.iter().map(|gas| ((*gas).to_string(), (*gas).to_string())).collect();
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("gas.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("gas.name", say(locale, "Name", "Bezeichnung"), &material.name, action, "name", &id))?;
     push(&mut rows, number_row("gas.thickness", say(locale, "Thickness (m)", "Dicke (m)"), material.thickness_m, 0.001, action, "thicknessM", &id))?;
-    push(&mut rows, select_row("gas.kind", say(locale, "Gas", "Gas"), gas_kind_id(material.gas), gases, action, "gas", &id))?;
+    push(&mut rows, select_row("gas.kind", say(locale, "Gas", "Gas"), gas_kind_id(material.gas), gas_options(locale), action, "gas", &id))?;
     Ok(rows)
 }
 

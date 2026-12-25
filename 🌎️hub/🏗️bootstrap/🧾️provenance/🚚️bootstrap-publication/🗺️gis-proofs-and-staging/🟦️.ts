@@ -162,7 +162,7 @@ export function stageTrustedBootstrapCandidateCurrent(candidateDataRoot: string,
     if (createHash("sha256").update(bundleBytes).digest("hex") !== current.bundleSha256) throw new Error("trusted candidate source bundle differs from its retained digest");
     const bundle = trustedBootstrapReadCurrentBundle(current, check);
     const packages = new Map<string, any>(bundle.packages.map((record: any) => [record.pluginId, record]));
-    if (packages.size === 0 || !packages.has("stdio")) throw new Error("trusted candidate source carries no package closure rooted at stdio");
+    if (packages.size === 0) throw new Error("trusted candidate source carries no package closure");
     const receipts = new Map<string, TrustedBootstrapGenerationReceiptV1>();
     for (const plugin of packages.keys()) {
       const record = packages.get(plugin)!;

@@ -41,3 +41,23 @@ fn the_speed_column_names_metres_only_for_a_metric_reconstruction() {
         assert!(columns.contains(&format!("({})", case["unit"].as_str().unwrap())), "{case}: {columns}");
     }
 }
+
+/// ⚠️ The quality table words each warning code in the language of the view.
+#[test]
+fn the_quality_table_words_its_warnings_in_both_languages() {
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+    use semio_ui_locale::{AppLabels, Locale, Terminology};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../📌️panels/✅️quality/🧪️tests/🧫️cases/🔣️.json")).expect("quality cases");
+    let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::analyze::windows::report::config::RemodelingReportWindowConfig { report_table: "qcStages".into() };
+    let mut scene = default_remodeling_scene();
+    scene.results.qc = Some(serde_json::from_value(fixture["report"].clone()).expect("QC report"));
+    for case in fixture["languages"].as_array().expect("languages") {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let locale = Locale::from_language_tag(case["locale"].as_str().unwrap()).unwrap();
+        let node = render(&scene, &config, &Default::default(), RemodelingLabels::labels(locale, Terminology::Native), locale).expect("report surface");
+        let rows = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::TableScene>(&node).expect("report scene").rows_json;
+        for warning in case["warnings"].as_array().expect("warnings") {
+            assert!(rows.contains(warning.as_str().expect("text")), "{}: {warning} in {rows}", case["locale"]);
+        }
+    }
+}

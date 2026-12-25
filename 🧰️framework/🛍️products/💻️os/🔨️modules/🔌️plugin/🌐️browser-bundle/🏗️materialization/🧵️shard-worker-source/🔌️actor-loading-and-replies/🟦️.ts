@@ -1,6 +1,8 @@
 /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
 import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
 import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+import { createPackedCoreLoaderV1 } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
 import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
 
 /** 📦 Returns the worker text of the reply helpers, the runtime diagnostics and the actor loading and closing. */
@@ -127,14 +129,19 @@ function settleSuccession(msg) {
 ${ShardCoreModules.toString()}
 const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
 const coreMemoryGrants = new Map();
+${createPackedCoreLoaderV1.toString()}
+const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)});
 const coreModules = new ShardCoreModules(async (url) => {
+  const memoryBytes = coreMemoryGrants.get(url);
+  const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
+  const packed = await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
+  if (packed !== null) return packed;
   const response = await fetch(url);
-  const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin"), memoryBytes = coreMemoryGrants.get(url);
+  const gzipped = new URL(url).pathname.endsWith(".wasm.gz.bin");
   if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
   if (!response.ok || !response.body) throw new Error("Component core fetch failed (" + response.status + "): " + url);
   const bytes = new Response(gzipped ? response.body.pipeThrough(new DecompressionStream("gzip")) : response.body, { headers: { "Content-Type": "application/wasm" } });
-  if (memoryBytes === undefined) return WebAssembly.compileStreaming(bytes);
-  return WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
+  return compile(bytes);
 });
 const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
 function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {
@@ -204,7 +211,7 @@ async function closeOriginalActor(actorId, activationGeneration) {
   } catch (failure) {
     closed = { operation: actor.api.originalSource.operation, generation: actor.api.originalSource.generation, sourceClosed: false };
   }
-  if (closed.sourceClosed === true) {
+  if (closed.sourceClosed === true || actor.trapped) {
     if (actors.get(actorId) === actor) { actors.delete(actorId); grantedBudgets.delete(actorId); }
     coreModules.release(coreModuleHolder(actorId, activationGeneration));
   }

@@ -96,6 +96,32 @@ fn keeping_a_preview_follows_the_language_neutral_cases_and_restores_on_undo() {
     }
 }
 
+/// 👥️ Another person's pin inside the kept rectangle: the edit is written against the held pins and replayed beside the
+/// foreign one in log order; undo replays without the edit, redo with it again.
+#[test]
+fn a_foreign_pin_inside_the_kept_rectangle_obeys_the_language_neutral_cases() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️preview/🔣️.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
+    let rows = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|row| (number(&row[0]), number(&row[1]), number(&row[2]))).collect::<Vec<_>>();
+    let pins = |snapshot: &BitmapSnapshot| snapshot.pinned.iter().map(|pin| (pin.x, pin.y, pin.color)).collect::<Vec<_>>();
+    let replay = |base: &BitmapSnapshot, log: &[&crate::BitmapMutation]| log.iter().fold(base.clone(), |state, mutation| vcs::apply_mutation(&state, *mutation).expect("replays").0);
+    for case in fixture["foreignCases"].as_array().unwrap() {
+        let mut base = BitmapSnapshot::reference_scene();
+        base.output.width = 2;
+        base.output.height = 2;
+        base.pinned = rows(&case["held"]).into_iter().map(|(x, y, color)| crate::schema::snapshot::BitmapPinnedPixel { x, y, color }).collect();
+        let kept = solution_operations(&base, &PinSolution { pixels: encode_base64(&[0, 1, 1, 0]), contradiction: false }).expect("the solve commits");
+        let foreign = match case["foreign"]["pin"].as_array() {
+            Some(pin) => crate::mutations::pin_pixel(number(&pin[0]), number(&pin[1]), number(&pin[2])),
+            None => crate::mutations::unpin_pixel(number(&case["foreign"]["unpin"][0]), number(&case["foreign"]["unpin"][1])),
+        };
+        let mut log: Vec<&crate::BitmapMutation> = kept.iter().collect();
+        log.insert(if case["arrives"] == "before" { 0 } else { log.len() }, &foreign);
+        assert_eq!(pins(&replay(&base, &log)), rows(&case["after"]), "{} command and redo", case["id"]);
+        assert_eq!(pins(&replay(&base, &[&foreign])), rows(&case["undone"]), "{} undo", case["id"]);
+    }
+}
+
 #[derive(semio_framework_value::RetireOwned)]
 struct PinFixtureRemnant { cursor: BitmapPinCursor, output: Vec<crate::schema::snapshot::BitmapPinnedPixel> }
 

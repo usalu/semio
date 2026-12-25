@@ -1,0 +1,9 @@
+{
+  "schema": "semio.kernel.history-head/v1",
+  "cases": [
+    { "name": "no rows", "rows": [], "head": "" },
+    { "name": "rows in any order", "rows": [{ "seq": 1, "editId": "a", "applied": true }, { "seq": 2, "editId": "b", "applied": true }], "head": "b" },
+    { "name": "undone edits and rows without an edit are passed over", "rows": [{ "seq": 4, "applied": true }, { "seq": 3, "editId": "b", "applied": false }, { "seq": 1, "editId": "a", "applied": true }], "head": "a" },
+    { "name": "no applied edit", "rows": [{ "seq": 1, "editId": "a", "applied": false }], "head": "" }
+  ]
+}

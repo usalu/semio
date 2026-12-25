@@ -15,7 +15,7 @@ export type ProcessMatrixWorkerSealedV1=Readonly<{version:1;invocation:ProcessMa
 /** 🎯️ Admits only the exact retained Process matrix request and derives its closed local command. */
 export function processMatrixWorkerInvocationV1(request:RemoteOperationRequestV1,worker:string):Readonly<{invocation:ProcessMatrixWorkerInvocationV1;argv:readonly string[]}>{
  if(remoteOperationProblemV1("Request",request)||request.operation.id!==PROCESS_MATRIX_OPERATION_V1||Object.keys(request.operation.arguments).length!==0||!request.retainedSource||request.nativeSource||request.overlay||request.target.kind==="worker"&&request.target.name!==worker)throw Error("Exact retained Process matrix operation required");
- const invocation={version:1 as const,operation:PROCESS_MATRIX_OPERATION_V1,nonce:request.nonce,worker,sourceDigest:request.retainedSource.digest};
+ const invocation:ProcessMatrixWorkerInvocationV1={version:1,operation:PROCESS_MATRIX_OPERATION_V1,nonce:request.nonce,worker,sourceDigest:request.retainedSource.digest};
  if(validateJsonSchemaSubset(schema.definitions.Invocation,invocation).length)throw Error("Closed Process matrix worker invocation required");
  return Object.freeze({invocation:Object.freeze(invocation),argv:Object.freeze(["dev","process-matrix","--source-cut="+invocation.sourceDigest])});
 }

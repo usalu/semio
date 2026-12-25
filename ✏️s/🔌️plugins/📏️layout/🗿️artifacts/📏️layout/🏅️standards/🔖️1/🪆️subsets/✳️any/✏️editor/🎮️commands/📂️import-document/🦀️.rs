@@ -18,7 +18,7 @@ use semio_s_artifact_layout_layout_mutations::LayoutMutation;
 use semio_ui_locale::Locale;
 
 /// 🗂️ The file extensions a document opens from, beside the format each is read as.
-pub const DOCUMENT_FORMATS: &[(&str, &str)] = &[("svg", "svg"), ("dxf", "dxf"), ("dwg", "dwg"), ("pdf", "pdf"), ("json", "json"), ("idml", "idml"), ("step", "step"), ("stp", "step")];
+pub const DOCUMENT_FORMATS: &[(&str, &str)] = &[("svg", "svg"), ("dxf", "dxf"), ("dwg", "dwg"), ("pdf", "pdf"), ("json", "json"), ("idml", "idml"), ("step", "step"), ("stp", "step"), ("zip", "zip")];
 
 /// 🔎️ The format the extension of `name` states.
 pub fn format_of(name: &str) -> Option<&'static str> {

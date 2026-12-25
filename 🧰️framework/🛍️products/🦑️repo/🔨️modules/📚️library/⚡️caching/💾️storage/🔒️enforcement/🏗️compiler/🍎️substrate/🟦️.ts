@@ -9,17 +9,19 @@ import {repositoryPartitionBaseDirectoryV1} from "../../📦️budget/🟦️.ts
 import {repositoryLeaseDirectoryV1} from "../../📦️budget/📥️opening/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
+/** 🧱️ Refuses a declared partition that is not the Rust budget partition. */
+function rustPartitionV1(value:string):"rust"{if(value!=="rust")throw Error("Darwin Rust compiler substrate partition required");return value;}
+
 /** 🍎️ Names the canonical Darwin Rust compiler substrate and its directory reservation contract. */
-export const DARWIN_RUST_COMPILER_SUBSTRATE_V1=Object.freeze(schema.definitions.Protocol.const);
+export const DARWIN_RUST_COMPILER_SUBSTRATE_V1=Object.freeze({...schema.definitions.Protocol.const,partition:rustPartitionV1(schema.definitions.Protocol.const.partition)});
 const protocol=DARWIN_RUST_COMPILER_SUBSTRATE_V1;
 
 /** 🧭️ Names what to run when no funded compiler lane stands on a case-insensitive Darwin host, in both languages.
  * @see ./🧬️schema/🔣️.json */
 export const DARWIN_COMPILER_LANE_HINT_V1=Object.freeze(schema.definitions.LaneHint.const);
 
-const rustPartitionV1=(value:string):"rust"=>{if(value!=="rust")throw Error("Darwin Rust compiler substrate partition required");return value;};
 /** 📦️ Narrows the substrate's declared partition to its budget partition id. */
-export const DARWIN_RUST_COMPILER_PARTITION_V1=rustPartitionV1(protocol.partition);
+export const DARWIN_RUST_COMPILER_PARTITION_V1=protocol.partition;
 
 type RustReservationV1=Pick<RepositoryStrictStorageV1,"directory"|"leaseDirectory"|"filesystemBytes"|"capacityBytes">;
 

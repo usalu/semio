@@ -93,12 +93,11 @@ pub fn render_norm_viewer<V: NormViewerSurface>(body_key: &str, doc: &ArtifactVi
 /// 🫧️ The lane mutations of one view event: a stepping intent resolves against the report and the scene (projected only for a combination step), every other event folds directly; no mutation when the lane does not change.
 pub fn view_lane_mutations<T: LaneTransient>(event: LaneEvent, lane: &T, report: impl FnOnce() -> NormViewReport, scene: impl Fn(&NormViewReport, &ViewLane) -> StructuralScene) -> Vec<T::Mutation> {
     let current = lane.lane();
-    let events = match event {
-        LaneEvent::ViewStep { .. } => {
-            let report = report();
-            resolve_view_steps(vec![event], &report, || scene(&report, &current.view), &current.view)
-        }
-        other => vec![other],
+    let events = if needs_resolution(&event) {
+        let report = report();
+        resolve_view_steps(vec![event], &report, || scene(&report, &current.view), &current.view)
+    } else {
+        vec![event]
     };
     let next = events.into_iter().fold(current.clone(), NormTransient::apply);
     if next == current { Vec::new() } else { vec![T::replace(&next)] }
@@ -111,6 +110,12 @@ where
 {
     let Some(event) = V::lane_event(command) else { return (Vec::new(), Vec::new()) };
     (Vec::new(), view_lane_mutations(event, transient.snapshot, || V::view_report(doc.snapshot, &instance_request()), |report, lane| V::view_scene(doc.snapshot, report, &view_options_of(lane))))
+}
+
+/// 🛂️ Refuses a view command whose `event` names a layer or load case the scene lacks, with the valid values in the message and in the notice parameters.
+pub fn admit_view_event(event: Option<&LaneEvent>, scene: impl FnOnce() -> StructuralScene) -> Result<(), semio_plugin::Fault> {
+    let Some(unknown) = event.and_then(|event| crate::unknown_view_target(event, scene)) else { return Ok(()) };
+    Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(unknown.code), unknown.message()).with_param("value", unknown.value).with_param("valid", unknown.valid))
 }
 
 /// 🔎️ The check the view selected, if the report has it.
@@ -139,6 +144,7 @@ pub fn norm_view_reduce<V: NormViewerSurface>(
         let report = V::view_report(snapshot, &instance_request());
         let lane = V::view_lane(context.transient.get());
         let picked = interaction.selection.get(V::INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or_default();
+        admit_view_event(Some(&event), || V::view_scene(snapshot, &report, &view_options_of(&lane)))?;
         emit.effects.extend(crate::check_step_selection_effect(V::INTERACTION_DOMAIN, &report, &lane, picked, event, || V::view_scene(snapshot, &report, &view_options_of(&lane))));
     }
     Ok(emit)
@@ -280,7 +286,7 @@ macro_rules! norm_viewer_commands {
     };
 }
 
-/// 🌉️ Installs the `{action, args}` to `ViewportAct` bridge of a viewer: the `viewportAct` verb with its arguments and every `norm.shortcut.<step>` id.
+/// 🌉️ Installs the `{action, args}` to `ViewportAct` bridge of a viewer: every view action of [`view_action_call`](crate::view_action_call).
 #[macro_export]
 macro_rules! norm_view_command_from_action {
     ($command:ident) => {
@@ -289,20 +295,14 @@ macro_rules! norm_view_command_from_action {
                 return Err(fault);
             }
             let args = args.as_ref();
-            match action {
-                "viewportAct" => Ok($command::ViewportAct(viewport_act::ViewportAct {
-                    action: args.and_then(|value| value.get("action")).and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().to_string(),
-                    text: args.and_then(|value| value.get("text")).and_then(semio_framework_value::DslValue::as_str).map(str::to_string),
-                    number: args.and_then(|value| value.get("number")).and_then(semio_framework_value::DslValue::as_f64),
-                })),
-                other => match $crate::shortcut_view_act(other) {
-                    Some((action, direction)) => Ok($command::ViewportAct(viewport_act::ViewportAct { action: action.to_string(), text: None, number: Some(direction) })),
-                    None => Err(semio_plugin::Fault::new(
-                        semio_plugin::FaultOrigin::App,
-                        semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
-                        format!("action '{other}' is not one of this viewer's declared verbs (viewportAct/norm.shortcut.<step>)"),
-                    )),
-                },
+            match $crate::view_action_call(action, args) {
+                Some(Ok((action, text, number))) => Ok($command::ViewportAct(viewport_act::ViewportAct { action, text, number })),
+                Some(Err(message)) => Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.action-args"), message)),
+                None => Err(semio_plugin::Fault::new(
+                    semio_plugin::FaultOrigin::App,
+                    semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
+                    format!("action '{action}' is not one of this viewer's declared verbs"),
+                )),
             }
         }
     };

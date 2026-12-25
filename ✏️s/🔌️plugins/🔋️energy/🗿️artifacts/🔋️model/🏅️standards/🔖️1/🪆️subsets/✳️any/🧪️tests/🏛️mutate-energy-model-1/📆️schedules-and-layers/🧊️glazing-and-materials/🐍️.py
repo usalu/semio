@@ -22,6 +22,16 @@ VECTOR_ROOTS = {
     "change-glazing-material-visible-transmittance-refuses": "shared://🧬️mutations/🥂️window-layer/🥽️glazing-visible-transmittance/⛔️refuses",
     "change-glazing-material-infrared-emissivity-applies": "shared://🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/✅️applies",
     "change-glazing-material-infrared-emissivity-refuses": "shared://🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/⛔️refuses",
+    "change-glazing-material-solar-reflectance-front-applies": "shared://🧬️mutations/🥂️window-layer/🔅️solar-front/✅️applies",
+    "change-glazing-material-solar-reflectance-front-refuses": "shared://🧬️mutations/🥂️window-layer/🔅️solar-front/⛔️refuses",
+    "change-glazing-material-solar-reflectance-back-applies": "shared://🧬️mutations/🥂️window-layer/🔆️solar-back/✅️applies",
+    "change-glazing-material-solar-reflectance-back-refuses": "shared://🧬️mutations/🥂️window-layer/🔆️solar-back/⛔️refuses",
+    "change-glazing-material-visible-reflectance-front-applies": "shared://🧬️mutations/🥂️window-layer/🔎️visible-front/✅️applies",
+    "change-glazing-material-visible-reflectance-front-refuses": "shared://🧬️mutations/🥂️window-layer/🔎️visible-front/⛔️refuses",
+    "change-glazing-material-visible-reflectance-back-applies": "shared://🧬️mutations/🥂️window-layer/🪞️visible-back/✅️applies",
+    "change-glazing-material-visible-reflectance-back-refuses": "shared://🧬️mutations/🥂️window-layer/🪞️visible-back/⛔️refuses",
+    "change-glazing-material-infrared-transmittance-applies": "shared://🧬️mutations/🥂️window-layer/🌡️infrared-transmittance/✅️applies",
+    "change-glazing-material-infrared-transmittance-refuses": "shared://🧬️mutations/🥂️window-layer/🌡️infrared-transmittance/⛔️refuses",
     "rename-glazing-material-applies": "shared://🧬️mutations/🥂️window-layer/🟢️rename-glazing/✅️applies",
     "rename-glazing-material-refuses": "shared://🧬️mutations/🥂️window-layer/🟢️rename-glazing/⛔️refuses",
     "change-gas-material-thickness-applies": "shared://🧬️mutations/🥂️window-layer/🟣️change-gas-thickness/✅️applies",
@@ -176,6 +186,51 @@ def change_glazing_material_infrared_emissivity(before, payload):
 def _invert_change_glazing_material_infrared_emissivity(before, payload):
     item = next(row for row in before["model"]["glazing_materials"] if row["id"] == payload["id"])
     return [("change-glazing-material-infrared-emissivity", {"id": payload["id"], "newInfraredEmissivityFront": item["infrared_emissivity_front"], "newInfraredEmissivityBack": item["infrared_emissivity_back"]})]
+
+
+def change_glazing_material_solar_reflectance_front(before, payload):
+    """🔅️ `change-glazing-material-solar-reflectance-front{id,newSolarReflectanceFront}` — Sets one optical fraction of one glazing material, addressed by id."""
+    return _change_glazing_scalar(before, payload, "newSolarReflectanceFront", "solar_reflectance_front", True)
+
+
+def _invert_change_glazing_material_solar_reflectance_front(before, payload):
+    return _invert_glazing_scalar(before, payload, "change-glazing-material-solar-reflectance-front", "newSolarReflectanceFront", "solar_reflectance_front")
+
+
+def change_glazing_material_solar_reflectance_back(before, payload):
+    """🔆️ `change-glazing-material-solar-reflectance-back{id,newSolarReflectanceBack}` — Sets one optical fraction of one glazing material, addressed by id."""
+    return _change_glazing_scalar(before, payload, "newSolarReflectanceBack", "solar_reflectance_back", True)
+
+
+def _invert_change_glazing_material_solar_reflectance_back(before, payload):
+    return _invert_glazing_scalar(before, payload, "change-glazing-material-solar-reflectance-back", "newSolarReflectanceBack", "solar_reflectance_back")
+
+
+def change_glazing_material_visible_reflectance_front(before, payload):
+    """🔎️ `change-glazing-material-visible-reflectance-front{id,newVisibleReflectanceFront}` — Sets one optical fraction of one glazing material, addressed by id."""
+    return _change_glazing_scalar(before, payload, "newVisibleReflectanceFront", "visible_reflectance_front", True)
+
+
+def _invert_change_glazing_material_visible_reflectance_front(before, payload):
+    return _invert_glazing_scalar(before, payload, "change-glazing-material-visible-reflectance-front", "newVisibleReflectanceFront", "visible_reflectance_front")
+
+
+def change_glazing_material_visible_reflectance_back(before, payload):
+    """🪞️ `change-glazing-material-visible-reflectance-back{id,newVisibleReflectanceBack}` — Sets one optical fraction of one glazing material, addressed by id."""
+    return _change_glazing_scalar(before, payload, "newVisibleReflectanceBack", "visible_reflectance_back", True)
+
+
+def _invert_change_glazing_material_visible_reflectance_back(before, payload):
+    return _invert_glazing_scalar(before, payload, "change-glazing-material-visible-reflectance-back", "newVisibleReflectanceBack", "visible_reflectance_back")
+
+
+def change_glazing_material_infrared_transmittance(before, payload):
+    """🌡️ `change-glazing-material-infrared-transmittance{id,newInfraredTransmittance}` — Sets one optical fraction of one glazing material, addressed by id."""
+    return _change_glazing_scalar(before, payload, "newInfraredTransmittance", "infrared_transmittance", True)
+
+
+def _invert_change_glazing_material_infrared_transmittance(before, payload):
+    return _invert_glazing_scalar(before, payload, "change-glazing-material-infrared-transmittance", "newInfraredTransmittance", "infrared_transmittance")
 
 
 def rename_glazing_material(before, payload):
@@ -359,6 +414,11 @@ VOCABULARY = {
     "change-glazing-material-solar-transmittance": change_glazing_material_solar_transmittance,
     "change-glazing-material-visible-transmittance": change_glazing_material_visible_transmittance,
     "change-glazing-material-infrared-emissivity": change_glazing_material_infrared_emissivity,
+    "change-glazing-material-solar-reflectance-front": change_glazing_material_solar_reflectance_front,
+    "change-glazing-material-solar-reflectance-back": change_glazing_material_solar_reflectance_back,
+    "change-glazing-material-visible-reflectance-front": change_glazing_material_visible_reflectance_front,
+    "change-glazing-material-visible-reflectance-back": change_glazing_material_visible_reflectance_back,
+    "change-glazing-material-infrared-transmittance": change_glazing_material_infrared_transmittance,
     "rename-glazing-material": rename_glazing_material,
     "change-gas-material-thickness": change_gas_material_thickness,
     "change-gas-material-gas": change_gas_material_gas,
@@ -378,6 +438,11 @@ EXTRA_INVERT = {
     "change-glazing-material-solar-transmittance": _invert_change_glazing_material_solar_transmittance,
     "change-glazing-material-visible-transmittance": _invert_change_glazing_material_visible_transmittance,
     "change-glazing-material-infrared-emissivity": _invert_change_glazing_material_infrared_emissivity,
+    "change-glazing-material-solar-reflectance-front": _invert_change_glazing_material_solar_reflectance_front,
+    "change-glazing-material-solar-reflectance-back": _invert_change_glazing_material_solar_reflectance_back,
+    "change-glazing-material-visible-reflectance-front": _invert_change_glazing_material_visible_reflectance_front,
+    "change-glazing-material-visible-reflectance-back": _invert_change_glazing_material_visible_reflectance_back,
+    "change-glazing-material-infrared-transmittance": _invert_change_glazing_material_infrared_transmittance,
     "rename-glazing-material": _invert_rename_glazing_material,
     "change-gas-material-thickness": _invert_change_gas_material_thickness,
     "change-gas-material-gas": _invert_change_gas_material_gas,

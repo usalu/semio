@@ -284,6 +284,9 @@ export function PaintTexturedMesh({
         <meshStandardMaterial
           key={seeThrough ? `${worldMeshMaterialRevision(styleKind)}:${style.opacity}` : worldMeshMaterialRevision(styleKind)}
           depthWrite={!seeThrough}
+          polygonOffset
+          polygonOffsetFactor={1}
+          polygonOffsetUnits={1}
           color={preserveVertexColors ? "#ffffff" : style.meshColor}
           vertexColors={preserveVertexColors}
           map={paintMap ?? undefined}

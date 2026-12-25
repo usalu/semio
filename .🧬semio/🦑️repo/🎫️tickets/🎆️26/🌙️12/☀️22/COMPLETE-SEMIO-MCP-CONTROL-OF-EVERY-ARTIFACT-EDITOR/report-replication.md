@@ -77,3 +77,75 @@ g1-m14 published nothing from 18:11: the daemon hung 1200 s while publishing, it
 - The walk has not got there: since the 19:42 start no walk progress is logged. It gets one 50 ms slice per turn (turns ~60 s), and publishes one chunk of 2000 of 512,918 paths per turn (~257 turns). Estimate (from earlier walk times): many hours.
 - Relation to the fix: not the drop itself; the fix gives the walk up to 5 s per turn and shortens turns, so the walk would reach them in minutes (estimate). A small further fix would keep the paths of a blocked pass pending; not written.
 - Of 164 logged: 118 head = own older version, 14 no head (both publish when reached). 32 have a head of another origin: on reaching them the normal rules apply (publish, merge, or the head replaces the file with a copy in `lost/`), so back those up first.
+
+## 8. Why new files go out long after the files that mount them (22:50)
+- The two samples (`🚪️io/🧭️route/🦀️.rs`, `🔤️text-overlay/📏️lines/🦀️.rs`) are in no origin's journal, with or without U+FE0F; the mounting files are (g1-m17, 21:46-22:13). So nothing to apply here: the publisher held or never published them. g1-m17 and g1-m10 have them on disk (`repo fleet mesh call <origin> listing`).
+- Place (inference from code, not proven for these files): `📮️publish/🦀️.rs`, the put without base and without head. Only such a file asks git (`committed_paths`, 10 s for the round); with no answer it is `unchecked` "history" and goes to retry, while changed files go out without git. g1-m17's health also reports "puts without a base wait for a later round" (29 times). Its turns take 55-200 s on the 21 December native and no walk progress is logged.
+- Neither the walk change nor the drop fix solves this: the paths stay pending but are held. A third fault. Not changed: the guard itself (it prevents resurrecting a deleted committed file).
+- Written in `daemon-next` (not compiled): new files are published before changed ones in a round (needed, because the time slice can cut a round), and a changed `.rs` file waits while a file it mounts by `#[path]` is unchecked. Not covered: a target in another round's window that was never looked at, and TypeScript imports beyond what the module hold already does.
+- At 22:41 `publishGround` was `unsealed` again for g1-m14, g1-m01, g1-m10.
+
+## 9. `unsealed` on this Mac (22:51, by reading)
+- Set at daemon start when no sealed snapshot of the store names the running binary (`🏃️daemon/🦀️.rs` `options.sealed_only && !sealed(...)`; `store_holds` reads every snapshot's seal, about 24 s).
+- The store does hold it: snapshot `e13d499a7060` (21 December) names `fb1d489b`. So the look at start failed although the seal exists; a failed read over NFS is the likely reason (inferred).
+- The running native has no recheck (no `daemon.sealed` or `sealRecheckMilliseconds` in the binary); current sources recheck every 60 s. It clears only with a restart that reads the seal. 19:44 was such a restart, not self-healing.
+- Since 21:45:42 (restart after the 1200 s publish watchdog). Both earlier cases also followed a restart.
+- While unsealed the old binary drops changed paths from its pending set. Do not release a batch now: check `publishGround` = `ok` first, and compare every released file with the own journal afterwards (a round takes 256 paths and may be cut by a hang).
+
+**What a person has to do:** release the hold on the `native` stage and let the replica service on this Mac be restarted once (both are the user's decision). A restart alone ends `unsealed` if it reads the seal, so the 168 files can go out after `publishGround` is `ok`; only the new native rechecks by itself and keeps changed paths pending.
+
+## 10. Is the macOS consent for network volumes the cause at 21:45? (23:05, by reading)
+- The log does not show it: no EPERM or "not permitted" since 18:00, and the loop simply stopped after 21:23:47 until the watchdog ended it at 21:43:51. That fits any call that never returns.
+- It is unlikely for this daemon: the same binary (21 December) read and wrote the store before and after, and writes its attest now. The macOS privacy log holds nothing for 21:40-21:47. Whether a dialog is open on screen was not looked at.
+- The binary is signed (identifier `tech.semio.repo`, certificate "semio code signing semio-g1-server.fritz.box"); its requirement names identifier and certificate, not the file's hash. So a consent once given survives new natives that are signed the same way, at the same path: the permanent solution is already there for signed natives. Unsigned or ad-hoc binaries (test builds) are asked about each time.
+- If a prompt is shown: a person answers "Allow" for "repo" (`~/Library/Application Support/semio/fleet/entry/native/repo`), or switches on Network Volumes for it in System Settings > Privacy & Security > Files and Folders.
+- The `native` hold has the reason "grant" (an unsettled macOS grant), so releasing it and settling this consent belong together.
+
+## 11. The mass replacement of 2026-12-24, 10:06-10:09 CET (read at 10:30-10:50)
+### 1. Published? No old version of anyone's work went out
+- 504 puts of g1-m14 since 10:00 (first 10:10). Each was written on the fleet head of that moment; none repeats an older journaled version. 71 are new paths.
+- Where the previous head was another machine's (419), 381 were written after that head was made and 37 could not be compared (edited after the 09:46 backup). One was written before it: `🔌️plugin/🧪️tests/🪟️surface-fixture/📦️packages/🦀️rust/Cargo.toml` over g1-server's version; its diff only moves three dependency lines, nothing is lost.
+- They are the newer work: 434 equal the 09:46 backup (replaced at 10:08, rewritten at 10:09, then published).
+- Limit: a stale local file whose bytes were never journaled cannot be told from new work except by time.
+### What is still old on this Mac
+537 source files still hold the older head; their newer bytes are in `.cache/f/lost` and equal the backup. List: `replication-still-old.tsv` (535 own copy newer than the head; 2 to review, where g1-m15 wrote at 10:05: the bim editor manifest and the energy editor commands).
+### 2. Mechanism
+Facts: the loop hung 1200 s in `follow` and was ended at 09:34; the store was unreachable until 10:01; at 10:01:56 the script (TypeScript) daemon started (the native start had failed: `last-good` lacks modules) and reported `blocked: rebaseline` at 10:02:48; the native daemon took over at 10:03-10:04; at 10:06-10:09 it replaced files in long `follow` laps; no `stale-writes.jsonl` rows, so the publish rules did not do it.
+Inferred: a rebaseline restore. It replaces every file that differs from the head and was not edited after its marker, published or not (`🔬️engine-compare` queues them, the apply takes the head, copy in `lost/`). Why the marker was set is not logged (register-lag guard is my guess). Not the unsealed backlog, not the held-back rows, not an hlc order error.
+### 3. Again?
+Yes. Nothing on this Mac changed that would stop it. At risk: any local file the journal does not have, after a long silence, a restart or a script-daemon take-over. Files already in this Mac's journal equal the head and are not at risk from this path. My daemon changes do not cover it.
+### 4. For a person
+1. Do not restart, `rejoin`, `rebase`, `undo`, `quarantine` or `confirm` anything; do not unpack the whole backup over the tree (it would revert newer work).
+2. Check `publishGround` is `ok` and the log shows no `rebaseline`.
+3. Restore only the files of `replication-still-old.tsv`, from the backup, each only if it still has the head's content; merge the two REVIEW files by hand.
+4. Confirm every restored file appears in this Mac's journal; only then is it safe.
+5. Until a fix is live: land work in small sets and check the journal; take a backup before any restart; after a store silence wait and compare before building on the tree.
+
+## 12. What the 10:10 publication did to others (settles section 11)
+The files "rewritten at 10:09" were written by the guard `keep-edits.py` (452 put back, 41 merges published), not by a person.
+**Damage on other machines: 31 published files mount 40 files that no journal has.** The newer text of the mounting files went out; the new targets (ours, from 22 December, one from today) never did. Plugins fem, stdio pdf, norm, block, playbook, process, layout, imperative, energy and the trace clock do not build where this arrived: g1-m02, m07, m08, m11, m15, m16, m17, m18, m20, m21, m22, g1-server (g1-m01 in part). List: `replication-mounts-without-target.tsv`.
+Correction: get the 40 targets published (write each again while `publishGround` is `ok`, then check the journal). They are new paths, so nothing of anyone is replaced. Decision: the coordinator or the user.
+- The 17 "published after our edit" files (fem) are guard merges. Before: heads of g1-m04/g1-m05 (17-20 December) or none. Published: our backup text, same lines, now with CRLF line ends taken from the old head (15 of the 41 merges). Not old text; the verdict came from comparing bytes. The raster inverse was not published by us: live holds g1-m18's text and it is in the still-old list.
+- Bim manifest and energy commands: all of g1-m15's 10:05 additions are in the result. The removed lines were moved (energy descriptions into `💬️descriptions/🦀️.rs`, which is one of the unpublished targets; the bim destructive mark into its loop). The merges are right.
+- Seven files lack lines of another machine's last change from 17-22 December (1/1, 1/1, 6/6, 1/50, 7/9, 7/11, 4/197 lines: g1-m15 fem results view and viewer model, g1-m04 norm evaluators, g1-m08 sqlite snapshot, g1-server fem structure schema and a ticket compile-health.json, g1-m05 canvas gesture). Our text is newer; whether each removal was intended is for its author.
+
+## 13. Follow-up (11:04-11:15)
+### The 40 targets
+At 11:13 CET none of the 40 was in this Mac's journal, so no machine has them through it. The daemon runs and `publishGround` is ok, but a publish turn takes 165-195 s, the pending set has not emptied since about 10:14 and four of the files are already logged as held-back again. No time can be given. The walk stood at 352,000 of 511,974 paths.
+### One level deeper
+Of the four files in `mounted-further.txt`, two are in no journal or commit; nothing else was found below them or above (crate manifests are there):
+- `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/⚙️engine/🧊️3d/🧪️tests/🧫️fixtures/🌀️uniform-states/🔣️.json`
+- `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/critical-temperature.json`
+Searched forms: `#[path]`, `include!`/`include_str!`/`include_bytes!` (also with CARGO_MANIFEST_DIR), Cargo `path =`. Not `mod` without a path, not files a test opens at run time.
+### Line endings
+Seven fem files were published with CRLF over a committed LF version (noise in their authors' diffs): gumball, patch-region, results-settle, snapshot-admission-and-registry, mode-wiring test, set-analysis-settings test, patch-material test. Twelve more published CRLF files already were CRLF in the fleet. List: `replication-crlf.tsv`.
+### Lines of other machines that our publication dropped
+| Author | When | Lines | Path | What is gone |
+|---|---|---|---|---|
+| g1-m04 | 20 13:07 Dec | 6 of 6 | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs` | an import of CheckStatus/QuantityKind and evaluator struct fields |
+| g1-m05 | 17 20:09 Dec | 4 of 197 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🕹️interaction/🖱️canvas-gesture/🦀️.rs` | vertex edit gestures building Fem2dBoundaryVertexEdit, the CanvasBoundaryCommit intent, a load selection push |
+| g1-m08 | 20 05:14 Dec | 1 of 50 | `✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs` | one import list |
+| g1-m15 | 22 12:43 Dec | 1 of 1 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🦀️.rs` | the call naming the "Results view" surface |
+| g1-m15 | 22 12:43 Dec | 1 of 1 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🦀️.rs` | the viewer caption call for the "Model view" |
+| g1-server | 18 21:00 Dec | 7 of 11 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️08/REPAIR-SEMIO-OS-FLOW-HOST-LAWS-TEST-BUILD/compile-health.json` | an older compile health record (revision, timestamp, one E0599 diagnostic) |
+| g1-server | 19 14:50 Dec | 7 of 9 | `✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🦀️.rs` | doc comments, a FemLoad id match arm, the analysis settings default |

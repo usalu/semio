@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { root, verifyFile } from "./xlsx-window-model-harness.ts";
-import { apple, inBrowser, target, until, verdicts, type Run, type Seat, type Verdict } from "./xlsx-user-grid.ts";
+import { apple, editorId, inBrowser, target, until, verdicts, type Run, type Seat, type Verdict } from "./xlsx-user-grid.ts";
 import { rowCells, workbook, type Locale } from "./xlsx-user-workbook.ts";
 import { speed, writeSpeed, type SpeedRow } from "./xlsx-feature-speed.ts";
 
@@ -264,6 +264,55 @@ const own: Record<string, Run> = {
     await j.page.waitForTimeout(3_000);
     await j.shot("shapes");
     await saved(j, "shapes.xlsx", ["xml('xl/drawings/').count('</xdr:sp>') >= 2"]);
+  }),
+  "sheet-lifecycle": inBrowser(async (j) => {
+    const name = word(j.locale, "Worksheet name", "Arbeitsblattname");
+    const names = async (file: string, expected: string) => saved(j, file, [`wb.sheetnames == ${expected}`]);
+    await j.step("a sheet is added from the palette", async () => {
+      await opened(j);
+      await commandWith(j, "add-worksheet", { [name]: "Added" });
+      await j.page.waitForTimeout(2_000);
+      await names("palette-added.xlsx", "['Data', 'Added']");
+    });
+    await j.step("a sheet is renamed from the palette", async () => {
+      await commandWith(j, "rename-worksheet", { [name]: "Added", [word(j.locale, "New name", "Neuer Name")]: "Renamed" });
+      await j.page.waitForTimeout(2_000);
+      await names("palette-renamed.xlsx", "['Data', 'Renamed']");
+    });
+    await j.step("a sheet is moved from the palette", async () => {
+      await commandWith(j, "move-worksheet", { [name]: "Renamed", [word(j.locale, "Position (starts at 1)", "Position (ab 1)")]: "1" });
+      await j.page.waitForTimeout(2_000);
+      await names("palette-moved.xlsx", "['Renamed', 'Data']");
+    });
+    await j.step("a sheet is deleted from the palette", async () => {
+      await commandWith(j, "remove-worksheet", { [name]: "Renamed" });
+      await j.page.waitForTimeout(2_000);
+      await names("palette-removed.xlsx", "['Data']");
+    });
+    const tree = j.page.locator('[id*="framework.window.tree"]');
+    await j.step("a sheet is added from the navigator", async () => {
+      await j.page.locator('[id$="/xlsx-sheets-add-button"]').first().click({ timeout: 30_000 });
+      await j.page.waitForTimeout(3_000);
+      await names("navigator-added.xlsx", "['Data', 'Sheet2']");
+    });
+    await j.step("a sheet is renamed in the navigator", async () => {
+      const fields = tree.locator("input");
+      let found = -1;
+      for (let index = 0; index < (await fields.count()) && found < 0; index += 1) if ((await fields.nth(index).inputValue()) === "Sheet2") found = index;
+      assert(found >= 0, "no name field of the added sheet in the navigator");
+      await fields.nth(found).fill("Notes", { timeout: 30_000 });
+      await fields.nth(found).press("Enter");
+      await j.page.waitForTimeout(3_000);
+      await names("navigator-renamed.xlsx", "['Data', 'Notes']");
+    });
+    await j.step("a sheet is deleted in the navigator, and the file opens again as saved", async () => {
+      await j.page.locator('[id$="-remove"]').last().click({ timeout: 30_000 });
+      await j.page.waitForTimeout(3_000);
+      await names("navigator-removed.xlsx", "['Data']");
+      await j.s.openViaPicker(new Uint8Array(readFileSync(join(j.out, "navigator-removed.xlsx"))), "Again.xlsx", 1, editorId);
+      await j.page.waitForTimeout(5_000);
+      await j.expectCells("Data", { A2: "apple" }, "the saved workbook opened again");
+    });
   }),
   "sheet-tabs": one("a sheet is added, renamed and moved", async (j) => {
     const name = word(j.locale, "Worksheet name", "Arbeitsblattname");

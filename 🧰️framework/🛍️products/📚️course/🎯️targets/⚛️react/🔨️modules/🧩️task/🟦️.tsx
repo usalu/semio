@@ -1,15 +1,18 @@
 /** 🧩️ What every task interaction shares: its props, polite announcements of moves for screen readers, focus that
- * follows an item after it moved, the pointer grip that starts a drag, the field a numeric guess is typed into and the
+ * follows an item after it moved, the two pointer ways of moving an item (drag it, or tap it and then its place) with
+ * the grip that starts a drag at once, the field a numeric guess is typed into and the
  * hints of an easy run — each a question about two concrete items beside what it is about, with a question mark in a
  * circle, and spoken once when it appears.
  *
  * @see https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22 — status messages through `role="status"`
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 import type { Answer, CompareHint, Hint, Quantity, SheetTask, Slug, Text } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { startPointerDrag } from "../🤏️drag/🟦️.ts";
+import { needsReveal } from "./🧮️reveal/🟦️.ts";
+import type { CourseLabelKey } from "../🌐️i18n/🟦️.ts";
 import { SharedBorderRow } from "@semio-tech/ui-react/chrome";
 import { CELL, GROUP, cn, useAnnouncement, type Announcement } from "../🪟️chrome/🟦️.tsx";
 import { formatCount, formatQuantity, formatTimes, parseQuantity, quantityReading, quantitySymbol, quantityUnits, splitGuess, withUnit } from "../📏️quantity/🟦️.ts";
@@ -84,36 +87,176 @@ export function elementId(scope: string, ...parts: readonly string[]): string {
   return [scope, ...parts].join("--");
 }
 
-/** 🤏️ The pointer grip of a draggable element; hidden from assistive technology, which uses the keyboard path. A
- * `locked` grip starts no drag, and a drag under way is abandoned when the grip locks or leaves the page. */
-export function DragGrip(props: { readonly title: string; readonly onDrop: (zone: string) => void; readonly locked?: boolean }): ReactElement {
-  const { title, onDrop, locked = false } = props;
-  const abandon = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => {
-    if (locked) abandon.current?.();
-  }, [locked]);
-  useEffect(
-    () => () => {
-      abandon.current?.();
-    },
-    [],
-  );
+/** 🤏️ The grip of a draggable item, where a drag starts at once; hidden from assistive technology, which uses the
+ * keyboard path. A `locked` grip starts none. */
+export function DragGrip(props: { readonly title: string; readonly locked?: boolean }): ReactElement {
+  const { title, locked = false } = props;
   return (
-    <span
-      {...CELL}
-      data-course-grip=""
-      data-locked={locked ? "" : undefined}
-      aria-hidden="true"
-      title={title}
-      onPointerDown={locked ? undefined : (event: PointerEvent<HTMLSpanElement>) => {
-        if (event.isPrimary === false || event.button !== 0) return;
-        abandon.current?.();
-        abandon.current = startPointerDrag(event, onDrop);
-      }}
-    >
+    <span {...CELL} data-course-grip="" data-locked={locked ? "" : undefined} aria-hidden="true" title={title}>
       ⠿
     </span>
   );
+}
+
+/** 👇️ What lies under the point of a press. A browser hands a fingertip near a control to that control, even where the finger is on the text beside it, so the target of the event is not where the finger is.
+ * @see https://w3c.github.io/pointerevents/#dfn-hit-test */
+export function pressedElement(event: { readonly target: EventTarget | null; readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): Element {
+  const under = typeof document.elementFromPoint === "function" ? document.elementFromPoint(event.clientX, event.clientY) : null;
+  return under !== null && event.currentTarget.contains(under) ? under : (event.target as Element);
+}
+
+/** 🖲️ What a press on an item leaves to the control, or the pannable mockup, it is on. */
+const OWN_GESTURE = "button, a, input, select, textarea, summary, label, [contenteditable], .course-mockup-scroll";
+
+/** 🫱️ Whether the browser handed a press on an item's text to a control beside it, which then must not answer it. */
+export function handedOn(under: Element, target: Element): boolean {
+  return under !== target && under.closest(OWN_GESTURE) === null && under.closest("[data-course-carry]") !== null && target.closest(OWN_GESTURE) !== null;
+}
+
+/** 📦️ How the items of one task are carried by a pointer: `accepts` says where an item may go, `place` puts it there,
+ * `name` is what an announcement calls it. Locked, nothing is carried. */
+export interface CarryOptions {
+  readonly locked: boolean;
+  readonly accepts: (item: string, zone: string) => boolean;
+  readonly place: (item: string, zone: string) => void;
+  readonly name: (item: string) => string;
+  readonly announce: (message: string) => void;
+  readonly text: CourseText;
+}
+
+/** 🎒️ The two pointer ways of moving an item, beside its keyboard path: drag it — at once by its grip and under a mouse,
+ * under a finger after a short still press anywhere else — or tap it and then tap its place. `item` goes on the element
+ * that is carried, `surface` on the element around the items and their places (`[data-course-drop]`); `picked` is the
+ * tapped item waiting for its place. Escape, a second tap on it and a tap on nothing put it down. A drag under way is
+ * abandoned when the task locks or leaves the page, or when the carried element leaves it. */
+export function useCarry(options: CarryOptions) {
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [dragged, setDragged] = useState<string | undefined>(undefined);
+  const latest = useRef(options);
+  latest.current = options;
+  const carried = useRef<{ readonly element: Element; readonly abandon: () => void } | undefined>(undefined);
+  const { locked } = options;
+  const say = useCallback((key: CourseLabelKey, item: string): void => latest.current.announce(latest.current.text(key, { item: latest.current.name(item) })), []);
+  useEffect(() => {
+    if (!locked) return;
+    carried.current?.abandon();
+    setPicked(undefined);
+  }, [locked]);
+  useEffect(() => {
+    if (carried.current !== undefined && !carried.current.element.isConnected) carried.current.abandon();
+  });
+  useEffect(() => {
+    const unblocked = (): void => undefined;
+    window.addEventListener("touchmove", unblocked, { passive: false });
+    return () => {
+      window.removeEventListener("touchmove", unblocked);
+      carried.current?.abandon();
+    };
+  }, []);
+  useEffect(() => {
+    if (picked === undefined) return;
+    const escape = (key: globalThis.KeyboardEvent): void => {
+      if (key.key !== "Escape") return;
+      setPicked(undefined);
+      say("course.task.unpicked", picked);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [picked, say]);
+
+  const pressed = useRef<Element | null>(null);
+  const press = (item: string) => (event: PointerEvent<HTMLElement>): void => {
+    if (latest.current.locked || event.isPrimary === false || event.button !== 0) return;
+    const on = pressedElement(event);
+    const grip = on.closest("[data-course-grip]") !== null;
+    if (!grip && on.closest(OWN_GESTURE) !== null) return;
+    carried.current?.abandon();
+    const abandon = startPointerDrag(event, (zone) => latest.current.place(item, zone), {
+      hold: !grip && (event.pointerType === "touch" || event.pointerType === "pen"),
+      accepts: (zone) => latest.current.accepts(item, zone),
+      onLift: () => setDragged(item),
+      onMove: () => setPicked(undefined),
+      onEnd: () => setDragged(undefined),
+    });
+    carried.current = { element: event.currentTarget, abandon };
+  };
+
+  const point = (event: PointerEvent<HTMLElement>): void => {
+    pressed.current = pressedElement(event);
+  };
+  const meant = (event: MouseEvent<HTMLElement>): Element => {
+    const under = event.detail === 0 ? null : pressed.current;
+    return under !== null && event.currentTarget.contains(under) ? under : (event.target as Element);
+  };
+  const unhand = (event: MouseEvent<HTMLElement>): void => {
+    if (!latest.current.locked && handedOn(meant(event), event.target as Element)) event.preventDefault();
+  };
+
+  const tap = (event: MouseEvent<HTMLElement>): void => {
+    const on = meant(event);
+    unhand(event);
+    if (latest.current.locked || on.closest(OWN_GESTURE) !== null) return;
+    const item = on.closest<HTMLElement>("[data-course-carry]")?.dataset.courseCarry;
+    const zone = on.closest<HTMLElement>("[data-course-drop]")?.dataset.courseDrop;
+    if (picked !== undefined && item !== picked && zone !== undefined && latest.current.accepts(picked, zone)) {
+      const from = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-course-carry]")].find((element) => element.dataset.courseCarry === picked)?.closest<HTMLElement>("[data-course-drop]")?.dataset.courseDrop;
+      if (zone !== from) {
+        setPicked(undefined);
+        return latest.current.place(picked, zone);
+      }
+    }
+    const next = item === picked ? undefined : item;
+    setPicked(next);
+    if (next !== undefined) say("course.task.picked", next);
+    else if (picked !== undefined) say("course.task.unpicked", picked);
+  };
+
+  return {
+    picked,
+    carrying: dragged ?? picked,
+    put: (item: string, zone: string): void => {
+      setPicked(undefined);
+      latest.current.place(item, zone);
+    },
+    item: (item: string) => ({
+      "data-course-drag": "",
+      "data-course-carry": item,
+      "data-course-picked": item === picked ? "" : undefined,
+      onPointerDown: press(item),
+    }),
+    surface: (offers: boolean = picked !== undefined) => ({ "data-course-picking": offers ? "" : undefined, onPointerDownCapture: point, onMouseDown: unhand, onClick: tap }),
+  };
+}
+
+/** 🛬️ The places of a task as one dock at the foot of the visible page, shown on a narrow screen while `item` is
+ * carried: every target is in reach together, however far apart the places stand in the task. A pointer's duplicate of
+ * those places, hidden from assistive technology, which uses the keyboard path. */
+export function CarryDock(props: { readonly title: string; readonly places: readonly { readonly zone: string; readonly label: string }[]; readonly onPlace: (zone: string) => void }): ReactElement {
+  return (
+    <div {...CELL} className="course-tray" aria-hidden="true" onClick={(event) => event.stopPropagation()}>
+      <p className="course-tray-title">{props.title}</p>
+      <div className="course-tray-places">
+        {props.places.map((place) => (
+          <div
+            key={place.zone}
+            className="course-tray-place"
+            data-course-tray={place.zone}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onPlace(place.zone);
+            }}
+          >
+            {place.label}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 👆️ The line of a task that says how a finger moves its items; shown where the pointer is coarse. */
+export function TouchHint(props: { readonly text: CourseText }): ReactElement {
+  return <p className="course-notice-line course-touch-only">{props.text("course.task.touchHint")}</p>;
 }
 
 /** 🧪️ An example guess in the unit of `quantity`, such as `2 kW`. */
@@ -162,6 +305,19 @@ export function GuessField(props: {
   const unitId = `${id}--unit`;
   const described = describedBy(rejected ? errorId : parsed === undefined ? undefined : previewId, props.describedBy);
   const entry = useRef<HTMLDivElement>(null);
+  const reveal = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => reveal.current?.(), []);
+  const watchKeyboard = (field: HTMLElement): void => {
+    const view = window.visualViewport;
+    if (view === null || view === undefined) return;
+    reveal.current?.();
+    const show = (): void => {
+      const box = field.getBoundingClientRect();
+      if (needsReveal(box.top, box.bottom, view.offsetTop, view.height)) field.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+    view.addEventListener("resize", show);
+    reveal.current = () => view.removeEventListener("resize", show);
+  };
   const seen = useRef(value);
   const pending = useRef({ draft, shownNumber, shownExponent, chosen, value, onCommit, onDropped: props.onDropped, quantity, locale });
   pending.current = { draft, shownNumber, shownExponent, chosen, value, onCommit, onDropped: props.onDropped, quantity, locale };
@@ -244,7 +400,8 @@ export function GuessField(props: {
         <input
           id={id}
           type="text"
-          inputMode="decimal"
+          inputMode="text"
+          enterKeyHint="done"
           value={typed}
           readOnly={readOnly}
           autoComplete="off"
@@ -263,7 +420,11 @@ export function GuessField(props: {
             const found = splitGuess(next, quantity).exponent;
             if (found !== undefined) setChosen(found);
           }}
-          onBlur={leave}
+          onFocus={(event) => watchKeyboard(event.currentTarget)}
+          onBlur={(event) => {
+            reveal.current?.();
+            leave(event);
+          }}
           onKeyDown={press}
         />
         {units.length === 0 ? null : (

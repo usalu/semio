@@ -24,7 +24,7 @@ function Workbook({ value, locale }: { readonly value: ExcelMockup; readonly loc
   const address = `${value.columns[selected.column]}${selected.row + 1}`;
   const range = `${address}${selected.rowEnd !== undefined || selected.columnEnd !== undefined ? `:${value.columns[selected.columnEnd ?? selected.column]}${(selected.rowEnd ?? selected.row) + 1}` : ""}`;
   const target = (part: ExcelMockup["target"]): boolean => value.target === part;
-  return <div className="course-workbook" data-highlight={target("workbook") || undefined}>
+  return <div className="course-workbook" style={{ ["--course-workbook-columns" as string]: value.columns.length }} data-highlight={target("workbook") || undefined}>
     <div className="course-workbook-title"><b>Excel</b><span>{localized(value.workbook, locale)}<Highlight shown={target("workbook")} locale={locale} /></span></div>
     <div className="course-formula-bar">
       <span className="course-name-box" data-highlight={target("name-box") || undefined}>{range}<Highlight shown={target("name-box")} locale={locale} /></span>
@@ -73,10 +73,10 @@ function NodeGraph({ value, locale }: { readonly value: GrasshopperMockup; reado
         return <path key={index} d={`M${x1},${y1} C${x1 + 65},${y1} ${x2 - 65},${y2} ${x2},${y2}`} data-highlight={target.kind === "wire" && target.index === index || undefined} />;
       })}</svg>
       {value.nodes.map((node, index) => <section key={node.id} className="course-graph-node" data-widget={node.widget?.kind ?? "component"} style={{ left: 20 + index * 220 }} data-highlight={target.kind === "node" && target.node === node.id || undefined}>
-        <h5>{localized(node.label, locale)}<Highlight shown={target.kind === "node" && target.node === node.id} locale={locale} /></h5>
+        <h5 title={localized(node.label, locale)}>{localized(node.label, locale)}<Highlight shown={target.kind === "node" && target.node === node.id} locale={locale} /></h5>
         <div className="course-graph-ports">{(["inputs", "outputs"] as const).map((side) => <ul key={side} aria-label={side === "inputs" ? words.input : words.output}>{node[side].map((port) => {
           const highlighted = target.kind === (side === "inputs" ? "input" : "output") && target.node === node.id && target.port === port.id;
-          return <li key={port.id} data-highlight={highlighted || undefined}><span aria-hidden="true">● </span>{localized(port.label, locale)}<Highlight shown={highlighted} locale={locale} /></li>;
+          return <li key={port.id} title={localized(port.label, locale)} data-highlight={highlighted || undefined}><span aria-hidden="true">● </span>{localized(port.label, locale)}<Highlight shown={highlighted} locale={locale} /></li>;
         })}</ul>)}</div>
         {node.widget?.kind === "slider" ? <div className="course-slider-preview">
           <div className="course-slider-track" role="img" aria-label={`${node.widget.min} ≤ ${node.widget.value} ≤ ${node.widget.max}`}><span className="course-slider-thumb" style={{ left: `${100 * (node.widget.value - node.widget.min) / (node.widget.max - node.widget.min)}%` }} /></div>
@@ -104,7 +104,7 @@ export function MockupView({ value, locale }: { readonly value: Mockup; readonly
       stackSlot="course-mockup-frame"
       stackClassName="course-mockup-frame"
       titleChips={<span id={id} data-slot="course-mockup-caption" className="course-mockup-caption">{localized(value.caption, locale)}</span>}
-      body={<Scrollable orientation="both" role="region" aria-labelledby={id} tabIndex={0} className="course-mockup-scroll">{value.kind === "excel" ? <Workbook value={value} locale={locale} /> : <NodeGraph value={value} locale={locale} />}</Scrollable>}
+      body={<Scrollable orientation="both" role="region" aria-labelledby={id} tabIndex={0} data-course-scroll-fade="" className="course-mockup-scroll">{value.kind === "excel" ? <Workbook value={value} locale={locale} /> : <NodeGraph value={value} locale={locale} />}</Scrollable>}
     />
   </figure>;
 }

@@ -1,0 +1,127 @@
+{
+ "name": "ensure-exhaustive-fixpoint",
+ "hand": "Step 1 adds the loop; then no match changes anything.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "g",
+     "kind": "L",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "x"
+     },
+     "directed": true,
+     "ensure": true
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "g-1",
+      "kind": "L",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "a"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

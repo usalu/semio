@@ -1,0 +1,17 @@
+{
+  "schema": "semio.gis.gismap.bounds/v1",
+  "cases": [
+    {"name": "empty map", "snapshot": {}, "expected": null, "oracle": []},
+    {"name": "number pairs outside geometry entries are not coordinates", "snapshot": {"positions": [{"id": "p", "data": {"lon": 8, "lat": 47, "size": [120, 80], "anchor": {"lon": 100, "lat": 10}}}]}, "expected": {"lonMin": 8, "lonMax": 8, "latMin": 47, "latMax": 47}, "oracle": [[8, 47]]},
+    {"name": "a feature without geometry has no bounds", "snapshot": {"positions": [{"id": "p", "data": {"size": [1, 2]}}]}, "expected": null, "oracle": []},
+    {"name": "altitude vertices count", "snapshot": {"routes": [{"id": "r", "data": {"points": [[8, 47, 400], [9, 48, 410]]}}]}, "expected": {"lonMin": 8, "lonMax": 9, "latMin": 47, "latMax": 48}, "oracle": [[8, 47], [9, 48]]},
+    {"name": "holes and ring count", "snapshot": {"regions": [{"id": "g", "data": {"ring": [[0, 0], [4, 0], [4, 4]], "holes": [[[1, 1], [2, 1], [2, 2]]]}}]}, "expected": {"lonMin": 0, "lonMax": 4, "latMin": 0, "latMax": 4}, "oracle": [[0, 0], [4, 0], [4, 4], [1, 1], [2, 1], [2, 2]]},
+    {"name": "positions either side of the antimeridian", "snapshot": {"positions": [{"id": "p0", "data": {"lon": 170, "lat": -10}}, {"id": "p1", "data": {"lon": -170, "lat": 5}}]}, "expected": {"lonMin": 170, "lonMax": -170, "latMin": -10, "latMax": 5}, "oracle": [[170, -10], [-170, 5]]},
+    {"name": "positions a half turn apart stay planar", "snapshot": {"positions": [{"id": "p0", "data": {"lon": -90, "lat": 0}}, {"id": "p1", "data": {"lon": 90, "lat": 0}}]}, "expected": {"lonMin": -90, "lonMax": 90, "latMin": 0, "latMax": 0}, "oracle": null},
+    {"name": "route crossing the antimeridian", "snapshot": {"routes": [{"id": "r", "data": {"points": [[175, 1], [-175, 2]]}}]}, "expected": {"lonMin": 175, "lonMax": -175, "latMin": 1, "latMax": 2}, "oracle": [[175, 1], [-175, 2]]},
+    {"name": "region crossing the antimeridian", "snapshot": {"regions": [{"id": "g", "data": {"points": [[178, -18], [-179, -18], [-179, -16], [178, -16]]}}]}, "expected": {"lonMin": 178, "lonMax": -179, "latMin": -18, "latMax": -16}, "oracle": [[178, -18], [-179, -18], [-179, -16], [178, -16]]},
+    {"name": "route edge longer than a half turn runs the short way", "snapshot": {"routes": [{"id": "r", "data": {"points": [[-100, 0], [100, 0]]}}]}, "expected": {"lonMin": 100, "lonMax": -100, "latMin": 0, "latMax": 0}, "oracle": [[-100, 0], [100, 0]]},
+    {"name": "route with short edges may span more than a half turn", "snapshot": {"routes": [{"id": "r", "data": {"points": [[-100, 0], [0, 0], [100, 0]]}}]}, "expected": {"lonMin": -100, "lonMax": 100, "latMin": 0, "latMax": 0}, "oracle": null},
+    {"name": "the whole world", "snapshot": {"regions": [{"id": "g", "data": {"ring": [[-180, -85], [180, -85], [180, 85], [-180, 85]]}}]}, "expected": {"lonMin": -180, "lonMax": 180, "latMin": -85, "latMax": 85}, "oracle": null}
+  ]
+}

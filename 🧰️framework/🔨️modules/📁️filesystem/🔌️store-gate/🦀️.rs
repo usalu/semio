@@ -63,7 +63,7 @@ fn probe_at(root: &Path, duration: Duration, cancelled: Option<&dyn Fn() -> bool
         if cancelled.is_some_and(|stop| stop()) { return "stalled"; }
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return if matches!(*state, ProbeState::Listing) { "waiting-for-consent" } else { "stalled" };
+            return if matches!(*state, ProbeState::Listing) { "slow" } else { "stalled" };
         }
         let timeout = if cancelled.is_some() { remaining.min(Duration::from_millis(25)) } else { remaining };
         state = probe.changed.wait_timeout(state, timeout).unwrap().0;
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn bounded_store_probe_distinguishes_stalled_stat_from_stalled_listing() {
-        for (echo, expected) in [(false, "stalled"), (true, "waiting-for-consent")] {
+        for (echo, expected) in [(false, "stalled"), (true, "slow")] {
             let (done, hold) = mpsc::channel();
             assert_eq!(probe_at(Path::new(expected), Duration::from_millis(100), None, move |listing| {
                 if echo { listing(); }

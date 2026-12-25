@@ -3,15 +3,9 @@
  "crate": "semio-framework-pixels-pages",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "stage-speed-20261223T231436-a432a1",
- "origin": "g1-m16",
- "atMs": 1798070369248,
- "digest": "29ded6b89b859768",
- "firstError": {
-  "target": "lib:semio_framework_pixels_pages",
-  "message": "couldn't find file `🧰️framework/🔨️modules/🔲️pixels/📄️pages/🧪️tests/🔬️unit/🦀️.rs`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/📄️pages/🦀️.rs",
-  "line": 143
- }
+ "status": "ok",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-m07",
+ "atMs": 1798104906576,
+ "digest": ""
 }

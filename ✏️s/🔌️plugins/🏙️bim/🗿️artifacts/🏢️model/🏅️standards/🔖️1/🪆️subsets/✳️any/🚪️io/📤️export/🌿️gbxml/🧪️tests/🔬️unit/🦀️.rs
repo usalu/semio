@@ -1,4 +1,5 @@
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::energy_envelope::{Boundary, SurfaceKind};
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 #[allow(unused_imports)]
 use semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::io::export::holders::{holder_of, layers_of, Holder};
@@ -31,8 +32,18 @@ use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapsh
 
 static BOX: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏠️box/📸️snapshot/🔣️.json"));
 static ZONING: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏘️zoning/📸️snapshot/🔣️.json"));
+static ROOFED: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🚪️energy/🏠️room/📸️snapshot/🔣️.json"));
 static STACK: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🧱️stack/📸️snapshot/🔣️.json"));
 static CONTROL: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏠️box/🎚️io-control/🔣️.json"));
+
+fn expected() -> serde_json::Value {
+    serde_json::from_str(fixture_text!("../../../../../../🚪️io/📤️export/🌿️gbxml/🧫️fixtures/🔣️.json")).expect("the expected notes")
+}
+
+fn expected_notes(case: &str) -> Vec<Note> {
+    let rows: Vec<(String, String)> = serde_json::from_value(expected()["notes"][case].clone()).expect("the notes of the case");
+    rows.into_iter().map(|(code, subject)| Note::new(&code).arg(subject)).collect()
+}
 
 fn load(text: &str) -> ModelSnapshot {
     from_json_str(text, JsonMemberPolicy::Reject).expect("the committed fixture decodes")
@@ -132,6 +143,52 @@ fn original_gbxml_pages_reproduce_the_reference_and_retire_after_cancel() {
     }
 }
 
+fn mounted_text(model: &ModelSnapshot) -> (String, Vec<Note>) {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    use semio_plugin::app::ArtifactOutputChunks;
+    use semio_s_artifact_bim_model_gbxml::standards::v1::subsets::any::io::export::gbxml::{GbxmlNoteScan, OriginalGbxml};
+
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let grant = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 17, maximum_release_bytes: 1 << 17, maximum_depth: 128 };
+    let close = RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..stock };
+    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(None, model, |inferred| {
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), stock, || Some(1), 65_536, 1 << 25);
+        let mut work = OriginalGbxml::default();
+        let mut output = None;
+        assert!(caller.turn(grant, |cx| ArtifactOutputChunks::original_birth_admit(ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES, &mut output, cx)).unwrap());
+        assert!(caller.turn(grant, |cx| work.receive(&mut output, cx)).unwrap());
+        assert!((0..100_000).any(|_| caller.turn(grant, |cx| work.advance(model, inferred, cx)).unwrap()), "the mounted writer finishes");
+        let chunks = caller.turn(grant, |cx| work.take(cx)).unwrap().expect("the sealed pages");
+        let mut bytes = Vec::new();
+        while let Some(page) = chunks.take_chunk().unwrap() { bytes.extend(page); }
+        for _ in 0..(1 << 18) {
+            if work.terminal_is_empty() { break; }
+            caller.retirement_turn(close, |cx| work.close_step(cx)).unwrap();
+        }
+        assert!(work.terminal_is_empty());
+        caller.retire(stock);
+        let mut scan = GbxmlNoteScan::default();
+        while !scan.advance(model, inferred) {}
+        (String::from_utf8(bytes).expect("UTF-8"), scan.take())
+    })
+    .expect("infers")
+}
+
+#[test]
+fn the_mounted_writer_writes_the_same_file_and_notes_as_the_serializer() {
+    let rate = expected()["airChangeRate"].clone();
+    let glass = expected()["visibleTransmittance"].clone();
+    let mut snapshot: serde_json::Value = serde_json::from_str(*BOX).expect("the box");
+    snapshot["space_conditions"][rate["space"].as_str().expect("a space")]["air_change_rate"] = rate["value"].clone();
+    snapshot["window_types"][glass["windowType"].as_str().expect("a window type")]["visible_transmittance"] = glass["value"].clone();
+    let model = load(&snapshot.to_string());
+    let (text, notes) = mounted_text(&model);
+    for element in [&rate["element"], &glass["element"]] {
+        assert_eq!(count(&text, element.as_str().expect("an element")), 1);
+    }
+    assert_eq!((text, notes), export_gbxml(&model).expect("an export"));
+}
+
 #[test]
 fn surface_types_follow_the_mapping_of_the_contract() {
     let of = |kind, boundary| surface_type(&EnvelopeSurface { kind, boundary, ..EnvelopeSurface::default() });
@@ -176,10 +233,48 @@ fn the_roof_without_thermal_data_references_a_schematic_construction() {
 }
 
 #[test]
+fn a_stated_air_change_rate_is_written_on_its_space_and_an_unstated_one_is_named() {
+    let case = expected()["airChangeRate"].clone();
+    let element = case["element"].as_str().expect("the element");
+    let (unstated, _) = export_gbxml(&load(*BOX)).expect("an export");
+    assert_eq!(count(&unstated, "AirChangesPerHour"), 0);
+    let mut snapshot: serde_json::Value = serde_json::from_str(*BOX).expect("the box");
+    snapshot["space_conditions"][case["space"].as_str().expect("a space")]["air_change_rate"] = case["value"].clone();
+    let (text, notes) = export_gbxml(&load(&snapshot.to_string())).expect("an export");
+    assert_eq!(count(&text, element), 1);
+    assert!(notes.iter().all(|note| note.code != "space-no-air-change"));
+}
+
+#[test]
+fn a_roof_type_without_layers_is_named_and_gets_no_u_value() {
+    let case = expected()["layerlessRoof"].clone();
+    let mut snapshot: serde_json::Value = serde_json::from_str(*ROOFED).expect("the roofed room");
+    snapshot["roof_types"][case["roofType"].as_str().expect("a roof type")]["layers"] = serde_json::json!([]);
+    let model = load(&snapshot.to_string());
+    let (_, notes) = export_gbxml(&model).expect("an export");
+    let [code, kind, name] = ["code", "kind", "name"].map(|key| case[key].as_str().expect("a part of the note"));
+    assert_eq!(notes.last(), Some(&Note::new(code).arg(kind).arg(name)));
+    assert_eq!(notes.len(), 2);
+    let plan = plan_for(&model);
+    let roof = plan.surfaces.iter().find(|row| row.kind == "Roof").expect("a roof");
+    assert_eq!(roof.u_value, None);
+}
+
+#[test]
+fn an_authored_visible_transmittance_is_written_on_the_window_type() {
+    let case = expected()["visibleTransmittance"].clone();
+    let mut snapshot: serde_json::Value = serde_json::from_str(*ROOFED).expect("the room");
+    snapshot["window_types"][case["windowType"].as_str().expect("a window type")]["visible_transmittance"] = case["value"].clone();
+    let (text, _) = export_gbxml(&load(&snapshot.to_string())).expect("an export");
+    assert!(text.contains(case["element"].as_str().expect("an element")), "{text}");
+    assert!(!export_gbxml(&load(*ROOFED)).expect("an export").0.contains("<Transmittance"), "no value is invented");
+}
+
+#[test]
 fn the_document_is_gbxml_7_03_with_metric_units_and_reads_back() {
     let model = load((*BOX));
     let (text, notes) = export_gbxml(&model).expect("an export");
-    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(notes, expected_notes("🏠️box"));
     assert!(text.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gbXML xmlns=\"http://www.gbxml.org/schema\" version=\"7.03\" useSIUnitsForResults=\"true\""), "{}", &text[..200]);
     assert!(text.contains("temperatureUnit=\"C\"") && text.contains("lengthUnit=\"Meters\"") && text.contains("areaUnit=\"SquareMeters\"") && text.contains("volumeUnit=\"CubicMeters\""));
     assert_eq!(count(&text, "<Surface "), 6);
@@ -335,7 +430,7 @@ static HOUSE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fi
 fn the_committed_files_are_the_current_export() {
     for (case, model) in [("🏠️box", load((*BOX))), ("🏘️zoning", load((*ZONING))), ("🧱️stack", load((*STACK))), ("🏠️house", load((*HOUSE)))] {
         let (text, notes) = export_gbxml(&model).expect("the export");
-        assert!(notes.is_empty(), "{case}: {notes:?}");
+        assert_eq!(notes, expected_notes(case), "{case}");
         let path = format!("{FIXTURES}/{case}/gbxml.xml");
         if std::env::var("BIM_BLESS").is_ok() {
             std::fs::create_dir_all(format!("{FIXTURES}/{case}")).expect("the fixture directory");

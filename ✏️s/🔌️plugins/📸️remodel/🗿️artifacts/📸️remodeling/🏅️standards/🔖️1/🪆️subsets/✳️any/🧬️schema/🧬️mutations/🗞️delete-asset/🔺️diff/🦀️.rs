@@ -1,5 +1,5 @@
 //! 🔺️ Sparse diff builder for `DeleteAsset`. A missing key ⇒ Error `mutation.target-missing`; an
-//! asset any stream frame, the mesh texture or a geo product still names ⇒ Error
+//! asset any stream frame, the mesh texture, a geo product or a frame prior (frame, depth, confidence or mask) still names ⇒ Error
 //! `mutation.target-referenced` — the same ownership rule `delete-stream` and `delete-camera-calibration`
 //! follow. Removing the last asset binding also releases the durable leaf.
 use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any::schema::diff::RemodelingContentDelta;
@@ -30,6 +30,7 @@ pub fn diff(payload: &crate::standards::v1::subsets::any::schema::mutations::del
             }
         }
     }
+    referencing.extend(base.frame_priors.iter().filter(|prior| prior.referenced_assets().any(|asset_id| *asset_id == payload.key)).map(|prior| format!("framePriors/{}", prior.asset_id)));
     if !referencing.is_empty() {
         return protocol::MutationOutcome::error("mutation.target-referenced", format!("Asset \"{}\" is still referenced by {} place(s) in the document.", payload.key, referencing.len()), referencing);
     }

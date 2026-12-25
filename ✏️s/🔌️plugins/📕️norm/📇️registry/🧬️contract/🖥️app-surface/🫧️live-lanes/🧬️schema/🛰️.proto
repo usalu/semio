@@ -38,6 +38,15 @@ message NormTransient {
   ViewLane view = 5;
 }
 
+message ViewCamera {
+  optional string preset = 1;
+  double yaw = 2;
+  double pitch = 3;
+  double pan_x = 4;
+  double pan_y = 5;
+  optional double zoom = 6;
+}
+
 message ViewLane {
  optional string active_field = 1;
  optional string track = 2;
@@ -50,7 +59,13 @@ message ViewLane {
  optional uint32 check = 9;
  optional uint32 group = 10;
   bool menu = 11;
-  bool frame = 12;
+  optional string frame = 12;
+  uint32 scene_page = 13;
+  ViewCamera camera = 14;
+  repeated string hidden_layers = 15;
+  optional string colour_map = 16;
+  optional double section = 17;
+  optional double deformation_scale = 18;
 }
 
 message PeerDrag {

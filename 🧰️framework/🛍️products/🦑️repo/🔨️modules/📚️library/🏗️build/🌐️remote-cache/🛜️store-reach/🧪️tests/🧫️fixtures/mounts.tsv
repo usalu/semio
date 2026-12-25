@@ -1,0 +1,7 @@
+/Volumes/semio-store	192.168.178.70:/export/semio on /Volumes/semio-store (nfs, nodev, nosuid, mounted by ueli)	192.168.178.70 2049
+/Volumes/semio-store	//ueli@nas.local/store on /Volumes/semio-store (smbfs, nodev, nosuid, mounted by ueli)	nas.local 445
+/mnt/semio-store	g1-server:/srv/store /mnt/semio-store nfs4 rw,relatime 0 0	g1-server 2049
+/mnt/semio-store/v1	//nas/store /mnt/semio-store cifs rw 0 0	nas 445
+/Volumes/semio-store	[fe80::1]:/export on /Volumes/semio-store (nfs)	fe80::1 2049
+/Volumes/semio-store-2	192.168.178.70:/export on /Volumes/semio-store (nfs)	-
+/Users/x/store	/dev/disk3s1 on / (apfs, local, journaled)	-

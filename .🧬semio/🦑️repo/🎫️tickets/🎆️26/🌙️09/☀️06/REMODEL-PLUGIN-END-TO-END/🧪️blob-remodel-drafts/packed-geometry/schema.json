@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PackedGeometry",
+  "description": "One mesh or point cloud as a single blob of media type application/vnd.semio.packed-geometry. Little endian: magic \"SPG1\", u32 flags (1 colors, 2 normals, 4 indices, 8 confidence, 16 classification), u32 vertexCount, u32 indexCount, f32 origin[3], f32 step[3], u16 positions[3n], u8 colors[3n], i8 normals[2n] (octahedral), u8 confidence[n], u8 classification[n], zero padding to a multiple of 4, u32 indices[m]. step = f32((high - low) / 65535) per axis; a coordinate is stored as round((v - origin) / step), 0 when step is 0, and read as f32(origin + q * step).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["positions"],
+  "properties": {
+    "positions": { "type": "array", "items": { "type": "number" }, "description": "xyz triples" },
+    "colors": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "normals": { "type": "array", "items": { "type": "integer", "minimum": -127, "maximum": 127 } },
+    "confidence": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "classification": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "indices": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+  }
+}

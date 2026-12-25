@@ -18,6 +18,7 @@ pub use store_bounds::{StoreMutationFor, StoreState};
 // `🧰️framework/🔨️modules/📡️replication`; the kernel speaks it but no longer owns it. This crate keeps every historical
 // `protocol::`/`os_spr::` path working.
 pub use protocol::causal;
+pub use protocol::payload_reference;
 pub use protocol::conflict;
 pub use protocol::crypto;
 pub use protocol::dictionary;
@@ -76,7 +77,7 @@ pub use crate::causal::{
 pub use crate::causal::transition::{
     HistoryTransitionEvents, HistoryTransitionWireCursor, HistoryTransitionBorrowedIdentity, HistoryTransitionCommitView, HistoryTransitionBranchView,HistoryTransitionEditMode,HistoryTransitionEditsView,HistoryTransitionPinSource,HistoryTransitionRepinView, HistoryFoldControl, HistoryFoldJob, HistoryFoldJobStep, fold_history_for_controlled, decode_history_transition_controlled, decode_history_envelope_controlled, copy_history_trunk, copy_history_text, copy_history_text_parts, copy_history_bytes, copy_history_payload, history_envelope_id_controlled,
     decode_history_transition, encode_history_transition, fold_history, fold_history_for, history_transition_envelope, history_transition_from_envelope, history_transition_id, is_history_transition, trunk_alternative_id, ViewerHead, HistoryShape, HistoryTransitionKind, FoldAlternative, FoldChange, FoldCheckpoint, FoldEdit, HistoryFold, HistoryTransition,
-    Author, TransitionCheckpoint, TransitionPin, EffectiveSupersession, InputReplacement, HistoryLoad, HistoryLoadHeader, peek_history_load, HistoryInputDrafts, SupersededInput, TransitionSupersede, HISTORY_TRANSITION_SCHEMA, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES,
+    Author, TransitionCheckpoint, TransitionPin, EffectiveSupersession, InputReplacement, HistoryLoad, HistoryLoadHeader, peek_history_load, HistoryInputDrafts, SupersededInput, TransitionSupersede, MemberEvent, split_member_event, join_member_event, HISTORY_MEMBERS_TAG, MEMBER_PARTS_MAXIMUM, HISTORY_TRANSITION_SCHEMA, SUPERSEDE_PAYLOAD_MAX_BYTES, SUPERSEDE_SCOPE_MAX_BYTES,
 };
 pub use crate::channel::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
 pub use crate::channel::{

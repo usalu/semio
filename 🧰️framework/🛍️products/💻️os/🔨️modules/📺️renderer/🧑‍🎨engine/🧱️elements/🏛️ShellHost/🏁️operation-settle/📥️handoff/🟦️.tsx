@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { useLayoutEffect, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, SharedBorderRowCell, useShellScopeOptional } from "@semio-tech/ui-react";
 import type { createOperationDocumentLoadsV1 } from "../🟦️.ts";
@@ -5,7 +6,7 @@ import type { createOperationDocumentLoadsV1 } from "../🟦️.ts";
 type Loads = ReturnType<typeof createOperationDocumentLoadsV1>;
 
 /** 📥️ Keeps the handed-off operation cancellable until its actual archive owner settles. */
-export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: Loads; readonly locale: "en" | "de" }) {
+export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: Loads; readonly locale: string }) {
   const rows = useSyncExternalStore(loads.subscribe, loads.snapshot, loads.snapshot);
   const scope = useShellScopeOptional();
   const [guestIds, setGuestIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -34,10 +35,11 @@ export function OperationDocumentLoadBand({ loads, locale }: { readonly loads: L
   return <>{rows.map((row) => {
     const id = `framework.operation.${row.operation.operation.toString(16).padStart(16, "0")}`;
     if (guestIds.has(JSON.stringify([row.pluginId, row.operation.instanceId, row.operation.operation.toString(), row.operation.generation.toString()]))) return null;
-    const text = locale === "de" ? `Dokument wird geladen: ${row.completed}${row.total === null ? "" : ` / ${row.total}`}` : `Loading document: ${row.completed}${row.total === null ? "" : ` / ${row.total}`}`;
+    const counted = `${row.completed}${row.total === null ? "" : ` / ${row.total}`}`;
+    const text = localizedLabelTextV1({ en: `Loading document: ${counted}`, de: `Dokument wird geladen: ${counted}` }, locale);
     return <SharedBorderRow key={`${row.pluginId}:${row.operation.instanceId}:${id}:${row.operation.generation}`} data-operation-handoff="" role="status" aria-live="polite">
       <SharedBorderRowCell><span id={`${id}.status`}>{row.label}: {text}</span></SharedBorderRowCell>
-      <SharedBorderRowCell><Button id={`${id}.cancel`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }}>{locale === "de" ? "Abbrechen" : "Cancel"}</Button></SharedBorderRowCell>
+      <SharedBorderRowCell><Button id={`${id}.cancel`} disabled={row.cancelling} onClick={() => { void loads.cancel(row.pluginId, row.operation); }}>{localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)}</Button></SharedBorderRowCell>
     </SharedBorderRow>;
   })}</>;
 }

@@ -24,17 +24,17 @@ pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
     let name = || ActionArgDef::text("name", LocalizedLabel::native("Worksheet name", "Arbeitsblattname")).min_length(1).required();
     let command = |id, en, de, args| CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
     [
-        ("add-worksheet", command("add-worksheet", "Add Worksheet", "Arbeitsblatt hinzufügen", vec![name()])),
+        ("add-worksheet", command("add-worksheet", "Add Worksheet", "Arbeitsblatt hinzufügen", vec![name()]).describe(LocalizedLabel::native("Adds a new empty worksheet with the given unique name to the workbook.", "Fügt der Arbeitsmappe ein neues leeres Arbeitsblatt mit dem angegebenen eindeutigen Namen hinzu."))),
         ("rename-worksheet", command("rename-worksheet", "Rename Worksheet", "Arbeitsblatt umbenennen", vec![
             name(), ActionArgDef::text("value", LocalizedLabel::native("New name", "Neuer Name")).min_length(1).required(),
-        ])),
+        ]).describe(LocalizedLabel::native("Gives the named worksheet a new name, which must be valid and not yet used by another worksheet.", "Gibt dem benannten Arbeitsblatt einen neuen Namen, der gültig und noch von keinem anderen Blatt belegt sein muss."))),
         ("move-worksheet", command("move-worksheet", "Move Worksheet", "Arbeitsblatt verschieben", vec![
             name(), ActionArgDef::with_schema(
                 "position", LocalizedLabel::native("Position (starts at 1)", "Position (ab 1)"),
                 ArgSchema::number(Some(1.0), Some(f64::from(u32::MAX)), Some(1.0), true),
             ).required(),
-        ])),
-        ("remove-worksheet", command("remove-worksheet", "Remove Worksheet", "Arbeitsblatt entfernen", vec![name()])),
+        ]).describe(LocalizedLabel::native("Moves the named worksheet to the given one-based position in the worksheet list.", "Verschiebt das benannte Arbeitsblatt an die angegebene, ab eins gezählte Position in der Blattliste."))),
+        ("remove-worksheet", command("remove-worksheet", "Remove Worksheet", "Arbeitsblatt entfernen", vec![name()]).destructive().describe(LocalizedLabel::native("Deletes the named worksheet with all its cells; the last remaining worksheet cannot be deleted.", "Löscht das benannte Arbeitsblatt mit allen Zellen; das letzte verbleibende Arbeitsblatt kann nicht gelöscht werden."))),
     ].into_iter().fold(builder, |builder, (id, command)| {
         builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)
     })

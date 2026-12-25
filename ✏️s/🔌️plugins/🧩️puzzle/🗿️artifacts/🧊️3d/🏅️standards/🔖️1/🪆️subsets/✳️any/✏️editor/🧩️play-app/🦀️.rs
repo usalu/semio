@@ -191,7 +191,7 @@ impl ArtifactEditor for Puzzle3dPlayApp {
     }
 
     /// 🎯️ The fill tool's run and finalize revalidation jobs, retargeted in place across base and count changes.
-    fn build_retargetable_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         fill_tool::build_run_job(request)
     }
 
@@ -645,5 +645,14 @@ impl Puzzle3dPlayApp {
             let envelope = main::scene_for(doc.snapshot, &config, Some(view_state), window_id);
             HashMap::from([(window_id.to_string(), main::window_measures(&envelope, labels))])
         })
+    }
+}
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::Puzzle3dPlayApp>>(crate::editor::puzzle3d::create_puzzle3d_app).await;
     }
 }

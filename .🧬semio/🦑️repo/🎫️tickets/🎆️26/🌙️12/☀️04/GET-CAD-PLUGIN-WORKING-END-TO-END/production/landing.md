@@ -61,3 +61,22 @@ No module file moved. CAD workspace `Cargo.toml`, the CAD and hub `Cargo.lock` u
 - **`🧪️tests/📐️mutate-cad-1` has no cases for the eight layer mutations** (Python oracle, Rust adapter, vectors). Its kind-list test will fail until they are written; `layers.md` also lists this as not done.
 - `semio-s-artifact-cad-cad-mut-nodes` has 34 source files, limit 32 (layer mutations).
 - Test units over the line limit: `cad-interaction`, and `brep-offset-blend` (103 %, partly my added tests).
+
+## Guest build 4: Escape and preselection (not compiled, not run)
+
+### Escape and resting tools
+- `cancel` (Escape, `x`, typed "cancel", any tool, any step) releases the tool: `kit::cancel_tool`. The per-asset `cancel` transitions are no longer run.
+- `engine::is_dormant` (a session in an initial state that only waits for `start`) is settled in `publish_engagement`, so no commit, refusal, `back` or refused start leaves one. `commit.repeat` tools restart through `start` and stay.
+- The step line never shows a state name; the resting word is "Ready" / "Bereit".
+- `engagementPossibleSelect` no longer writes a transition id ("cancel") into the action line.
+- Manifest keybinding `escape` → `engagementAbort`: ends a running tool; without one it clears the CAD selection (contract now has the `Interaction` lane).
+
+### Preselection
+- `inject_selection` takes only targets whose kind is in the state's `selection.accept` (a surface also counts as shell; edge-blend tools take faces only as faces of a solid). Others are left out; the status row `cad-ignored` says so, for a solid under fillet/chamfer "Pick edges of the solid" / "Wähle Kanten des Körpers".
+- Picked edges grow to their tangent chain (`Brep::tangent_chain_sync`, new) before analysis, outline and commit.
+
+### Tests added
+`🧪️tests/🚪️tool-exit` (engine), `cancel_releases_the_tool_and_never_becomes_typed_text` (editor).
+
+### Untested
+Compile; that the host routes Escape to the app binding only when no engagement option took it (read in the wgpu shell, not in React); selection clearing by the second Escape (no test drives a selection); hover on a solid edge (existing viewport picking); the largest-size rule on tangent chains with open arcs.

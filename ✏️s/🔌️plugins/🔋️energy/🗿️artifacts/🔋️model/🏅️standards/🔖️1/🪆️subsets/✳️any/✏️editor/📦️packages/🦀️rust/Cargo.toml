@@ -20,6 +20,7 @@ name = "authoring_law"
 path = "../../🧪️tests/⚖️authoring-law/🦀️.rs"
 
 [dependencies]
+semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-energy-model-export = { workspace = true }
 semio-s-artifact-energy-model-import = { workspace = true }
 semio-s-plugin-energy-engine-sim-retirement = { workspace = true }
@@ -58,6 +59,7 @@ semio-s-artifact-energy-model-mut-finish = { workspace = true }
 semio-s-artifact-energy-model-mut-glazing = { workspace = true }
 semio-s-artifact-energy-model-mut-material = { workspace = true }
 semio-s-artifact-energy-model-mut-model = { workspace = true }
+semio-s-artifact-energy-model-mut-model-weather = { workspace = true }
 semio-s-artifact-energy-model-mut-model-simulation = { workspace = true }
 semio-s-artifact-energy-model-mut-run = { workspace = true }
 semio-s-artifact-energy-model-mut-ideal-loads = { workspace = true }
@@ -79,6 +81,7 @@ semio-s-artifact-energy-model-mut-surface = { workspace = true }
 semio-s-artifact-energy-model-mut-surface-properties = { workspace = true }
 semio-s-artifact-energy-model-mut-thermostat = { workspace = true }
 semio-s-artifact-energy-model-mut-window-layer = { workspace = true }
+semio-s-artifact-energy-model-mut-window-layer-gas = { workspace = true }
 semio-s-artifact-energy-model-mut-window-layer-optics = { workspace = true }
 semio-s-artifact-energy-model-mut-layer-optics-visible = { workspace = true }
 semio-s-artifact-energy-model-mut-zone = { workspace = true }
@@ -88,6 +91,7 @@ semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-plugin-energy-engine-calendar = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-plugin-energy-engine-results = { workspace = true }
 semio-s-plugin-energy-engine-schedule = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-plugin-retained-command = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust"}

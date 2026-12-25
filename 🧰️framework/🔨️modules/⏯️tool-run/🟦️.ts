@@ -29,6 +29,8 @@ export const TOOL_RUN_REASON_TRACE_TRUNCATED = 0xff02;
 export const TOOL_RUN_REASON_PROVISIONAL_CAP = 0xff03;
 /** 🫧️ Framework step: one step of the run could not be carried out in a turn, so the run stopped and nothing else did. */
 export const TOOL_RUN_REASON_TURN_REFUSED = 0xff04;
+/** ⌛️ Framework step: an accept was refused because the run did not catch up with the latest edit. */
+export const TOOL_RUN_REASON_ACCEPT_STALLED = 0xff05;
 export const TOOL_RUN_GROUP_ID_PREFIX = "toolRun:";
 export const TOOL_RUN_TRACE_PAGE_OVERHEAD_BYTES = 64;
 

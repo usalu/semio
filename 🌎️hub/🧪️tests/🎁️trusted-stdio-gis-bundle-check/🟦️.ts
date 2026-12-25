@@ -14,7 +14,7 @@ import { proveGisComponentColdMapPatch } from "../../🧩️compositions/🌍️
 import { BundleScript } from "@semio-tech/process/routing";
 import { withCapturedLocalHubHostV1 } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { readHubScriptModule } from "../../🧪️testing/📜️script-sources/🟦️.ts";
-import { proveTrustedPublicationCli, validateAndPublishTrustedStdioGisCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
+import { proveTrustedPublicationCli, validateAndPublishTrustedCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
 import { withMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
 import { proveTrustedGisClosedActorV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🗺️gis-proofs-and-staging/🟦️.ts";
 import { materializeTrustedStdioGisRotation, trustedBootstrapCurrent } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🔄️rotation-and-current-pointer/🟦️.ts";
@@ -109,7 +109,7 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
     const writer = body("bundle", "\nfunction trustedBootstrapWriteNew", "\nfunction trustedBootstrapFsyncDirectory");
     const publisher = body("publication", "\nasync function publishTrustedBootstrapCurrent", "\nasync function proveTrustedStdioGisCandidatePlan");
     const stalePlan = body("publication", "\nasync function proveTrustedStdioGisStalePlanRejected", "\n/** 🟢️ Publishes current metadata");
-    const candidate = body("publication", "\nasync function validateAndPublishTrustedStdioGisCandidate", "\n}\n");
+    const candidate = body("publication", "\nasync function validateAndPublishTrustedCandidate", "\n}\n");
     const rotation = body("publication", "\nasync function materializeTrustedStdioGisRotation", "\nfunction trustedBootstrapCurrent");
     const bootstrap = body("commands", "\nclass TrustedCatalogBootstrapScript", "\n}\n");
     const dev = body("dev", "\nclass DevScript", "\n}\n");
@@ -126,17 +126,17 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
       ["development publication", !dev.includes("publishTrustedBootstrapCurrent")],
       ["writer cleanup", ordered(writer, "closeSync(output)", "if (!complete) rmSync(path")],
       ["native publisher authority", publisher.includes('["trusted-catalog", "publish"]') && publisher.includes("expectedCurrentSha256: expected?.sha256 ?? null") && publisher.includes("trustedPublicationChildReceipt(processResult") && !publisher.includes("renameSync(")],
-      ["candidate readiness", ordered(candidate, "await waitForReadiness(candidate,false,TRUSTED_CATALOG_READINESS_STALL_BOUND_MS)","const plan=await proveTrustedStdioGisCandidatePlan(candidate,receipt,envelope)")],
-      ["candidate publication", ordered(candidate, "const plan=await proveTrustedStdioGisCandidatePlan(candidate,receipt,envelope)","await publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent)")],
-      ["candidate compare-current snapshot", ordered(candidate, "expectedCurrent=trustedBootstrapReadCurrentPointer(dataRoot)","await proveTrustedGisColdMapComponentV1")],
-      ["candidate stale plan", ordered(candidate, "if(stalePlan)await proveTrustedStdioGisStalePlanRejected","const plan=await proveTrustedStdioGisCandidatePlan")],
+      ["candidate readiness", ordered(candidate, "await waitForReadiness(candidate,false,TRUSTED_CATALOG_READINESS_STALL_BOUND_MS)","plan=await TRUSTED_PUBLISH_PROOFS[row.proof].probe(candidate,receipt,envelope)")],
+      ["candidate publication", ordered(candidate, "plan=await TRUSTED_PUBLISH_PROOFS[row.proof].probe(candidate,receipt,envelope)","await publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent)")],
+      ["candidate compare-current snapshot", ordered(candidate, "expectedCurrent=trustedBootstrapReadCurrentPointer(dataRoot)","await TRUSTED_PUBLISH_PROOFS[row.proof].qualify(")],
+      ["candidate stale plan", ordered(candidate, "if(stalePlan)await proveTrustedStdioGisStalePlanRejected","plan=await TRUSTED_PUBLISH_PROOFS[row.proof].probe(")],
       ["stale receipt cleanup", /finally\s*\{\s*stalePlan\.receipt\s*=\s*"";\s*\}/u.test(stalePlan)],
       ["rotation descriptor", rotation.includes("verifySemanticDescriptorPairBytesV1(") && rotation.includes("trustedBootstrapProfileEncoding(")],
       ["server-owned rotation", rotation.includes('const rotationNonce = randomBytes(8).toString("hex");') && rotation.includes("value.manifest.label = { native: { en: `Stdio trusted rotation ${rotationNonce}`, de: `Stdio vertrauenswürdige Rotation ${rotationNonce}` }, reuse: { en: `Stdio trusted rotation ${rotationNonce}`, de: `Stdio vertrauenswürdige Rotation ${rotationNonce}` } };")],
       ["rotation publication", ordered(rotation, "renameSync(stageRoot, generationRoot)", "trustedBootstrapFsyncDirectory(generationsRoot)")],
-      ["bootstrap candidate", ordered(bootstrap, "withMaterializedTrustedCatalogBundleV1", "validateAndPublishTrustedStdioGisCandidate")],
-      ["development candidate", ordered(dev, "await withMaterializedTrustedCatalogBundleV1", "await validateAndPublishTrustedStdioGisCandidate")],
-      ["development launch", ordered(dev, "await validateAndPublishTrustedStdioGisCandidate", "const run = await startLocalHub")],
+      ["bootstrap candidate", ordered(bootstrap, "withMaterializedTrustedCatalogBundleV1", "validateAndPublishTrustedCandidate")],
+      ["development candidate", ordered(dev, "await withMaterializedTrustedCatalogBundleV1", "await validateAndPublishTrustedCandidate")],
+      ["development launch", ordered(dev, "await validateAndPublishTrustedCandidate", "const run = await startLocalHub")],
       [
         "GIS cold-map retained owner",
         gisColdMap.includes('gis.component?.path !== "packages/gis/component.wasm"') &&
@@ -147,7 +147,7 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
           gisColdMap.includes("genuine_gis_component_cold_loads_and_patches_the_exact_tiled_map_surface") &&
           gisColdMap.includes("genuine_gis_component_rejects_stale_cold_authority_before_loading"),
       ],
-      ["GIS cold-map pre-publication", nativeMaterialized.length < nativeGate.length && ordered(candidate, "await proveTrustedGisColdMapComponentV1", "stageTrustedBootstrapCandidateCurrent") && ordered(candidate, "await proveTrustedGisColdMapComponentV1", "await startLocalHub")],
+      ["GIS cold-map pre-publication", nativeMaterialized.length < nativeGate.length && ordered(candidate, "await TRUSTED_PUBLISH_PROOFS[row.proof].qualify(", "stageTrustedBootstrapCandidateCurrent") && ordered(candidate, "await TRUSTED_PUBLISH_PROOFS[row.proof].qualify(", "await startLocalHub")],
       ["GIS cold-map neutral source", nativeGate.includes("await proveGisComponentColdMapPatch(this.repoRoot)") && scriptSource.includes('from "../../../🌎️hub/🧩️compositions/🌍️gis/🧪️tests/🌉️component-cold-map-patch/🟦️.ts"')],
       [
         "native target",
@@ -161,7 +161,7 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
       [
         "restart candidate",
         ordered(processGate, 'profileId: "missing-profile"', "const rotated = await materializeTrustedStdioGisRotation") &&
-          ordered(processGate, "const rotated = await materializeTrustedStdioGisRotation", "const freshPlan = await validateAndPublishTrustedStdioGisCandidate"),
+          ordered(processGate, "const rotated = await materializeTrustedStdioGisRotation", "const freshPlan = await validateAndPublishTrustedCandidate"),
       ],
     ].find(([, present]) => !present)?.[0];
     if (missingFence) throw new Error(`trusted stdio+GIS source fence is incomplete: ${missingFence}`);
@@ -180,7 +180,7 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
       await buildAdmittedCargoArtifactsV1(join(this.root,"Cargo.toml"),targets,this.repoRoot,{producer:"artifact",invocation:this.invocation,control:phaseControl,consume:capture=>withCapturedLocalHubHostV1(this.invocation,phaseControl,capture,async(host,context)=>{
       const {dataRoot,binaryPath:binary}=context;
       return withMaterializedTrustedCatalogBundleV1(host,context.control,trustedBootstrapSelectPackages(TRUSTED_BOOTSTRAP_LINKED_PACKAGES),async(receipt,actualPhase)=>{
-      const initialPlan = await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt);
+      const initialPlan = await validateAndPublishTrustedCandidate(host,actualPhase,receipt);
       if (segments[0] === "--browser" || segments[0] === "--two-author-shell") await proveTrustedGisClosedActorV1(this.repoRoot, dataRoot, receipt, artifactPath);
       if (segments[0] === "--two-author-shell") {
         const current = trustedBootstrapCurrent(dataRoot);
@@ -194,13 +194,13 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
         if (!retained) throw new Error("trusted stdio+GIS process gate has no retained current generation");
         let rejected = false;
         try {
-          await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,{...receipt,profileId:"missing-profile"});
+          await validateAndPublishTrustedCandidate(host,actualPhase,{...receipt,profileId:"missing-profile"});
         } catch {
           rejected = true;
         }
         if (!rejected || JSON.stringify(trustedBootstrapCurrent(dataRoot)) !== JSON.stringify(retained)) throw new Error("failed trusted stdio+GIS candidate changed the retained current generation");
         const rotated = await materializeTrustedStdioGisRotation(this.invocation, actualPhase, this.repoRoot, dataRoot, retained);
-        const freshPlan=await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,rotated,initialPlan);
+        const freshPlan=await validateAndPublishTrustedCandidate(host,actualPhase,rotated,initialPlan);
         const published = trustedBootstrapCurrent(dataRoot);
         if (
           !published || published.profileId !== rotated.profileId || published.generationId !== rotated.generationId || published.bundleSha256 !== rotated.bundleSha256 || published.bundlePath !== rotated.bundlePath ||

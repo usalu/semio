@@ -1,0 +1,206 @@
+{
+ "name": "miss-forbidden",
+ "hand": "Group g1 blocks a; group g0 asks for kind Q and does not.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [
+     {
+      "id": "o",
+      "kind": "data",
+      "direction": "out",
+      "properties": {}
+     }
+    ],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [
+   {
+    "group": "g0",
+    "pattern": {
+     "nodes": [
+      {
+       "var": "q",
+       "kind": "Q",
+       "ports": [],
+       "ensure": false
+      }
+     ],
+     "edges": []
+    }
+   },
+   {
+    "group": "g1",
+    "pattern": {
+     "nodes": [
+      {
+       "var": "x",
+       "ports": [],
+       "ensure": false
+      },
+      {
+       "var": "w",
+       "ports": [],
+       "ensure": false
+      }
+     ],
+     "edges": [
+      {
+       "var": "n",
+       "kind": "E",
+       "source": {
+        "node": "x"
+       },
+       "target": {
+        "node": "w"
+       },
+       "directed": true,
+       "ensure": false
+      }
+     ]
+    }
+   }
+  ],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "explanation": {
+   "reason": "forbidden",
+   "elementOneOf": [],
+   "maxPartialSize": 1,
+   "group": "g1",
+   "partialOneOf": [
+    {
+     "nodes": {
+      "x": "a"
+     },
+     "edges": {}
+    }
+   ]
+  },
+  "truncated": false,
+  "matches": [],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [
+       {
+        "id": "o",
+        "kind": "data",
+        "direction": "out",
+        "properties": {}
+       }
+      ],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

@@ -34,6 +34,9 @@ doc: |
   | 6  | params             | params               | Block(Record)            | 0x0E -> 0x0D |
   | 7  | gcps               | gcps                 | Table(GroundControlPoint)| 0x14 table-soa |
   | 8  | results            | results              | Block(Record)            | 0x0E -> 0x0D |
+  | 9  | frame-priors       | frame_priors         | Table(FramePrior)        | 0x14 table-soa |
+  | 10 | placement          | placement            | Block(Record)            | 0x0E -> 0x0D |
+  | 11 | region             | region               | Block(Record), optional  | 0x0E -> 0x0D, absent when whole scene |
 
   A `0x0D` record value is itself a nested `record_fields` body (same 0-based per-struct field ids),
   so the whole document is this one production applied recursively.

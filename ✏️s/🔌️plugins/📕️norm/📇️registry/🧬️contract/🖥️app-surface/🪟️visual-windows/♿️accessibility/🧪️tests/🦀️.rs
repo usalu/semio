@@ -102,7 +102,7 @@ fn shortcuts_are_unique_per_scope_bilingual_and_cover_every_region() {
     let plain = |key| Chord { key, ctrl: false, alt: false, shift: false };
     assert_eq!(lookup(Scope::Viewport, plain("Escape")), Some(ShortcutAction::ClearSelection));
     assert_eq!(lookup(Scope::Handle, plain("Escape")), Some(ShortcutAction::CancelHandle));
-    assert_eq!(lookup(Scope::Handle, plain("Enter")), Some(ShortcutAction::ConfirmHandle));
+    assert_eq!(lookup(Scope::Handle, plain("Enter")), None, "no value field opens on a grip");
     assert_eq!(lookup(Scope::Viewport, Chord { key: "q", ctrl: true, alt: true, shift: true }), None);
     for key in ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] {
         assert!(all.iter().any(|s| s.scope == Scope::Viewport && s.chord == plain(key)), "orbit {key}");
@@ -142,14 +142,14 @@ fn ctrl_arrow_cycles_the_handles_of_one_entity_while_plain_arrows_stay_nudges_an
 }
 
 #[test]
-fn undo_redo_catalogue_search_and_selection_cycling_are_keyboard_reachable_everywhere() {
+fn undo_redo_and_selection_cycling_are_keyboard_reachable_everywhere() {
     let ctrl = |key, shift| Chord { key, ctrl: true, alt: false, shift };
     for scope in [Scope::Viewport, Scope::Handle, Scope::Global] {
         assert_eq!(lookup(scope, ctrl("z", false)), Some(ShortcutAction::Undo));
         assert_eq!(lookup(scope, ctrl("z", true)), Some(ShortcutAction::Redo));
         assert_eq!(lookup(scope, ctrl("y", false)), Some(ShortcutAction::Redo));
-        assert_eq!(lookup(scope, ctrl("k", false)), Some(ShortcutAction::SearchCatalogue));
-        assert_eq!(lookup(scope, Chord { key: "/", ctrl: false, alt: false, shift: false }), Some(ShortcutAction::SearchCatalogue));
+        assert_eq!(lookup(scope, ctrl("k", false)), None, "no key without an effect is listed");
+        assert_eq!(lookup(scope, Chord { key: "/", ctrl: false, alt: false, shift: false }), None);
     }
     let page = |key| Chord { key, ctrl: false, alt: false, shift: false };
     assert_eq!(lookup(Scope::Viewport, page("PageDown")), Some(ShortcutAction::CycleSelection { forward: true }));
@@ -410,10 +410,7 @@ fn the_viewport_publishes_the_scene_list_an_option_per_entity_and_a_slider_per_h
         description: LocalizedCopy::new("scene", "Szene"),
     };
     let along = Handle { kind: HandleKind::ScalarAlong { axis: Vec3::X }, anchor: Vec3::new(3.0, 0.0, 0.0), ..screen_reader_fixtures::handle(Some(Interval::new(1.0, 12.0))) };
-    assert_eq!(rest_parameter(&along), 3.0);
-    assert_eq!(rest_parameter(&screen_reader_fixtures::handle(Some(Interval::new(1.0, 12.0)))), 1.0);
-    assert_eq!(rest_parameter(&screen_reader_fixtures::handle(None)), 0.0);
-    let nodes = viewport_nodes(&scene, &["B2".to_owned()], &[along], Lang::De);
+    let nodes = viewport_nodes(&scene, &["B2".to_owned()], &[along], &Default::default(), Lang::De);
     assert_eq!(nodes.iter().map(|n| (n.key.as_str(), n.node.role, n.depth)).collect::<Vec<_>>(), [("scene:list", "listbox", 0), ("scene:B1", "option", 1), ("scene:B2", "option", 1), ("handle:h1", "slider", 1)]);
     assert_eq!((nodes[1].node.selected, nodes[2].node.selected), (Some(false), Some(true)));
     let slider = &nodes[3].node;
@@ -435,4 +432,37 @@ fn a_grip_change_is_announced_politely_in_both_languages_and_a_run_of_nudges_spe
     assert_eq!(spoken[0].politeness, Politeness::Polite, "a grip change never interrupts");
     assert_eq!(spoken[0].text.en, "Beam length: 6.05 m, utilisation 112 %, fails");
     assert_eq!(spoken[0].text.de, "Trägerlänge: 6,05 m, Ausnutzung 112 %, versagt");
+}
+
+#[test]
+fn a_grip_rests_at_the_current_value_of_the_document_as_the_language_agnostic_fixture_states() {
+    use super::published_nodes::rest_parameter;
+    use semio_framework_value::DslValue;
+    use semio_s_plugin_norm_structural_scene::{Affine, ChoiceToken, FieldBinding, Handle, HandleKind, Interval, Quantise, Vec3};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json")).expect("fixture");
+    for case in fixture["rests"].as_array().expect("rests") {
+        let number = |key: &str| case[key].as_f64().expect(key);
+        let kind = match case["kind"].as_str().expect("kind") {
+            "translate" => HandleKind::Translate { axis: Vec3::X },
+            "dimensionLine" => HandleKind::DimensionLine,
+            "countStepper" => HandleKind::CountStepper,
+            "faceOffset" => HandleKind::FaceOffset { normal: Vec3::X },
+            "choiceStepper" => HandleKind::ChoiceStepper,
+            "scalarAlong" => HandleKind::ScalarAlong { axis: Vec3::X },
+            "angular" => HandleKind::Angular { axis: Vec3::Z, centre: Vec3::new(0.0, 0.0, 0.0) },
+            other => panic!("unknown kind {other}"),
+        };
+        let quantise = match case["quantise"]["kind"].as_str() {
+            Some("int") => Some(Quantise::Int),
+            Some("token") => Some(Quantise::Token { tokens: case["quantise"]["tokens"].as_array().expect("tokens").iter().map(|token| token.as_str().expect("token")).map(|token| ChoiceToken { token: token.to_owned(), label: LocalizedCopy::new(token, token) }).collect() }),
+            _ => None,
+        };
+        let at = |index: usize| case["anchor"][index].as_f64().expect("anchor");
+        let writes = vec![FieldBinding { path: "beams[id=a].v".into(), map: Affine { base: number("base"), k: number("k") }, unit: "m".into(), quantise }];
+        let handle = Handle { kind, anchor: Vec3::new(at(0), at(1), at(2)), writes, ..screen_reader_fixtures::handle(Some(Interval::new(case["limits"][0].as_f64().expect("min"), case["limits"][1].as_f64().expect("max")))) };
+        let leaf = if case["value"].is_null() { String::new() } else { format!(r#","v":{}"#, case["value"]) };
+        let document = semio_framework_pack_json::from_json_str::<DslValue>(&format!(r#"{{"beams":[{{"id":"a"{leaf}}}]}}"#), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document");
+        let rest = rest_parameter(&handle, &document);
+        assert!((rest - number("expect")).abs() < 1e-12, "{}: {rest}", case["name"]);
+    }
 }

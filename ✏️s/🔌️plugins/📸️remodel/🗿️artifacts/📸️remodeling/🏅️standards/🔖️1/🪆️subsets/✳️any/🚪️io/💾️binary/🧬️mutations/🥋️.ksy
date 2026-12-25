@@ -5,7 +5,7 @@ meta:
 doc: |
   `RemodelingMutation::encode_op` (protocol::OpBinary) — the container-less operation frame:
   a format byte (`OP_BINARY_FORMAT = 1`), an LEB128 variant ordinal into
-  `<RemodelingMutation as dsl::DslVariants>::variants()` (0..=35, declaration order), then
+  `<RemodelingMutation as dsl::DslVariants>::variants()` (0..=39, declaration order), then
   `os_pack::encode_record_body` of that variant's payload against its own `RecordSpec`:
   a varint symbol count, that many length-prefixed UTF-8 symbols, then the record's fields as
   `field_count varint, field_count*(field_id varint, tagged value)` — entries sorted by ascending
@@ -50,6 +50,10 @@ doc: |
   33: append-content
   34: remove-content
   35: commit-reconstruction
+  36: set-frame-prior
+  37: discard-frame-prior
+  38: update-placement
+  39: update-region
 
   `decode_op` re-encodes and byte-compares, so this layout is canonicality-checked in Rust.
 seq:

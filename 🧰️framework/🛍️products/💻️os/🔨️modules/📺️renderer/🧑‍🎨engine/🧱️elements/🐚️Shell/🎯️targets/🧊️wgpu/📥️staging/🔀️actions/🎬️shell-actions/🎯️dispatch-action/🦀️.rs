@@ -249,6 +249,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     "stageActionArg" => return self.framework_stage_action_arg(&action).await,
                     "resetActionArgs" => return self.framework_reset_action_args(&action).await,
                     "executeStagedAction" => return self.framework_execute_staged_action(&action).await,
+                    "setCatalogueQuery" => return self.framework_set_catalogue_query(&action).await,
                     "setEngagementInput" => return self.framework_set_engagement_input(&action).await,
                     "releaseEngagementInput" => return self.framework_release_engagement_input(&action).await,
                     "toggleSearchPossibles" => return self.framework_toggle_search_possibles(&action).await,

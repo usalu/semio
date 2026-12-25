@@ -1,5 +1,5 @@
 //! 🧰️ `setToolOption`: stores the choice of one option of one drawing tool (type, location line, height, base offset) in the app config, so that it holds in every window of the person who
-//! chose it. An empty value, or a height of zero, forgets the choice. It never touches the document.
+//! chose it. An empty value, or a height of zero, forgets the choice. The fillet tool stores its radius, the stair tool the shape, side, split, well and landing of its flights. It never touches the document.
 
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::tool_options::group_of;
@@ -20,8 +20,17 @@ pub struct SetToolOption {
 
 /// 🧮️ The value as it is stored: a known option of the tool, with a length of zero or less meaning "not chosen".
 pub fn stored(tool: &str, option: &str, value: &str) -> Option<String> {
-    let group = group_of(tool).filter(|group| group.id == tool)?;
     let value = value.trim();
+    let number = |allows: fn(f64) -> bool| if value.is_empty() { Some(String::new()) } else { value.parse::<f64>().ok().filter(|number| number.is_finite() && allows(*number)).map(|number| number.to_string()) };
+    match (tool, option) {
+        ("fillet", "radius") | ("stair", "landing") => return number(|metres| metres > 0.0),
+        ("stair", "split") => return number(|share| share > 0.0 && share < 1.0),
+        ("stair", "gap") => return number(|metres| metres >= 0.0),
+        ("stair", "shape") => return matches!(value, "" | "straight" | "l-turn" | "u-turn").then(|| value.to_string()),
+        ("stair", "turn") => return matches!(value, "" | "left" | "right").then(|| value.to_string()),
+        _ => {}
+    }
+    let group = group_of(tool).filter(|group| group.id == tool)?;
     match option {
         "type" => Some(value.to_string()),
         "location" if group.wall_shape => matches!(value, "" | "center" | "interior" | "exterior" | "core").then(|| value.to_string()),

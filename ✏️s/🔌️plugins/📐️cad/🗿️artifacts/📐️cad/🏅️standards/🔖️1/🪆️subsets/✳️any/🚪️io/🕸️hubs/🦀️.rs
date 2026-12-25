@@ -340,7 +340,7 @@ impl Serializer<CadSnapshot> for CadIntoMesh {
 fn outline(name: &str, kernel: &mut Brep, solids: &[GeometryHandle]) -> Result<Option<DrawLayer>, IoError> {
     let mut segments = Vec::new();
     for solid in solids {
-        let transfer = kernel.tessellate(solid, CAD_TESSELLATION_TOLERANCE).map_err(|error| refused(format!("{error:?}")))?;
+        let transfer = kernel.tessellate(solid, semio_s_artifact_cad_cad_model::geometry::shape_deflection(kernel, solid, CAD_TESSELLATION_TOLERANCE)).map_err(|error| refused(format!("{error:?}")))?;
         let heights: Vec<f32> = transfer.position.chunks_exact(3).chain(transfer.edges.chunks_exact(3)).map(|point| point[2]).collect();
         let low = heights.iter().copied().fold(f32::INFINITY, f32::min);
         let high = heights.iter().copied().fold(f32::NEG_INFINITY, f32::max);

@@ -5,13 +5,16 @@ import { shellDialogSessionIsCurrentV1 } from "../../🗨️dialog-origin/🟦�
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+import { utilityAnswerIsOvertakenV1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 
-/** 🧰️ Mirrors a program's utility switch into the host registers and the follow-up view state. */
-export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeWindowIdRef"> & {
+/** 🧰️ Mirrors a program's utility switch into the host registers and the follow-up view state, unless the author chose anew after the input it answers. */
+export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeWindowIdRef"> & {
   readonly effect: Extract<Effect, Readonly<Record<"setActiveUtility", unknown>>>;
+  readonly answeredSeq: number | null;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
   const { windowId, utilityId } = effect.setActiveUtility;
+  if (utilityAnswerIsOvertakenV1(activeWindowIdRef, windowId, answeredSeq)) return nextViewState;
   writeUtilityRegister(windowId, utilityId || null, null);
   if (windowId === activeWindowIdRef.current) nextViewState = { ...nextViewState, activeUtilityId: utilityId || undefined };
   return nextViewState;

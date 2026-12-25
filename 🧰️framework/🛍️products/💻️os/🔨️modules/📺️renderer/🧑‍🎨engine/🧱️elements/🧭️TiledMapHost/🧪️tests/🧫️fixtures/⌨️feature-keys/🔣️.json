@@ -1,0 +1,18 @@
+{
+  "features": [["position", "position-1", "Harbour"], ["position", "position-2", "Station"], ["position", "position-3", "Museum"]],
+  "steps": [
+    { "key": "n", "selects": "position-1" },
+    { "key": "PageDown", "selects": "position-2" },
+    { "key": "N", "selects": "position-3" },
+    { "key": "n", "selects": "position-1" },
+    { "key": "p", "selects": "position-3" },
+    { "key": "PageUp", "selects": "position-2" },
+    { "key": "Enter", "focuses": "position-2" },
+    { "key": "Escape", "selects": null }
+  ],
+  "bubbles": ["Delete", "Backspace", "Tab", "Escape"],
+  "announcements": {
+    "en": { "name": "Map", "one": "Station selected, 2 of 3", "unnamed": "Feature 2 of 3 selected", "many": "2 features selected", "cleared": "Selection cleared" },
+    "de": { "name": "Karte", "one": "Station ausgewählt, 2 von 3", "unnamed": "Objekt 2 von 3 ausgewählt", "many": "2 Objekte ausgewählt", "cleared": "Auswahl aufgehoben" }
+  }
+}

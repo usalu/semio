@@ -32,3 +32,9 @@ fn natural_file_round_trips_the_real_export_under_the_subset_qualified_kind() {
     assert_eq!(<Ifc2x3CobieEditor as ArtifactEditor>::decode_natural_file(&saved).expect("reopen"), opened);
     assert!(<Ifc2x3CobieEditor as ArtifactEditor>::decode_natural_file(b"not a step file").is_err());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Ifc2x3CobieEditor>>(create_ifc2x3_cobie_editor).await;
+}

@@ -427,7 +427,7 @@ pub struct CadSolidExport {
 /// `uvs`/`colors` left empty (the kernel's `MeshTransfer` carries neither). A solid that fails to tessellate or tessellates to
 /// zero triangles appends nothing (never a fabricated triangle).
 pub(crate) fn append_solid_mesh(kernel: &mut Brep, handle: &GeometryHandle, styling: Option<&CadStyling>, deflection: f64, meshes: &mut Vec<SemioMesh>, materials: &mut Vec<SemioMaterial>) {
-    let Ok(transfer) = kernel.tessellate(handle, deflection) else { return };
+    let Ok(transfer) = kernel.tessellate(handle, semio_s_artifact_cad_cad_model::geometry::shape_deflection(kernel, handle, deflection)) else { return };
     if transfer.index.is_empty() || transfer.position.is_empty() {
         return;
     }

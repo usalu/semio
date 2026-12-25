@@ -452,3 +452,38 @@ async fn an_export_between_an_edit_and_its_undo_computes_nothing_for_the_wrong_m
     instance.close_with(&mut caller);
     caller.retire(OWNER_STOCK);
 }
+
+#[test]
+fn a_recorded_change_outlives_every_funded_run_that_ends_before_taking_it_over() {
+    let (snapshot, instance) = (demo(), mounted());
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), OWNER_STOCK, || Some(1), 1000, 1 << 24);
+    let taller_model = edited(&snapshot, &taller());
+    for ending in ["cancel", "unfinished", "refused", "dropped", "dropped after a step"] {
+        with_inference(Some(&instance), &snapshot, |_| ());
+        record_mutations(Some(&instance), &snapshot, &[taller()]);
+        lend_handle(&instance, DOCUMENT, |session| {
+            for _ in 0..2 {
+                let grant = if ending == "refused" { RetainedCloneGrant { maximum_items: 0, ..OWNER_STOCK } } else { OWNER_STOCK };
+                let run = caller.turn(grant, |cx| Ok(session.begin_sync_funded(None, cx))).expect("funded turn").expect("admission");
+                let Some(mut run) = run else {
+                    assert_eq!(ending, "refused");
+                    continue;
+                };
+                match ending {
+                    "cancel" => {
+                        run.cancel();
+                        assert!(session.finish_cold(run, &taller_model).is_err());
+                    }
+                    "unfinished" => assert!(session.finish_cold(run, &taller_model).is_err()),
+                    "dropped after a step" => {
+                        session.step_cold(&mut run, &taller_model, 1).expect("a first step");
+                    }
+                    _ => drop(run),
+                }
+            }
+        });
+        assert_eq!(with_inference(Some(&instance), &taller_model, Clone::clone), fresh(&taller_model), "{ending}");
+    }
+    instance.close_with(&mut caller);
+    caller.retire(OWNER_STOCK);
+}

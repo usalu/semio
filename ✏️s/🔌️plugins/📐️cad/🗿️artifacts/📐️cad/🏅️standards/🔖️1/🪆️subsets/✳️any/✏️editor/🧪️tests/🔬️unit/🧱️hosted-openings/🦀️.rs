@@ -5,7 +5,7 @@
 use super::*;
 use semio_framework_3d_brep_engine::{Brep, BrepKernel};
 use semio_s_artifact_cad_cad_interaction::scene::{openings_from_text, Opening, OPENINGS_ATTRIBUTE};
-use semio_s_artifact_cad_cad_interaction::{CreatedObject, Replacement};
+use semio_s_artifact_cad_cad_interaction::{Copied, CreatedObject, Replacement};
 use semio_s_artifact_cad_cad_kit::{cad_commit_scene, replacement_entries};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot;
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
@@ -230,6 +230,31 @@ async fn reshaping_an_element_keeps_its_containment_relations_and_foreign_proper
     let kept = element.psets.iter().find(|set| set.name == "cad.attributes").expect("attributes");
     let keys: Vec<&str> = kept.properties.iter().map(|property| property.key.as_str()).collect();
     assert_eq!(keys, [OPENINGS_ATTRIBUTE, "note"], "a rewritten attribute set keeps what it does not name");
+
+    let mut parametric = before.clone();
+    parametric.elements[0].psets[1].properties.push(text("shape", "{}"));
+    let models = CadPaneModels(vec![(CadPaneId::Building, "model".into(), parametric)]);
+    let object = cad_object_from_model_element(&before.elements[0]);
+    let replacement = Replacement::new(vec![CreatedObject { object, geometry: Some(SemioBrepSnapshot::default()), attributes: Vec::new() }], vec!["wall-1".into()]);
+    let entries = replacement_entries(&models, CadPaneId::Building, &replacement);
+    let [CadToolEntry::Reshape { element, .. }] = entries.as_slice() else { panic!("one reshape, got {entries:?}") };
+    let kept = element.psets.iter().find(|set| set.name == "cad.attributes").expect("attributes");
+    let keys: Vec<&str> = kept.properties.iter().map(|property| property.key.as_str()).collect();
+    assert_eq!(keys, ["note"], "a reshaped body is no longer the parametric primitive its parameters describe");
+
+    let mut parametric = before.clone();
+    parametric.elements[0].psets[1].properties.push(text("shape", "{}"));
+    let models = CadPaneModels(vec![(CadPaneId::Building, "model".into(), parametric)]);
+    for (reflected, expected) in [(false, vec!["note", "shape"]), (true, vec!["note"])] {
+        let mut object = cad_object_from_model_element(&before.elements[0]);
+        object.id = "wall-copy".into();
+        let copies = vec![Copied { id: "wall-copy".into(), source: "wall-1".into(), reflected }];
+        let replacement = Replacement { copies, ..Replacement::new(vec![CreatedObject { object, geometry: None, attributes: Vec::new() }], Vec::new()) };
+        let entries = replacement_entries(&models, CadPaneId::Building, &replacement);
+        let [CadToolEntry::Create { element, .. }] = entries.as_slice() else { panic!("one create, got {entries:?}") };
+        let kept = element.psets.iter().find(|set| set.name == "cad.attributes").expect("attributes");
+        assert_eq!(kept.properties.iter().map(|property| property.key.as_str()).collect::<Vec<_>>(), expected, "a copy takes its source's attributes along");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

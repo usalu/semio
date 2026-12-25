@@ -1,5 +1,5 @@
 /** 🔣️ Remodeling physical JSON scalars, defaults and text codec. */
-import {RemodelingCodecError,camelOf,REMODELING_SNAPSHOT_SPEC,type RemodelingSnapshot,type RecordSpec,type ValueSpec,type Float32Buffer} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
+import {RemodelingCodecError,camelOf,REMODELING_SNAPSHOT_SPEC,type RemodelingSnapshot,type FieldSpec,type RecordSpec,type ValueSpec,type Float32Buffer} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
 const fail=(path:string,message:string):never=>{throw new RemodelingCodecError(path,message)};
 import {base64StandardDecode,base64StandardEncode} from "@semio-tech/framework/io/base64";
 import {binary32,binary64,parseBinary32,parseBinary64,type Binary32,type Binary64} from "@semio-tech/framework/value/ieee754";
@@ -142,10 +142,20 @@ export function writeValueJson(value: unknown, spec: ValueSpec, depth: number): 
 }
 
 
+/** 🕳️ Whether the canonical form leaves the key out: a `null` optional or a value equal to its declared default. */
+const omitted = (field: FieldSpec, value: unknown): boolean => (field.omittedWhenNone === true && value == null) || (field.omittedWhenDefault === true && sameOwned(value, field.dflt()));
+
+/** 🟰️ Equality of two owned values, which hold bigint IEEE words. */
+const sameOwned = (left: unknown, right: unknown): boolean => {
+  const show = (value: unknown): string => JSON.stringify(value, (_, word: unknown) => (typeof word === "bigint" ? word.toString() : word));
+  return show(left) === show(right);
+};
+
+
 /** 🧱 Writes one record in Rust declaration order — the order `serde` emits. */
 export function writeRecordJson(value: Record<string, unknown>, spec: RecordSpec, depth: number): string {
   if (spec.fields.length === 0) return "{}";
-  const body = spec.fields.filter((field) => !field.omittedWhenNone || value[camelOf(field.name)] != null).map((field) => {
+  const body = spec.fields.filter((field) => !omitted(field, value[camelOf(field.name)])).map((field) => {
     const key = camelOf(field.name);
     return `${indentOf(depth + 1)}${JSON.stringify(key)}: ${writeValueJson(value[key], field.spec, depth + 1)}`;
   });

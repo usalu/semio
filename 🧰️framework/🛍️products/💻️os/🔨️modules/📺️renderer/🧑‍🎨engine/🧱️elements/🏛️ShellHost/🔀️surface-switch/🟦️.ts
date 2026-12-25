@@ -7,6 +7,7 @@
  * Ticket 26/09/09/PROCEDURAL-3D-END-TO-END. */
 // #endregion 🧲️Header
 
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { dialectCoordinate, type AppRole, type ArtifactDialect } from "@semio-tech/framework";
 
 /** 👁️✏️ The manifest fields surface-role resolution reads — narrower than `AppDefinition` so every law
@@ -164,12 +165,11 @@ export function sealedInstanceDropTextV1(drop: SealedInstanceDropV1): string {
 /** 🚦️ The refusal the user SEES when a switch is declined because the mounted surface is still busy
  * (`draining`) or another switch is already running (`busy`). Authored here, in the unit that decides
  * the refusal, rather than in the shell's i18n dictionary: no shell import, so the fixture asserts both
- * languages, and there is no default language — `locale` picks, and nothing falls back to English
- * except an unknown locale, which is the only case where a choice has not been made. */
+ * languages, and there is no default language — `locale` picks, and an unknown locale reads both. */
 export type SurfaceSwitchLabelV1 = { readonly en: string; readonly de: string };
 export const SURFACE_SWITCH_BUSY_LABEL: SurfaceSwitchLabelV1 = { en: "Finishing the current operation…", de: "Laufender Vorgang wird abgeschlossen…" };
 export function surfaceSwitchBusyTextV1(locale: string): string {
-  return locale === "de" ? SURFACE_SWITCH_BUSY_LABEL.de : SURFACE_SWITCH_BUSY_LABEL.en;
+  return localizedLabelTextV1(SURFACE_SWITCH_BUSY_LABEL, locale);
 }
 
 /** ⏳️ What the host's quiesce pass answers: whether the predecessor went quiet, and how much work was
@@ -531,8 +531,7 @@ export const SHELL_ROUTE_ADMISSION_LABELS: Readonly<Record<Exclude<ShellRouteAdm
 
 export function shellRouteAdmissionTextV1(admission: Exclude<ShellRouteAdmissionV1, "apply">, locale: string): Readonly<{ text: string; action: string | null }> {
   const label = SHELL_ROUTE_ADMISSION_LABELS[admission];
-  const de = locale === "de";
-  return { text: de ? label.de : label.en, action: label.action === null ? null : de ? label.action.de : label.action.en };
+  return { text: localizedLabelTextV1({ en: label.en, de: label.de }, locale), action: label.action === null ? null : localizedLabelTextV1(label.action, locale) };
 }
 
 /** 🧭️ The ONE lane for everything that replaces the shell's session from outside a user gesture: applying the

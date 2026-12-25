@@ -339,6 +339,7 @@ export interface SpaceConditions {
   heating_setpoint?: number;
   cooling_setpoint?: number;
   ventilation_rate?: number;
+  air_change_rate?: number;
   lighting_power_density?: number;
   equipment_power_density?: number;
   schedule?: string;
@@ -541,6 +542,15 @@ export interface Viewport {
   scale: number;
   crop?: ViewCrop;
   label?: string;
+  table?: TableFrame;
+}
+
+export interface TableFrame {
+  width: number;
+  height: number;
+  columns: number;
+  text_size: number;
+  continues?: string;
 }
 
 export interface SheetRevision {
@@ -666,6 +676,7 @@ export interface WindowType {
   material: string;
   u_value?: number;
   g_value?: number;
+  visible_transmittance?: number;
   frame_fraction?: number;
 }
 
@@ -738,6 +749,7 @@ export interface CurtainWallType {
   mullion_material: string;
   u_value?: number;
   g_value?: number;
+  visible_transmittance?: number;
   frame_fraction?: number;
 }
 
@@ -1292,7 +1304,7 @@ export function parseCurtainWall(value: unknown, at = "$"): CurtainWall {
 }
 
 export function parseCurtainWallType(value: unknown, at = "$"): CurtainWallType {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["name", "u_grid", "v_grid", "interior_mullion", "border_mullion", "panel", "panel_material", "mullion_material", "u_value", "g_value", "frame_fraction"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["name", "u_grid", "v_grid", "interior_mullion", "border_mullion", "panel", "panel_material", "mullion_material", "u_value", "g_value", "visible_transmittance", "frame_fraction"]);
   return {
     name: bimModelArtifactGuardString(row["name"], `${at}.name`),
     u_grid: parseCurtainGrid(row["u_grid"], `${at}.u_grid`),
@@ -1304,6 +1316,7 @@ export function parseCurtainWallType(value: unknown, at = "$"): CurtainWallType 
     mullion_material: bimModelArtifactGuardString(row["mullion_material"], `${at}.mullion_material`),
     u_value: row["u_value"] === undefined ? undefined : bimModelArtifactGuardNumber(row["u_value"], `${at}.u_value`),
     g_value: row["g_value"] === undefined ? undefined : bimModelArtifactGuardNumber(row["g_value"], `${at}.g_value`),
+    visible_transmittance: row["visible_transmittance"] === undefined ? undefined : bimModelArtifactGuardNumber(row["visible_transmittance"], `${at}.visible_transmittance`),
     frame_fraction: row["frame_fraction"] === undefined ? undefined : bimModelArtifactGuardNumber(row["frame_fraction"], `${at}.frame_fraction`),
   };
 }
@@ -2090,13 +2103,14 @@ export function parseSpaceBoundary(value: unknown, at = "$"): SpaceBoundary {
 }
 
 export function parseSpaceConditions(value: unknown, at = "$"): SpaceConditions {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "lighting_power_density", "equipment_power_density", "schedule"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["occupancy", "occupancy_density", "heating_setpoint", "cooling_setpoint", "ventilation_rate", "air_change_rate", "lighting_power_density", "equipment_power_density", "schedule"]);
   return {
     occupancy: row["occupancy"] === undefined ? undefined : bimModelArtifactGuardString(row["occupancy"], `${at}.occupancy`),
     occupancy_density: row["occupancy_density"] === undefined ? undefined : bimModelArtifactGuardNumber(row["occupancy_density"], `${at}.occupancy_density`),
     heating_setpoint: row["heating_setpoint"] === undefined ? undefined : bimModelArtifactGuardNumber(row["heating_setpoint"], `${at}.heating_setpoint`),
     cooling_setpoint: row["cooling_setpoint"] === undefined ? undefined : bimModelArtifactGuardNumber(row["cooling_setpoint"], `${at}.cooling_setpoint`),
     ventilation_rate: row["ventilation_rate"] === undefined ? undefined : bimModelArtifactGuardNumber(row["ventilation_rate"], `${at}.ventilation_rate`),
+    air_change_rate: row["air_change_rate"] === undefined ? undefined : bimModelArtifactGuardNumber(row["air_change_rate"], `${at}.air_change_rate`),
     lighting_power_density: row["lighting_power_density"] === undefined ? undefined : bimModelArtifactGuardNumber(row["lighting_power_density"], `${at}.lighting_power_density`),
     equipment_power_density: row["equipment_power_density"] === undefined ? undefined : bimModelArtifactGuardNumber(row["equipment_power_density"], `${at}.equipment_power_density`),
     schedule: row["schedule"] === undefined ? undefined : bimModelArtifactGuardString(row["schedule"], `${at}.schedule`),
@@ -2289,7 +2303,7 @@ export function parseViewPlane(value: unknown, at = "$"): ViewPlane {
 }
 
 export function parseViewport(value: unknown, at = "$"): Viewport {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["sheet", "view", "position", "scale", "crop", "label"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["sheet", "view", "position", "scale", "crop", "label", "table"]);
   return {
     sheet: bimModelArtifactGuardString(row["sheet"], `${at}.sheet`),
     view: bimModelArtifactGuardString(row["view"], `${at}.view`),
@@ -2297,6 +2311,18 @@ export function parseViewport(value: unknown, at = "$"): Viewport {
     scale: bimModelArtifactGuardInteger(row["scale"], `${at}.scale`, {"minimum": 0, "maximum": 4294967295}),
     crop: row["crop"] === undefined ? undefined : parseViewCrop(row["crop"], `${at}.crop`),
     label: row["label"] === undefined ? undefined : bimModelArtifactGuardString(row["label"], `${at}.label`),
+    table: row["table"] === undefined ? undefined : parseTableFrame(row["table"], `${at}.table`),
+  };
+}
+
+export function parseTableFrame(value: unknown, at = "$"): TableFrame {
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["width", "height", "columns", "text_size", "continues"]);
+  return {
+    width: bimModelArtifactGuardNumber(row["width"], `${at}.width`),
+    height: bimModelArtifactGuardNumber(row["height"], `${at}.height`),
+    columns: bimModelArtifactGuardInteger(row["columns"], `${at}.columns`, {"minimum": 0, "maximum": 4294967295}),
+    text_size: bimModelArtifactGuardNumber(row["text_size"], `${at}.text_size`),
+    continues: row["continues"] === undefined ? undefined : bimModelArtifactGuardString(row["continues"], `${at}.continues`),
   };
 }
 
@@ -2343,7 +2369,7 @@ export function parseWallType(value: unknown, at = "$"): WallType {
 }
 
 export function parseWindowType(value: unknown, at = "$"): WindowType {
-  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["name", "width", "height", "sill", "frame_width", "frame_depth", "panes", "material", "u_value", "g_value", "frame_fraction"]);
+  const row = bimModelArtifactGuardClosed(bimModelArtifactGuardObject(value, at), at, ["name", "width", "height", "sill", "frame_width", "frame_depth", "panes", "material", "u_value", "g_value", "visible_transmittance", "frame_fraction"]);
   return {
     name: bimModelArtifactGuardString(row["name"], `${at}.name`),
     width: bimModelArtifactGuardNumber(row["width"], `${at}.width`),
@@ -2355,6 +2381,7 @@ export function parseWindowType(value: unknown, at = "$"): WindowType {
     material: bimModelArtifactGuardString(row["material"], `${at}.material`),
     u_value: row["u_value"] === undefined ? undefined : bimModelArtifactGuardNumber(row["u_value"], `${at}.u_value`),
     g_value: row["g_value"] === undefined ? undefined : bimModelArtifactGuardNumber(row["g_value"], `${at}.g_value`),
+    visible_transmittance: row["visible_transmittance"] === undefined ? undefined : bimModelArtifactGuardNumber(row["visible_transmittance"], `${at}.visible_transmittance`),
     frame_fraction: row["frame_fraction"] === undefined ? undefined : bimModelArtifactGuardNumber(row["frame_fraction"], `${at}.frame_fraction`),
   };
 }

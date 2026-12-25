@@ -156,6 +156,24 @@ describe("🚚️ the worker-owned MoreWork drive", () => {
     expect(carried.stopped, "a carrying answer is still reported as carried").toBe("carried");
   });
 
+  it("pumps a command the guest holds without one host crossing per turn, unless the crossing offered its page", async () => {
+    const held = silent({ commandIngress: { tag: "command-pending", val: {} } });
+    const complete = silent({ commandIngress: { tag: "command-complete", val: {} } });
+    const driven = drive([held, held, held, complete]);
+    expect(await driven.run()).toMatchObject({ stopped: "carried", polls: 3, result: complete });
+    const offered = await driveShardTurnMoreWorkV1({ first: held, poll: async () => complete, now: () => 0, live: () => true, inputPending: () => false, offeredCommandPage: true, steps: 64, budgetMs: 1000 });
+    expect(offered).toMatchObject({ stopped: "carried", polls: 0 });
+    expect(shardTurnCarriesNothingV1(held), "the opening continuation still sees a held command").toBe(false);
+    for (const tag of ["page-accepted", "backpressure", "command-complete", "fault"]) expect(shardTurnCarriesNothingV1(silent({ commandIngress: { tag, val: {} } }), true), tag).toBe(false);
+    const begin = WORKER_SOURCE.indexOf("function shardTurnCarriesNothing(result, heldCommand)");
+    const worker = evaluateGeneratedSourceV1(WORKER_SOURCE.slice(begin, WORKER_SOURCE.indexOf("\n}\n", begin) + 3), "shardTurnCarriesNothing") as (result: unknown, heldCommand: boolean) => boolean;
+    for (const tag of ["idle", "command-pending", "page-accepted", "backpressure", "command-complete", "fault"]) {
+      for (const heldCommand of [false, true]) expect(worker(silent({ commandIngress: { tag } }), heldCommand), tag).toBe(shardTurnCarriesNothingV1(silent({ commandIngress: { tag } }), heldCommand));
+    }
+    expect(WORKER_SOURCE).toContain("const heldCommand = !msg.commandPage;");
+    expect(WORKER_SOURCE.match(/shardTurnCarriesNothing\(result, heldCommand\)/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("never polls a turn that already went idle", async () => {
     const driven = drive([silent({ status: { tag: "idle" } }), silent()]);
     const settled = await driven.run();
@@ -270,7 +288,7 @@ describe("🚚️ the generated shard worker", () => {
   });
 
   it("drives the same loop, with the same stop conditions, on its turn path", () => {
-    expect(source).toContain("function shardTurnCarriesNothing(result)");
+    expect(source).toContain("function shardTurnCarriesNothing(result, heldCommand)");
     expect(source).toContain("function shardTurnStatusTag(result)");
     expect(source).toContain("function shardTurnDriveSteps(grantWallMs, guestTurnCostMs)");
     expect(source).toContain("function shardTurnDriveBudgetMs(grantWallMs, guestTurnCostMs)");
@@ -318,7 +336,7 @@ describe("🚚️ the generated shard worker", () => {
 
   it("names every carrier the host-side predicate names", () => {
     for (const carrier of ["uiPatches", "effects", "presence", "nextWake", "lifecycleReceipt", "uiPatchReceipt", "commandIngress", "coldPairIngress"]) {
-      expect(source.slice(source.indexOf("function shardTurnCarriesNothing(result)"), source.indexOf("function shardTurnDriveSteps(grantWallMs"))).toContain(carrier);
+      expect(source.slice(source.indexOf("function shardTurnCarriesNothing(result, heldCommand)"), source.indexOf("function shardTurnDriveSteps(grantWallMs"))).toContain(carrier);
     }
   });
 

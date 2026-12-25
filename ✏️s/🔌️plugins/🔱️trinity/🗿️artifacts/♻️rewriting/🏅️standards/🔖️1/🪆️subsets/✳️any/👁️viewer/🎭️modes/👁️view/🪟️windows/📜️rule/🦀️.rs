@@ -24,7 +24,7 @@ pub fn definition() -> WindowKindDefinition {
 //#region 🔖️Render
 /// 👁️ The readable form of the rule.
 pub fn render(document: &RewritingSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    TextWindowKit::render(&TextView { text: semio_s_artifact_trinity_rewriting_inferences::rule_text(&document.rule), language: Some("jack".into()) }, locale)
+    TextWindowKit::render(&TextView { text: crate::viewer::rewriting::rule_text::rule_text(&document.rule), language: Some("jack".into()) }, locale)
 }
 //#endregion 🔖️Render
 

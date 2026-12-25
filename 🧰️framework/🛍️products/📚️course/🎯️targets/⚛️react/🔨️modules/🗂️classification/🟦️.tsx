@@ -1,7 +1,7 @@
 /** 🗂️ Classification: every item goes into one category bin.
  *
- * Keyboard and screen readers use the category select of each item; pointer users drag an item by its grip onto a bin
- * or back onto the pool. Focus follows an item when it moves between bins, and only where it ends up is announced: a
+ * Keyboard and screen readers use the category select of each item; pointer users drag an item onto a bin or back onto
+ * the pool, or tap it and then the bin. Focus follows an item when it moves between bins, and only where it ends up is announced: a
  * closed select moves the item with every option the arrow keys pass. Categories with a profile show their spider
  * diagram over the task's axes. Items and bins show their icons before their labels. Items and bins are presence anchors, so the others' pointers land on the same item
  * wherever it sits on each sheet. An item stands on one line — its label on the left, its select on the right — wherever
@@ -27,7 +27,7 @@ import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { RadarChart, type RadarAxis } from "../🕸️radar/🟦️.tsx";
 import { CELL, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
-import { DragGrip, Zone, HintNote, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, describedBy, elementId, hintName, hintTerm, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { DragGrip, Zone, HintNote, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, describedBy, elementId, hintName, hintTerm, CarryDock, TouchHint, useCarry, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
 import { formatNumber, withMinusSign, withUnit } from "../📏️quantity/🟦️.ts";
@@ -98,19 +98,24 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
     if (refocus) focusAfterRender(elementId(scope, item.id));
   };
 
-  const drop =
-    (item: SheetItem) =>
-    (zone: string): void => {
-      if (zone === POOL_ZONE) assign(item, undefined, false);
-      else if (zone.startsWith(CATEGORY_ZONE)) assign(item, zone.slice(CATEGORY_ZONE.length), false);
-    };
+  const carry = useCarry({
+    locked,
+    accepts: (_item, zone) => zone === POOL_ZONE || zone.startsWith(CATEGORY_ZONE),
+    place: (id, zone) => {
+      const item = task.items.find((candidate) => candidate.id === id);
+      if (item !== undefined) assign(item, zone === POOL_ZONE ? undefined : zone.slice(CATEGORY_ZONE.length), false);
+    },
+    name: (id) => itemLabel(task.items.find((candidate) => candidate.id === id)!),
+    announce,
+    text,
+  });
 
   const chip = (item: SheetItem): ReactElement => {
     const hint = asked.get(item.id);
     const hintId = hint === undefined ? undefined : elementId(scope, item.id, "hint");
     return (
-      <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" data-course-drag="" data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} className="course-chip">
-        <DragGrip title={text("course.classification.drag", { item: itemLabel(item) })} locked={locked} onDrop={drop(item)} />
+      <li key={item.id} {...GROUP} data-orientation="horizontal" data-icon-host="" {...carry.item(item.id)} data-course-item={item.id} data-presence-anchor={PRESENCE_ANCHORS.item(item.id)} className="course-chip">
+        <DragGrip title={text("course.classification.drag", { item: itemLabel(item) })} locked={locked} />
         <span {...CELL} className="course-row-label">
           <IconLabel icon={item.icon}>
             {itemLabel(item)}
@@ -148,11 +153,16 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
   const pool = task.items.filter((item) => assignments[item.id] === undefined);
   const chips = "course-rows";
   return (
-    <div {...GROUP} className="course-classify">
+    <div {...GROUP} className="course-classify" {...carry.surface()}>
       <Zone data-course-drop={POOL_ZONE} aria-labelledby={elementId(scope, "pool")} className="course-pool" data-flush="">
         <h3 {...CELL} id={elementId(scope, "pool")} className="course-pool-head">
           {text("course.classification.pool")}
         </h3>
+        {locked ? null : (
+          <div {...CELL} className="course-carry-how course-touch-only">
+            <TouchHint text={text} />
+          </div>
+        )}
         {pool.length === 0 ? (
           <p {...CELL} className="course-empty-line">{text("course.classification.poolEmpty")}</p>
         ) : (
@@ -190,6 +200,13 @@ export function ClassificationTaskView(props: TaskViewProps<SheetClassificationT
           })}
         </div>
       </section>
+      {locked || carry.carrying === undefined ? null : (
+        <CarryDock
+          title={itemLabel(task.items.find((item) => item.id === carry.carrying)!)}
+          places={[...task.categories.map((category) => ({ zone: `${CATEGORY_ZONE}${category.id}`, label: localized(category.label, locale) })), { zone: POOL_ZONE, label: text("course.classification.unassigned") }]}
+          onPlace={(zone) => carry.put(carry.carrying!, zone)}
+        />
+      )}
       {lockedId === undefined ? null : <LockedNote id={lockedId} text={text} />}
       <LiveRegion announcement={announcement} />
       <LiveRegion announcement={hinted} />

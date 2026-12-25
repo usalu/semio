@@ -1,0 +1,190 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
+@@ -34,6 +34,8 @@
+   readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
+   /** 🪦️ Fired with the `trap` report of a live activation: that guest can take no further turn, so its instances are lost. */
+   readonly onActorDead?: (actorId: string, message: string) => void;
++  /** ⚰️ Fired once per activation when its guest reports a terminal Poll failure: every later turn answers `actor-poll.terminal`, whichever caller asks. */
++  readonly onActorTerminal?: (actorId: string, message: string) => void;
+   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
+    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
+    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
+@@ -38,6 +38,7 @@
+   readonly onShardLost?: ShardClientOptions["onShardLost"];
+   readonly onActorTrap?: ShardClientOptions["onActorTrap"];
+   readonly onActorDead?: ShardClientOptions["onActorDead"];
++  readonly onActorTerminal?: ShardClientOptions["onActorTerminal"];
+   readonly onLiveness?: ShardClientOptions["onLiveness"];
+   readonly onHostEffect?: HostEffectHandler;
+   readonly maxOutstandingEffectsPerActor: number;
+@@ -72,6 +73,7 @@
+     this.onShardLost = options.onShardLost;
+     this.onActorTrap = options.onActorTrap;
+     this.onActorDead = options.onActorDead;
++    this.onActorTerminal = options.onActorTerminal;
+     this.onLiveness = options.onLiveness;
+     this.onHostEffect = options.onHostEffect;
+     this.maxOutstandingEffectsPerActor = options.maxOutstandingEffectsPerActor ?? DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR;
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
+@@ -13,6 +13,7 @@
+   private readonly closingSources = new Set<bigint>();
+   private readonly terminalActorFailures = new WeakMap<Error, ShardActivation>();
+   private readonly reportedTerminalActors = new WeakSet<ShardActivation>();
++  private readonly announcedTerminalActors = new WeakSet<ShardActivation>();
+   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
+ 
+   /** 📍 Claims the first accounted terminal Poll failure of this live activation for host reporting. */
+@@ -137,6 +138,10 @@
+           terminal.actorId === entry.actorId && terminal.activationGeneration === entry.activationGeneration) {
+           const activation = this.hub.activations.inboundActivation(slot, terminal.actorId, terminal.activationGeneration);
+           if (activation) this.terminalActorFailures.set(error, activation);
++          if (activation && !this.announcedTerminalActors.has(activation)) {
++            this.announcedTerminalActors.add(activation);
++            this.state.onActorTerminal?.(terminal.actorId, error.message);
++          }
+         }
+         entry.reject(error);
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -242,6 +242,7 @@
+   readonly createWorker: () => ShardWorkerLike;
+   readonly heartbeatTimeoutMs: number;
+   readonly onActorTrap: (actorId: string, message: string) => void;
++  readonly onActorTerminal: (actorId: string, message: string) => void;
+   readonly onShardLost: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onLiveness: (shardIndex: number, phase: string | null) => void;
+ } {
+@@ -252,6 +253,7 @@
+     createWorker,
+     heartbeatTimeoutMs: 120_000,
+     onActorTrap: (actorId, message) => pluginActorTraps.trapped(actorId, message),
++    onActorTerminal: (actorId, message) => pluginActorTraps.trapped(actorId, message, true),
+     onShardLost: handlePluginShardLost,
+     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -14,7 +14,6 @@
+ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
+ import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
+ import { isGuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
+-import { pluginActorTraps } from "../🛰️runtime-singletons/🟦️.ts";
+ import {
+   coerceWireBytes,
+   commandIngressFaultDisplay,
+@@ -701,7 +700,6 @@
+         publishOperationFault(instanceId, new SemioFaultError({
+           origin: "plugin", code: "actor.poll.failed", severity: "error", message: error.message, scope: {}, retryable: false,
+         }));
+-        pluginActorTraps.trapped(pollActivation.actorId, error.message, true);
+       }
+       turnOutcomes.push({ instanceId, error });
+     } finally {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
+@@ -19,7 +19,8 @@
+   return Object.freeze({
+     trapped(actorId: string, message: string, automatic = false): void {
+       const hosted = ports.pluginOfActor(actorId), pluginId = hosted ?? /^(.+)#\d+$/.exec(actorId)?.[1];
+-      if (pluginId === undefined || trapped.has(actorId)) return;
++      const known = trapped.get(actorId);
++      if (pluginId === undefined || (known !== undefined && (known.automatic || !automatic))) return;
+       const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined, automatic });
+       trapped.set(actorId, plugin);
+       console.error(`PluginRuntime: plugin.actor-trapped — ${pluginId} (${actorId}): ${message}`);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
+@@ -50,3 +50,13 @@
+   expect(registry.admitsAutomaticRestart("other", 3000)).toBe(true);
+   expect(registry.admitsAutomaticRestart("remodel", 62_000)).toBe(true);
+ });
++
++test("a worker fault reported before the terminal reply is upgraded to an automatic restart once, never back", () => {
++  const { registry } = fixture(), seen: boolean[] = [];
++  registry.subscribe((plugin) => seen.push(plugin.automatic));
++  registry.trapped("remodel#1", "worker fault");
++  registry.trapped("remodel#1", "terminal", true);
++  registry.trapped("remodel#1", "terminal", true);
++  registry.trapped("remodel#1", "worker fault");
++  expect(seen).toEqual([false, true]);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts
+@@ -0,0 +1,32 @@
++/** ⚰️ An actor whose first turn ends in a terminal Poll failure, before any document is bound, is announced once to the trap registry. */
++import { expect, test } from "bun:test";
++import { fixtureOriginalWorkStock } from "@semio-tech/framework-actor/retained-turn/bootstrap/testing/fixtures";
++import { shardClientTestDependenciesV1 } from "../../🟦️.ts";
++import { createActorTrapRegistryV1 } from "../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts";
++
++test("a terminal first turn reaches the automatic restart, once, also after the worker's own fault report", async () => {
++  const { ShardClient, OwnedResidentLedger } = shardClientTestDependenciesV1();
++  const budget = { fuel: 1000, wallMs: 4, memoryBytes: 1 << 20, uiNodes: 100, mailboxLen: 16, maxEffects: 8, maxPatchBytes: 1 << 16, maxFrames: 8 };
++  const worker = { sent: [] as any[], onmessage: null as ((event: { data: unknown }) => void) | null, onerror: null, onmessageerror: null, postMessage(message: unknown) { this.sent.push(message); }, terminate() {}, deliver(message: unknown) { this.onmessage!({ data: message }); } };
++  const registry = createActorTrapRegistryV1({ pluginOfActor: () => "raster", client: () => ({ shardIndexFor: () => 0, terminate: () => ["captured"], rebuild: () => {} }), shardLost: () => {} });
++  const seen: boolean[] = [], restarted: boolean[] = [];
++  registry.subscribe(({ pluginId, automatic }) => { seen.push(automatic); if (automatic && registry.admitsAutomaticRestart(pluginId, 0)) restarted.push(registry.restart(pluginId)); });
++  const client = new ShardClient({ originalWorkStock: fixtureOriginalWorkStock(), residentLedger: new OwnedResidentLedger({ bytes: 1048576, slots: 4096, owners: 4096, control: { bytes: 65536, slots: 256, owners: 256 } }), shardCount: 1, createWorker: () => worker as any,
++    onActorTrap: (actorId, message) => registry.trapped(actorId, message), onActorTerminal: (actorId, message) => registry.trapped(actorId, message, true) });
++  const activated = client.activate("captured", "https://fixture.invalid/actor.js", [], budget);
++  for (let hop = 0; hop < 32; hop++) await Promise.resolve();
++  worker.deliver({ kind: "result", requestId: worker.sent.at(-1).requestId, ok: true, value: undefined });
++  await activated;
++  const lease = client.captureInstanceLifecycle("captured", 7);
++  const opening = lease.open({ appId: "fixture", purpose: { tag: "ordinary" }, actor: "fixture", config: new Uint8Array(), assets: [], capabilities: [], quotas: new Uint8Array() }, budget);
++  const refused = opening.then(() => "resolved", (error: Error) => error.message);
++  for (let hop = 0; hop < 32; hop++) await Promise.resolve();
++  const turn = worker.sent.at(-1);
++  expect(turn.kind).toBe("turn");
++  worker.deliver({ kind: "worker-fault", source: "handler", phase: "turn", actorId: "captured", message: "original-turn.native-return-refused" });
++  worker.deliver({ kind: "result", requestId: turn.requestId, ok: false, error: "original-turn.native-return-refused", terminalActor: { actorId: "captured", activationGeneration: lease.activation.activationGeneration } });
++  expect(await refused).toContain("native-return-refused");
++  expect(seen).toEqual([false, true]);
++  expect(restarted).toEqual([true]);
++  client.disposeAll();
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
+@@ -177,7 +177,9 @@
+     dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
+     if (!automatic) return;
+     queueMicrotask(() => {
+-      if (pluginActorTraps.admitsAutomaticRestart(pluginId, Date.now()) && pluginActorTraps.restart(pluginId)) dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "running" });
++      if (!pluginActorTraps.admitsAutomaticRestart(pluginId, Date.now()) || !pluginActorTraps.restart(pluginId)) return;
++      dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "running" });
++      showTransientNoticeRef.current(shellLabel("ui.plugins.recovery.restarted"), "error", `plugin-restarted:${pluginId}`);
+     });
+   }), [dispatch]);
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
+@@ -170,6 +170,7 @@
+       crashed: { label: { normal: "Dieses Plugin wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert.", beginner: "Dieses Programm wurde angehalten. Das Dokument ist bis zur letzten gespeicherten Änderung gesichert." } },
+       quarantined: { label: { normal: "Dieses Programm wurde nach wiederholten Abstürzen isoliert.", beginner: "Dieses Programm ist mehrmals abgestürzt und wurde angehalten." } },
+       restartPlugin: { label: { normal: "Plugin neu starten", beginner: "Neu starten" } },
++      restarted: { label: { normal: "Das Plugin wurde angehalten und neu gestartet. Die letzten Änderungen fehlen möglicherweise – prüfe das Dokument.", beginner: "Das Programm wurde angehalten und neu gestartet. Die letzten Änderungen fehlen vielleicht – schau dir das Dokument an." } },
+       disablePlugin: { label: { normal: "Plugin deaktivieren", beginner: "Programm ausschalten" } },
+     },
+   },
+@@ -436,6 +437,7 @@
+       crashed: { label: { normal: "This plugin stopped. The document is safe up to the last saved change.", beginner: "This program stopped. The document is safe up to the last saved change." } },
+       quarantined: { label: { normal: "This program was quarantined after repeated crashes.", beginner: "This program crashed several times and was stopped." } },
+       restartPlugin: { label: { normal: "Restart plugin", beginner: "Restart" } },
++      restarted: { label: { normal: "The plugin stopped and was restarted. Your latest changes may be missing – check the document.", beginner: "The program stopped and was restarted. Your latest changes may be missing – check the document." } },
+       disablePlugin: { label: { normal: "Disable Plugin", beginner: "Turn program off" } },
+     },
+   },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -364,6 +364,7 @@
+       readonly recovery: {
+         readonly title: UiLabelValue;
+         readonly crashed: UiLabelValue;
++        readonly restarted: UiLabelValue;
+         readonly quarantined: UiLabelValue;
+         readonly restartApp: UiLabelValue;
+         readonly disablePlugin: UiLabelValue;

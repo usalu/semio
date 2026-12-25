@@ -1,0 +1,75 @@
+{
+  "description": "EN: whether the store holds the seal of a binary: `named` is the snapshot of the sources the binary was built from, a seal is `holds` (closed, names the binary), `other` (closed, names another), `none` (no seal), `broken` (no closed seal) or `unreadable`; `look` is `sealed`, `unsealed` or `unreadable` (nobody can say). DE: Ob der Store das Siegel einer Binärdatei enthält.",
+  "cases": [
+    {
+      "name": "an empty store seals nothing",
+      "named": null,
+      "snapshots": {},
+      "look": "unsealed"
+    },
+    {
+      "name": "the named snapshot answers although another seal cannot be read",
+      "named": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "holds",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "unreadable"
+      },
+      "look": "sealed"
+    },
+    {
+      "name": "a build without a name is found among all snapshots",
+      "named": null,
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "none",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "other",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": "holds"
+      },
+      "look": "sealed"
+    },
+    {
+      "name": "the named snapshot is missing, another one holds the binary",
+      "named": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "snapshots": {
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "holds"
+      },
+      "look": "sealed"
+    },
+    {
+      "name": "an unreadable named seal is no answer",
+      "named": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "unreadable",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "other"
+      },
+      "look": "unreadable"
+    },
+    {
+      "name": "an unreadable seal beside others is no answer",
+      "named": null,
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "other",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "unreadable"
+      },
+      "look": "unreadable"
+    },
+    {
+      "name": "an unreadable seal does not hide the one that holds the binary",
+      "named": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "unreadable",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "holds"
+      },
+      "look": "sealed"
+    },
+    {
+      "name": "every seal was read and none holds the binary",
+      "named": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "snapshots": {
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "other",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "none",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": "broken"
+      },
+      "look": "unsealed"
+    }
+  ]
+}

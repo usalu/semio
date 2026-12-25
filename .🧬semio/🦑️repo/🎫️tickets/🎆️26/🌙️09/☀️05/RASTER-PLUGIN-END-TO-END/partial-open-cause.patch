@@ -1,0 +1,76 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🔢️prefix-digests-replay-progress-and-edit-replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🔢️prefix-digests-replay-progress-and-edit-replay/🦀️.rs
+@@ -314,3 +314,15 @@
+ /// snapshot and its id, `current`, the applied, redo and checkpoint owners, the supersessions, the revision bump and a
+ /// full prefix-ring prune.
+ pub const REPROJECTION_OWNER_SLOTS: usize = 10 + PREFIX_SNAPSHOT_RING_CAPACITY;
++
++/// 📖️ Whether a replay refusal is the replayed edit's own: a document then opens up to the edit at
++/// `EditReplay::cursor`. A broken invariant, a missing owner and every accounting or identity
++/// contradiction is not, and keeps failing the load.
++pub fn replay_refusal_holds_back_the_edit(error: &VcsError) -> bool {
++    use semio_framework_value::ValueRefusalKind::{InvariantViolated, UnsupportedOwner};
++    matches!(error, VcsError::InverseRefused(refusal) if !matches!(refusal.kind, InvariantViolated | UnsupportedOwner))
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🚧️held-back-cause/🦀️.rs"]
++mod held_back_cause_tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧪️tests/🚧️held-back-cause/🧫️fixtures/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "rows": [
++    { "error": "inverseRefused", "kind": "workLimit", "heldBack": true },
++    { "error": "inverseRefused", "kind": "ownershipLimit", "heldBack": true },
++    { "error": "inverseRefused", "kind": "depthLimit", "heldBack": true },
++    { "error": "inverseRefused", "kind": "allocationFailed", "heldBack": true },
++    { "error": "inverseRefused", "kind": "invalidValue", "heldBack": true },
++    { "error": "inverseRefused", "kind": "invariantViolated", "heldBack": false },
++    { "error": "inverseRefused", "kind": "unsupportedOwner", "heldBack": false },
++    { "error": "unknownEdit", "heldBack": false },
++    { "error": "validationFailed", "heldBack": false }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧪️tests/🚧️held-back-cause/🦀️.rs
+@@ -0,0 +1,28 @@
++//! 🚧️ Which replay refusals are the edit's own, from the shared cases.
++
++use super::*;
++use semio_framework_value::{ValueError, ValueRefusalKind};
++
++#[test]
++fn only_the_edits_own_refusals_hold_it_back() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("the shared cases parse");
++    for row in fixture["rows"].as_array().expect("rows") {
++        let kind = match row["kind"].as_str() {
++            Some("workLimit") => Some(ValueRefusalKind::WorkLimit),
++            Some("ownershipLimit") => Some(ValueRefusalKind::OwnershipLimit),
++            Some("depthLimit") => Some(ValueRefusalKind::DepthLimit),
++            Some("allocationFailed") => Some(ValueRefusalKind::AllocationFailed),
++            Some("invalidValue") => Some(ValueRefusalKind::InvalidValue),
++            Some("invariantViolated") => Some(ValueRefusalKind::InvariantViolated),
++            Some("unsupportedOwner") => Some(ValueRefusalKind::UnsupportedOwner),
++            _ => None,
++        };
++        let error = match (row["error"].as_str().expect("error"), kind) {
++            ("inverseRefused", Some(kind)) => VcsError::InverseRefused(ValueError::literal(kind, "case")),
++            ("unknownEdit", _) => VcsError::UnknownEdit("case".into()),
++            ("validationFailed", _) => VcsError::ValidationFailed("case".into()),
++            other => panic!("unknown case {other:?}"),
++        };
++        assert_eq!(replay_refusal_holds_back_the_edit(&error), row["heldBack"].as_bool().expect("heldBack"), "{row}");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🦀️.rs
+@@ -49,7 +49,7 @@
+ mod prefix_digests_replay_progress_and_edit_replay;
+ pub use prefix_digests_replay_progress_and_edit_replay::{
+     draft_supersessions, forward_prefix_digests, forward_prefix_genesis, forward_prefix_step,
+-    mirror_id_suffix, order_ledger_as, same_effective_inputs, shared_prefix_len,
++    mirror_id_suffix, order_ledger_as, same_effective_inputs, shared_prefix_len, replay_refusal_holds_back_the_edit,
+     superseded_positions, EditReplay, EditReplayResult, IndexedAppliedReplayEdits, SelectedReplayEdits, PrefixSnapshot,
+     ReplayConvergence, ReplayEdits, ReplayMode, ReplayProgress, ReplayStep, DRAFT_SUPERSESSION_ID,
+     PREFIX_SNAPSHOT_RING_CAPACITY, PREFIX_SNAPSHOT_RING_FLOOR, REPROJECTION_OWNER_SLOTS,

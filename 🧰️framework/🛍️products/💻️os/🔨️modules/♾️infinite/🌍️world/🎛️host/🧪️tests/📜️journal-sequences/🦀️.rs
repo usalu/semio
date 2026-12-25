@@ -215,11 +215,11 @@ fn native_terrain_brush_journals_one_typed_edit_only_for_a_complete_stroke() {
         state.session.bounds = Rect::new(0.0, 0.0, w, h);
         state.session.pick_bounds = state.session.bounds;
         state.session.window_instance_id = Some("gis-terrain-window".into());
-        let brush = |value| serde_json::json!({
+        let brush = |value: serde_json::Value| serde_json::json!({
             "activeUtility": "raiseTerrain",
             "terrainBrush": { "action": "editElevation", "arguments": { "operation": "raise-lower", "radius": law["radius"], "value": value } }
         }).to_string();
-        state.terrain.set_terrain_interaction(Some(&brush(law["value"].as_i64().unwrap())));
+        state.terrain.set_terrain_interaction(Some(&brush(law["value"].clone())));
         let terrain = |height| serde_json::json!({
             "elevationGrid": { "bounds": law["bounds"], "rowsMillimetres": vec![vec![i32::from(height) * 1000; 33]; 33] }
         }).to_string();
@@ -252,7 +252,7 @@ fn native_terrain_brush_journals_one_typed_edit_only_for_a_complete_stroke() {
         match case["beforeRelease"].as_str() {
             Some("captureLost") => enqueue(&mut state, WorldInteractionIntent::cancel(semio_os_infinite_world_model::WorldCancelReason::CaptureLost)),
             Some("blur") => enqueue(&mut state, WorldInteractionIntent::cancel(semio_os_infinite_world_model::WorldCancelReason::Blur)),
-            Some("brushChange") => state.terrain.set_terrain_interaction(Some(&brush(12))),
+            Some("brushChange") => state.terrain.set_terrain_interaction(Some(&brush(serde_json::json!(12)))),
             Some("sourceChange") => state.terrain.set_terrain_json(Some(&terrain(1))),
             None => {}
             _ => panic!("unknown brush interruption"),

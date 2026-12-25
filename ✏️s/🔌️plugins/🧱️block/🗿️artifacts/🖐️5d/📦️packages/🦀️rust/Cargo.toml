@@ -24,6 +24,7 @@ semio-plugin = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-s-artifact-block-5d-editor = { workspace = true }
 semio-s-artifact-block-5d-examples = { workspace = true }
+semio-s-artifact-block-5d-inferences = { workspace = true }
 semio-s-artifact-block-5d-io = { workspace = true }
 semio-s-artifact-block-5d-model = { workspace = true }
 semio-s-artifact-block-5d-schema = { workspace = true }

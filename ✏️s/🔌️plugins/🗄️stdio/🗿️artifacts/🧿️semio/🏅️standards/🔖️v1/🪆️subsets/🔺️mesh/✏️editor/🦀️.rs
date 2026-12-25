@@ -93,7 +93,7 @@ fn vertex_index_arg() -> ActionArgDef {
 }
 
 pub fn set_vertex_command() -> CommandDefinition {
-    let mut action = CommandDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), "document", ActionKind::Mutation).with_args(vec![
+    let mut action = CommandDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), "document", ActionKind::Mutation).describe(LocalizedLabel::native("Moves one vertex of a mesh primitive, addressed by mesh, primitive and vertex index, to the given target point.", "Verschiebt einen Eckpunkt eines Netzprimitivs, angesprochen über Netz, Primitiv und Eckpunktindex, an den angegebenen Zielpunkt.")).with_args(vec![
         ActionArgDef::text("meshId", LocalizedLabel::native("Mesh ID", "Mesh-ID")).required(),
         ActionArgDef::text("primitiveId", LocalizedLabel::native("Primitive ID", "Primitiv-ID")).required(),
         vertex_index_arg(),

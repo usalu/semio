@@ -1,5 +1,6 @@
 //! 🧾️ Command enum and retained routes: the wfc2d editor command with its op binary and ids, the retained tool ids and publication contracts, the command work and the retained job factory. See [`super`].
 
+use semio_framework_tool_run::ToolRunState;
 use super::*;
 
 //#region 🔖️Command
@@ -66,7 +67,10 @@ pub enum Wfc2dEditorCommand {
     #[dsl(key = "canvasPointerMove")]
     CanvasPointerMove {},
     #[dsl(key = "canvasPointerUp")]
-    CanvasPointerUp { x: f64, y: f64, merge: String, cancelled: bool },
+    CanvasPointerUp { x: f64, y: f64, drag_x: f64, drag_y: f64, merge: String, cancelled: bool },
+    /// 📷️ The camera the preview canvas reports after the user panned or zoomed it.
+    #[dsl(key = "setCamera")]
+    SyncCamera { surface_id: String, x: f64, y: f64, zoom: f64 },
     #[dsl(key = "select-neighbours")]
     SelectNeighbours { ids: Vec<String> },
     #[dsl(key = "select-connected")]
@@ -136,6 +140,7 @@ pub fn wfc2d_command_id(command: &Wfc2dEditorCommand) -> &'static str {
         Wfc2dEditorCommand::CanvasPointerDown {} => "canvasPointerDown",
         Wfc2dEditorCommand::CanvasPointerMove {} => "canvasPointerMove",
         Wfc2dEditorCommand::CanvasPointerUp { .. } => "canvasPointerUp",
+        Wfc2dEditorCommand::SyncCamera { .. } => "setCamera",
         Wfc2dEditorCommand::SelectNeighbours { .. } => "select-neighbours",
         Wfc2dEditorCommand::SelectConnected { .. } => "select-connected",
         Wfc2dEditorCommand::CommitFill { .. } => fill::COMMIT_FILL_ACTION_ID,
@@ -193,6 +198,7 @@ pub const WFC_2D_RETAINED_TOOL_IDS: &[&str] = &[
     "canvasPointerDown",
     "canvasPointerMove",
     "canvasPointerUp",
+    "setCamera",
     "select-neighbours",
     "select-connected",
     fill::COMMIT_FILL_ACTION_ID,
@@ -247,6 +253,7 @@ const WFC_2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     artifact_route("delete-rule"),
     artifact_route("change-edge-relation"),
     config_route("change-camera"),
+    config_route("setCamera"),
     config_route("change-active-tile"),
     ArtifactToolPublicationContract { tool_id: "solve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     artifact_route("pin-slots"),
@@ -290,6 +297,15 @@ impl Wfc2dCommandWork {
     }
 }
 
+/// ⏳️ A request for a run while the cancelled one is still closing is refused with a notice instead of being dropped.
+pub fn wfc2d_closing_refusal(command: &Wfc2dEditorCommand, run: Option<ToolRunState>) -> Result<(), Fault> {
+    let asks = matches!(command, Wfc2dEditorCommand::Solve | Wfc2dEditorCommand::CollapseSelectedSlots { .. });
+    if asks && run == Some(ToolRunState::Aborting) {
+        return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solve.closing"), "the cancelled run is still closing"));
+    }
+    Ok(())
+}
+
 impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
     fn terminal_frame_release_bytes(&self) -> Option<usize> {
         Some(::core::mem::size_of::<Self>())
@@ -315,17 +331,30 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
             return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.retained.route"), "the bounded WFC 2D work rejects an undeclared or completed route"));
         }
         let instance = input.operation.app_instance_id;
-        let shown = match input.command {
-            Wfc2dEditorCommand::KeepPreview { .. } | Wfc2dEditorCommand::ExportMedia { .. } => fill::Wfc2dSolveSession::shown(instance, &input.operation.canonical_base_revision),
-            _ => Default::default(),
-        };
-        if matches!(input.command, Wfc2dEditorCommand::KeepPreview { .. }) && shown.is_empty() && fill::Wfc2dSolveSession::is_stale(instance, &input.operation.canonical_base_revision) {
-            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.keep.stale"), "the document changed after this solve; solve again, then keep the result"));
+        let state = input.context.and_then(|context| context.original_tool_run()).filter(|run| run.tool_id == fill::TOOL_ID).map(|run| run.state);
+        wfc2d_closing_refusal(input.command, state)?;
+        let live = matches!(state, Some(ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused));
+        let mut shown: std::collections::BTreeMap<String, String> = Default::default();
+        if let (Wfc2dEditorCommand::KeepPreview { .. } | Wfc2dEditorCommand::ExportMedia { .. } | Wfc2dEditorCommand::Solve | Wfc2dEditorCommand::CollapseSelectedSlots { .. }, Some(context)) = (input.command, input.context) {
+            let revision = input.operation.canonical_base_revision;
+            let fill = crate::editor::wfc2d::modes::edit::windows::preview::live_fill_payload(context.original_tool_run().filter(|run| run.identity.base_revision == revision));
+            let stored = context.transient.get();
+            let current = crate::editor::wfc2d::transient::source_matches(&stored.source_revision, Some(&revision));
+            if matches!(input.command, Wfc2dEditorCommand::KeepPreview { .. }) && fill.is_none() && !current && !stored.cells.is_empty() {
+                return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.keep.stale"), "the document changed after this solve; solve again, then keep the result"));
+            }
+            let empty = Default::default();
+            shown = crate::editor::wfc2d::collapse_view::shown_assignments(input.snapshot, if current { stored } else { &empty }, fill.as_ref());
         }
-        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN), &shown, wfc2d_run_window(input.context.and_then(|context| context.view_state.as_deref())))?;
+        let emit = dispatch_selected(input.command, input.snapshot, input.config, &input.operation.authoring_seed, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN), &shown, wfc2d_run_window(input.context.and_then(|context| context.view_state.as_deref())), input.context.and_then(|context| context.view_state.as_deref()).map(|view| view.locale))?;
+        let held = || -> Option<([u8; 32], std::collections::BTreeMap<String, String>)> {
+            let pinned: std::collections::BTreeSet<&str> = input.snapshot.slots.iter().filter(|slot| slot.pinned_tile_id.is_some()).map(|slot| slot.id.as_str()).collect();
+            live.then(|| (input.operation.canonical_base_revision, shown.iter().filter(|(slot, _)| !pinned.contains(slot.as_str())).map(|(slot, tile)| (slot.clone(), tile.clone())).collect()))
+        };
         match input.command {
-            Wfc2dEditorCommand::Solve => fill::Wfc2dSolveSession::set_scope(instance, None),
-            Wfc2dEditorCommand::CollapseSelectedSlots { ids } => fill::Wfc2dSolveSession::set_scope(instance, Some(wfc2d_targets(input.snapshot, ids, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN)))),
+            Wfc2dEditorCommand::Solve if !live => fill::Wfc2dSolveSession::set_scope(instance, None),
+            Wfc2dEditorCommand::Solve if fill::Wfc2dSolveSession::scope(instance).is_some() => fill::Wfc2dSolveSession::ask(instance, None, held()),
+            Wfc2dEditorCommand::CollapseSelectedSlots { ids } => fill::Wfc2dSolveSession::ask(instance, Some(wfc2d_targets(input.snapshot, ids, &wfc2d_selection(input.interaction, WFC_2D_SLOT_DOMAIN))), held()),
             _ => {}
         }
         let transient = match input.command {
@@ -334,9 +363,6 @@ impl ArtifactCommandWork<EditorApp<Wfc2dEditor>> for Wfc2dCommandWork {
                 if !crate::editor::wfc2d::transient::source_matches(&solve.source_revision, Some(&input.operation.canonical_base_revision)) {
                     return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc2d.solve.job-superseded"), "the document changed while solving"));
                 }
-                let stored = crate::editor::wfc2d::transient::Wfc2dTransient { cells: solve.cells.clone(), ..Default::default() };
-                let shown = crate::editor::wfc2d::transient::assignment_index(&stored, input.snapshot).into_iter().map(|(slot, tile)| (slot.to_string(), tile.to_string())).collect();
-                fill::Wfc2dSolveSession::commit(instance, solve.source_revision.clone(), shown);
                 vec![solve.into()]
             }
             _ => Vec::new(),

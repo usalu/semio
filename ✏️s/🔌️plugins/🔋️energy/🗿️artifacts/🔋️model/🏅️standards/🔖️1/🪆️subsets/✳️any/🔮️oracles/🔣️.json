@@ -4976,16 +4976,20 @@
         "change-gas-material-thickness",
         "change-gas-material-gas",
         "rename-gas-material",
-        "create-glazing-material",
-        "delete-glazing-material",
-        "create-gas-material",
-        "delete-gas-material",
         "change-material-roughness",
         "change-glazing-material-solar-reflectance-front",
         "change-glazing-material-solar-reflectance-back",
         "change-glazing-material-visible-reflectance-front",
         "change-glazing-material-visible-reflectance-back",
-        "change-glazing-material-infrared-transmittance"
+        "change-glazing-material-infrared-transmittance",
+        "change-pv-system-temperature-coefficient",
+        "change-pv-system-faiman-heat-loss-constant",
+        "change-pv-system-faiman-heat-loss-wind",
+        "change-pv-system-mounting",
+        "create-glazing-material",
+        "delete-glazing-material",
+        "create-gas-material",
+        "delete-gas-material"
       ]
     }
   ],

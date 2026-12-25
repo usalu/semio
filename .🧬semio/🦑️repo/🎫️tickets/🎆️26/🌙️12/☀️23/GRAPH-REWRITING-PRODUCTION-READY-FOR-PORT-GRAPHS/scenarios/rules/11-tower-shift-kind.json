@@ -1,0 +1,41 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "role": "preserve",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [],
+ "condition": "startsWith(c.kind, $prefix)",
+ "assignments": [
+  {
+   "var": "c",
+   "property": "x",
+   "expression": "c.x + $offset"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "offset",
+   "kind": "number",
+   "default": 40
+  },
+  {
+   "name": "prefix",
+   "kind": "string",
+   "default": "Capsule J"
+  }
+ ],
+ "strategy": {
+  "mode": "all",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

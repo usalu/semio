@@ -469,6 +469,14 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | delete-pv-system-refuses | ☀️pv-system/🌒️delete | ⛔️refuses |
       | change-pv-system-dc-capacity-applies | ☀️pv-system/⚛️change-dc-capacity | ✅️applies |
       | change-pv-system-dc-capacity-refuses | ☀️pv-system/⚛️change-dc-capacity | ⛔️refuses |
+      | change-pv-system-temperature-coefficient-applies | ☀️pv-system/🌡️change-temperature | ✅️applies |
+      | change-pv-system-temperature-coefficient-refuses | ☀️pv-system/🌡️change-temperature | ⛔️refuses |
+      | change-pv-system-faiman-heat-loss-constant-applies | ☀️pv-system/🧊️change-heat-loss | ✅️applies |
+      | change-pv-system-faiman-heat-loss-constant-refuses | ☀️pv-system/🧊️change-heat-loss | ⛔️refuses |
+      | change-pv-system-faiman-heat-loss-wind-applies | ☀️pv-system/💨️change-wind-loss | ✅️applies |
+      | change-pv-system-faiman-heat-loss-wind-refuses | ☀️pv-system/💨️change-wind-loss | ⛔️refuses |
+      | change-pv-system-mounting-applies | ☀️pv-system/🏠️change-mounting | ✅️applies |
+      | change-pv-system-mounting-refuses | ☀️pv-system/🏠️change-mounting | ⛔️refuses |
       | change-pv-system-area-applies | ☀️pv-system/🟨️change-area | ✅️applies |
       | change-pv-system-area-refuses | ☀️pv-system/🟨️change-area | ⛔️refuses |
       | change-pv-system-tilt-applies | ☀️pv-system/📈️change-tilt | ✅️applies |
@@ -629,6 +637,16 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | change-glazing-material-visible-transmittance-refuses | 🥂️window-layer/🥽️glazing-visible-transmittance | ⛔️refuses |
       | change-glazing-material-infrared-emissivity-applies | 🥂️window-layer/🩻️change-glazing-infrared-emissivity | ✅️applies |
       | change-glazing-material-infrared-emissivity-refuses | 🥂️window-layer/🩻️change-glazing-infrared-emissivity | ⛔️refuses |
+      | change-glazing-material-solar-reflectance-front-applies | 🥂️window-layer/🔅️solar-front | ✅️applies |
+      | change-glazing-material-solar-reflectance-front-refuses | 🥂️window-layer/🔅️solar-front | ⛔️refuses |
+      | change-glazing-material-solar-reflectance-back-applies | 🥂️window-layer/🔆️solar-back | ✅️applies |
+      | change-glazing-material-solar-reflectance-back-refuses | 🥂️window-layer/🔆️solar-back | ⛔️refuses |
+      | change-glazing-material-visible-reflectance-front-applies | 🥂️window-layer/🔎️visible-front | ✅️applies |
+      | change-glazing-material-visible-reflectance-front-refuses | 🥂️window-layer/🔎️visible-front | ⛔️refuses |
+      | change-glazing-material-visible-reflectance-back-applies | 🥂️window-layer/🪞️visible-back | ✅️applies |
+      | change-glazing-material-visible-reflectance-back-refuses | 🥂️window-layer/🪞️visible-back | ⛔️refuses |
+      | change-glazing-material-infrared-transmittance-applies | 🥂️window-layer/🌡️infrared-transmittance | ✅️applies |
+      | change-glazing-material-infrared-transmittance-refuses | 🥂️window-layer/🌡️infrared-transmittance | ⛔️refuses |
       | rename-glazing-material-applies | 🥂️window-layer/🟢️rename-glazing | ✅️applies |
       | rename-glazing-material-refuses | 🥂️window-layer/🟢️rename-glazing | ⛔️refuses |
       | change-gas-material-thickness-applies | 🥂️window-layer/🟣️change-gas-thickness | ✅️applies |
@@ -1084,6 +1102,14 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | delete-pv-system-refuses | ☀️pv-system/🌒️delete | ⛔️refuses |
       | change-pv-system-dc-capacity-applies | ☀️pv-system/⚛️change-dc-capacity | ✅️applies |
       | change-pv-system-dc-capacity-refuses | ☀️pv-system/⚛️change-dc-capacity | ⛔️refuses |
+      | change-pv-system-temperature-coefficient-applies | ☀️pv-system/🌡️change-temperature | ✅️applies |
+      | change-pv-system-temperature-coefficient-refuses | ☀️pv-system/🌡️change-temperature | ⛔️refuses |
+      | change-pv-system-faiman-heat-loss-constant-applies | ☀️pv-system/🧊️change-heat-loss | ✅️applies |
+      | change-pv-system-faiman-heat-loss-constant-refuses | ☀️pv-system/🧊️change-heat-loss | ⛔️refuses |
+      | change-pv-system-faiman-heat-loss-wind-applies | ☀️pv-system/💨️change-wind-loss | ✅️applies |
+      | change-pv-system-faiman-heat-loss-wind-refuses | ☀️pv-system/💨️change-wind-loss | ⛔️refuses |
+      | change-pv-system-mounting-applies | ☀️pv-system/🏠️change-mounting | ✅️applies |
+      | change-pv-system-mounting-refuses | ☀️pv-system/🏠️change-mounting | ⛔️refuses |
       | change-pv-system-area-applies | ☀️pv-system/🟨️change-area | ✅️applies |
       | change-pv-system-area-refuses | ☀️pv-system/🟨️change-area | ⛔️refuses |
       | change-pv-system-tilt-applies | ☀️pv-system/📈️change-tilt | ✅️applies |
@@ -1244,6 +1270,16 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | change-glazing-material-visible-transmittance-refuses | 🥂️window-layer/🥽️glazing-visible-transmittance | ⛔️refuses |
       | change-glazing-material-infrared-emissivity-applies | 🥂️window-layer/🩻️change-glazing-infrared-emissivity | ✅️applies |
       | change-glazing-material-infrared-emissivity-refuses | 🥂️window-layer/🩻️change-glazing-infrared-emissivity | ⛔️refuses |
+      | change-glazing-material-solar-reflectance-front-applies | 🥂️window-layer/🔅️solar-front | ✅️applies |
+      | change-glazing-material-solar-reflectance-front-refuses | 🥂️window-layer/🔅️solar-front | ⛔️refuses |
+      | change-glazing-material-solar-reflectance-back-applies | 🥂️window-layer/🔆️solar-back | ✅️applies |
+      | change-glazing-material-solar-reflectance-back-refuses | 🥂️window-layer/🔆️solar-back | ⛔️refuses |
+      | change-glazing-material-visible-reflectance-front-applies | 🥂️window-layer/🔎️visible-front | ✅️applies |
+      | change-glazing-material-visible-reflectance-front-refuses | 🥂️window-layer/🔎️visible-front | ⛔️refuses |
+      | change-glazing-material-visible-reflectance-back-applies | 🥂️window-layer/🪞️visible-back | ✅️applies |
+      | change-glazing-material-visible-reflectance-back-refuses | 🥂️window-layer/🪞️visible-back | ⛔️refuses |
+      | change-glazing-material-infrared-transmittance-applies | 🥂️window-layer/🌡️infrared-transmittance | ✅️applies |
+      | change-glazing-material-infrared-transmittance-refuses | 🥂️window-layer/🌡️infrared-transmittance | ⛔️refuses |
       | rename-glazing-material-applies | 🥂️window-layer/🟢️rename-glazing | ✅️applies |
       | rename-glazing-material-refuses | 🥂️window-layer/🟢️rename-glazing | ⛔️refuses |
       | change-gas-material-thickness-applies | 🥂️window-layer/🟣️change-gas-thickness | ✅️applies |

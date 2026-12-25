@@ -10,8 +10,10 @@ import { executionTargetHex, ownedArrayBuffer } from "../📥️execution-target
 import { folderCanonicalBootstrapMirrorHeaders, folderCanonicalBootstrapMirrorUrl } from "../🌉️wire-bridge/🟦️.ts";
 import { seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { equalByteArrays } from "../📮️hub-outbox/🟦️.ts";
-import { folderEnvelopeUrl, folderWorkUnacknowledged, resumeBlockedFolderArchive, type BinaryFetchTimeoutResponse } from "./✍️write/🟦️.ts";
+import { folderRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive } from "./✍️write/🟦️.ts";
 import { setStatus } from "../🚦️document-status/🟦️.ts";
+import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "./🌐️browser/🟦️.ts";
+import { sharedBrowserFolderV1 } from "./🌐️browser/🗄️indexed-db/🟦️.ts";
 
 export async function reserveFolderCanonicalBootstrapMirror(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>, bootstrap: WireArtifactBootstrap): Promise<FolderCanonicalBootstrapMirrorOwner> {
   const identity = { binding, documentId: state.config.documentId };
@@ -72,10 +74,7 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
 export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
   try {
     const held = state.folderArchive;
-    const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, {
-      timeoutMs: FOLDER_FETCH_TIMEOUT_MS,
-      signal: state.docAbort.signal,
-    })) as BinaryFetchTimeoutResponse;
+    const response = await folderRequest(state, binding);
     if (response.status === 204 || response.status === 404) {
       if (state.folderArchive !== held) return;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
@@ -148,6 +147,12 @@ export function installStreamMuxEndpoint(endpoint: StreamMuxEndpointV1 | null): 
 export function watchFolder(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): void {
   void state.revalidateFolder();
   startSanityPolling(state);
+  if (isBrowserFolderPathV1(binding.path)) {
+    const stop = sharedBrowserFolderV1().watch(browserDocumentKeyV1(binding.path, state.config.documentId), () => void state.revalidateFolder());
+    state.docAbort.signal.addEventListener("abort", stop, { once: true });
+    state.watchHealthy = true;
+    return;
+  }
   streamMuxEndpoint?.open(
     DEV_STREAM_ROUTES.backboneFolder,
     `folder://${binding.path}`,

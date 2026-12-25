@@ -4,6 +4,15 @@ use super::*;
 
 //#region Spaces
 impl SpaceDirectory for Neo4jDirectory {
+    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
+        self.graph.run(query("MERGE (:SpacePayload {spaceId: $space_id, hash: $hash})").param("space_id", space_id).param("hash", hash)).await.map_err(backend)
+    }
+
+    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
+        let mut result = self.graph.execute(query("MATCH (p:SpacePayload {spaceId: $space_id, hash: $hash}) RETURN p LIMIT 1").param("space_id", space_id).param("hash", hash)).await.map_err(backend)?;
+        Ok(result.next().await.map_err(backend)?.is_some())
+    }
+
     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
         let mut result = self.graph.execute(query("MATCH (s:Space {id: $space_id}) RETURN s AS s").param("space_id", space_id)).await.map_err(backend)?;
         match result.next().await.map_err(backend)? {

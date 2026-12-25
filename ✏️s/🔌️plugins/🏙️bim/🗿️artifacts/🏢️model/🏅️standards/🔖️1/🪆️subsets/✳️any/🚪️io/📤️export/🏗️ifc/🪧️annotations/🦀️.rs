@@ -80,32 +80,42 @@ fn context_of(x: &mut Export<'_>, view: &View) -> u64 {
     x.ifc.add("IFCGEOMETRICREPRESENTATIONSUBCONTEXT", vec![text("Annotation"), text("Model"), derived(), derived(), derived(), derived(), rf(model), real(1.0 / f64::from(view.scale.max(1))), en(target), text(&view.name)])
 }
 
+/// 🏷️ The kind code a note names an annotation of the schema kind `kind` by.
+fn noun(kind: &str) -> &'static str {
+    match kind {
+        "Dimension" => "dimension",
+        "Tag" => "tag",
+        "TextNote" => "text-note",
+        _ => "leader",
+    }
+}
+
 fn site_of<'m: 'v, 'v>(x: &mut Export<'m>, on: &AnnotationHost, views: &'v Views) -> Result<Site<'v>, &'static str> {
     let inferred = x.inferred;
     let origin = x.ifc.origin;
     match on {
         AnnotationHost::Storey { storey } => {
-            let row = x.storeys.get(storey).copied().ok_or("its storey is not written")?;
+            let row = x.storeys.get(storey).copied().ok_or("storey-not-written")?;
             let placement = x.ifc.place(Some(row.placement), origin);
             Ok(Site { container: storey.clone(), vertical: false, placement, context: x.ifc.footprint, lines: inferred.plan_linework.get(storey), layouts: inferred.annotations.get(storey) })
         }
         AnnotationHost::View { view } => {
-            let authored = x.model.views.get(view).ok_or("its view is not there")?;
+            let authored = x.model.views.get(view).ok_or("view-missing")?;
             let shown = resolved(x.model, authored);
             let lines = inferred.view_linework.get(view).map(|drawing| &drawing.lines);
-            let context = views.contexts.get(view).copied().ok_or("its view draws nothing")?;
+            let context = views.contexts.get(view).copied().ok_or("view-draws-nothing")?;
             let layouts = views.layouts.get(view);
             if shown.kind.is_vertical() {
-                let building = x.buildings.get(&shown.building).copied().ok_or("its building is not written")?;
-                let plane = shown.plane.ok_or("its view has no plane")?;
+                let building = x.buildings.get(&shown.building).copied().ok_or("building-not-written")?;
+                let plane = shown.plane.ok_or("view-no-plane")?;
                 let (dx, dy) = (plane.end.x - plane.start.x, plane.end.y - plane.start.y);
                 let length = dx.hypot(dy).max(f64::MIN_POSITIVE);
                 let frame = x.ifc.axis3([plane.start.x, plane.start.y, 0.0], Some([dy / length, -dx / length, 0.0]), Some([dx / length, dy / length, 0.0]));
                 let placement = x.ifc.place(Some(building.placement), frame);
                 Ok(Site { container: shown.building.clone(), vertical: true, placement, context, lines, layouts })
             } else {
-                let storey = shown.storey.ok_or("its view cuts no storey")?;
-                let row = x.storeys.get(&storey).copied().ok_or("its storey is not written")?;
+                let storey = shown.storey.ok_or("view-cuts-no-storey")?;
+                let row = x.storeys.get(&storey).copied().ok_or("storey-not-written")?;
                 let placement = x.ifc.place(Some(row.placement), origin);
                 Ok(Site { container: storey, vertical: false, placement, context, lines, layouts })
             }
@@ -117,7 +127,7 @@ fn write(x: &mut Export<'_>, row: Row<'_>, views: &Views) {
     let model = x.model;
     let site = match site_of(x, row.on, views) {
         Ok(site) => site,
-        Err(reason) => return x.skip(row.kind, row.id, reason),
+        Err(reason) => return x.skip(noun(row.kind), row.id, reason),
     };
     let dimension = site.layouts.and_then(|set| set.dimensions.get(row.id));
     let printed = match row.kind {
@@ -130,7 +140,7 @@ fn write(x: &mut Export<'_>, row: Row<'_>, views: &Views) {
     let total = dimension.filter(|layout| layout.complete).map(|layout| layout.total);
     let drawn = site.lines.map(|lines| items(x, lines, row.id)).unwrap_or_default();
     if drawn.is_empty() {
-        x.skip(row.kind, row.id, "it draws nothing (an anchor has no geometry or the element is missing)");
+        x.skip(noun(row.kind), row.id, "draws-nothing");
     }
     let shape = (!drawn.is_empty()).then(|| {
         let annotation = x.ifc.shape(site.context, "Annotation", "Annotation2D", &drawn);

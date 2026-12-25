@@ -66,6 +66,8 @@ pub mod standards {
                             #[path = "../../../../../🚪️io/📤️export/🏗️ifc/🧰️writer/🦀️.rs"]
                             pub mod writer;
                         }
+                        #[path = "../../../../../🚪️io/📤️export/🗒️notes/🦀️.rs"]
+                        pub mod notes;
                         #[path = "."]
                         pub mod gbxml {
                             #[path = "../../../../../🚪️io/📤️export/🌿️gbxml/🧱️codec/🦀️.rs"]

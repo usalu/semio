@@ -72,9 +72,10 @@ pub fn map_scale_text(metres: f64, german: bool) -> String {
     if german { text.replace('.', ",") } else { text }
 }
 
-/// 🧭️ `"lat, lon"` with five decimals.
-pub fn map_coordinate_text([lon, lat]: [f64; 2]) -> String {
-    format!("{lat:.5}, {lon:.5}")
+/// 🧭️ Latitude then longitude with five decimals, split by `;` where the comma is the decimal mark.
+pub fn map_coordinate_text([lon, lat]: [f64; 2], german: bool) -> String {
+    let text = if german { format!("{lat:.5}; {lon:.5}") } else { format!("{lat:.5}, {lon:.5}") };
+    if german { text.replace('.', ",") } else { text }
 }
 // #endregion 🔖️Measures
 
@@ -745,9 +746,9 @@ impl MapHost {
     }
 
     /// 🧭️ The coordinate readout of the pointer, or of the map centre while the keyboard drives.
-    pub fn edit_readout(&self) -> Option<String> {
+    pub fn edit_readout(&self, german: bool) -> Option<String> {
         let at = if self.edit.keyboard() { Some(MapEditView::centre(self)) } else { self.edit.pointer() };
-        at.and_then(|at| MapEditView::place(self, at)).map(map_coordinate_text)
+        at.and_then(|at| MapEditView::place(self, at)).map(|place| map_coordinate_text(place, german))
     }
 
     /// 📏️ The measure line of the measure tool.
@@ -772,6 +773,7 @@ impl MapHost {
         self.policy()
             .overlay_layers()
             .iter()
+            .rev()
             .filter(|layer| self.layer_visible(&MapLayerTarget::Overlay(layer.id.clone())) && self.overlays.features(&layer.id).next().is_some())
             .map(|layer| (layer.geometry, self.theme.slot(if layer.geometry == MapOverlayGeometry::Line { layer.stroke } else { layer.fill })))
             .collect()

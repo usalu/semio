@@ -1,4 +1,4 @@
-//! ⚙️ remodeling parameter mutations: the eight update-*-params leaves.
+//! ⚙️ remodeling parameter mutations: the eight update-*-params, update-placement and update-region leaves.
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -36,7 +36,7 @@ pub mod standards {
                             pub mod inverse;
                         }
                         pub use semio_s_artifact_remodel_remodeling_mut_params_2::standards::v1::subsets::any::schema::mutations::{update_feature_params, update_sfm_params, update_mesh_params, update_geo_params};
-                        pub use semio_s_artifact_remodel_remodeling_mut_params_3::standards::v1::subsets::any::schema::mutations::{update_match_params, update_motion_params};
+                        pub use semio_s_artifact_remodel_remodeling_mut_params_3::standards::v1::subsets::any::schema::mutations::{update_match_params, update_motion_params, update_placement, update_region};
                     }
                 }
             }

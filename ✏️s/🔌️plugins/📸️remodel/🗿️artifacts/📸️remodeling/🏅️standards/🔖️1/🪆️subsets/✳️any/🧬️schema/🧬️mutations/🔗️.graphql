@@ -37,6 +37,10 @@ union RemodelingMutation =
   | AppendContent
   | RemoveContent
   | CommitReconstruction
+  | SetFramePrior
+  | DiscardFramePrior
+  | UpdatePlacement
+  | UpdateRegion
 
 type CreateStream {
   mutation: String!
@@ -530,3 +534,86 @@ scalar Octets
 union Float32Buffer = Float32Inline | Float32Content
 type Float32Inline { values: [Binary32!]! }
 type Float32Content { contentId: String! chunkCount: UInt64! }
+
+type SetFramePrior {
+  mutation: String!
+  prior: FramePrior!
+}
+
+type DiscardFramePrior {
+  mutation: String!
+  assetId: String!
+}
+
+type UpdatePlacement {
+  mutation: String!
+  placement: Placement!
+}
+
+"""Region in reconstruction coordinates (before placement), null for the whole scene."""
+type UpdateRegion {
+  mutation: String!
+  region: RegionBox
+}
+
+type CameraPose {
+  position: [Float!]!
+  rotationWxyz: [Float!]
+  positionFixed: Boolean!
+  rotationFixed: Boolean!
+  positionSigmaM: Float
+  rotationSigmaDeg: Float
+}
+
+type GeoFix {
+  latitudeDeg: Float!
+  longitudeDeg: Float!
+  altitudeM: Float
+  horizontalSigmaM: Float
+  verticalSigmaM: Float
+  yawDeg: Float
+  pitchDeg: Float
+  rollDeg: Float
+}
+
+type DepthReference {
+  assetId: String!
+  width: Int!
+  height: Int!
+  metresPerUnit: Float!
+  confidenceAssetId: String
+}
+
+type MaskReference {
+  assetId: String!
+  width: Int!
+  height: Int!
+}
+
+type FramePrior {
+  assetId: String!
+  fileName: String!
+  capturedAtMs: Float
+  pose: CameraPose
+  geo: GeoFix
+  depth: DepthReference
+  mask: MaskReference
+}
+
+type Placement {
+  scale: Float!
+  rotationWxyz: [Float!]!
+  translation: [Float!]!
+}
+
+"""
+Center, rotation and half_extents are in reconstruction coordinates, before the placement; changing the placement leaves them unchanged,
+so the box moves with the model. World corner = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+Mittelpunkt, Drehung und halbe Kantenlängen stehen in Rekonstruktionskoordinaten, vor der Platzierung; eine geänderte Platzierung lässt sie unverändert,
+der Quader bewegt sich also mit dem Modell. Ecke in Weltkoordinaten = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+"""
+type RegionBox {
+  center: [Float!]!
+  rotationWxyz: [Float!]!
+  halfExtents: [Float!]!
+}

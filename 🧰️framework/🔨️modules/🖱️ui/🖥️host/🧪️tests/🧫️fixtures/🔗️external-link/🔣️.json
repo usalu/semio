@@ -1,0 +1,246 @@
+{
+  "maximumBytes": 2048,
+  "notices": {
+    "refused": {
+      "en": "This link was not opened: only http and https addresses without a user name or password are allowed.",
+      "de": "Dieser Link wurde nicht geöffnet: Erlaubt sind nur http- und https-Adressen ohne Benutzername oder Passwort."
+    },
+    "failed": {
+      "en": "The link could not be opened.",
+      "de": "Der Link konnte nicht geöffnet werden."
+    }
+  },
+  "addresses": [
+    {
+      "id": "https-host",
+      "address": "https://example.com",
+      "accepted": true
+    },
+    {
+      "id": "http-path-query-fragment",
+      "address": "http://example.com/a/b?q=1&r=%20#top",
+      "accepted": true
+    },
+    {
+      "id": "upper-case-scheme",
+      "address": "HTTPS://Example.COM/",
+      "accepted": true
+    },
+    {
+      "id": "port",
+      "address": "http://localhost:8080/x",
+      "accepted": true
+    },
+    {
+      "id": "ipv4",
+      "address": "http://127.0.0.1/",
+      "accepted": true
+    },
+    {
+      "id": "ipv6",
+      "address": "https://[2001:db8::1]:443/",
+      "accepted": true
+    },
+    {
+      "id": "unicode-path",
+      "address": "https://de.wikipedia.org/wiki/Köln",
+      "accepted": true
+    },
+    {
+      "id": "at-sign-in-path",
+      "address": "https://example.com/@user?mail=a@b.c",
+      "accepted": true
+    },
+    {
+      "id": "credit",
+      "address": "https://www.openstreetmap.org/copyright",
+      "accepted": true
+    },
+    {
+      "id": "empty",
+      "address": "",
+      "accepted": false
+    },
+    {
+      "id": "relative",
+      "address": "/docs/index.html",
+      "accepted": false
+    },
+    {
+      "id": "protocol-relative",
+      "address": "//example.com",
+      "accepted": false
+    },
+    {
+      "id": "bare-host",
+      "address": "example.com",
+      "accepted": false
+    },
+    {
+      "id": "javascript",
+      "address": "javascript:alert(1)",
+      "accepted": false
+    },
+    {
+      "id": "data",
+      "address": "data:text/html,hi",
+      "accepted": false
+    },
+    {
+      "id": "file",
+      "address": "file:///etc/passwd",
+      "accepted": false
+    },
+    {
+      "id": "mailto",
+      "address": "mailto:someone@example.com",
+      "accepted": false
+    },
+    {
+      "id": "ftp",
+      "address": "ftp://example.com/",
+      "accepted": false
+    },
+    {
+      "id": "custom-scheme",
+      "address": "vscode://file/x",
+      "accepted": false
+    },
+    {
+      "id": "option-like",
+      "address": "-a Calculator",
+      "accepted": false
+    },
+    {
+      "id": "missing-slashes",
+      "address": "https:example.com",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "single-slash",
+      "address": "https:/example.com",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "extra-slash",
+      "address": "https:///example.com",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "no-host",
+      "address": "https://",
+      "accepted": false
+    },
+    {
+      "id": "user",
+      "address": "https://user@example.com/",
+      "accepted": false
+    },
+    {
+      "id": "user-password",
+      "address": "https://user:secret@example.com/",
+      "accepted": false
+    },
+    {
+      "id": "empty-credentials",
+      "address": "https://@example.com/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "leading-space",
+      "address": " https://example.com",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "inner-space",
+      "address": "https://example.com/a b",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "newline",
+      "address": "https://example.com/\nx",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "nul",
+      "address": "https://example.com/\u0000",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "quote",
+      "address": "https://example.com/\"x",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "angle",
+      "address": "https://example.com/<x>",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "backslash",
+      "address": "https://example.com\\@evil.test/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "unicode-host",
+      "address": "https://bücher.example/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "encoded-host",
+      "address": "https://ex%61mple.com/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "port-too-large",
+      "address": "http://example.com:65536/",
+      "accepted": false
+    },
+    {
+      "id": "port-text",
+      "address": "http://example.com:http/",
+      "accepted": false
+    },
+    {
+      "id": "empty-port",
+      "address": "http://example.com:/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "ipv4-octet",
+      "address": "http://256.0.0.1/",
+      "accepted": false
+    },
+    {
+      "id": "ipv4-short",
+      "address": "http://127.1/",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    },
+    {
+      "id": "ipv6-broken",
+      "address": "http://[1::2::3]/",
+      "accepted": false
+    },
+    {
+      "id": "dots-only",
+      "address": "http://../",
+      "accepted": false,
+      "stricterThanUrlParser": true
+    }
+  ]
+}

@@ -16,7 +16,10 @@
     { "name": "an attached document of its own is left alone", "dataDir": "/data", "bindings": [], "identity": "09-fresh", "attached": ["09-fresh"], "decision": null },
     { "name": "an already reattached remembered document is left alone", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": ["01-old"], "decision": null },
     { "name": "a program holding an imported document is never attached under another remembered document", "dataDir": "/data", "bindings": [0], "identity": "09-imported", "attached": [], "holdsDocument": true, "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } },
-    { "name": "a program holding its remembered document reattaches that folder", "dataDir": "/data", "bindings": [0], "identity": "01-old", "attached": [], "holdsDocument": true, "decision": { "kind": "reconnect", "documentId": "01-old" } }
+    { "name": "a program holding its remembered document reattaches that folder", "dataDir": "/data", "bindings": [0], "identity": "01-old", "attached": [], "holdsDocument": true, "decision": { "kind": "reconnect", "documentId": "01-old" } },
+    { "name": "the document that was open when the page was left comes back before any other", "dataDir": "/data", "bindings": [0], "identity": "09-fresh", "attached": [], "last": { "documentId": "05-kept", "path": "/data/os/local-documents/05" }, "decision": { "kind": "reconnect", "documentId": "05-kept" } },
+    { "name": "an edited start document comes back instead of the untouched one", "dataDir": "/data", "bindings": [], "identity": "09-demo", "attached": [], "last": { "documentId": "09-demo", "path": "/data/os/local-documents/09" }, "decision": { "kind": "reconnect", "documentId": "09-demo" } },
+    { "name": "an imported document is never replaced by the last one", "dataDir": "/data", "bindings": [], "identity": "09-imported", "attached": [], "holdsDocument": true, "last": { "documentId": "05-kept", "path": "/data/os/local-documents/05" }, "decision": { "kind": "attach", "path": "/data/os/autosave/layout-s.layout.layout_1_editor" } }
   ],
   "identityReads": [
     { "name": "the identity of this very program instance is used", "readOf": "layout#2", "program": "layout#2", "used": true },

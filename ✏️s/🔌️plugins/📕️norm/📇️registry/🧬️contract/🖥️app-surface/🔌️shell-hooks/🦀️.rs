@@ -3,17 +3,18 @@
 //! 🔗️ Seam: `semio_framework::PluginShellHooks`; layouts: [`visual_layout_with`]; map: [`dispatch_shortcut`]; routes: [`shortcut_route`] (undo and redo stay with the shell's reserved edit chords, which run the store's history; select all raises the framework `selectAll` verb through [`select_all_outcome`]; the stepping keys and the entity chords become app actions); names: [`entity_node`](crate::accessibility::screen_reader::entity_node); see `visual-editor-architecture.md` §6.3, §8.2 and §8.4.
 
 use crate::*;
-use crate::accessibility::focus_order::{kebab, shortcut_action_id, shortcuts, Chord, Region, Scope, ShortcutAction};
+use crate::accessibility::focus_order::{cycle_selection, focus_order, shortcut_action_id, shortcuts, Chord, Region, Scope, ShortcutAction};
 use crate::accessibility::published_nodes::{publish, published, viewport_nodes, window_scope, PublishedNode};
 use crate::accessibility::screen_reader::AriaNode;
 use crate::accessibility::A11yPrefs;
 use crate::device_profiles::{classify, device_profile, device_view, DeviceSignal, HandleMode, LayoutPrefs, SheetState};
 use crate::direct_manipulation::{Key, Modifiers};
 use crate::viewport3d::config::{DeviceClass, Lang};
-use semio_framework::{PluginShellHooks, ShellAccessibleNode, ShellBottomSheet, ShellDeviceSignal, ShellKeyEvent, ShellKeyOutcome, ShellLayoutChoice, ShellLayoutRequest, ShellPlatformPrefs, ShellSheetState, ShellTouchEvent, ShellTouchGesture, ShellTouchProfile};
+use semio_framework::{PluginShellHooks, ShellAccessibleNode, ShellBottomSheet, ShellDeviceSignal, ShellKeyEvent, ShellKeyOutcome, ShellLayoutChoice, ShellLayoutRequest, ShellPlatformPrefs, ShellSelectTarget, ShellSheetState, ShellTouchEvent, ShellTouchGesture, ShellTouchProfile};
 use semio_framework_pack_json::{from_dsl_value, parse, to_dsl_value, to_string, JsonMemberPolicy};
 use semio_framework_value::{FromValue, ToValue};
 use semio_s_plugin_norm_structural_scene::{Handle, StructuralScene};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
 #[path = "🎯️grip-focus/🦀️.rs"]
@@ -27,7 +28,14 @@ mod tests;
 static STORED_PREFS: Mutex<Option<LayoutPrefs>> = Mutex::new(None);
 static CURRENT_SHEET: Mutex<Option<ShellBottomSheet>> = Mutex::new(None);
 static CURRENT_VARIANT: Mutex<Option<&'static str>> = Mutex::new(None);
+static SCENE_OPTIONS: Mutex<BTreeMap<String, SceneOptions>> = Mutex::new(BTreeMap::new());
 static PLATFORM_PREFS: Mutex<A11yPrefs> = Mutex::new(A11yPrefs { forced_colors: false, prefers_contrast_more: false, prefers_dark: false, prefers_reduced_motion: false });
+
+/// 🔁️ What the selection-cycling keys walk: the entities of the drawn scene in order with their granularity, and the selected ones.
+struct SceneOptions {
+    entities: Vec<(String, &'static str)>,
+    selected: Vec<String>,
+}
 
 const VARIANTS: [&str; 10] = ["en1990", "en1991", "en1992", "en1993", "en1994", "en1995", "en1996", "en1997", "en1998", "en1999"];
 
@@ -92,7 +100,7 @@ pub fn in_bottom_sheet(body: BuiltNode) -> UiAssemblyResult<BuiltNode> {
 
 /// 🗣️ The scene as the screen reader reads it: the scene list with one option per entity, in scene order, named by the same text as the viewport instances.
 pub fn scene_accessible_nodes(scene: &StructuralScene, selected: &[String], lang: Lang) -> Vec<ShellAccessibleNode> {
-    shell_nodes(viewport_nodes(scene, selected, &[], lang))
+    shell_nodes(viewport_nodes(scene, selected, &[], &BTreeMap::new(), lang))
 }
 
 /// 🎛️ The accessibility preferences of the platform as the shell last reported them (all `false` before the first report); the viewport paint reads them for forced colours, more contrast and reduced motion.
@@ -107,13 +115,15 @@ pub fn a11y_prefs_of(prefs: &ShellPlatformPrefs) -> A11yPrefs {
 
 /// 📣 Publishes the scene nodes the viewport window just lowered, for [`PluginShellHooks::accessible_nodes`].
 pub fn publish_scene_access(scene: &StructuralScene, selected: &[String], lang: Lang) {
-    publish_viewport_access("", scene, selected, &[], lang);
+    publish_viewport_access("", scene, selected, &[], &BTreeMap::new(), lang);
 }
 
 /// 📣 Publishes the viewport window of the artifact `domain`: the scene list, an option per entity and a slider per handle of the selection (value, limits and key help in the shell language).
-pub fn publish_viewport_access(domain: &str, scene: &StructuralScene, selected: &[String], handles: &[Handle], lang: Lang) {
+pub fn publish_viewport_access(domain: &str, scene: &StructuralScene, selected: &[String], handles: &[Handle], rests: &BTreeMap<String, f64>, lang: Lang) {
+    let entities = scene.entities.iter().map(|drawn| (drawn.entity.id.clone(), crate::viewport3d::picking::granularity(drawn.entity.kind))).collect();
+    SCENE_OPTIONS.lock().unwrap_or_else(PoisonError::into_inner).insert(domain.to_owned(), SceneOptions { entities, selected: selected.to_vec() });
     note_grips(domain, handles.iter().map(|handle| GripRef { id: handle.id.clone(), entity: handle.entity.id.clone() }).collect());
-    publish("viewport", domain, viewport_nodes(scene, selected, handles, lang));
+    publish("viewport", domain, viewport_nodes(scene, selected, handles, rests, lang));
 }
 
 /// 📣 Publishes the check rows the checks window just drew, for [`PluginShellHooks::accessible_nodes`].
@@ -161,6 +171,20 @@ pub fn focus_window_outcome(scope: &str, region: Region) -> ShellKeyOutcome {
     window_kind_of_region(scope, region).map_or(ShellKeyOutcome::Ignored, |kind| ShellKeyOutcome::verb(semio_framework::FOCUS_WINDOW_ACTION_ID, [(semio_framework::FOCUS_WINDOW_ARG_KIND.to_owned(), kind)]))
 }
 
+/// 🔁️ F6 and Shift+F6: focuses the window after or before the one of `scope` in tab order, wrapping at both ends.
+pub fn cycle_region_outcome(scope: &str, forward: bool) -> ShellKeyOutcome {
+    let order = focus_order(DeviceClass::Desktop);
+    let role = window_scope(scope).map(|(role, _)| role).unwrap_or_default();
+    let at = order.iter().position(|region| region.role() == role);
+    let next = match (at, forward) {
+        (Some(at), true) => (at + 1) % order.len(),
+        (Some(at), false) => (at + order.len() - 1) % order.len(),
+        (None, true) => 0,
+        (None, false) => order.len() - 1,
+    };
+    focus_window_outcome(scope, order[next])
+}
+
 fn scope_for(event: &ShellKeyEvent) -> Scope {
     match window_scope(&event.scope) {
         Some(("viewport", domain)) if focused_grip(&domain).is_some() => Scope::Handle,
@@ -184,6 +208,29 @@ fn sheet_state(state: SheetState) -> ShellSheetState {
         SheetState::Half => ShellSheetState::Half,
         SheetState::Full => ShellSheetState::Full,
     }
+}
+
+/// 🔁️ What `PageDown` and `PageUp` do in the viewport of `domain`: replace the selection by the next or previous entity of the drawn scene; ignored before a scene with entities was drawn.
+fn cycle_selection_outcome(domain: &str, forward: bool) -> ShellKeyOutcome {
+    let drawn = SCENE_OPTIONS.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(options) = drawn.get(domain).filter(|_| !domain.is_empty()) else { return ShellKeyOutcome::Ignored };
+    let ids: Vec<String> = options.entities.iter().map(|(id, _)| id.clone()).collect();
+    let next = cycle_selection(&ids, options.selected.first().map(String::as_str), forward);
+    let target = next.and_then(|next| options.entities.iter().find(|(id, _)| *id == next));
+    target.map_or(ShellKeyOutcome::Ignored, |(id, granularity)| ShellKeyOutcome::Select { domain_id: domain.to_owned(), targets: vec![ShellSelectTarget { granularity: (*granularity).to_owned(), id: id.clone() }], merge: "replace".to_owned() })
+}
+
+/// ⌨️ What an arrow key on the focused grip of `domain` does: the one `setFields` that moves the bound field by one step (Shift large, Alt fine); ignored without a focused grip.
+fn nudge_outcome(domain: &str, key: &Key, modifiers: Modifiers) -> ShellKeyOutcome {
+    let Some(handle) = focused_grip(domain) else { return ShellKeyOutcome::Ignored };
+    let arrow = match key {
+        Key::ArrowLeft => "ArrowLeft",
+        Key::ArrowRight => "ArrowRight",
+        Key::ArrowUp => "ArrowUp",
+        _ => "ArrowDown",
+    };
+    let flags = [("shift", modifiers.shift), ("alt", modifiers.alt)].into_iter().filter(|(_, held)| *held).map(|(name, _)| (name.to_owned(), "true".to_owned()));
+    ShellKeyOutcome::verb("setFields", [("handle".to_owned(), handle), ("nudge".to_owned(), arrow.to_owned())].into_iter().chain(flags))
 }
 
 /// 🔌️ The norm plugin's hooks: install them under the norm plugin id with `ShellHookRegistry::install`.
@@ -230,27 +277,24 @@ impl PluginShellHooks for NormShellHooks {
             },
             Some(crate::KeyCommand::Handle { key: Key::Escape, .. }) => {
                 set_focused_grip(&domain, None);
-                ShellKeyOutcome::Action { action: shortcut_action_id(&ShortcutAction::CancelHandle) }
+                ShellKeyOutcome::Action { action: "clearPreview".to_owned() }
             }
+            Some(crate::KeyCommand::Handle { key: key @ (Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown), modifiers }) => nudge_outcome(&domain, &key, modifiers),
+            Some(crate::KeyCommand::Host(ShortcutAction::CycleSelection { forward })) => cycle_selection_outcome(&domain, forward),
+            Some(crate::KeyCommand::Host(ShortcutAction::CycleRegion { forward })) => cycle_region_outcome(&event.scope, forward),
+            Some(crate::KeyCommand::Host(ShortcutAction::ToggleSceneAsList)) => focus_window_outcome(&event.scope, Region::Outliner),
+            Some(crate::KeyCommand::Host(ShortcutAction::ClearSelection)) if !domain.is_empty() => ShellKeyOutcome::verb(semio_framework::CLEAR_SELECTION_ACTION_ID, Vec::<(String, String)>::new()),
             Some(crate::KeyCommand::Host(action)) => {
                 let id = shortcut_action_id(&action);
                 match shortcut_route(&id) {
-                    HostRoute::History(_) => ShellKeyOutcome::Ignored,
                     HostRoute::SelectAll => select_all_outcome(&event.scope),
                     HostRoute::FocusWindow(region) => focus_window_outcome(&event.scope, region),
-                    HostRoute::ViewAct(_) | HostRoute::Entity(_) | HostRoute::Local => ShellKeyOutcome::Action { action: id },
+                    HostRoute::Entity(_) => ShellKeyOutcome::Action { action: id },
+                    HostRoute::ViewAct(_) | HostRoute::Local if view_act_of(&id).is_some() => ShellKeyOutcome::Action { action: id },
+                    HostRoute::History(_) | HostRoute::ViewAct(_) | HostRoute::Local => ShellKeyOutcome::Ignored,
                 }
             }
-            Some(crate::KeyCommand::Handle { key: handle_key, modifiers }) => {
-                let key_name = kebab(&format!("{handle_key:?}"));
-                let step = match (key_name.as_str(), modifiers) {
-                    ("tab", m) => if m.shift { "backward" } else { "forward" },
-                    (_, m) if m == Modifiers::ALT => "fine",
-                    (_, m) if m == Modifiers::SHIFT => "large",
-                    _ => "normal",
-                };
-                ShellKeyOutcome::Action { action: format!("norm.handle.{key_name}.{step}") }
-            }
+            Some(crate::KeyCommand::Handle { .. }) => ShellKeyOutcome::Ignored,
         }
     }
 

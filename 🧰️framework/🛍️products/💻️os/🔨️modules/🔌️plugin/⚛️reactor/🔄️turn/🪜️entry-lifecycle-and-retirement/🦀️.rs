@@ -124,7 +124,7 @@ pub(super) fn drive_turn_retirement<PA: PluginApp>(runtime: &PluginRuntime<PA>, 
     let command_waits = retained_command_waits_for_maintenance() && cleanup::plugin_live_cleanup_has_work(runtime);
     for pump in 0..cleanup::LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN {
         if cx.retirement_should_yield() { break; }
-        if pump != 0 && !command_waits && !cleanup::plugin_live_cleanup_under_pressure(runtime) {
+        if pump != 0 && !cleanup::runtime_live_cleanup_repeats(cleanup::plugin_live_cleanup_moved(runtime), command_waits, cleanup::plugin_live_cleanup_under_pressure(runtime)) {
             if archive_started.is_none() || !archive_maintenance_slice_open(
                 cx.is_cancelled(), cx.should_yield(), archive_started, guest_turn_executing_us(), archive_slice_us,
                 || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.retained_grant()),

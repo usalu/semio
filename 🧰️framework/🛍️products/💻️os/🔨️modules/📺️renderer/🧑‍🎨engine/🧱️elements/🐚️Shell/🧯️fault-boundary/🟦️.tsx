@@ -44,7 +44,7 @@ export class ShellFaultBoundary extends Component<ShellFaultBoundaryProps, Shell
           <p className="text-sm text-destructive">
             {this.props.fallbackLabel}: {this.state.message}
           </p>
-          {this.props.retry ? <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={this.retry} /> : null}
+          <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={this.retry} />
         </div>
       );
     }

@@ -57,6 +57,13 @@ pub fn stream_title(stream: &MediaStream, size: Option<(u32, u32)>, labels: &Rem
     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
+/// 🧭️ What the capture states about the frames of one stream; `None` when it states nothing.
+pub fn capture_line(scene: &RemodelingSnapshot, stream: &MediaStream, labels: &RemodelingLabels) -> Option<String> {
+    let priors: Vec<_> = scene.frame_priors.iter().filter(|prior| stream.frames.iter().any(|frame| frame.asset_id == prior.asset_id)).collect();
+    let (posed, depth, masks, geo) = priors.iter().fold((0, 0, 0, 0), |(posed, depth, masks, geo), prior| (posed + usize::from(prior.pose.is_some()), depth + usize::from(prior.depth.is_some()), masks + usize::from(prior.mask.is_some()), geo + usize::from(prior.geo.is_some())));
+    (posed + depth + masks + geo > 0).then(|| labels.stream_capture.fill(&[("posed", &posed.to_string()), ("frames", &stream.frames.len().to_string()), ("depth", &depth.to_string()), ("masks", &masks.to_string()), ("geo", &geo.to_string())]).into_string())
+}
+
 /// 🪟️ A multi-camera import brings in more streams than one node admits, so the stream list is its
 /// own windowed section beside the fixed drop zone.
 pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
@@ -82,7 +89,8 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
             let detail = |part: &str| format!("remodeling-media.stream-detail.{}.{part}", stream.id);
             let name = (stream.kind == MediaKind::ImageSequence).then(|| tree_item(detail("name"), stream.name.as_str()));
             let sync = (stream.sync_offset_ms != 0.0).then(|| tree_item(detail("sync"), format!("{}: {:.1} ms", labels.sync_offset.as_str(), stream.sync_offset_ms)));
-            let rows = semio_plugin::ui_node_list(name.into_iter().chain([tree_item_desc(detail("focal"), focal, camera_name)]).chain(sync))?;
+            let capture = capture_line(scene, stream, labels).map(|line| tree_item(detail("capture"), line));
+            let rows = semio_plugin::ui_node_list(name.into_iter().chain([tree_item_desc(detail("focal"), focal, camera_name)]).chain(capture).chain(sync))?;
             let size = stream.frames.first().and_then(|frame| remodeling_asset_dimensions(scene, &frame.asset_id));
             tree_group(format!("remodeling-media.stream.{}", stream.id), stream_title(stream, size, labels), true, rows)
         })?

@@ -945,6 +945,31 @@ async fn import_media_photos_in_creates_and_appends_to_the_workflow_stream() {
     assert_eq!(next2.streams[0].frames.len(), 2, "second import appends a second frame");
 }
 
+/// 🔌️ `photos:in` reads the camera of a photo: it is stored upright with its focal length, the same camera shares a stream
+/// and another raster gets its own.
+#[semio_framework_async_macros::async_test]
+async fn photos_in_stores_a_camera_jpeg_upright_and_keeps_one_stream_per_camera() {
+    let app = app().await;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️exif.json")).expect("exif photos");
+    let media = |name: &str| {
+        let text = fixture["cases"].as_array().expect("cases").iter().find(|case| case["name"] == name).expect("case")["jpeg"].as_str().expect("hex");
+        let bytes: Vec<u8> = (0..text.len()).step_by(2).map(|at| u8::from_str_radix(&text[at..at + 2], 16).expect("hex byte")).collect();
+        Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Raster }, payload: MediaPayload::Structured { schema: "2d.image".into(), json: base64_codec::base64_standard_encode(&bytes) } }
+    };
+    let mut scene = app.snapshot().expect("projection");
+    for name in ["phone", "phone", "no-exif"] {
+        let history = HistoryView::empty();
+        let emit = RemodelingPlayApp::import_media("photos:in", &media(name), &ArtifactView::new(&scene, &history)).expect("photos:in import");
+        scene = emit.artifact_mutations.iter().fold(scene.clone(), |scene, operation| semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&scene, operation).expect("valid mutation diff"));
+    }
+    assert_eq!(scene.streams.iter().map(|stream| (stream.id.as_str(), stream.frames.len())).collect::<Vec<_>>(), [("workflow-photos", 2), ("workflow-photos-2", 1)]);
+    let camera = scene.calibration.cameras.iter().find(|camera| Some(&camera.id) == scene.streams[0].camera_id.as_ref()).expect("the phone's camera");
+    assert_eq!((camera.cx, camera.cy), (24.0, 32.0));
+    assert!((camera.fx - 26.0 / 36f64.hypot(24.0) * 80.0).abs() < 1e-6);
+    assert_eq!(scene.streams[1].camera_id, None);
+}
+
+
 /// 📐️ A default document holding `mesh` as its imported surface.
 fn scene_holding(mesh: &semio_framework::MeshData) -> RemodelingSnapshot {
     let mut scene = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();

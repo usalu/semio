@@ -652,7 +652,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             _ => None,
         }).collect();
         let replacement = match emit.effects.iter().find(|effect| replaces && matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. })) {
-            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.child_composition.keep_load_effect(&*self.stores, semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() }).await? {
+            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.child_composition.keep_load_effect(&*self.stores, semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() }, action_id).await? {
                 semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some(DslValue::Object(vec![("pack".into(), DslValue::Bytes(pack)), ("spr".into(), DslValue::Bytes(spr))])),
                 _ => return Err((plugin_sdk_fault("the identity stamp answered something other than a document load")).into()),
             },

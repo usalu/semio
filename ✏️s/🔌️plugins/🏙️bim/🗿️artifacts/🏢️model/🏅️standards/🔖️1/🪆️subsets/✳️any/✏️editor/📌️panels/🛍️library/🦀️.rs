@@ -16,6 +16,7 @@ use semio_plugin::PanelTabKind;
 use semio_plugin::PanelTreeBuilder;
 use semio_plugin::TreeWindows;
 use semio_plugin::UiAssemblyResult;
+use semio_plugin::{row_action, row_target, RowActionPlacement};
 use semio_ui_locale::Label;
 
 //#region 🔖️Constants
@@ -55,13 +56,18 @@ fn roster(snapshot: &ModelSnapshot, family: &'static EntityKind) -> Vec<Row> {
     rows
 }
 
-fn entry_row(snapshot: &ModelSnapshot, family: &EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
-    semio_ui_contract::tree_item(ui_label(&(family.name)(snapshot, id).unwrap_or_else(|| id.to_string()))?)
+/// 🛍️ One entry; a type's menu duplicates it.
+fn entry_row(snapshot: &ModelSnapshot, family: &EntityKind, id: &str, labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
+    let mut item = semio_ui_contract::tree_item(ui_label(&(family.name)(snapshot, id).unwrap_or_else(|| id.to_string()))?)
         .try_id(id)
         .map_err(|_| ui_capacity_error())?
         .icon(ui_text(family.icon)?)
         .granularity(ui_text(family.kind)?)
-        .default_open(false)
+        .default_open(false);
+    if family.kind.ends_with("-type") {
+        item = item.target(row_target(BIM_EDITOR_CONTROLLER_ID, Some(ui_value_map([("id", ui_value_text(id)?)])?), None)?).try_row_action(row_action("copy", labels.action_duplicate_type.as_str(), "duplicateSelection", RowActionPlacement::Menu)?).map_err(|_| ui_capacity_error())?;
+    }
+    item
         .try_build()
         .map_err(|_| ui_capacity_error())
 }
@@ -86,7 +92,7 @@ pub fn render(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &TreeWindow
         builder = builder.window_section(windows, &format!("{ROOT}.{}", family.kind), Some(ui_label((family.group)(labels).as_str())?), true, &rows, |row| match row {
             Row::Add(family) => add_row(family, labels),
             Row::Preset(key) => preset_row(key, labels),
-            Row::Entry(id) => entry_row(snapshot, family, id),
+            Row::Entry(id) => entry_row(snapshot, family, id, labels),
         })?;
     }
     builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_LIBRARY_DOMAIN)?.build()

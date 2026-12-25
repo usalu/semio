@@ -56,3 +56,27 @@ fn text_is_exact_and_four_rows_are_registered() {
     assert!(slots_of(&SemioDrawingSnapshot::default()).is_err());
     assert_eq!(entries().len(), 4);
 }
+
+fn texts(data: &str) -> (String, String, String) {
+    let value: serde_json::Value = serde_json::from_str(data).expect("notice data");
+    let field = |value: &serde_json::Value| value.as_str().expect("text").to_string();
+    (field(&value["0"]["code"]), field(&value["0"]["text"]["en"]), field(&value["0"]["text"]["de"]))
+}
+
+/// 🚫️ What a drawing loses or refuses is data with its code and both texts, never two languages in one string.
+#[test]
+fn drawing_losses_and_refusals_keep_their_languages_apart() {
+    let mut restricted = document();
+    restricted.slots[0].allowed_tile_ids = vec!["wedge".into()];
+    let diagnostics: Vec<_> = drawing_of(&restricted).diagnostics.into_iter().chain(slots_of(&drawing_of(&restricted).value).unwrap().diagnostics).collect();
+    assert!(diagnostics.len() >= 3);
+    for diagnostic in &diagnostics {
+        let (code, en, de) = texts(&diagnostic.message);
+        assert_eq!(code, diagnostic.code.0);
+        assert_ne!(en, de, "{code}");
+        assert!(!en.contains(" / ") && !de.contains(" / "), "{code}");
+    }
+    let blank = slots_of(&SemioDrawingSnapshot::default()).err().expect("a blank drawing is refused");
+    let message = format!("{blank:?}");
+    assert!(message.contains("wfc2d.import.drawing-blank"), "{message}");
+}

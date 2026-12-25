@@ -2,6 +2,23 @@
 //! table, one section at a time. The builders of `editor_results::report` own every figure; this window
 //! chooses the section, binds the selections and never keeps run state of its own.
 
+#![allow(async_fn_in_trait)]
+#![allow(clippy::too_many_arguments)]
+
+extern crate semio_os_kernel as dsl;
+extern crate semio_os_kernel as protocol;
+extern crate semio_os_kernel as store;
+extern crate semio_s_plugin_energy_engine_model as model;
+extern crate semio_s_plugin_energy_engine_results as results;
+extern crate semio_s_artifact_energy_model_session as session;
+extern crate semio_s_artifact_energy_model_snapshot as snapshot;
+extern crate semio_s_artifact_energy_model_editor_commands as editor_commands;
+extern crate semio_s_artifact_energy_model_editor_config as editor_config;
+extern crate semio_s_artifact_energy_model_editor_interaction as editor_interaction;
+extern crate semio_s_artifact_energy_model_editor_results as editor_results;
+#[cfg(test)]
+extern crate semio_s_artifact_energy_model_examples as examples;
+
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
@@ -253,7 +270,7 @@ pub fn with_kept_run<S: LedgerSource>(view: &ResultsViewState, figures: &LedgerF
 //#region ✏️Commands
 /// 🧾️ The run's result ledger, when the run belongs to the energy simulation and has published one.
 pub fn ledger_of<'a>(run: Option<ToolRunView<'a>>) -> Option<PayloadLedger<semio_framework_tool_run::payload_stream::ToolRunPayloadView<'a>>> {
-    run.filter(|run| run.tool_id == crate::tools::simulation::TOOL_ID).and_then(|run| run.payload).and_then(PayloadLedger::new)
+    run.filter(|run| run.tool_id == crate::session::ENERGY_SIMULATION_TOOL_ID).and_then(|run| run.payload).and_then(PayloadLedger::new)
 }
 
 /// ✏️ A view change addressed to the results window the gesture came from.

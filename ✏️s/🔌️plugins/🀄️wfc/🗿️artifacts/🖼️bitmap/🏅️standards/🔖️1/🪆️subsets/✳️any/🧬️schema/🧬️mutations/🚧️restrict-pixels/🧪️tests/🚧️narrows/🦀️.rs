@@ -37,10 +37,28 @@ fn inverse_restores_before() {
     let inverse = inverse_bitmap_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
     let mut snapshot = base.clone();
     vcs::apply_mutation(&snapshot, &mutation).map(|(applied_state, _)| { snapshot = applied_state; }).expect("forward applies");
-    for step in &inverse {
+    for step in inverse.iter().rev() {
         vcs::apply_mutation(&snapshot, step).map(|(applied_state, _)| { snapshot = applied_state; }).expect("inverse step applies");
     }
     assert_eq!(snapshot, base, "restrict-pixels/📌️pins: inverse did not restore the before-snapshot");
+}
+
+/// 👥️ A pin another person changes between the edit and its stored inverse stays: the inverse names only the restricted pixels and
+/// the pins the edit released.
+#[test]
+fn a_foreign_pin_between_the_edit_and_its_inverse_stays() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️foreign-pins/🔣️.json")).expect("foreign pin cases");
+    let apply = |snapshot: &BitmapSnapshot, mutation: &BitmapMutation| vcs::apply_mutation(snapshot, mutation).expect("the mutation applies").0;
+    let base = before();
+    let inverse = inverse_bitmap_mutation(&base, &mutation()).expect("valid retained mutation inverse fixture");
+    for case in cases.as_array().expect("cases") {
+        let foreign: BitmapMutation = crate::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(&case["foreign"].to_string()).expect("foreign mutation decodes");
+        let mut snapshot = apply(&apply(&base, &mutation()), &foreign);
+        for step in inverse.iter().rev() {
+            snapshot = apply(&snapshot, step);
+        }
+        assert_eq!(snapshot, apply(&base, &foreign), "{}", case["id"]);
+    }
 }
 
 /// 🔣️ Both committed snapshots are already canonical: decode→encode is a fixed point.

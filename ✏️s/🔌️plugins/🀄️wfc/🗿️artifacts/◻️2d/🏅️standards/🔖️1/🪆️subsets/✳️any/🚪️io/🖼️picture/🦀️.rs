@@ -1,6 +1,7 @@
 //! 🖼️ The wfc2d board as a drawing: one outlined rectangle per slot, the media of the tile it shows, outlines alone where nothing is solved.
 //! Adjacency edges are selection and solve overlays of the preview window, so the picture holds none.
 
+use super::exchange::refusal;
 use crate::schema::snapshot::{Wfc2dBitmapMedia, Wfc2dColor, Wfc2dImageMedia, Wfc2dPathSegment, Wfc2dSegmentCubic, Wfc2dSegmentQuad, Wfc2dSegmentTo, Wfc2dSnapshot, Wfc2dTileMedia, Wfc2dVectorMedia};
 use semio_framework_diagnostic::notice::{Notice, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioRgba, SemioTransform};
@@ -125,16 +126,16 @@ fn draw_media(media: &Wfc2dTileMedia, into: Box2, styles: &mut Styles, nodes: &m
 }
 
 /// 🖼️ The board with `assignments` (slot id to tile id) over the authored pins, and what the picture cannot hold.
-pub fn picture(snapshot: &Wfc2dSnapshot, assignments: &BTreeMap<String, String>) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+pub fn picture(snapshot: &Wfc2dSnapshot, assignments: &BTreeMap<String, String>) -> Result<Noticed<SemioDrawingSnapshot>, Notice> {
     if snapshot.slots.is_empty() {
-        return Err("the board has no slot to draw / das Brett hat keinen Slot zum Zeichnen".into());
+        return Err(refusal("wfc2d.export.empty", &[]));
     }
     let finite = snapshot.slots.iter().all(|slot| [slot.x, slot.y, slot.width, slot.height].iter().all(|value| value.is_finite()));
     let min = snapshot.slots.iter().fold([f64::MAX; 2], |low, slot| [low[0].min(slot.x), low[1].min(slot.y)]);
     let max = snapshot.slots.iter().fold([f64::MIN; 2], |high, slot| [high[0].max(slot.x + slot.width), high[1].max(slot.y + slot.height)]);
     let extent = (max[0] - min[0]).max(max[1] - min[1]);
     if !finite || !extent.is_finite() || extent <= 0.0 {
-        return Err("the board has no finite area / das Brett hat keine endliche Fläche".into());
+        return Err(refusal("wfc2d.export.area", &[]));
     }
     let scale = PICTURE_EXTENT / extent;
     let tiles: BTreeMap<&str, &Wfc2dTileMedia> = snapshot.tiles.iter().map(|tile| (tile.id.as_str(), &tile.media)).collect();

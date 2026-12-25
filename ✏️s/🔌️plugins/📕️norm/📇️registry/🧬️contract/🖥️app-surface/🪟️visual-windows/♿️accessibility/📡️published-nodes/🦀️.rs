@@ -6,7 +6,9 @@ use super::screen_reader::{diagram_nodes, entity_node, handle_node, scene_list_n
 use crate::viewport3d::config::Lang;
 use crate::diagrams2d::{marker_grip, marker_rest, marker_utilisation};
 use semio_s_plugin_norm_structural_scene::projection_kit::base_id;
-use semio_s_plugin_norm_structural_scene::{Diagram2d, Handle, HandleKind, StructuralScene};
+use semio_framework_value::DslValue;
+use semio_s_plugin_norm_structural_scene::{Diagram2d, Handle, HandleKind, Quantise, StructuralScene};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
 /// 📡️ One node of a window's accessibility tree: a key unique in the window, the node and its depth.
@@ -64,17 +66,41 @@ fn publish_all(items: impl IntoIterator<Item = (String, AriaNode, usize)>) -> Ve
     items.into_iter().map(|(key, node, depth)| PublishedNode { key, node, depth }).collect()
 }
 
-/// 🕹️ The parameter a handle rests at: the anchor projected on the axis of an along-axis handle, the angle of an angular one, else the lower limit or zero; a screen reader announces it as the slider value.
-pub fn rest_parameter(handle: &Handle) -> f64 {
+/// 🕹️ The parameter a handle rests at: the one its first binding writes the current value of `document` with (token index, decimal exponent, else the inverted affine map, so zero for a grip that moves relative to its start). A leaf the document does not hold yet rests where the grip is drawn. A screen reader announces it as the slider value and every nudge starts from it.
+///
+/// 🔗️ TypeScript twin: `restParameterV1` of `../../../🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts`; cases `rests` of `🎯️grip-keyboard`.
+pub fn rest_parameter(handle: &Handle, document: &DslValue) -> f64 {
+    let Some(binding) = handle.writes.first() else { return drawn_parameter(handle) };
+    let value = crate::get_value_at_path(document, &binding.path).ok();
+    let mapped = value.and_then(|value| match &binding.quantise {
+        Some(Quantise::Token { tokens }) => tokens.iter().position(|token| Some(token.token.as_str()) == value.as_str()).map(|index| index as f64),
+        Some(Quantise::Decades { .. }) => value.as_f64().filter(|value| *value > 0.0).map(f64::log10),
+        _ => value.as_f64(),
+    });
+    mapped.map_or_else(|| drawn_parameter(handle), |mapped| binding.map.invert(mapped))
+}
+
+/// 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the angle of an angular one, else zero.
+fn drawn_parameter(handle: &Handle) -> f64 {
     match &handle.kind {
         HandleKind::ScalarAlong { axis } => handle.anchor.dot(axis),
         HandleKind::Angular { .. } => handle.kind.angular_s(&handle.anchor).unwrap_or(0.0),
-        _ => handle.limits.as_ref().map_or(0.0, |limits| limits.min),
+        _ => 0.0,
     }
 }
 
+/// 🗂️ The rest parameter of every handle by id.
+pub fn rest_parameters(handles: &[Handle], document: &DslValue) -> BTreeMap<String, f64> {
+    handles.iter().map(|handle| (handle.id.clone(), rest_parameter(handle, document))).collect()
+}
+
+/// 📌️ The rest parameter of a handle among `rests`, else where it is drawn.
+pub fn rest_among(rests: &BTreeMap<String, f64>, handle: &Handle) -> f64 {
+    rests.get(&handle.id).copied().unwrap_or_else(|| drawn_parameter(handle))
+}
+
 /// 🧊️ The viewport window: the scene list, one option per entity in scene order, and one slider per handle of the selection below it.
-pub fn viewport_nodes(scene: &StructuralScene, selected: &[String], handles: &[Handle], lang: Lang) -> Vec<PublishedNode> {
+pub fn viewport_nodes(scene: &StructuralScene, selected: &[String], handles: &[Handle], rests: &BTreeMap<String, f64>, lang: Lang) -> Vec<PublishedNode> {
     let size = scene.entities.len();
     let list = std::iter::once(("scene:list".to_owned(), scene_list_node(lang), 0));
     let options = scene.entities.iter().enumerate().map(|(index, e)| (format!("scene:{}", e.entity.id), entity_node(e, lang, index + 1, size, selected.contains(&e.entity.id)), 1));
@@ -82,7 +108,7 @@ pub fn viewport_nodes(scene: &StructuralScene, selected: &[String], handles: &[H
         let owner = scene.entities.iter().find(|e| e.entity.id == handle.entity.id).or_else(|| scene.entities.iter().find(|e| base_id(&e.entity.id) == base_id(&handle.entity.id)));
         owner.and_then(|e| e.utilisation.as_ref()).map(|u| (u.ratio, u.status))
     };
-    let sliders = handles.iter().map(|handle| (format!("handle:{}", handle.id), handle_node(handle, Some(rest_parameter(handle)), governing(handle), lang), 1));
+    let sliders = handles.iter().map(|handle| (format!("handle:{}", handle.id), handle_node(handle, Some(rest_among(rests, handle)), governing(handle), lang), 1));
     publish_all(list.chain(options).chain(sliders))
 }
 

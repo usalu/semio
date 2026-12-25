@@ -1,0 +1,152 @@
+{
+ "name": "order-declared-x-first",
+ "hand": "Declared x,y: the first match has x=a.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "hit",
+    "value": {
+     "literal": true
+    },
+    "text": "true"
+   }
+  ],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {}
+   },
+   {
+    "nodes": {
+     "x": "b",
+     "y": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a",
+       "y": "b"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "hit": true
+      }
+     },
+     {
+      "id": "b",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

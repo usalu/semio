@@ -160,6 +160,8 @@ test("record keys separate inputs by length and closure digests track every impo
     expect(moduleSourceClosureDigest(join(directory, "entry.ts"))).not.toBe(before);
     writeFileSync(join(directory, "lib", "b.ts"), "export const b = 1;\n");
     expect(moduleSourceClosureDigest(join(directory, "entry.ts"))).toBe(before);
+    writeFileSync(join(directory, "lib", "a.ts"), `/** like \`from "./x"\` */\nexport const a = 1;\n`);
+    expect(() => moduleSourceClosureDigest(join(directory, "entry.ts"))).not.toThrow();
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 

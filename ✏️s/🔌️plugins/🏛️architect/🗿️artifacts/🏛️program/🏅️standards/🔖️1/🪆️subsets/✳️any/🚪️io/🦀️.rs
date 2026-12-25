@@ -3,145 +3,11 @@
 pub(crate) use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::program_json;
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.csv", "stdio.json", "stdio.semio", "stdio.txt"]
+    semio_s_artifact_architect_program_schema::standards::v1::subsets::any::schema::PROGRAM_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.csv", "stdio.json", "stdio.semio", "stdio.tsv", "stdio.txt", "stdio.xlsx", "stdio.zip"]
+    semio_s_artifact_architect_program_schema::standards::v1::subsets::any::schema::PROGRAM_EXPORT_STDIO_KINDS
 }
-
-//#region 📊️ExportTables
-/// 📊️ One format-neutral program table consumed by structured multi-table exporters. A row is an
-/// object's own entries in field-declaration order (`DslValue::Object`'s backing shape) — never a
-/// sorted map, matching `dsl::ToValue`'s insertion-order contract.
-pub(crate) struct ProgramExportTable {
-    pub name: &'static str,
-    pub rows: Vec<Vec<(String, semio_framework_value::DslValue)>>,
-}
-
-struct ProgramIdentity<'a> {
-    schema: &'a str,
-    knowledge: &'a crate::standards::v1::subsets::any::schema::snapshot::ProgramKnowledgeChild,
-    benchmarks: &'a crate::standards::v1::subsets::any::schema::snapshot::ProgramBenchmarksChild,
-}
-
-/// 🖐️ Hand-written rather than `#[derive(ToValue)]`: every field here is a reference
-/// (`&'a str`/`&'a ArtifactChild<_>`), and the derive's generated code calls the fully-qualified
-/// `ToValue::to_value(&self.field)` form, which would need `&&'a str`/`&&'a ArtifactChild<_>` impls
-/// that don't exist. Plain method-call syntax (`self.field.to_value()`) auto-derefs through the
-/// reference to the real impl, so a hand-written `impl` sidesteps the gap entirely.
-impl semio_framework_value::ToValue for ProgramIdentity<'_> {
-    fn to_value(&self) -> semio_framework_value::DslValue {
-        semio_framework_value::DslValue::object([("schema".to_string(), self.schema.to_value()), ("knowledge".to_string(), self.knowledge.to_value()), ("benchmarks".to_string(), self.benchmarks.to_value())])
-    }
-}
-
-fn export_rows<T: semio_framework_value::ToValue>(name: &str, records: &[T]) -> Result<Vec<Vec<(String, semio_framework_value::DslValue)>>, String> {
-    records
-        .iter()
-        .enumerate()
-        .map(|(index, record)| match semio_framework_value::ToValue::to_value(record) {
-            semio_framework_value::DslValue::Object(fields) => Ok(fields),
-            _ => Err(format!("program export table {name} row {index} is not an object")),
-        })
-        .collect()
-}
-
-impl ProgramExportTable {
-    fn records<T: semio_framework_value::ToValue>(name: &'static str, records: &[T]) -> Result<Self, String> {
-        Ok(Self { name, rows: export_rows(name, records)? })
-    }
-
-    fn singleton<T: semio_framework_value::ToValue>(name: &'static str, value: &T) -> Result<Self, String> {
-        Ok(Self { name, rows: export_rows(name, std::slice::from_ref(value))? })
-    }
-}
-
-/// 🧭️ Explicitly projects every persisted program field into a stable named table.
-pub(crate) fn program_export_tables(snapshot: &crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot) -> Result<Vec<ProgramExportTable>, String> {
-    let knowledge = &snapshot.knowledge_payload;
-    let benchmarks = &snapshot.benchmarks_payload;
-    let mut tables = vec![
-        ProgramExportTable::singleton("program", &ProgramIdentity { schema: &snapshot.schema, knowledge: &snapshot.knowledge, benchmarks: &snapshot.benchmarks })?,
-        ProgramExportTable::singleton("meta", &snapshot.meta)?,
-        ProgramExportTable::singleton("project", &snapshot.project)?,
-    ];
-    macro_rules! registers {
-        ($($field:ident),+ $(,)?) => {
-            $(tables.push(ProgramExportTable::records(stringify!($field), &snapshot.$field)?);)+
-        };
-    }
-    registers!(
-        stakeholders,
-        users,
-        activities,
-        functions,
-        elements,
-        quantities,
-        relationships,
-        adjacencies,
-        processes,
-        flows,
-        access_rules,
-        operations,
-        equipment,
-        resources,
-        storage,
-        environmental,
-        human_factors,
-        accessibility,
-        privacy,
-        safety,
-        security,
-        regulatory,
-        site_context,
-        organizational,
-        services,
-        infrastructure,
-        information,
-        communication,
-        wayfinding,
-        schedules,
-        flexibility,
-        growth,
-        sustainability,
-        resilience,
-        costs,
-        delivery,
-        risks,
-        conflicts,
-        requirements,
-        priorities,
-        scenarios,
-        options,
-        decisions,
-        validations,
-        performance,
-        quality,
-        artifacts,
-        assumptions,
-        constraints,
-        compliance_records,
-        approvals,
-        meetings,
-        changes,
-        collaboration,
-        analyses,
-        reports,
-        search_filters,
-        status_records,
-        workshops,
-        surveys,
-        issues,
-        audit_events,
-        templates,
-    );
-    tables.push(ProgramExportTable::records("knowledge", &knowledge)?);
-    tables.push(ProgramExportTable::records("benchmarks", &benchmarks)?);
-    tables.push(ProgramExportTable::records("traces", &snapshot.traces)?);
-    tables.push(ProgramExportTable::singleton("governance", &snapshot.governance)?);
-    Ok(tables)
-}
-//#endregion 📊️ExportTables
 
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -153,6 +19,9 @@ pub mod derived_composition {
     const DEP_CSV: Dialect = Dialect { artifact_kind: "s.stdio.csv", standard: StandardId("rfc4180"), subset: SubsetId("*") };
     const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEP_TSV: Dialect = Dialect { artifact_kind: "s.stdio.tsv", standard: StandardId("iana"), subset: SubsetId("*") };
+    const DEP_XLSX: Dialect = Dialect { artifact_kind: "s.stdio.xlsx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
+    const DEP_ZIP: Dialect = Dialect { artifact_kind: "s.stdio.zip", standard: StandardId("2.0"), subset: SubsetId("*") };
 
     pub struct ProgramComposerComposition;
 
@@ -161,7 +30,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_CSV, DEP_JSON, DEP_TXT]
+            &[DIALECT, DEP_CSV, DEP_JSON, DEP_TXT, DEP_TSV, DEP_XLSX, DEP_ZIP]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -176,30 +45,21 @@ pub mod derived_composition {
                         return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
                     }
                 }
-                if source.dialect == DEP_CSV {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
+                use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as from;
+                let decoders: [(Dialect, fn(&[u8]) -> Result<ProgramSnapshot, semio_framework_diagnostic::TextError>); 6] = [
+                    (DEP_CSV, from::csv::v_rfc4180::any::deserialize_bytes),
+                    (DEP_JSON, from::json::v_rfc8259::any::deserialize_bytes),
+                    (DEP_TXT, from::txt::v_utf_8::any::deserialize_bytes),
+                    (DEP_TSV, from::tsv::v_iana::any::deserialize_bytes),
+                    (DEP_XLSX, from::xlsx::v_ecma_376::any::deserialize_bytes),
+                    (DEP_ZIP, from::zip::v2_0::any::deserialize_bytes),
+                ];
+                if let Some((_, decode)) = decoders.iter().find(|(dialect, _)| *dialect == source.dialect) {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(t) => t.as_bytes(),
+                        AnalyzeSource::Binary(b) => b,
                     };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_JSON {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_TXT {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
+                    if let Ok(snapshot) = decode(bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
                 }

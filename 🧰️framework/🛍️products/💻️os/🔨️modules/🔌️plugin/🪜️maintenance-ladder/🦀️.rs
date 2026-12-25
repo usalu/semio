@@ -645,6 +645,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         let displaced_content = std::mem::replace(&mut *self.child_composition.child_content_root, candidate_content);
         let displaced_content_retirements = std::mem::replace(&mut self.child_composition.child_content_retirements, replacement_content_retirements);
         let displaced_composition = std::mem::replace(&mut self.child_composition.composition, candidate_composition);
+        drop(std::mem::take(&mut self.child_composition.applied_member_events));
         let displaced_pins = std::mem::take(&mut self.child_composition.pending_child_pins);
         displaced.revoke_snapshot_read_authority();
         *active.retained_store = Some(displaced);

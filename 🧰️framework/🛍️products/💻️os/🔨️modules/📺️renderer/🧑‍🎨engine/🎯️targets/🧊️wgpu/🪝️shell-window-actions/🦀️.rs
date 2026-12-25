@@ -6,15 +6,16 @@ extern crate infinite_canvas as infinite_world;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store_sync;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, instant_now_ms};
-use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, WINDOW_SEARCH_BODY_KEY, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
-use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
+use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, WINDOW_SEARCH_BODY_KEY, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
+use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_text, resolved_execute_args};
+use semio_renderer_wgpu_shell_commands::{request_media_frames, tool_run_panel_reveals, tool_run_panel_tasks};
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_directory::ShellInferenceRunner;
-use semio_renderer_wgpu_shell_doc_open::{OpenArtifactRelayTarget, OpeningState, TaskManagerToolRun, TaskManagerToolRunControls, wgpu_document_socket_surface};
+use semio_renderer_wgpu_shell_doc_open::{OpenArtifactRelayTarget, OpeningState, wgpu_document_socket_surface};
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_shell_doc_open::PendingFileOpen;
-use semio_renderer_wgpu_shell_dock::{ShellDockState, tutorial_resolve_gesture_point};
+use semio_renderer_wgpu_shell_dock::ShellDockState;
 use semio_renderer_wgpu_shell_docs::{DocumentState, LocalFolderIdentity, note_shell_command_action};
 #[cfg(any(target_arch = "wasm32", any(test, feature = "testkit")))]
 use semio_renderer_wgpu_shell_docs::{BackboneFolderVerb, archive_digest, backbone_folder_call, backbone_folder_request};
@@ -25,7 +26,7 @@ use semio_renderer_wgpu_shell_input::ShellInputState;
 use semio_renderer_wgpu_shell_plugins::{PluginState, find_dialect_app, flatten_panel_tab_leaves};
 use semio_renderer_wgpu_shell_plugins::PendingExtensionInvocation;
 use semio_renderer_wgpu_shell_prefs::{ActiveSession, PrefsState, ReplayRefusalReasonV1, dsl_value_as_json, labels, with_chrome_prefs};
-use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, declare_boot_subphase, download_media_export, panel_state_from_view, program_space_index, resident_census, staged_arg_row, staged_number};
+use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, declare_boot_subphase, download_media_export, panel_state_from_view, program_space_index, resident_census, staged_arg_row};
 use semio_renderer_wgpu_shell_state::ShellState;
 use semio_renderer_wgpu_shell_surfaces::{ShellSettleWatch, DeferredDocumentLoad, DeferredHostEffects, PickedImport, SettleState, ShellRenderedRefresh, SurfaceState, TutorialCameraConverge, TutorialMode, TutorialPendingDocOp, TutorialRuntime, TutorialState, World3dComputeStatus, orbit_to_tutorial_camera, tutorial_apply_camera_pose, tutorial_capture_camera_pose};
 use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
@@ -42,8 +43,6 @@ use semio_os_kernel::os_directory::schema::DocumentScope;
 use semio_os_kernel::os_directory::schema::space_artifact_creation::SpaceArtifactCreationCatalogV1;
 use semio_renderer_wgpu_contracts::ShellHubRemoteV1;
 use semio_renderer_wgpu_dock::parse_path;
-#[cfg(target_arch = "wasm32")]
-use semio_renderer_wgpu_host_base::host_io_call;
 use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
 use semio_ui_locale::{Label, Locale, LocalizedLabel, Terminology};
@@ -51,16 +50,13 @@ use semio_framework_value::DslValue;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use store_sync::sync::{ArtifactActorMsg, ArtifactHost, ArtifactMailboxSender, DocumentLinkStatus, PersistenceBinding, RemoteState};
-use ui_contract::UiDocumentLease;
 use semio_ui_declaration::layout::{ActionDescriptor, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID};
-use semio_ui_draw_contract::DrawList;
 use semio_ui_wgpu_input::HitKind;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Theme;
-use semio_ui_declaration::ui::{UiButtonNode, UiFieldNode, UiNode, UiNumberStepperNode, UiPresence, UiRingNode, UiSelectItem, UiSelectNode, UiSliderNode, UiStackNode, UiTextNode, UiToggleNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
+use semio_ui_declaration::ui::{UiButtonNode, UiFieldNode, UiInputNode, UiNode, UiNumberStepperNode, UiPresence, UiRingNode, UiSelectItem, UiSelectNode, UiSliderNode, UiStackNode, UiTextNode, UiToggleNode, UiTreeItemNode, UiTreeNode, UiTreeSectionNode};
 
-#[path = "../../../../../🔌️plugin/🗿️artifact-access/🦀️.rs"]
-mod artifact_access;
+use semio_os_artifact_access as artifact_access;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚓️dock-model-and-measures/🦀️.rs"]
 mod staged_window_actions__dock_model_and_measures;
 pub use staged_window_actions__dock_model_and_measures::*;
@@ -69,9 +65,6 @@ mod staged_window_actions__settings_and_dock_persistence;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🎓️tutorial-runtime/🦀️.rs"]
 mod staged_window_actions__tutorial_runtime;
 pub use staged_window_actions__tutorial_runtime::*;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🎨️theme-file-import-and-accessibility/🦀️.rs"]
-mod staged_window_actions__theme_file_import_and_accessibility;
-pub use staged_window_actions__theme_file_import_and_accessibility::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🎬️shell-actions/🦀️.rs"]
 mod staged_window_actions__shell_actions;
 pub use staged_window_actions__shell_actions::*;
@@ -109,9 +102,6 @@ pub use staged_window_actions__shell_async_runners::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧺️bundle/🦀️.rs"]
 mod staged_window_actions__bundle;
 pub use staged_window_actions__bundle::*;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧾️panel-records/🦀️.rs"]
-mod staged_window_actions__panel_records;
-pub use staged_window_actions__panel_records::*;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

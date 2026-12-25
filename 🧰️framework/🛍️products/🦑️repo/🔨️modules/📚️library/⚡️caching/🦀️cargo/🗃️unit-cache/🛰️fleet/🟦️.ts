@@ -226,13 +226,13 @@ export async function publishRootHintV1(neutral:FleetUnitV1,kinds:readonly strin
 }
 
 /** 🌳️ `publishRootHintV1` for a client and the neutral key of the unit (the upload worker publishes the hint of a unit that was compiled while the cache was unreachable). */
-export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[]):Promise<readonly RootKindV1[]|undefined>{
+export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[],signal?:AbortSignal):Promise<readonly RootKindV1[]|undefined>{
  try{
   if(!client.settings.upload||!client.usable())return undefined;
-  const key=rootHintKeyV1(neutralKey),stored=await client.putResult(key,rootHintBytesV1(kinds),key);
+  const key=rootHintKeyV1(neutralKey),stored=await client.putResult(key,rootHintBytesV1(kinds),key,signal);
   if(stored===true)return parseRootHintV1(rootHintBytesV1(kinds));
   if(stored!=="diverged")return undefined;
-  const answer=await client.getResult(key);return typeof answer==="string"?undefined:parseRootHintV1(answer);
+  const answer=await client.getResult(key,signal);return typeof answer==="string"?undefined:parseRootHintV1(answer);
  }catch{return undefined;}
 }
 

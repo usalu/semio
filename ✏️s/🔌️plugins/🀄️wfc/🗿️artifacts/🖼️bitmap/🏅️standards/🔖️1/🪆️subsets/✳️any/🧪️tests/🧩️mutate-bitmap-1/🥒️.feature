@@ -45,10 +45,10 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
   @level-exhaustive
   @mode-differential
   Scenario Outline: The committed <id> vector declares its own kind and moves the document
-    Given the committed specification vector for the <id> kind
+    Given the committed specification vector for the <kind> kind
       """
       {
-        "kind": "<id>",
+        "kind": "<kind>",
         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
@@ -56,37 +56,39 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
         "after": "shared://🧬️mutations/<vector>/📸️snapshot/➡️after/🔣️.json"
       }
       """
-    Then the committed mutation payload declares the <id> kind
+    Then the committed mutation payload declares the <kind> kind
     And the after-snapshot differs from the before-snapshot, or the committed outcome declares the vector a no-op
     Examples:
-      | id                   | vector                                                            |
-      | change-seed          | 🎲️change-seed/🎲️reseeds                   |
-      | resize-input         | 📐️resize-input/📐️grows                      |
-      | resize-input         | 📐️resize-input/📐️shrinks                    |
-      | set-input-pixels     | 🖌️set-input-pixels/🖌️paints            |
-      | add-palette-color    | 🎨️add-palette-color/🎨️appends                     |
-      | change-palette-color | 🖍️change-palette-color/🖍️recolours               |
-      | remove-palette-color | 🧽️remove-palette-color/🧽️drops           |
-      | resize-output        | 🖼️resize-output/🖼️shrinks           |
-      | resize-output        | 🖼️resize-output/🖼️grows             |
-      | change-model         | ⚙️change-model/⚙️widens                       |
-      | change-model         | ⚙️change-model/⚙️narrows                      |
-      | pin-pixel            | 📌️pin-pixel/📌️pins                   |
-      | unpin-pixel          | 📍️unpin-pixel/📍️releases                  |
-      | paint-input-stroke   | ✍️paint-input-stroke/✍️paints       |
-      | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
-      | pin-solution         | 📌️pin-solution/📌️keeps             |
-      | restore-pins         | ↩️restore-pins/↩️restores             |
-      | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows             |
+      | id                                                  | kind                 | vector                             |
+      | change-seed                                         | change-seed          | 🎲️change-seed/🎲️reseeds            |
+      | relaxes-the-solver-back-to-the-defaults             | change-solver        | ⚙️change-solver/⚙️relaxes          |
+      | tightens-the-solver-to-mrv-with-a-geometric-restart | change-solver        | ⚙️change-solver/⚙️tightens         |
+      | grows-the-sample-to-6-by-4                          | resize-input         | 📐️resize-input/📐️grows             |
+      | shrinks-the-sample-to-3-by-2                        | resize-input         | 📐️resize-input/📐️shrinks           |
+      | set-input-pixels                                    | set-input-pixels     | 🖌️set-input-pixels/🖌️paints        |
+      | add-palette-color                                   | add-palette-color    | 🎨️add-palette-color/🎨️appends      |
+      | change-palette-color                                | change-palette-color | 🖍️change-palette-color/🖍️recolours |
+      | remove-palette-color                                | remove-palette-color | 🧽️remove-palette-color/🧽️drops     |
+      | grows-the-output-to-8-by-6                          | resize-output        | 🖼️resize-output/🖼️grows            |
+      | shrinks-the-output-and-cascades-a-pin               | resize-output        | 🖼️resize-output/🖼️shrinks          |
+      | narrows-the-window-and-drops-the-ground             | change-model         | ⚙️change-model/⚙️narrows           |
+      | widens-the-window-to-three                          | change-model         | ⚙️change-model/⚙️widens            |
+      | pin-pixel                                           | pin-pixel            | 📌️pin-pixel/📌️pins                 |
+      | unpin-pixel                                         | unpin-pixel          | 📍️unpin-pixel/📍️releases           |
+      | clips-a-stroke-leaving-the-sample                   | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips       |
+      | paints-a-diagonal-stroke-in-colour-1                | paint-input-stroke   | ✍️paint-input-stroke/✍️paints      |
+      | pin-solution                                        | pin-solution         | 📌️pin-solution/📌️keeps             |
+      | restore-pins                                        | restore-pins         | ↩️restore-pins/↩️restores          |
+      | restrict-pixels                                     | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows        |
 
   @id-inverse
   @level-exhaustive
   @mode-differential
   Scenario Outline: The committed <id> vector changes only what its diff declares
-    Given the committed specification vector for the <id> kind
+    Given the committed specification vector for the <kind> kind
       """
       {
-        "kind": "<id>",
+        "kind": "<kind>",
         "before": "shared://🧬️mutations/<vector>/📸️snapshot/⬅️before/🔣️.json",
         "mutation": "shared://🧬️mutations/<vector>/🦠️mutation/🔣️.json",
         "diff": "shared://🧬️mutations/<vector>/🔺️diff/🔣️.json",
@@ -97,25 +99,27 @@ Feature: Apply every typed bitmap mutation twice — once in Rust, once in Pytho
     Then every field where the after-snapshot differs from the before-snapshot is declared by the committed diff
     And every field the committed diff declares actually differs
     Examples:
-      | id                   | vector                                                            |
-      | change-seed          | 🎲️change-seed/🎲️reseeds                   |
-      | resize-input         | 📐️resize-input/📐️grows                      |
-      | resize-input         | 📐️resize-input/📐️shrinks                    |
-      | set-input-pixels     | 🖌️set-input-pixels/🖌️paints            |
-      | add-palette-color    | 🎨️add-palette-color/🎨️appends                     |
-      | change-palette-color | 🖍️change-palette-color/🖍️recolours               |
-      | remove-palette-color | 🧽️remove-palette-color/🧽️drops           |
-      | resize-output        | 🖼️resize-output/🖼️shrinks           |
-      | resize-output        | 🖼️resize-output/🖼️grows             |
-      | change-model         | ⚙️change-model/⚙️widens                       |
-      | change-model         | ⚙️change-model/⚙️narrows                      |
-      | pin-pixel            | 📌️pin-pixel/📌️pins                   |
-      | unpin-pixel          | 📍️unpin-pixel/📍️releases                  |
-      | paint-input-stroke   | ✍️paint-input-stroke/✍️paints       |
-      | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips          |
-      | pin-solution         | 📌️pin-solution/📌️keeps             |
-      | restore-pins         | ↩️restore-pins/↩️restores             |
-      | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows             |
+      | id                                                  | kind                 | vector                             |
+      | change-seed                                         | change-seed          | 🎲️change-seed/🎲️reseeds            |
+      | relaxes-the-solver-back-to-the-defaults             | change-solver        | ⚙️change-solver/⚙️relaxes          |
+      | tightens-the-solver-to-mrv-with-a-geometric-restart | change-solver        | ⚙️change-solver/⚙️tightens         |
+      | grows-the-sample-to-6-by-4                          | resize-input         | 📐️resize-input/📐️grows             |
+      | shrinks-the-sample-to-3-by-2                        | resize-input         | 📐️resize-input/📐️shrinks           |
+      | set-input-pixels                                    | set-input-pixels     | 🖌️set-input-pixels/🖌️paints        |
+      | add-palette-color                                   | add-palette-color    | 🎨️add-palette-color/🎨️appends      |
+      | change-palette-color                                | change-palette-color | 🖍️change-palette-color/🖍️recolours |
+      | remove-palette-color                                | remove-palette-color | 🧽️remove-palette-color/🧽️drops     |
+      | grows-the-output-to-8-by-6                          | resize-output        | 🖼️resize-output/🖼️grows            |
+      | shrinks-the-output-and-cascades-a-pin               | resize-output        | 🖼️resize-output/🖼️shrinks          |
+      | narrows-the-window-and-drops-the-ground             | change-model         | ⚙️change-model/⚙️narrows           |
+      | widens-the-window-to-three                          | change-model         | ⚙️change-model/⚙️widens            |
+      | pin-pixel                                           | pin-pixel            | 📌️pin-pixel/📌️pins                 |
+      | unpin-pixel                                         | unpin-pixel          | 📍️unpin-pixel/📍️releases           |
+      | clips-a-stroke-leaving-the-sample                   | paint-input-stroke   | ✍️paint-input-stroke/⚠️clips       |
+      | paints-a-diagonal-stroke-in-colour-1                | paint-input-stroke   | ✍️paint-input-stroke/✍️paints      |
+      | pin-solution                                        | pin-solution         | 📌️pin-solution/📌️keeps             |
+      | restore-pins                                        | restore-pins         | ↩️restore-pins/↩️restores          |
+      | restrict-pixels                                     | restrict-pixels      | 🚧️restrict-pixels/🚧️narrows        |
 
   @id-identity-round-trip
   @level-long

@@ -67,9 +67,9 @@ pub struct StyleTextSelection {
 /// 🔤️ A session over the text frame `frame_id`; `None` for any other, locked or hidden frame.
 fn session(doc: &LayoutSnapshot, frame_id: &str, id: &str, label: &str) -> Option<TextEditSession> {
     let frame = doc.pages.iter().flat_map(|page| &page.frames).find(|frame| frame.id() == frame_id)?;
-    let Frame::Text { story_id, locked, visible, .. } = frame else { return None };
+    let Frame::Text { story_id, .. } = frame else { return None };
     let story = doc.stories.iter().find(|story| story.id == *story_id)?;
-    (!*locked && *visible).then(|| TextEditSession::new(id.into(), frame_id, &story.id, label.into(), &story.content))
+    (!frame.locked() && frame.visible()).then(|| TextEditSession::new(id.into(), frame_id, &story.id, label.into(), &story.content))
 }
 
 /// 🖱️ Opens the text frame under the double click.

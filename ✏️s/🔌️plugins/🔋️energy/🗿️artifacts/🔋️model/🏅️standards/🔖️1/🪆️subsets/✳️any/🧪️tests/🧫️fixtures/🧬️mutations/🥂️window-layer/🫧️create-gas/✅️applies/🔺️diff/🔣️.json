@@ -1,0 +1,17 @@
+{
+  "model": {
+    "gas_materials": {
+      "inserted": [
+        {
+          "index": 2,
+          "row": {
+            "id": 3,
+            "name": "THIRD",
+            "thickness_m": 0.0127,
+            "gas": "Argon"
+          }
+        }
+      ]
+    }
+  }
+}

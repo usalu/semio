@@ -168,3 +168,35 @@ fn remaining_fuel_agrees_with_the_snapshot_remaining_in_every_state(){
   if metered>0{budget.record_work(1);metered-=1;assert_eq!(budget.remaining_fuel(),metered)}
  }
 }
+
+/// 🔮️ The snapshot arithmetic is the oracle: every remaining stock, refusal and recorded receipt of the field arithmetic equals it
+/// over random sequences of spending, holding, returning, overrunning and succession.
+#[test]
+fn accounting_on_the_fields_equals_the_snapshot_oracle_over_random_sequences(){
+ let mut refused_remaining=0;let mut refused_records=0;
+ for seed in 1..=400u64{
+  let mut state=seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+  let mut next=move|bound:u64|{state^=state<<13;state^=state>>7;state^=state<<17;state%bound.max(1)};
+  let mut budget=OriginalReturnBudget::<Origin>::empty(1);let recipient=&budget as*const _ as usize;
+  let stock=|next:&mut dyn FnMut(u64)->u64|RetainedCloneGrant{maximum_items:next(64)as usize,maximum_copy_bytes:next(4096)as usize,maximum_capacity_bytes:next(4096)as usize,maximum_release_bytes:next(4096)as usize,maximum_depth:8};
+  if seed%8!=0{budget.bind(Origin{recipient,grant:stock(&mut next),fuel:next(512),spent:P::default(),work:0}).unwrap();}
+  for step in 0..200{
+   match next(8){
+    0|1=>{let huge=next(32)==0;let part=|next:&mut dyn FnMut(u64)->u64,bound:u64|if huge{usize::MAX}else{next(bound)as usize};let progress=P{copied_items:part(&mut next,6),copied_bytes:part(&mut next,200),retained_capacity_bytes:part(&mut next,200),released_bytes:part(&mut next,200)};
+     let mut oracle=budget.snapshot();let bound=budget.origin.is_some();let issue=if bound{oracle.advance_retained(progress)}else{None};
+     let result=budget.record_retained(progress);assert_eq!(result.is_ok(),issue.is_none(),"seed {seed} step {step}");assert_eq!(budget.spent,oracle.spent,"seed {seed} step {step}");if let Err(error)=result{assert_eq!(error.kind,budget.failure.unwrap().0);refused_records+=1;}}
+    2=>{let work=if next(32)==0{u128::MAX}else{u128::from(next(100))};let mut oracle=budget.snapshot();let bound=budget.origin.is_some();let issue=if bound{oracle.advance_work_exact(work)}else{None};
+     assert_eq!(budget.record_work_exact(work).is_ok(),issue.is_none(),"seed {seed} step {step}");assert_eq!(budget.work,oracle.work,"seed {seed} step {step}");}
+    3=>{budget.held_items=next(40)as usize;budget.held_copy_bytes=next(2500)as usize;budget.held_release_bytes=next(2500)as usize;budget.held_capacity_bytes=next(2500)as usize;budget.held_fuel=next(300);}
+    4=>{budget.held_items=0;budget.held_copy_bytes=0;budget.held_release_bytes=0;budget.held_capacity_bytes=0;budget.held_fuel=0;}
+    5=>{if budget.origin.is_some(){let _=budget.succeed(stock(&mut next),next(512));}}
+    6=>{budget.failure=None;}
+    _=>{if next(4)==0{budget.spent=P::default();budget.work=0;}}
+   }
+   let oracle=match budget.refusal(){Some(error)=>Err(error),None=>if budget.origin.is_none(){Err(refused(E::STOCK_ABSENT))}else{budget.snapshot().remaining()}};
+   let actual=budget.remaining();if actual.is_err(){refused_remaining+=1;}
+   assert_eq!(format!("{actual:?}"),format!("{oracle:?}"),"seed {seed} step {step}");
+  }
+ }
+ assert!(refused_remaining>0&&refused_records>0,"the sequences must reach both refusals");
+}

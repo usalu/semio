@@ -115,3 +115,7 @@ m11 `command` 1280 MB (2 waiting), m15 `cargo-growth` 621 MB (6), m17 `command` 
 * Not run: the other gate, status and decision tests. The land check selects them.
 * Admission now runs `ps` (at most every 5 s per process, 3 s timeout) while it holds the ledger lock, only when an unmeasured grant exists. On Windows there is no tree and the booking stays.
 * The one-worker trial by policy list is not built: the change has no switch.
+
+## Native holder measurement (staged 2026-12-24)
+
+Stage `~/.local/share/semio/native-holder-measure-stage` (stacks on `resident-charge-stage`, not landed): `observe_holder` publishes the holder's process tree (at most one walk per 5 s), the native admission and rebuild question fill `residentMegabytes`, the Rust decision charges max(booking, tree). Rust is parsed with rustfmt only, not compiled or tested. Takes effect with the next native binary.

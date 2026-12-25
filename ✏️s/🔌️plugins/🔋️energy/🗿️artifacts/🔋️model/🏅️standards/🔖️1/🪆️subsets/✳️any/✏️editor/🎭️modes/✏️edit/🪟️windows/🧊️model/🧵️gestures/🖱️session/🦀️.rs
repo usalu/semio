@@ -5,7 +5,7 @@
 use super::building::{upright, Building, Refusal};
 use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
 use super::plan::{self, Targets};
-use crate::windows::model::transient::EnergyModelWindowTransient as State;
+use crate::transient::EnergyModelWindowTransient as State;
 use semio_ui_locale::Locale;
 
 /// 🧰️ The utility that moves what is selected; the default.

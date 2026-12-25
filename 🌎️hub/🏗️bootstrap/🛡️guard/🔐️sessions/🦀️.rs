@@ -1,6 +1,6 @@
 //! 🛣️ The `guard` handlers that act over `HubState`.
 
-use semio_hub_ledgers::guard::{AdminPrincipalV1, AuthOutcome, admin_provider_digest, exact_admin_session_bearer};
+use semio_hub_ledgers::guard::{AdminPrincipalV1, AuthOutcome, admin_provider_digest, exact_admin_session_bearer, session_access_roles};
 use directory::os_directory::access_policy::{DirectoryAccessActionV1, DirectoryAccessRoleV1};
 use directory::os_directory::DocumentScope;
 use axum::http::{HeaderMap, StatusCode};
@@ -46,10 +46,15 @@ pub async fn authorized(state: &HubState, space_id: &str, document_id: &str, tok
     access_permits_in_space(state, &resolve_auth(state, space_id, document_id, token).await.access_roles(), DirectoryAccessActionV1::DocumentRead, space_id).await
 }
 
-/// 📦️ A space-scoped blob read or write under the declared policy: a share never reaches the
-/// space's content-addressed store, and only a writer may add to it.
-pub async fn authorized_for_blob(state: &HubState, space_id: &str, hash: &str, token: Option<&str>, action: DirectoryAccessActionV1) -> bool {
-    access_permits_in_space(state, &resolve_auth(state, space_id, hash, token).await.access_roles(), action, space_id).await
+/// 📦️ A space-scoped blob read or write under the declared policy: only a signed-in session reaches the space's
+/// content-addressed store, never a share. `401` asks for a sign-in (no, unknown or expired session); `403` is final
+/// (the signed-in principal's role does not permit `action`).
+pub async fn authorize_blob(state: &HubState, space_id: &str, token: Option<&str>, action: DirectoryAccessActionV1) -> Result<(), StatusCode> {
+    let Some(Ok(HubCapability::Session(capability))) = token.map(HubCapability::parse) else { return Err(StatusCode::UNAUTHORIZED) };
+    let session = state.directory.authenticate_session(&capability).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?.ok_or(StatusCode::UNAUTHORIZED)?;
+    let role = state.directory.principal_role(space_id, session.principal()).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let roles = role.map(|role| session_access_roles(session.session_kind, Some(role))).unwrap_or_default();
+    access_permits_in_space(state, &roles, action, space_id).await.then_some(()).ok_or(StatusCode::FORBIDDEN)
 }
 
 pub async fn authorized_for_canonical_pair(state: &HubState, scope: &DocumentScope, token: &str) -> bool {

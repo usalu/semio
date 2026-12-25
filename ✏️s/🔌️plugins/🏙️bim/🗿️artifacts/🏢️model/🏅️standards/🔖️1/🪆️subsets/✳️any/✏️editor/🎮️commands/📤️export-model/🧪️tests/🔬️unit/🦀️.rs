@@ -1,4 +1,5 @@
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf;
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
 use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg;
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
@@ -27,7 +28,7 @@ use semio_plugin::{ArtifactView, ConfigView, EditorApp, Emit, Fault};
 use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 #[allow(unused_imports)]
 use value_derive::{FromValue, ToValue};
-use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{notice_of, ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
+use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{notice_of, report, ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{ctx, demo, empty_instance, run};
 use semio_framework::RetainedCloneGrant;
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
@@ -413,4 +414,24 @@ fn every_advertised_export_kind_is_reachable_from_the_editor_and_every_lossy_for
         assert_eq!(english.is_none(), format == "json", "{format}");
         assert!(english.is_none() || english != german, "{format}");
     }
+}
+
+#[test]
+fn a_file_with_notes_is_reported_by_its_name_and_one_line_per_group_in_the_language_asked() {
+    let notes = [Note::skipped("wall", "w1", "footprint-collapses"), Note::skipped("wall", "w2", "footprint-collapses")];
+    assert_eq!(report("house.ifc", &[], None), None);
+    assert_eq!(report("house.ifc", &notes, None).as_deref(), Some("house.ifc\nwall w1, w2: its footprint collapses (×2)"));
+    assert!(report("house.ifc", &notes, Some("de")).is_some_and(|text| text.starts_with("house.ifc\nWand w1, w2: ")));
+}
+
+#[test]
+fn a_file_of_a_state_nobody_holds_an_analysis_of_is_refused_in_words_and_other_failures_stay() {
+    use semio_framework_job::{OriginalTurnFailure, OriginalTurnPrimary};
+    use semio_plugin::__value::{ValueError, ValueRefusalKind};
+    use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::outdated;
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::PROJECTION_UNAVAILABLE;
+    let refused = outdated(OriginalTurnFailure::from(ValueError::literal(ValueRefusalKind::UnsupportedOwner, PROJECTION_UNAVAILABLE)));
+    assert!(matches!(&refused.primary, OriginalTurnPrimary::Fault(fault) if fault.code.0 == "bim.export.outdated"), "{:?}", refused.primary);
+    let other = outdated(OriginalTurnFailure::from(ValueError::invariant("sheet export command changed")));
+    assert_eq!(other.primary.message(), "sheet export command changed");
 }

@@ -11,6 +11,90 @@ pub mod import {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod step {
+                #[path = "."]
+                pub mod v_ap214 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🎬️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod obj {
+                #[path = "."]
+                pub mod v3_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧊️obj/🔖️3.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod stl {
+                #[path = "."]
+                pub mod v_ascii {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod ply {
+                #[path = "."]
+                pub mod v1_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1024 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod txt {
                 #[path = "."]
                 pub mod v_utf_8 {
@@ -44,6 +128,102 @@ pub mod export {
         #[path = "."]
         pub mod artifacts {
             #[path = "."]
+            pub mod step {
+                #[path = "."]
+                pub mod v_ap214 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📐️step/🔖️ap214/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod gltf {
+                #[path = "."]
+                pub mod v2_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🎬️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod obj {
+                #[path = "."]
+                pub mod v3_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧊️obj/🔖️3.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod stl {
+                #[path = "."]
+                pub mod v_ascii {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod ply {
+                #[path = "."]
+                pub mod v1_0 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🧱️ply/🔖️1.0/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dwg {
+                #[path = "."]
+                pub mod v_ac1024 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod png {
+                #[path = "."]
+                pub mod v1_2 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod txt {
                 #[path = "."]
                 pub mod v_utf_8 {
@@ -72,13 +252,13 @@ pub mod export {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_stdio_step::geometry::StepMetresSolidExporter;
-use semio_s_artifact_stdio_step::geometry::StepSolidImporter;
+/// 📥️ The stdio kinds with a mounted import leaf.
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_IMPORT_STDIO_KINDS
 }
+/// 📤️ The stdio kinds with a mounted export leaf.
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
@@ -87,8 +267,17 @@ pub mod derived_composition {
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
     const DIALECT: Dialect = Dialect { artifact_kind: "s.process.process3d", standard: StandardId("1"), subset: SubsetId("*") };
-    const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    const DEPENDENCIES: &[(Dialect, &str)] = &[
+        (Dialect { artifact_kind: "s.stdio.step", standard: StandardId("ap214"), subset: SubsetId("*") }, "stdio.step"),
+        (Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") }, "stdio.gltf"),
+        (Dialect { artifact_kind: "s.stdio.obj", standard: StandardId("3.0"), subset: SubsetId("*") }, "stdio.obj"),
+        (Dialect { artifact_kind: "s.stdio.stl", standard: StandardId("ascii"), subset: SubsetId("*") }, "stdio.stl"),
+        (Dialect { artifact_kind: "s.stdio.ply", standard: StandardId("1.0"), subset: SubsetId("*") }, "stdio.ply"),
+        (Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") }, "stdio.dwg"),
+        (Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") }, "stdio.dxf"),
+        (Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") }, "stdio.json"),
+        (Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") }, "stdio.txt"),
+    ];
 
     pub struct Process3dComposerComposition;
 
@@ -97,11 +286,16 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            static READS: std::sync::LazyLock<Vec<Dialect>> = std::sync::LazyLock::new(|| std::iter::once(DIALECT).chain(DEPENDENCIES.iter().map(|(dialect, _)| *dialect)).collect());
+            &READS
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
             for source in sources {
+                let bytes: &[u8] = match &source.payload {
+                    AnalyzeSource::Text(t) => t.as_bytes(),
+                    AnalyzeSource::Binary(b) => b,
+                };
                 if source.dialect == DIALECT {
                     let native = match &source.payload {
                         AnalyzeSource::Text(t) => AnalyzeSource::Text(t),
@@ -112,22 +306,9 @@ pub mod derived_composition {
                         return Ok(Composition { snapshot, confidence: analysis.confidence, diagnostics: analysis.diagnostics });
                     }
                 }
-                if source.dialect == DEP_JSON {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_TXT {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                if let Some((_, kind)) = DEPENDENCIES.iter().find(|(dialect, _)| source.dialect == *dialect) {
+                    if let Ok(import) = crate::exchange::import_process3d_bytes(kind, bytes) {
+                        return Ok(Composition { snapshot: import.snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: crate::exchange::loss_diagnostics(&import.losses) });
                     }
                 }
             }
@@ -138,286 +319,9 @@ pub mod derived_composition {
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
-//#region 🔖️MediaImportExport
-use semio_s_artifact_process_process3d_model::{snapshot::Pose, snapshot::Process3dSnapshot, snapshot::ProcessWorkingScene, snapshot::Stock, snapshot::WorkingSolid};
-use semio_framework::DslValue;
-use semio_framework::mesh_io::{MeshExporter, MeshImporter};
-use semio_framework_3d_brep_engine::{Brep, BrepError, GeometryHandle};
-use semio_framework_3d_brep_engine_solid_exchange::{GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
-
-/// 📤️ A pending native-geometry export ready to become a `Effect::DownloadMediaExport`.
-pub struct Process3dModelExport {
-    pub filename: String,
-    pub data: DslValue,
-    pub mime_type: String,
-    pub encoding: Option<String>,
-}
-
-/// 🕳️ Tessellation tolerance for STEP/OBJ/STL import — mirrors the inference family's private
-/// kernel-replay constant of the same value (`schema::inferences::PROCESS3D_TESSELLATION_TOLERANCE`).
-const PROCESS3D_TESSELLATION_TOLERANCE: f64 = 0.05;
-
-//#region 🔖️SolidCodecs
-/// 🗃️ The closed set of `SolidExporter` implementors `export_process3d_model` ever selects among.
-/// `SolidExporter` is declared in `🗄️stdio`, outside this packet's path scope, so `#[dyn_enum]` cannot
-/// annotate its declaration (R11: "cannot annotate a trait you do not own") — hand-written here in the
-/// same shape `dyn_enum_close!` would generate (O1: no `Box<dyn SolidExporter>`).
-enum ProcessSolidExporter {
-    Obj(ObjSolidExporter),
-    Step(StepMetresSolidExporter),
-    Stl(StlSolidExporter),
-}
-
-impl SolidExporter for ProcessSolidExporter {
-    async fn format_kind(&self) -> &'static str {
-        match self {
-            Self::Obj(exporter) => exporter.format_kind().await,
-            Self::Step(exporter) => exporter.format_kind().await,
-            Self::Stl(exporter) => exporter.format_kind().await,
-        }
-    }
-
-    async fn export(&self, kernel: &Brep, shapes: &[GeometryHandle], deflection: f64) -> Result<Vec<u8>, BrepError> {
-        match self {
-            Self::Obj(exporter) => exporter.export(kernel, shapes, deflection).await,
-            Self::Step(exporter) => exporter.export(kernel, shapes, deflection).await,
-            Self::Stl(exporter) => exporter.export(kernel, shapes, deflection).await,
-        }
-    }
-}
-
-/// 🗃️ Mirror of `ProcessSolidExporter` for the import direction — same rationale (`SolidImporter` is
-/// likewise a foreign, un-owned trait).
-enum ProcessSolidImporter {
-    Step(StepSolidImporter),
-    Obj(ObjSolidImporter),
-    Stl(StlSolidImporter),
-    Glb(GlbSolidImporter),
-}
-
-impl SolidImporter for ProcessSolidImporter {
-    async fn format_kind(&self) -> &'static str {
-        match self {
-            Self::Step(importer) => importer.format_kind().await,
-            Self::Obj(importer) => importer.format_kind().await,
-            Self::Stl(importer) => importer.format_kind().await,
-            Self::Glb(importer) => importer.format_kind().await,
-        }
-    }
-
-    async fn import(&self, kernel: &mut Brep, bytes: &[u8], tolerance: f64) -> Result<Vec<GeometryHandle>, BrepError> {
-        match self {
-            Self::Step(importer) => importer.import(kernel, bytes, tolerance).await,
-            Self::Obj(importer) => importer.import(kernel, bytes, tolerance).await,
-            Self::Stl(importer) => importer.import(kernel, bytes, tolerance).await,
-            Self::Glb(importer) => importer.import(kernel, bytes, tolerance).await,
-        }
-    }
-}
-//#endregion 🔖️SolidCodecs
-
-/// 🗂️ The format row of one process export, read from the stdio codec crate that owns the format — never from the
-/// process-global format catalog, which only holds rows the plugins of the SAME guest registered (this guest registers
-/// none, so every export used to be refused as an unknown format kind).
-fn process_export_format(format_kind: &str) -> Result<semio_plugin::io::FormatDescriptor, String> {
-    for rows in [semio_s_artifact_stdio_step::formats(), semio_s_artifact_stdio_obj::formats(), semio_s_artifact_stdio_stl::formats(), semio_s_artifact_stdio_gltf_formats::formats()] {
-        let rows = rows.map_err(|error| format!("process export format rows: {error:?}"))?;
-        if let Some(row) = rows.into_iter().find(|row| row.kind_id == format_kind || row.short_id == format_kind || row.aliases.iter().any(|alias| alias == format_kind)) {
-            return Ok(row);
-        }
-    }
-    Err(format!("unknown process export format kind `{format_kind}`"))
-}
-
-/// 📤️ Encodes the replayed stock through `format`'s codec. STEP/OBJ/STL go through the
-/// `ProcessSolidExporter`-dispatched `SolidExporter` codecs (real B-Rep, exact where the format
-/// allows it); GLB goes through
-/// the evaluated mesh and `GlbExporter`. Imported solids replay from the same persisted exact
-/// B-Rep used by the preview and the composed stock child.
-
-pub fn export_process3d_model(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>, format: &str) -> Result<Option<Process3dModelExport>, String> {
-    if format == "glb" {
-        let Some(mesh) = semio_s_artifact_process_process3d_inferences::processed_mesh(scene, resolved_up_to).map_err(|error| error.to_string())? else {
-            return Ok(None);
-        };
-        let bytes = semio_framework::mesh_io::GlbExporter.export(&mesh)?;
-        let descriptor = process_export_format("glb")?;
-        let extension = descriptor.extensions.first().ok_or_else(|| "process export format kind `glb` has no extension claim".to_string())?;
-        let mime_type = descriptor.mimes.first().cloned().ok_or_else(|| "process export format kind `glb` has no MIME claim".to_string())?;
-        return Ok(Some(Process3dModelExport { filename: format!("process3d{extension}"), data: DslValue::String(base64_codec::base64_standard_encode(bytes)), mime_type, encoding: descriptor.is_binary.then(|| "base64".into()) }));
-    }
-    let exporter: ProcessSolidExporter = match format {
-        "obj" => ProcessSolidExporter::Obj(ObjSolidExporter),
-        "stl" => ProcessSolidExporter::Stl(StlSolidExporter),
-        "step" => ProcessSolidExporter::Step(StepMetresSolidExporter),
-        other => return Err(format!("unknown process export format `{other}`")),
-    };
-    let mut session = semio_s_artifact_process_process3d_inferences::ProcessKernelReplay::new();
-    let Some(handle) = semio_s_artifact_process_process3d_inferences::replay_process(&mut session, scene, resolved_up_to).map_err(|error| error.to_string())? else {
-        return Ok(None);
-    };
-    let bytes = ::semio_framework_async::poll::resolve_ready(exporter.export(session.kernel(), &[handle], PROCESS3D_TESSELLATION_TOLERANCE)).map_err(|error| error.to_string())?;
-    let format_kind = ::semio_framework_async::poll::resolve_ready(exporter.format_kind());
-    let descriptor = process_export_format(format_kind)?;
-    let extension = descriptor.extensions.first().ok_or_else(|| format!("process export format kind `{format_kind}` has no extension claim"))?;
-    let mime_type = descriptor.mimes.first().cloned().ok_or_else(|| format!("process export format kind `{format_kind}` has no MIME claim"))?;
-    let data = if descriptor.is_binary { DslValue::String(base64_codec::base64_standard_encode(&bytes)) } else { DslValue::String(String::from_utf8(bytes).map_err(|error| error.to_string())?) };
-    Ok(Some(Process3dModelExport { filename: format!("process3d{extension}"), data, mime_type, encoding: descriptor.is_binary.then(|| "base64".into()) }))
-}
-
-/// 🗂️ The one table of picked-file formats the process import accepts: the stdio kind each declares and the file extensions
-/// it claims. The picker's accept list, the editor's declared import kinds and the import dispatch all read it.
-/// `stdio.json` is the document as JSON and `stdio.txt` the document in its own DSL; the rest are model files that
-/// become the stock of a fresh document.
-pub const PROCESS3D_MODEL_IMPORT_FORMATS: &[(&str, &[&str])] = &[
-    ("stdio.step", &["stp", "step"]),
-    ("stdio.obj", &["obj"]),
-    ("stdio.stl", &["stl"]),
-    ("stdio.gltf", &["glb"]),
-    ("stdio.json", &["json"]),
-    ("stdio.txt", &["txt"]),
-];
-
-/// 📂️ The file picker's accept list, read from [`PROCESS3D_MODEL_IMPORT_FORMATS`].
-pub fn process3d_model_import_accept() -> String {
-    PROCESS3D_MODEL_IMPORT_FORMATS.iter().flat_map(|(_, extensions)| extensions.iter()).map(|extension| format!(".{extension}")).collect::<Vec<_>>().join(",")
-}
-
-/// 🏷️ The stdio kinds the editor declares as importable, read from [`PROCESS3D_MODEL_IMPORT_FORMATS`].
-pub fn process3d_model_import_stdio_kinds() -> Vec<String> {
-    PROCESS3D_MODEL_IMPORT_FORMATS.iter().map(|(kind, _)| (*kind).to_string()).collect()
-}
-
-fn process3d_model_import_kind(extension: &str) -> Option<&'static str> {
-    PROCESS3D_MODEL_IMPORT_FORMATS.iter().find(|(_, extensions)| extensions.contains(&extension)).map(|(kind, _)| *kind)
-}
-
-pub use semio_s_artifact_process_process3d_model::snapshot::{PROCESS3D_MODEL_DATA_URL_BYTES, PROCESS3D_MODEL_FILE_BYTES};
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Process3dImportError {
-    InputTooLarge,
-    InvalidData(String),
-    UnsupportedFormat,
-    UnsupportedStepUnits,
-    MissingSolid,
-    MultipleSolids,
-    SolidTooLarge,
-}
-
-impl Process3dImportError {
-    /// 🏷️ The stable fault-notice code of this refusal; the editor's notice table owns its localized en and de text.
-    pub fn code(&self) -> &'static str {
-        match self {
-            Self::InputTooLarge => "process3d.media.too-large",
-            Self::InvalidData(_) => "process3d.media.invalid-data",
-            Self::UnsupportedFormat => "process3d.media.unsupported-format",
-            Self::UnsupportedStepUnits => "process3d.media.unsupported-step-units",
-            Self::MissingSolid => "process3d.media.missing-solid",
-            Self::MultipleSolids => "process3d.media.multiple-solids",
-            Self::SolidTooLarge => "process3d.stock.brep-budget",
-        }
-    }
-
-    /// 🎨️ The `{name}` placeholder values of this refusal's notice.
-    pub fn params(&self) -> Vec<(&'static str, String)> {
-        match self {
-            Self::InputTooLarge => vec![("bytes", PROCESS3D_MODEL_FILE_BYTES.to_string())],
-            Self::InvalidData(cause) => vec![("cause", cause.clone())],
-            Self::SolidTooLarge => vec![("maximum", semio_s_artifact_process_process3d_model::snapshot::PROCESS3D_IMPORTED_BREP_PACK_BYTES.to_string())],
-            _ => Vec::new(),
-        }
-    }
-}
-
-impl std::fmt::Display for Process3dImportError {
-    fn fmt(&self, output: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InputTooLarge => write!(output, "Select a model file up to {PROCESS3D_MODEL_FILE_BYTES} bytes."),
-            Self::InvalidData(cause) => write!(output, "The model file could not be decoded: {cause}"),
-            Self::UnsupportedFormat => output.write_str("Select a STEP, OBJ, STL, GLB, JSON, or TXT file."),
-            Self::UnsupportedStepUnits => output.write_str("The STEP model must declare one supported metric length unit."),
-            Self::MissingSolid => output.write_str("The model does not contain a closed solid."),
-            Self::MultipleSolids => output.write_str("Select a model file with one closed solid for the workpiece."),
-            Self::SolidTooLarge => output.write_str("The exact imported geometry exceeds the Process3d document's solid budget."),
-        }
-    }
-}
-
-/// 📥️ Imports exact solid geometry or keeps an open GLB as display-only stock.
-pub fn import_process3d_model(name: &str, data_url: &str) -> Result<Process3dSnapshot, Process3dImportError> {
-    use semio_s_artifact_process_process3d_model::snapshot::{capture_imported_brep, decode_process3d_model_data_url};
-
-    if data_url.len() > PROCESS3D_MODEL_DATA_URL_BYTES {
-        return Err(Process3dImportError::InputTooLarge);
-    }
-    let bytes = decode_process3d_model_data_url(data_url).ok_or_else(|| Process3dImportError::InvalidData("the data URL carries no base64 payload".into()))?;
-    if bytes.len() > PROCESS3D_MODEL_FILE_BYTES as usize {
-        return Err(Process3dImportError::InputTooLarge);
-    }
-    let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
-    if let Some(kind @ ("stdio.json" | "stdio.txt")) = extension.as_deref().and_then(process3d_model_import_kind) {
-        return import_process3d_document(kind, &bytes);
-    }
-    let (importer, label) = match extension.as_deref() {
-        Some("stp" | "step") => (ProcessSolidImporter::Step(StepSolidImporter), "Imported STEP"),
-        Some("obj") => (ProcessSolidImporter::Obj(ObjSolidImporter), "Imported OBJ"),
-        Some("stl") => (ProcessSolidImporter::Stl(StlSolidImporter), "Imported STL"),
-        Some("glb") => (ProcessSolidImporter::Glb(GlbSolidImporter), "Imported GLB"),
-        _ => return Err(Process3dImportError::UnsupportedFormat),
-    };
-
-    let scale = if matches!(&importer, ProcessSolidImporter::Step(_)) {
-        let source = std::str::from_utf8(&bytes).map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
-        semio_s_artifact_stdio_step::step_length_in_metres(source).ok().flatten().ok_or(Process3dImportError::UnsupportedStepUnits)?
-    } else {
-        1.0
-    };
-    let mut kernel = Brep::new();
-    let handles = match ::semio_framework_async::poll::resolve_ready(importer.import(&mut kernel, &bytes, PROCESS3D_TESSELLATION_TOLERANCE)) {
-        Ok(handles) => handles,
-        Err(_) if matches!(importer, ProcessSolidImporter::Glb(_)) => Vec::new(),
-        Err(error) => return Err(Process3dImportError::InvalidData(error.to_string())),
-    };
-    let handle = {
-        let mut solids = handles.into_iter().filter(|handle| kernel.geometry_solid(handle).is_ok());
-        let first = solids.next();
-        if solids.next().is_some() {
-            return Err(Process3dImportError::MultipleSolids);
-        }
-        first
-    };
-    let solid = if let Some(handle) = handle {
-        let handle = if scale == 1.0 { handle } else { kernel.scale_sync(&handle, scale, [0.0; 3]).map_err(|error| Process3dImportError::InvalidData(error.to_string()))? };
-        let shape = kernel.export_shape(&handle).map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
-        capture_imported_brep(&shape).ok_or(Process3dImportError::SolidTooLarge)?
-    } else if matches!(importer, ProcessSolidImporter::Glb(_)) {
-        semio_framework::mesh_io::GlbImporter.import(&bytes).map_err(Process3dImportError::InvalidData)?;
-        WorkingSolid::ImportedMesh { mesh_url: data_url.into() }
-    } else {
-        return Err(Process3dImportError::MissingSolid);
-    };
-    let stock = Stock { material: None, id: "stock".into(), label: label.into(), solid, pose: Pose::default() };
-    Ok(semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&ProcessWorkingScene { stock, steps: Vec::new() }, Default::default()))
-}
-
-/// 📥️ Imports a whole process document from its JSON or DSL text, refusing one that does not parse or does not replay;
-/// the document is rebuilt from its durable scene so its composed children are minted, never trusted from the file.
-fn import_process3d_document(kind: &str, bytes: &[u8]) -> Result<Process3dSnapshot, Process3dImportError> {
-    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot};
-
-    let parsed = if kind == "stdio.json" {
-        crate::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(bytes)
-    } else {
-        crate::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(bytes)
-    };
-    let snapshot = parsed.map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
-    let scene = process_working_scene_from_snapshot(&snapshot);
-    semio_s_artifact_process_process3d_inferences::processed_mesh(&scene, None).map_err(|error| Process3dImportError::InvalidData(error.to_string()))?;
-    Ok(process_working_scene_to_snapshot(&scene, snapshot.workshop))
-}
-
-//#endregion 🔖️MediaImportExport
+#[path = "🔀️exchange/🦀️.rs"]
+pub mod exchange;
+pub use exchange::*;
 
 //#region 🚪️DerivedIoRegistry
 pub mod io_registry {
@@ -459,13 +363,56 @@ pub mod io_registry {
         }
         Err(ComposeError { message: "Process3dComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
     }
+    const EXPORT_STEP_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.step", standard: StandardId("ap214"), subset: SubsetId("*") };
+    const EXPORT_GLTF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId("*") };
+    const EXPORT_OBJ_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.obj", standard: StandardId("3.0"), subset: SubsetId("*") };
+    const EXPORT_STL_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.stl", standard: StandardId("ascii"), subset: SubsetId("*") };
+    const EXPORT_PLY_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.ply", standard: StandardId("1.0"), subset: SubsetId("*") };
+    const EXPORT_DWG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dwg", standard: StandardId("ac1024"), subset: SubsetId("*") };
+    const EXPORT_DXF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId("*") };
+    const EXPORT_PNG_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.png", standard: StandardId("1.2"), subset: SubsetId("*") };
     const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+    const EXPORT_TXT_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+
+    fn compose_export<'a>(sources: &'a [ErasedComposeSource], dialect: Dialect, format: &'static str) -> semio_plugin::ComposeFuture<'a> {
         Box::pin(async move {
+            let failed = |message: String| ComposeError { message, diagnostics: Vec::new() };
             let snapshot = rebuild_native_snapshot(sources)?;
-            let bytes = crate::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            let export = crate::exchange::export_process3d_model(&snapshot, None, format).map_err(failed)?.ok_or_else(|| failed("no workpiece remains to export".into()))?;
+            let semio_framework::DslValue::String(data) = export.data else { return Err(failed("the export carries no file".into())) };
+            let bytes = if export.encoding.is_some() { base64_codec::base64_standard_decode(data.as_bytes()).map_err(|error| failed(error.to_string()))? } else { data.into_bytes() };
+            Ok(ComposedArtifact { dialect, payload: IoPayload::Binary(bytes), diagnostics: crate::exchange::loss_diagnostics(&export.losses), confidence: semio_plugin::io::Confidence::Medium })
         })
+    }
+    fn compose_export_step(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_STEP_DIALECT, "step")
+    }
+    fn compose_export_gltf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_GLTF_DIALECT, "glb")
+    }
+    fn compose_export_obj(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_OBJ_DIALECT, "obj")
+    }
+    fn compose_export_stl(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_STL_DIALECT, "stl")
+    }
+    fn compose_export_ply(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_PLY_DIALECT, "ply")
+    }
+    fn compose_export_dwg(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_DWG_DIALECT, "dwg")
+    }
+    fn compose_export_dxf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_DXF_DIALECT, "dxf")
+    }
+    fn compose_export_png(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_PNG_DIALECT, "png")
+    }
+    fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_JSON_DIALECT, "json")
+    }
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        compose_export(sources, EXPORT_TXT_DIALECT, "txt")
     }
     //#endregion 🔖️ExportEntries
 
@@ -474,7 +421,16 @@ pub mod io_registry {
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<Process3dAnyComposer>(),
+                    ComposerEntry { writes: EXPORT_STEP_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_step },
+                    ComposerEntry { writes: EXPORT_GLTF_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_gltf },
+                    ComposerEntry { writes: EXPORT_OBJ_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_obj },
+                    ComposerEntry { writes: EXPORT_STL_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_stl },
+                    ComposerEntry { writes: EXPORT_PLY_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_ply },
+                    ComposerEntry { writes: EXPORT_DWG_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_dwg },
+                    ComposerEntry { writes: EXPORT_DXF_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_dxf },
+                    ComposerEntry { writes: EXPORT_PNG_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_png },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: EXPORT_TXT_DIALECT, reads: &[PROCESS3D_DIALECT], compose: compose_export_txt },
                 ]
             })
             .as_slice()
@@ -603,14 +559,5 @@ semio_plugin::derive_artifact_facets!(
 );
 
 #[cfg(test)]
-mod gltf_format_tests {
-    #[test]
-    fn process_glb_export_uses_the_schema_owned_format() {
-        let source:serde_json::Value=serde_json::from_str(semio_s_artifact_stdio_gltf_formats::ARTIFACT_DEFINITION_SCHEMA).unwrap();
-        let binary=source["representations"].as_array().unwrap().iter().find(|row|row["extensions"].as_array().is_some_and(|values|values.iter().any(|value|value.as_str()==Some(".glb")))).unwrap();
-        let actual=super::process_export_format("glb").unwrap();
-        assert_eq!(actual.kind_id,binary["id"].as_str().unwrap());
-        assert_eq!(actual.extensions,serde_json::from_value::<Vec<String>>(binary["extensions"].clone()).unwrap());
-        assert_eq!(actual.mimes,serde_json::from_value::<Vec<String>>(binary["mimes"].clone()).unwrap());
-    }
-}
+#[path = "🧪️tests/🔬️exchange/🦀️.rs"]
+mod exchange_tests;

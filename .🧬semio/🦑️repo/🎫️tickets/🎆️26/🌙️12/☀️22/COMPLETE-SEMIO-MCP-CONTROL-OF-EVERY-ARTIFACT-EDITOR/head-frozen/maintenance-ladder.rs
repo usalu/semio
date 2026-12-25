@@ -9,7 +9,6 @@ use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, DOCUMENT_LOA
 use store::os_store::store_schema::ArtifactEnvelope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
-use semio_framework_value::ByteReadSource as _;
 use semio_framework_artifact_reference::ArtifactRef;
 use semio_plugin_instance_children::children_components::ChildComposition;
 use semio_plugin_decl_emission::Emit;
@@ -58,7 +57,7 @@ fn archive_retirement_failure(error:semio_framework_value::OriginalRetirementFai
 /// 📇️ Checks the history head against the saved history bytes and decodes its snapshot, one step each. An absent or stale
 /// head, and one whose snapshot does not decode, loads by replay.
 fn verified_history_head<P: ArtifactPack>(paged: Option<&dyn protocol::RetainedWireByteSource>, whole: Option<&[u8]>) -> Option<store::HydrationHead<P>> {
-    let paged = paged.and_then(|source| (0..source.byte_len()).map(|index| source.byte_at(index)).collect::<Option<Vec<u8>>>());
+    let paged = paged.map(|source| (0..).map_while(|index| source.byte_at(index)).collect::<Vec<u8>>());
     let head = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::current_history_head(paged.as_deref().or(whole)?))?;
     let snapshot = P::decode_pack(&head.state.snapshot).ok()?;
     Some(store::HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) })

@@ -1,0 +1,678 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio-tech.com/schema/trinity/port-graph-rewriting.json",
+  "title": "Port graph rewriting vectors",
+  "type": "object",
+  "required": [
+    "vectors"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "vectors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/vector"
+      }
+    }
+  },
+  "$defs": {
+    "vector": {
+      "type": "object",
+      "required": [
+        "name",
+        "rule",
+        "graph",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "$ref": "#/$defs/rule"
+        },
+        "graph": {
+          "$ref": "#/$defs/graph"
+        },
+        "bindings": {
+          "$ref": "#/$defs/properties"
+        },
+        "selected": {
+          "$ref": "#/$defs/match"
+        },
+        "expected": {
+          "$ref": "#/$defs/expected"
+        }
+      }
+    },
+    "expected": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "matches",
+            "outcome",
+            "steps",
+            "graph"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "matches": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/match"
+              }
+            },
+            "outcome": {
+              "$ref": "#/$defs/outcome"
+            },
+            "steps": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "graph": {
+              "$ref": "#/$defs/graph"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "diagnostics"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "diagnostics": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/diagnostic"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "outcome": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "converged",
+            "completed",
+            "step-limit",
+            "size-limit",
+            "match-limit",
+            "cycle",
+            "cancelled",
+            "refused"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": [
+        "code",
+        "severity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "element": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning"
+          ]
+        }
+      }
+    },
+    "match": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "edges": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "var",
+              "port",
+              "id"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "var": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "properties": {
+      "type": "object"
+    },
+    "direction": {
+      "enum": [
+        "in",
+        "out",
+        "undirected"
+      ]
+    },
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "node"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "port": {
+          "type": "string"
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/port"
+          }
+        },
+        "properties": {
+          "$ref": "#/$defs/properties"
+        }
+      }
+    },
+    "port": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/direction"
+        },
+        "properties": {
+          "$ref": "#/$defs/properties"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/endpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/endpoint"
+        },
+        "properties": {
+          "$ref": "#/$defs/properties"
+        }
+      }
+    },
+    "patternGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "var"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "var": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "ports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "direction": {
+                      "$ref": "#/$defs/direction"
+                    },
+                    "any": {
+                      "type": "boolean"
+                    },
+                    "free": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "ensure": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "var",
+              "source",
+              "target"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "var": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "source": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "target": {
+                "$ref": "#/$defs/endpoint"
+              },
+              "directed": {
+                "type": "boolean"
+              },
+              "ensure": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "expression": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "literal": true,
+        "parameter": {
+          "type": "string"
+        },
+        "property": {
+          "type": "object",
+          "required": [
+            "var",
+            "property"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "var": {
+              "type": "string"
+            },
+            "property": {
+              "type": "string"
+            }
+          }
+        },
+        "unary": {
+          "type": "object",
+          "required": [
+            "operator",
+            "operand"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "operator": {
+              "enum": [
+                "not",
+                "negate"
+              ]
+            },
+            "operand": {
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        "binary": {
+          "type": "object",
+          "required": [
+            "operator",
+            "left",
+            "right"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "operator": {
+              "enum": [
+                "add",
+                "subtract",
+                "multiply",
+                "divide",
+                "modulo",
+                "equal",
+                "notEqual",
+                "less",
+                "lessEqual",
+                "greater",
+                "greaterEqual",
+                "and",
+                "or"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/expression"
+            },
+            "right": {
+              "$ref": "#/$defs/expression"
+            }
+          }
+        },
+        "port": {
+          "type": "object",
+          "required": [
+            "var",
+            "port",
+            "property"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "var": {
+              "type": "string"
+            },
+            "port": {
+              "type": "string"
+            },
+            "property": {
+              "type": "string"
+            }
+          }
+        },
+        "degree": {
+          "type": "object",
+          "required": [
+            "var"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "var": {
+              "type": "string"
+            }
+          }
+        },
+        "in": {
+          "type": "object",
+          "required": [
+            "value",
+            "options"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/expression"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        "call": {
+          "type": "object",
+          "required": [
+            "function",
+            "arguments"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "function": {
+              "enum": [
+                "min",
+                "max",
+                "abs",
+                "floor",
+                "ceil",
+                "round",
+                "sin",
+                "cos",
+                "length",
+                "contains",
+                "startsWith",
+                "endsWith",
+                "coalesce"
+              ]
+            },
+            "arguments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "$ref": "#/$defs/patternGraph"
+        },
+        "forbidden": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "group": {
+                "type": "string"
+              },
+              "pattern": {
+                "$ref": "#/$defs/patternGraph"
+              },
+              "condition": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        "condition": {
+          "$ref": "#/$defs/expression"
+        },
+        "right": {
+          "$ref": "#/$defs/patternGraph"
+        },
+        "assignments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "var",
+              "property",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "var": {
+                "type": "string"
+              },
+              "property": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          }
+        },
+        "strategy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "once",
+                "all",
+                "exhaustive"
+              ]
+            },
+            "dangling": {
+              "enum": [
+                "delete",
+                "refuse"
+              ]
+            },
+            "injective": {
+              "type": "boolean"
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "steps": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "elements": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "matches": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "times": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

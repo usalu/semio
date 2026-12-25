@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "surface.sweep1",
   "version": "1.0.0",
-  "label": {"native": {"en": "Sweep1", "de": "Sweep (1 Schiene)"}, "reuse": {"en": "Sweep1", "de": "Sweep (1 Schiene)"}},
+  "label": {"native": {"en": "Sweep (1 Rail)", "de": "Sweep (1 Schiene)"}, "reuse": {"en": "Sweep (1 Rail)", "de": "Sweep (1 Schiene)"}},
   "key": "w",
   "produces": {"typology": "spatial.shape.surface.sweep1"},
   "interaction": {
@@ -703,8 +703,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"},
-              "reuse": {"en": "Press Enter to create the sweep", "de": "Enter drücken, um den Sweep zu erzeugen"}
+              "native": {"en": "Click or press Enter to create the sweep", "de": "Klicken oder Enter drücken, um den Sweep zu erzeugen"},
+              "reuse": {"en": "Click or press Enter to create the sweep", "de": "Klicken oder Enter drücken, um den Sweep zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

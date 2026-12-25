@@ -2,12 +2,12 @@
 
 async fn edit_in_window(app: &mut EnergyEditorApp, utility: &str, action: &str, args: Vec<(&str, semio_plugin::DslValue)>) {
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(semio_plugin::ViewModel {
+    meta.view_state = Some(std::sync::Arc::new(semio_plugin::ViewModel {
         window_id: Some("window-1".into()),
         window_instances: vec![semio_framework::ViewWindowInstance { id: "window-1".into(), window_kind_id: model_window::WINDOW_KIND_ID.into() }],
         active_utility_id: Some(utility.into()),
         ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-    });
+    }));
     let args = semio_plugin::DslValue::Object(args.into_iter().map(|(key, value)| (key.to_string(), value)).collect());
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
     semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action} settles: {fault:?}"));

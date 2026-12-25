@@ -140,7 +140,7 @@ pub(crate) fn cut_range_mutations(snapshot: &AviSnapshot, value: &str) -> Result
 }
 /// ✂️ The localized `cut-frames` command: a revision-guarded range cut dispatched by the transport trim.
 pub(crate) fn cut_frames_command() -> semio_plugin::CommandDefinition {
-    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), "document", ActionKind::Mutation).with_args([
+    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), "document", ActionKind::Mutation).destructive().describe(semio_ui_locale::LocalizedLabel::native("Cuts the video to the given frame range, written as start-end, and discards all frames outside that range.", "Schneidet das Video auf den angegebenen, als Start-Ende notierten Framebereich zu und verwirft alle Frames außerhalb.")).with_args([
         ActionArgDef::document_revision("revision", semio_ui_locale::LocalizedLabel::native("Document revision", "Dokumentrevision")),
         ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Range (start-end)", "Bereich (Start-Ende)")).required(),
     ]);

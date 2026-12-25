@@ -6,10 +6,10 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
   const renameLabel = useLabelFormatter("ui.host.treeRename");
   const [draft, setDraft] = React.useState(value);
   const done = React.useRef(false);
-  const finish = (name: string | null, refocus: boolean): void => {
+  const finish = (next: string | null, refocus: boolean): void => {
     if (done.current) return;
     done.current = true;
-    onDone(name === value ? null : name, refocus);
+    onDone(next === value ? null : next, refocus);
   };
   return (
     <input

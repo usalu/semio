@@ -17,6 +17,7 @@ fn cell_value(value: &semio_framework_value::DslValue) -> Result<XlsxCellValue, 
     match value {
         semio_framework_value::DslValue::Null => Ok(XlsxCellValue::Empty),
         semio_framework_value::DslValue::Bool(flag) => Ok(XlsxCellValue::Boolean(*flag)),
+        semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(word)) if *word > crate::standards::v1::subsets::any::io::tables::EXACT_INTEGER => Ok(XlsxCellValue::InlineString(word.to_string())),
         semio_framework_value::DslValue::Number(_) => value.as_f64().map(XlsxCellValue::Number).ok_or_else(|| export_error(format!("program->xlsx: number {value:?} is not representable as f64"))),
         semio_framework_value::DslValue::String(text) => Ok(XlsxCellValue::InlineString(text.clone())),
         semio_framework_value::DslValue::Bytes(_) | semio_framework_value::DslValue::Array(_) | semio_framework_value::DslValue::Object(_) => Ok(XlsxCellValue::InlineString(semio_framework_pack_json::to_json_string(value))),
@@ -24,7 +25,7 @@ fn cell_value(value: &semio_framework_value::DslValue) -> Result<XlsxCellValue, 
 }
 
 pub fn serialize(snapshot: &ProgramSnapshot) -> Result<XlsxSnapshot, semio_framework_diagnostic::TextError> {
-    let tables = crate::standards::v1::subsets::any::io::program_export_tables(snapshot).map_err(export_error)?;
+    let tables = crate::standards::v1::subsets::any::io::tables::program_export_tables(snapshot).map_err(export_error)?;
     let mut sheets = Vec::with_capacity(tables.len());
     for table in tables {
         let columns: Vec<String> = table.rows.iter().flat_map(|row| row.iter().map(|(key, _)| key.clone())).collect::<BTreeSet<_>>().into_iter().collect();

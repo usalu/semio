@@ -8,11 +8,11 @@ impl Wfc3dInferenceJob {
         self.child_commit = self.child.as_mut().expect("WFC child").take_completed_commit();
         self.cursor = 0;
         self.stage = Wfc3dInferenceStage::MapCommit;
-        self.stage_preview(context)
+        self.announce_stage(context)
     }
 
     /// ⏭️ Runs the bounded compile, map and encode spans; a child or restore turn is requested, never taken here.
-    fn run(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Wfc3dInferenceJobRun {
+    pub(crate) fn run(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Wfc3dInferenceJobRun {
         loop {
             context.set_stage(match self.stage {
                 Wfc3dInferenceStage::Tiles => "wfc3d.infer.tiles",
@@ -51,7 +51,7 @@ impl Wfc3dInferenceJob {
                         if let Err(error) = self.start_child() {
                             return self.stage_fault(error.into_bytes());
                         }
-                        return self.stage_preview(context);
+                        return self.announce_stage(context);
                     }
                     if self.restore_done {
                         let child = self.restore.as_mut().expect("restore job").take_job();
@@ -62,7 +62,7 @@ impl Wfc3dInferenceJob {
                         self.topology = None;
                         self.fixed.clear();
                         self.stage = Wfc3dInferenceStage::Solve;
-                        return self.stage_preview(context);
+                        return self.announce_stage(context);
                     }
                     return Wfc3dInferenceJobRun::StepRestore;
                 }

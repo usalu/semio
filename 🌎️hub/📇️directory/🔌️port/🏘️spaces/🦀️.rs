@@ -26,6 +26,10 @@ pub trait SpaceDirectory: Send + Sync + 'static {
     /// 🏛️ One keyset-ordered bounded administration member window (`user_id ASC`), projected to
     /// display columns inside the backend so no credential-bearing record is ever constructed.
     async fn list_space_administration_members_page(&self, space_id: &str, after_user_id: Option<&str>, limit: usize) -> DirectoryResult<Vec<SpaceAdministrationMemberRow>>;
+    /// 📎️ Records that the payload addressed by `hash` was uploaded to `space_id`; idempotent.
+    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()>;
+    /// 🔑️ Whether `space_id` may reference and read the payload addressed by `hash`.
+    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool>;
 }
 //#endregion SpaceDirectory
 

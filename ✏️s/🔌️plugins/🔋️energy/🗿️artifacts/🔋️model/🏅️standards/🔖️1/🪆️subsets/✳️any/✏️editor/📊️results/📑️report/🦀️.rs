@@ -34,6 +34,14 @@ pub fn number(value: f64, decimals: usize, locale: Locale) -> String {
     }
 }
 
+/// ✏️ A stored value as an input or cell shows it: every digit, decimal comma in German.
+pub fn entry(value: f64, locale: Locale) -> String {
+    match locale {
+        Locale::En => value.to_string(),
+        Locale::De => value.to_string().replace('.', ","),
+    }
+}
+
 pub fn month_name(month: u8, locale: Locale) -> &'static str {
     MONTHS[usize::from(locale == Locale::De)][usize::from(month.clamp(1, 12) - 1)]
 }
@@ -370,7 +378,7 @@ pub fn monthly_chart(figures: &LedgerFigures, locale: Locale) -> ChartView {
     let shown = if end_uses.len() > 8 { 7 } else { end_uses.len() };
     let mut series: Vec<ChartSeries> = end_uses[..shown].iter().map(|(end_use, _)| ChartSeries { label: end_use_label(*end_use, locale).to_string(), values: values(*end_use) }).collect();
     if shown < end_uses.len() {
-        let rest = end_uses[shown..].iter().fold(vec![0.0; months.len()], |total, (end_use, _)| total.iter().zip(values(*end_use)).map(|(a, b)| a + b).collect());
+        let rest = end_uses[shown..].iter().fold(vec![0.0_f64; months.len()], |total, (end_use, _)| total.iter().zip(values(*end_use)).map(|(a, b)| a + b).collect());
         series.push(ChartSeries { label: say(locale, "Other", "Sonstiges").into(), values: rest });
     }
     ChartView { kind: ChartKind::StackedColumns, x_title: say(locale, "Month", "Monat").into(), y_title: say(locale, "Energy [kWh]", "Energie [kWh]").into(), x_ticks: months.iter().enumerate().map(|(index, (month, _, _))| (index, month_name(*month, locale).to_string())).collect(), series, width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }

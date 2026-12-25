@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "transform.scale1d",
   "version": "1.0.0",
-  "label": {"native": {"en": "Scale1D", "de": "Skalieren 1D"}, "reuse": {"en": "Scale1D", "de": "Skalieren 1D"}},
+  "label": {"native": {"en": "Scale in 1D", "de": "1D-Skalierung"}, "reuse": {"en": "Scale in 1D", "de": "1D-Skalierung"}},
   "key": "sx",
   "produces": {"typology": "spatial.shape.transform.scale1d"},
   "definitions": [

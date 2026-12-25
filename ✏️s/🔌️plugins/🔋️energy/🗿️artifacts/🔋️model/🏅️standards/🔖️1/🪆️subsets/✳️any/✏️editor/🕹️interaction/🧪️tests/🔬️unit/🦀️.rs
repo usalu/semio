@@ -16,13 +16,13 @@ async fn definition_declares_every_granularity_once() {
 
 #[semio_framework_async_macros::async_test]
 async fn entity_kind_resolves_the_bestest_families_and_refuses_strangers() {
-    let snapshot = crate::snapshot::energy_snapshot_with_state(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA, &crate::examples::bestest_600::model(), None);
-    let model = &snapshot.model;
-    let zone = energy_target_id(model.zones[0].id);
-    let surface = energy_target_id(model.surfaces[0].id);
-    let window = energy_target_id(model.fenestrations[0].id);
-    let material = energy_target_id(model.materials[0].id);
-    let construction = energy_target_id(model.constructions[0].id);
+    let snapshot = EnergyModelSnapshot::from_model(&crate::examples::bestest_600::model()).expect("admissible fixture model");
+    let view = snapshot.model.read();
+    let zone = energy_target_id(view.zones.get(0).expect("zone").id);
+    let surface = energy_target_id(view.surfaces.get(0).expect("surface").id);
+    let window = energy_target_id(view.fenestrations.get(0).expect("window").id);
+    let material = energy_target_id(view.materials.get(0).expect("material").id);
+    let construction = energy_target_id(view.constructions.get(0).expect("construction").id);
     assert_eq!(energy_entity_kind(&snapshot, &zone), Some(ENERGY_GRANULARITY_ZONE));
     assert_eq!(energy_entity_kind(&snapshot, &surface), Some(ENERGY_GRANULARITY_SURFACE));
     assert_eq!(energy_entity_kind(&snapshot, &window), Some(ENERGY_GRANULARITY_FENESTRATION));

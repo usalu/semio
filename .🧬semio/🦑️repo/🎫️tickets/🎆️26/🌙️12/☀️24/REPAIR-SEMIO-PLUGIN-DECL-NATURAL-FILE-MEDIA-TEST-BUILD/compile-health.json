@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-decl-natural-file-media",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m20",
+ "atMs": 1798125003093,
+ "digest": "16c88054c07eb2e6",
+ "firstError": {
+  "target": "lib:semio_plugin_decl_natural_file_media",
+  "message": "couldn't find file `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🧪️tests/🔬️open-extensions/🦀️.rs`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/🦀️.rs",
+  "line": 719
+ }
+}

@@ -171,3 +171,52 @@ Read every inverse. Delete tile restores restrictions before pins (the returned 
 ## Final full run (23 December, 20:49 UTC)
 
 `wfc-frozen.sh … 🧱️grid3d test --workspace --no-fail-fast`, run `20261223T204930387Z-58889-9ezomd`: 390 passed, 0 failed, 2 ignored (the two fixture emitters) in 22 test binaries. `lost-tests.py`: no test absent.
+
+## Final run with import and export (24 December, `tree2`)
+
+- Full run `20261224T004232249Z-61725-xenq4o`: 401 passed, 1 failed, 2 ignored in 22 test binaries. The failure was the action bridge test calling `exportMedia` without `format`.
+- Fixed: `format` is declared required; the test takes required selects from the declaration and a small file for `importMediaFile`; a missing format is a refusal case in the action-arguments fixture. Added: undoing an import restores the document; every export loss has an English and German text. `media` tests no longer need `Debug` on `Emit`.
+- Rerun of the editor and snapshot packages `20261224T013407573Z-29859-as2vhh`: 112 and 21 passed, 0 failed.
+- `lost-tests.py`: one name absent, `io_declares_the_stdio_txt_channel_and_no_foreign_entries`, renamed to `io_declares_its_stdio_kinds_and_no_foreign_entries`.
+
+## A refused file says why (24 December, written, not compiled)
+
+Pattern of grid2d. `export_file` and `import_file` return the framework `Notice`; one `REFUSALS` table in `🚪️io/🔀️exchange` (English and German, what is wrong and what to do, `{places}`) feeds the exchange and the editor's fault notices. The fault is the reason's code with its places; its message holds both texts as data. A parser's finding is marked "Technical detail". The loss notice is unchanged.
+
+| Code | When |
+| --- | --- |
+| `wfc.grid3d.export.format` | a format that is not offered |
+| `wfc.grid3d.export.nothing-placed` | a mesh or picture with no placed cell |
+| `wfc.grid3d.export.encoder` | a writer failed |
+| `wfc.grid3d.export.too-large` | the file does not fit one download |
+| `wfc.grid3d.import.extension` | neither .json nor .txt |
+| `wfc.grid3d.import.encoding` | not UTF-8 |
+| `wfc.grid3d.import.json` | unreadable JSON |
+| `wfc.grid3d.import.text` | unreadable text, with the line |
+| `wfc.grid3d.import.document` | another document schema |
+| `wfc.grid3d.import.member` | a member the document cannot hold |
+
+The former `wfc.grid3d.media.*` codes are gone. Cases: `refused` in the exchange fixture (one per import reason, checked in both languages and as data), the two export refusals in the unit test, and a law that every row fills its places in both languages. Encoder and size limit have no triggering case, only the law.
+
+## The run as the mounted editor shows it (24 December, written, not compiled)
+
+`✏️editor/🧪️tests/🎞️mounted-run`: six cases on an 8 × 8 × 6 blocks document opened by `importMediaFile`, driven by the tool-run actions and read through `render`: live preview with two differing intermediate states; pause and resume to the uninterrupted result; one step per command in window and inspector; cancel and restart; an edit during the run; a pin during a pause. The pin is taken from the run with the next seed, so respecting it differs from repeating the first result. No product code changed besides mounting the module.
+
+Unconfirmed until the run: how far one host turn drives the job, that a step advances `completed` by exactly one, that an aborted run accepts a new start without dismissal, and that a paused run restarted by an edit computes nothing until resumed.
+
+The cancel case also reads window and inspector while the run is still `aborting`. By reading, grid3d has no fault there: every reader goes through `select_fill_payload`, which refuses `Aborting` and `Aborted`, and the grid window reads no run.
+
+wfc3d's fault (a preview folded ahead of the run) does not occur here by reading: grid3d keeps no fold or record of its own, and preview, inspector, keep and export all take `preview::shown_payload` from the run view. Added: keep during a pause pins as many cells as the preview's status says are decided; keep after cancel is refused as `nothing-shown` and changes nothing. How a retained refusal reaches a test (dispatch result, fault page or effect) is unconfirmed, so the case collects all three.
+
+Changed while the chain run of 10:43 was compiling (so not in it): the mounted tests now send `builder.command` verbs by command address and declared actions by id (the first version sent all by id, which answers `interactive-job.unknown-key`). Added: every verb offered by keybindings, both windows and both panels is declared, and a command among them is `Migrated` and known to `command_from_action`. Missing arguments are accepted there; only `app.command.unsupported` fails.
+
+## Solve and collapse during a paused run
+
+Fault by reading: a start on a live lane is refused as busy (silent), and Collapse Selected beside a full Solve started a second run. Now one rule (`production-contract.md`, last section), written, not compiled:
+
+- With a run of either fill tool live or paused, Solve and Collapse Selected start nothing: they leave the asked scope for that run (`request_scope`, keyed by instance and run) and resume it.
+- The job searches anew inside the run only when the scope differs, holding every cell decided in its codes as fixed. The old engine job closes with the run.
+- A contradiction with held cells ends with `held-contradiction`, which names them as the possible reason and offers a new solve (English and German). No mounted case for it.
+- While a cancelled run is still closing: `wfc.grid3d.fill.closing`.
+- There is one run tool, `fill`. The `collapse` tool, its definition and the window config field `collapse_cells` (with its mutation) are gone, so the run panel and toolbar offer no second start. Without a run, Solve and Collapse Selected plan what the next run searches (`plan_scope`); a panel start without a plan searches every cell, and a rebuilt job keeps the scope of its run. `collapse-selected` now publishes to the host only.
+- Mounted cases: solving again during a pause, collapsing another selection, collapsing during a paused full solve, solving during a paused collapse. Mounted apps now get their own instance id.

@@ -185,12 +185,11 @@ async fn solid_color_still_round_trips() {
     assert!(err < 5.0, "solid MAE too high: {err}");
 }
 
-/// 🚫 Progressive (SOF2) must be a typed `Unsupported` error, never
-/// silently decoded — hand-crafted minimal SOF2 segment.
+/// 🚫 Lossless (SOF3) must be a typed `Unsupported` error, never silently decoded — hand-crafted minimal SOF3 segment.
 #[semio_framework_async_macros::async_test]
-async fn progressive_sof2_is_explicit_unsupported() {
+async fn lossless_sof3_is_explicit_unsupported() {
     let mut bytes = vec![0xFFu8, 0xD8];
-    bytes.extend_from_slice(&[0xFF, 0xC2, 0x00, 0x0B, 0x08, 0x00, 0x08, 0x00, 0x08, 0x01, 0x01, 0x11, 0x00]);
+    bytes.extend_from_slice(&[0xFF, 0xC3, 0x00, 0x0B, 0x08, 0x00, 0x08, 0x00, 0x08, 0x01, 0x01, 0x11, 0x00]);
     bytes.extend_from_slice(&[0xFF, 0xD9]);
     let result = decode_jpg(&bytes);
     assert!(matches!(result, Err(JpgError::Unsupported(_))), "expected Unsupported, got {result:?}");

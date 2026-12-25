@@ -10,11 +10,15 @@ pub fn diff(payload: &ChangeRegion, base: &Fem2dSnapshotValue) -> protocol::Muta
     let Some(existing) = base.regions.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Region \"{}\" does not exist.", payload.id), [payload.id.clone()]);
     };
-    let candidate = payload.patch.candidate(existing);
+    let patch = match payload.effective_patch(existing) {
+        Ok(patch) => patch,
+        Err((code, reason)) => return protocol::MutationOutcome::error(code, format!("Region \"{}\" {reason}.", payload.id), [payload.id.clone()]),
+    };
+    let candidate = patch.candidate(existing);
     if let Some(rejection) = guards::material_reference(base, &candidate.material_id) { return rejection; }
     if let Some(rejection) = guards::region_geometry(&candidate) { return rejection; }
     if candidate == *existing {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Region \"{}\" already has the supplied properties.", payload.id));
     }
-    protocol::MutationOutcome::new(Fem2dDiff { regions: Some(Fem2dRegionsDelta { modified: vec![Fem2dRegionsModification { id: payload.id.clone(), patch: payload.patch.clone() }], ..Default::default() }), ..Default::default() })
+    protocol::MutationOutcome::new(Fem2dDiff { regions: Some(Fem2dRegionsDelta { modified: vec![Fem2dRegionsModification { id: payload.id.clone(), patch }], ..Default::default() }), ..Default::default() })
 }

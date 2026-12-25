@@ -1,0 +1,109 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -0,0 +1,88 @@
++/// 🪫️ The Demo document loads into a live runtime the way a host drives it, with the retained items of every live cleanup
++/// pass running out after each possible count and the turn's time running out at a step boundary. No clock and no chance
++/// decide where: the count of the pass and the number of the turn do.
++#[semio_framework_async_macros::async_test]
++async fn demo_load_survives_a_grant_that_runs_out_at_any_step() {
++    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
++    let files = demo_archive_files().await;
++    let whole = load_demo(&files, None).await;
++    for items in fixture["items"].as_array().unwrap() {
++        let items = items.as_u64().unwrap() as usize;
++        assert_eq!(load_demo(&files, Some(items)).await, whole, "{items} retained items per cleanup pass");
++    }
++}
++
++async fn demo_archive_files() -> semio_os_kernel::os_store::serialization::ArtifactPackFiles {
++    let mut app = context::app().await;
++    let command = RasterCommand::SetActiveExample(semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() });
++    let result = context::dispatch(&mut app, command).await;
++    result.requested_effects.into_iter().find_map(|effect| match effect {
++        semio_framework::kernel::Effect::LoadDocument { pack, spr } | semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. } => Some(semio_os_kernel::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }),
++        _ => None,
++    }).expect("the Demo publishes its document load")
++}
++
++/// 🛬️ One whole load and what it shows: the archive's counts and the rendered composite. `items` bounds the retained items
++/// of each turn's live cleanup pass; the poll that follows is funded, as the host's next plain poll is.
++async fn load_demo(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, items: Option<usize>) -> (u64, u64, String) {
++    use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
++    use semio_plugin::artifact_app_laws::{self, fixture_renew_turn, plugin_admit_document_load, plugin_poll_document_load, OriginalFixtureCaller, OriginalFixtureScope};
++    use semio_plugin::plugin_runtime::{plugin_destroy_app, plugin_step_close_cleanup, plugin_step_live_cleanup, PluginRuntime, RuntimeAppCell, LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN};
++    use semio_plugin::{AppInstance, EditorApp, PluginApp};
++    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
++
++    let policy = raster_mounted_owner_policy();
++    let mut scope = OriginalFixtureScope::admit();
++    let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++    app.bind_instance_id(1).await;
++    let runtime = PluginRuntime::new(policy).expect("runtime");
++    let cell = std::sync::Arc::new(RuntimeAppCell::new(AppInstance { id: 1, app, surface_contexts: Default::default() }, policy));
++    runtime.instances.borrow_mut().insert_admitted(1, cell.clone());
++    let cx = scope.cx();
++    plugin_admit_document_load(&runtime, 1, files, &mut artifact_app_laws::fixture_identity(), cx).await.expect("admit the Demo archive");
++    let (grant, _) = cx.original_turn_ceiling();
++    let mut finished = None;
++    for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the cleanup turn");
++        let narrowed = semio_framework_value::RetainedCloneGrant { maximum_items: items.map_or(grant.maximum_items, |items| items), ..cx.retained_grant() };
++        let spent_after = items.map(|items| turn % (items + 2));
++        cx.with_retained_loan(narrowed, |cx| {
++            for pass in 0..LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN {
++                if spent_after == Some(pass) {
++                    cx.consume_fuel(cx.fuel_remaining());
++                }
++                if !plugin_step_live_cleanup(&runtime, cx)? {
++                    break;
++                }
++            }
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("turn {turn}, {items:?} items: live cleanup failed: {failure:?}"));
++        let status = plugin_poll_document_load(&runtime, 1, &mut artifact_app_laws::fixture_identity(), cx).await.unwrap_or_else(|failure| panic!("turn {turn}, {items:?} items: poll failed: {failure:?}"));
++        match status.state {
++            DocumentArchiveLoadState::Ready => {
++                finished = Some((status.completed, status.total));
++                break;
++            }
++            DocumentArchiveLoadState::Running => {}
++            state => panic!("turn {turn}, {items:?} items: the load ended {state:?}"),
++        }
++    }
++    let (completed, total) = finished.unwrap_or_else(|| panic!("{items:?} items: the Demo load never finished"));
++    let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++    let shown = {
++        let mut instance = cell.host_instance().expect("the loaded instance");
++        instance.app.acknowledge_document_archive_load(artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION).expect("acknowledge the Demo archive");
++        artifact_app_laws::render_registered_fixture_app(&mut instance.app, body, &context::raster_view_state(), cx).await.expect("render the loaded Demo")
++    };
++    drop(cell);
++    plugin_destroy_app(&runtime, 1).await.expect("discard the instance");
++    for _ in 0..OriginalFixtureCaller::maximum_turns() {
++        if runtime.close_quarantine.borrow().get(1).is_none() {
++            break;
++        }
++        fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the close turn");
++        plugin_step_close_cleanup(&runtime, cx).expect("close the instance");
++    }
++    (completed, total, shown)
++}
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json
+@@ -0,0 +1,3 @@
++{
++  "items": [0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24]
++}
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🦀️.rs
+@@ -4,3 +4,4 @@
+ extern crate semio_os_kernel as store;
+ #[path = "🧪️.rs"]
+ mod unit_tests;
++include!("../🔬️unit/🪫️load-grant-sweep/🦀️.rs");

@@ -1,0 +1,102 @@
+{
+ "name": "miss-not-injective",
+ "hand": "Two variables, one node.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "explanation": {
+   "reason": "notInjective",
+   "elementOneOf": [
+    "x",
+    "y"
+   ],
+   "maxPartialSize": 1
+  },
+  "truncated": false,
+  "matches": [],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

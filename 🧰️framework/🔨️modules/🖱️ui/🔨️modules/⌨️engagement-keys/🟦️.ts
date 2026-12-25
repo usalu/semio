@@ -68,10 +68,15 @@ export function engagementShortcutOption(event: EngagementKeyEvent, options: rea
   return options.find((option) => option.shortcut !== undefined && parseKeybindingChords(overrides[engagementShortcutControlId(option.id)] ?? option.shortcut).some((chord) => matchesChord(event, chord)));
 }
 
+/** ↩️ The option that takes a running tool one step back: the one bound to Backspace. */
+export function engagementStepBackOption<T extends EngagementKeyOption>(options: readonly T[]): T | undefined {
+  return options.find((option) => option.shortcut?.split(",").some((chord) => chord.trim().toLowerCase() === "backspace"));
+}
+
 /** 🖱️ The option a right-click in the viewport of a running tool takes: the one the tool binds to the right button,
  * else the one that steps back (bound to Backspace). Without either a right-click ends the tool. */
 export function engagementContextOption<T extends EngagementKeyOption>(options: readonly T[]): T | undefined {
-  return options.find((option) => option.detail?.toLowerCase() === "rightclick") ?? options.find((option) => option.shortcut?.split(",").some((chord) => chord.trim().toLowerCase() === "backspace"));
+  return options.find((option) => option.detail?.toLowerCase() === "rightclick") ?? engagementStepBackOption(options);
 }
 
 /**
@@ -84,6 +89,10 @@ export function engagementContextOption<T extends EngagementKeyOption>(options: 
 export function engagementKeyCommand(state: EngagementKeyState, event: EngagementKeyEvent): EngagementKeyCommand | null {
   if (!state.sessionActive || state.surface === "typing" || !engagementIsKeyed(state.options)) return null;
   const { key } = event;
+  if (!state.draft && (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && key.toLowerCase() === "z") {
+    const back = engagementStepBackOption(state.options);
+    return back ? { kind: "select", id: back.id } : null;
+  }
   if ((key === "Enter" || key === "Backspace" || key === " ") && state.surface === "control") return null;
   if (key === " ") return null;
   const arrow = key.startsWith("Arrow");

@@ -5,6 +5,20 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Command;
 
+
+#[path = "../../📚️library/🏗️build/🌐️remote-cache/🛜️store-reach/🦀️.rs"]
+mod store_reach;
+
+/// 🛜️ Whether the store the checkout names is a network mount whose server does not answer; then says so and gives this process and its children a store root that fails at once.
+/// @see ../../📚️library/🏗️build/🌐️remote-cache/🛜️store-reach/🦀️.rs
+fn store_unreachable(root: &std::path::Path) -> bool {
+    let Some(store) = std::fs::read(root.join(".cache").join("f").join("machine.json")).ok().and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok()).and_then(|machine| machine["storeRoot"].as_str().map(str::to_owned)) else { return false };
+    let Some(line) = store_reach::refusal(&store, std::env::var("SEMIO_LANGUAGE").ok().as_deref()) else { return false };
+    eprintln!("{line}");
+    std::env::set_var("SEMIO_FLEET_STORE_ROOT", store_reach::UNREACHABLE_ROOT);
+    true
+}
+
 fn main() -> std::process::ExitCode {
     semio_framework_repo_cli::open_files::raise();
     let process: Vec<OsString> = std::env::args_os().collect();
@@ -79,7 +93,8 @@ fn repository(mut original: Vec<OsString>) {
         if let Some(code) = entrypoint::run_native_build(&argv) { finish(code); }
     }
     let early_task_plan = (unicode && unicode_root && !local_query).then(|| repo_cli::script_runtime::early_task_plan(&argv)).flatten();
-    let ensure_mesh = || if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); };
+    let store_unreachable = !local_query && gated.as_ref().is_some_and(|root| store_unreachable(root));
+    let ensure_mesh = || if let Some(root) = gated.as_ref().filter(|_| !store_unreachable) { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); };
     let mesh_deferred = early_task_plan.is_some();
     if !mesh_deferred { ensure_mesh(); }
     if unicode {

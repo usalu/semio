@@ -20,3 +20,5 @@ gestures-typed-line-1223.patch
 edit-hash-1223.patch
 views-1223-1223e.patch
 pending-kept-1223.patch
+per-edit-topology-1223.patch
+ifc-import-staged-1223.patch   # with read_curtain_openings starting from the openings already read; the patch as written drops them

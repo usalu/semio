@@ -4,14 +4,14 @@
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
 import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
-import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { guestRefusalFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
-import type { Effect } from "@semio-tech/framework";
+import { SemioFaultError, type Effect } from "@semio-tech/framework";
 import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { fileChooserAllowedV1, FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
@@ -23,7 +23,7 @@ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bund
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
-import { exampleRestoredAfterUnappliedLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -94,6 +94,8 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
     const signal = ownedLoad === undefined ? task.signal : AbortSignal.any([task.signal, ownedLoad.signal]);
     signal.addEventListener("abort", () => core.documentLoadGateRef.current.markCancelling(baseSession.pluginId, baseSession.instanceId), { once: true });
     const exampleKey = programHistoryKeyV1(baseSession);
+    const committed = core.committedExamplesByProgramRef.current.get(exampleKey);
+    const replacedExample = (committed !== undefined && committed.inputSeq === effectOwner.inputSeq ? core.exampleBeforePickByProgramRef.current.get(exampleKey) : committed?.exampleId) ?? "";
     let restored = false;
     const restoreExample = () => {
       if (restored || core.focusedExampleProgramRef.current !== exampleKey) return;
@@ -126,6 +128,7 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
       }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
       ownedLoad?.finish(loaded);
       if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
+      if (loaded && sprBytes.length > 0) noteReplacedExampleV1(core.committedExamplesByProgramRef, exampleKey, replacedExample);
       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
       return loaded;
     } catch (error) {
@@ -144,8 +147,25 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
   return false;
 }
 
+/** 🚫️ The refusal the program itself gave for a file, `null` for a transfer fault (file unreadable, connection lost). */
+function programRefusalV1(error: unknown) {
+  if (error instanceof SemioFaultError) return ["edge", "renderer", "os"].includes(error.fault.origin) ? null : error.fault;
+  return error instanceof Error ? guestRefusalFaultV1(error.message) : null;
+}
+
 /** 📂️ Reads the files the user picks and imports them through the program's import action. */
-export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+export async function applyRequestFileOpenEffect(request: Parameters<typeof importRequestedFilesV1>[0]): Promise<void> {
+  if (preselectedFilesV1(request.effect) === undefined && !fileChooserAllowedV1()) {
+    request.core.documentTransferRef.current.notifyDocumentTransfer("file-chooser-blocked", "", "warning", {
+      retry: () => { void applyRequestFileOpenEffect(request).catch((error: unknown) => console.error("[os-shell] file chooser retry failed", error)); },
+    });
+    return;
+  }
+  await importRequestedFilesV1(request);
+}
+
+/** 📥️ Takes the files of one open request, picked or dropped, into the program. */
+async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }: Pick<ShellCoreAfterSpawnedSession, "uiTerminologyRef" | "showTransientNoticeRef" | "loadedPlugins" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
   readonly effect: Extract<Effect, Readonly<Record<"requestFileOpen", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly core: ShellCoreAfterSpawnedSession;
@@ -245,6 +265,12 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
     const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
   } catch (error) {
+    const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
+    if (refusal !== null) {
+      const notice = settledFaultNoticeV1(refusal, baseSession.app, uiTerminologyRef.current);
+      showTransientNoticeRef.current(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+      return;
+    }
     if (selected === undefined) throw error;
     if (error instanceof FileOpenSizeRefusalV1) {
       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });

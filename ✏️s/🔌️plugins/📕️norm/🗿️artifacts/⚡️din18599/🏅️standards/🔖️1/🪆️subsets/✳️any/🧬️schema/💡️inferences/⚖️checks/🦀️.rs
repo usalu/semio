@@ -79,7 +79,7 @@ pub use norm_tables::*;
 
 #[path = "☀️potsdam-irradiance/🦀️.rs"]
 mod potsdam_irradiance;
-pub use potsdam_irradiance::potsdam_irradiance_w_m2;
+pub use potsdam_irradiance::{potsdam_irradiance_w_m2, potsdam_pv_irradiation_kwh_m2};
 
 #[path = "🏢annex-2-reference/🦀️.rs"]
 mod annex_2_reference;
@@ -94,6 +94,15 @@ mod derived_balance;
 pub use derived_balance::*;
 
 //#endregion 🔖️ComplianceHelpers
+
+#[path = "🌦️reference-climate/🦀️.rs"]
+mod reference_climate;
+#[path = "☀️photovoltaic/🦀️.rs"]
+mod photovoltaic;
+pub use photovoltaic::{standard_photovoltaic_mean_peak_kw, PvCrystallineCell};
+#[path = "🌬️fan-specific-power/🦀️.rs"]
+mod fan_specific_power;
+use fan_specific_power::specific_fan_power;
 
 #[path = "🩺️document-evaluation/🦀️.rs"]
 mod document_evaluation;

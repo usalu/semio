@@ -42,7 +42,6 @@ pub mod modes {
 }
 //#endregion 🧩️Modules
 
-use semio_s_artifact_cad_cad_inferences::forest_play_scene;
 use crate::modes::view;
 use crate::modes::view::windows::{building, energy, shape, structure_classic};
 use semio_s_artifact_cad_cad_model::{snapshot::CadSnapshot, snapshot::CAD_DIALECT, snapshot::CAD_DOCUMENT_SCHEMA};
@@ -127,7 +126,7 @@ impl ArtifactViewer for CadViewer {
 }
 
     fn reference_birth()->Option<fn()->Result<CadSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(forest_play_scene())
+        semio_s_artifact_cad_cad_inferences::house_play_scene()
     })}
 
     /// 👁️ Structurally read-only: the sole `CadViewCommand::Noop` variant never carries a config

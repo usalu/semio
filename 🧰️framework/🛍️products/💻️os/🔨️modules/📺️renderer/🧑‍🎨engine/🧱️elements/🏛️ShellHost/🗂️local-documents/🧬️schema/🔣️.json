@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "commands",
+    "texts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "commands": {
+      "type": "object",
+      "required": [
+        "recent",
+        "rename",
+        "save"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "recent": {
+          "type": "object",
+          "required": [
+            "id",
+            "category",
+            "chord",
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^os\\."
+            },
+            "category": {
+              "enum": [
+                "open",
+                "artifact",
+                "save"
+              ]
+            },
+            "chord": {
+              "type": "string"
+            },
+            "label": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "rename": {
+          "type": "object",
+          "required": [
+            "id",
+            "category",
+            "chord",
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^os\\."
+            },
+            "category": {
+              "enum": [
+                "open",
+                "artifact",
+                "save"
+              ]
+            },
+            "chord": {
+              "type": "string"
+            },
+            "label": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "save": {
+          "type": "object",
+          "required": [
+            "id",
+            "category",
+            "chord",
+            "label"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^os\\."
+            },
+            "category": {
+              "enum": [
+                "open",
+                "artifact",
+                "save"
+              ]
+            },
+            "chord": {
+              "type": "string"
+            },
+            "label": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -26,16 +26,16 @@ fn ramp_type(ramp: &Ramp, run: &RampRun) -> &'static str {
 
 pub fn ramp(x: &mut Export<'_>, id: &str, row: &Ramp) {
     let Some(storey) = x.storeys.get(&row.storey).copied() else {
-        x.skip("ramp", id, "its storey is missing");
+        x.skip("ramp", id, "storey-missing");
         return;
     };
     let (Some(solid), Some(run)) = (x.solid(id), x.inferred.ramp_runs.get(id)) else {
-        x.skip("ramp", id, "its solid or run is not inferred");
+        x.skip("ramp", id, "solid-or-run-missing");
         return;
     };
     let strip = strip_of(row);
     if strip.is_empty() || run.length <= 1e-9 {
-        x.skip("ramp", id, "its path has no length");
+        x.skip("ramp", id, "path-no-length");
         return;
     }
     let placement = x.ifc.place(Some(storey.placement), x.ifc.origin);

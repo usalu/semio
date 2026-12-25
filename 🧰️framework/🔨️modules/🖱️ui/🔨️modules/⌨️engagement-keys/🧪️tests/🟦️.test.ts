@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import fixture from "./🧫️fixtures/🔣️.json";
-import { engagementKeyCommand, engagementNumber, engagementShortcutControlId, filterEngagementOptions, type EngagementKeySurface } from "../🟦️.ts";
+import { engagementContextOption, engagementKeyCommand, engagementNumber, engagementShortcutControlId, filterEngagementOptions, type EngagementKeySurface } from "../🟦️.ts";
 
 describe("engagement keys", () => {
   test.each(fixture.numbers)("number $text", ({ text, value }) => expect(engagementNumber(text)).toBe(value));
@@ -12,6 +12,7 @@ describe("engagement keys", () => {
     );
     expect(command).toEqual(row.command);
   });
+  test.each(fixture.contextOptions)("$name", ({ options, expect: taken }) => expect(engagementContextOption(options)?.id ?? null).toBe(taken));
   test("every option has a valid keybinding control id", () => {
     for (const option of fixture.keyOptions) expect(engagementShortcutControlId(option.id)).toMatch(/^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$/);
   });

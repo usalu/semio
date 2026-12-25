@@ -4,6 +4,7 @@ cargo-features = [ "trim-paths" ]
 resolver = "2"
 members = [
     "📦️packages/🦀️rust",
+    "🔨️modules/🔀️exchange/📦️packages/🦀️rust",
     "🗂️catalog/📦️packages/🦀️rust",
     "🌉️hubs/📦️packages/🦀️rust",
 ]

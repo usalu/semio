@@ -25,7 +25,7 @@ fn block(order: FemElementOrder, length: f64, size: f64, layers: usize, loads: V
         elements: vec![],
         materials: vec![FemMaterialValue { id: "m".into(), name: "m".into(), e: E, g: E / (2.0 * (1.0 + NU)), nu: NU, rho: 2.0, alpha: 1e-5 }],
         sections: vec![],
-        solids: vec![FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: Some(size), material_id: "m".into(), axis: FemAxis::Z }],
+        solids: vec![FemSolid { id: "b".into(), name: "b".into(), outline: vec![[0.0, 0.0], [length, 0.0], [length, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 1.0, layers, mesh_size: size, material_id: "m".into(), axis: FemAxis::Z }],
         supports: vec![clamp(5)],
         load_cases: vec![FemLoadCase { id: "c".into(), name: "c".into(), loads, self_weight }],
         combinations: vec![],
@@ -66,13 +66,13 @@ fn a_quadratic_document_meshes_to_ten_node_tetrahedra_that_share_their_midside_n
     let mesh = &meshes[0];
     assert!(!mesh.tets.is_empty() && mesh.tets10.len() == mesh.tets.len());
     let corners = mesh.tets.iter().flatten().collect::<std::collections::BTreeSet<_>>().len();
-    let edges = mesh.tets.iter().flat_map(|tet| semio_s_fem_mesh_derived::TET10_EDGE_CORNERS.iter().map(move |[a, b]| (tet[*a].min(tet[*b]), tet[*a].max(tet[*b])))).collect::<std::collections::BTreeSet<_>>().len();
+    let edges = mesh.tets.iter().flat_map(|tet| semio_s_fem_elements3d::TET10_EDGES.iter().map(move |[a, b]| (tet[*a].min(tet[*b]), tet[*a].max(tet[*b])))).collect::<std::collections::BTreeSet<_>>().len();
     assert_eq!(mesh.points.len(), corners + edges, "one midside node per distinct edge");
     assert_eq!(mesh.midsides.len(), edges);
     assert_eq!(nodes.len(), mesh.points.len(), "the merged mesh nodes");
     for (tet, tet10) in mesh.tets.iter().zip(&mesh.tets10) {
         assert_eq!(&tet10[..4], tet);
-        for (slot, [a, b]) in semio_s_fem_mesh_derived::TET10_EDGE_CORNERS.iter().enumerate() {
+        for (slot, [a, b]) in semio_s_fem_elements3d::TET10_EDGES.iter().enumerate() {
             let (p, q, m) = (mesh.points[tet[*a] as usize], mesh.points[tet[*b] as usize], mesh.points[tet10[4 + slot] as usize]);
             for axis in 0..3 {
                 assert!((m[axis] - (p[axis] + q[axis]) / 2.0).abs() < 1e-12, "midside node at the edge midpoint");

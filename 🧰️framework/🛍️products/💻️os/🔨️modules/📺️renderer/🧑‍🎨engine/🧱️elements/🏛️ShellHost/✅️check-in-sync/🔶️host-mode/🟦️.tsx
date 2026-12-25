@@ -1,5 +1,6 @@
 /** 🔶️ The host mode phase of useCheckInAndSync. */
 import { useShellProgramUnloadGuardV1 } from "../../🚪️program-retirement/🧹️unload/🟦️.tsx";
+import { browserOnlyShellV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { createAdmittedShellInstanceV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { isTerminalDocumentCheckInPhaseV1, type DocumentCheckInStatusV1 } from "@semio-tech/framework/document/check-in";
@@ -56,7 +57,7 @@ export function useHostModeState({ core }: { readonly core: ShellCoreAfterDocume
   const currentSyncStatus = currentDocumentRuntimeKey ? (syncStatusByDocumentId[currentDocumentRuntimeKey] ?? null) : null;
   const syncPillState: SyncPillState = useMemo(() => computeSyncPillState(currentSyncStatus), [currentSyncStatus]);
   const currentSavedState = useMemo(() => deriveSavedStateV1(currentSyncStatus), [currentSyncStatus]);
-  useShellProgramUnloadGuardV1({ loaded: loadedPlugins, session, attachments: openDocumentSessionsRef.current, statuses: syncStatusByDocumentId });
+  useShellProgramUnloadGuardV1({ loaded: loadedPlugins, session, attachments: openDocumentSessionsRef.current, statuses: syncStatusByDocumentId, silent: browserOnlyShellV1({ hostMode, hubConfigured: hubEnv !== null, dataDir: core.localDataDir, storage: typeof globalThis.indexedDB !== "undefined" }) });
 
   /** 📶️ Every attached document's sync status, for the footer's one hub badge — the whole point of
    * that badge is that it is NOT the active document's, so this reads the full map rather than

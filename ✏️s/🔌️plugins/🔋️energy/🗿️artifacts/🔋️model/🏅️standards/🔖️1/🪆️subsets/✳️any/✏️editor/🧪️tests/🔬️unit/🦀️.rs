@@ -106,7 +106,7 @@ fn open_file_offers_epjson_and_gbxml_beside_idf() {
     let definition = create_energy_model_editor();
     let open = definition.commands.iter().find(|command| command.id == "openArtifactFile").expect("the Open File command");
     let further = open.args.iter().find(|argument| argument.id == "openExtensions").and_then(|argument| argument.default.as_ref()).and_then(semio_framework_value::DslValue::as_str);
-    assert_eq!(further, Some(".epjson,.gbxml,.xml"));
+    assert_eq!(further, Some(".epjson,.gbxml,.xml,.json,.txt,.energy,.zip"));
 }
 
 #[test]
@@ -118,4 +118,13 @@ fn natural_epjson_and_gbxml_files_open_and_a_generic_xml_file_is_refused_whole()
     <EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).expect("a gbXML file opens");
     let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"<?xml version=\"1.0\"?><project><name>x</name></project>").expect_err("another XML format is refused");
     assert!(error.to_string().contains("energy.import.not-gbxml"), "{error}");
+}
+
+#[test]
+fn the_open_file_notice_names_each_entry_with_its_reason_in_both_languages() {
+    let skipped = semio_s_artifact_energy_model_export::report::notice("idf.object.unknown-type", "Boiler:HotWater", "Main Boiler", "skipped", "übersprungen");
+    let notice = crate::editor_impl::natural_file::report_notice(&[skipped]).expect("a lossy import is told");
+    let param = |name: &str| notice.params.iter().find(|(known, _)| known == name).map(|(_, value)| value.as_str());
+    assert_eq!((param("count"), param("objects.en"), param("objects.de")), (Some("1"), Some("Boiler:HotWater \"Main Boiler\": skipped"), Some("Boiler:HotWater \"Main Boiler\": übersprungen")));
+    assert!(crate::editor_impl::natural_file::report_notice(&[]).is_none());
 }

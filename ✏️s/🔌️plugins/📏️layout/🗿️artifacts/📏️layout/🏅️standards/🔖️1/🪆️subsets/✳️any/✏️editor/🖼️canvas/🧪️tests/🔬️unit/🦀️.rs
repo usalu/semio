@@ -173,7 +173,7 @@ async fn canvas_layers_omits_story_text_when_zoomed_out() {
 #[semio_framework_async_macros::async_test]
 async fn canvas_layers_arms_a_world_gumball_for_the_selection() {
     let doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: Vec::new() };
+    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: Vec::new(), ..Default::default() };
     let config = LayoutWindowConfig::default();
     let json = canvas_layers(&doc, &LayoutConfig::default(), &config.canvas(), Some(&LayoutWindowTransient::default()), &selected, transform::TOOL_ID);
     let layers: Value = serde_json::from_str(&json).expect("layer JSON");
@@ -197,7 +197,7 @@ async fn canvas_layers_draw_only_the_handles_the_app_config_arms() {
     use protocol::{ColdMutation as _, ColdMutationDiff as _};
     let fixture: Value = serde_json::from_str(include_str!("../../../🎚️config/🧪️tests/🧫️fixtures/transform-handles.json")).unwrap();
     let doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
-    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: Vec::new() };
+    let selected = LayoutInteractionSnapshot { ids: vec!["frame-1".into()], hovered_ids: Vec::new(), ..Default::default() };
     let schema = fixture_text!("../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧬️schema/🔣️gumball-meta/🔣️.json");
     let validator = semio_framework_schema::OwnedJsonSchemaValidator::compile(schema).expect("the gumball meta schema compiles");
     for row in fixture["cases"].as_array().unwrap() {

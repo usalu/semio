@@ -188,36 +188,169 @@ impl BitmapFillFold {
     }
 }
 
-static FOLDS: Mutex<BTreeMap<(u64, u64), BitmapFillFold>> = Mutex::new(BTreeMap::new());
+/// 📚️ One run's fold as its readers hold it, and the newest published tick waiting until a reader holds it too.
+#[derive(Default)]
+struct BitmapRunFold {
+    base: [u8; 32],
+    shown: BitmapFillFold,
+    next: Vec<BitmapFillPayload>,
+    colors: BTreeMap<u32, BitmapColorSet>,
+}
 
-/// 🗃️ The folds of the runs, one run per app instance, held beside the tool-run ledger of one component instance. Ephemeral local-only.
+impl BitmapRunFold {
+    /// ⏩️ Folds the waiting tick once it is whole and `reached` covers its revision.
+    fn advance(&mut self, reached: u64) {
+        let whole = self.next.last().is_some_and(|last| last.parts <= 1 || last.part + 1 == last.parts);
+        if whole && self.next.iter().all(|part| part.revision <= reached) {
+            for part in self.next.drain(..) {
+                self.shown.take(&part);
+            }
+            self.shown.colors.append(&mut self.colors);
+        }
+    }
+}
+
+static FOLDS: Mutex<BTreeMap<(u64, u64), BitmapRunFold>> = Mutex::new(BTreeMap::new());
+
+/// 🗃️ The folds of the runs, one run per app instance, held beside the tool-run ledger of one component instance. The output
+/// window, the inspector and keep preview read the same one, so a command acts on what is shown. Ephemeral local-only.
 pub struct BitmapFillFolds;
 
 impl BitmapFillFolds {
-    pub fn take(id: ToolRunId, tick: &BitmapFillPayload) {
+    fn with<T>(id: ToolRunId, read: impl FnOnce(&mut BitmapRunFold) -> T) -> Option<T> {
+        FOLDS.lock().ok()?.get_mut(&(u64::from(id.app_instance_id), u64::from(id.run))).map(read)
+    }
+
+    /// 🔗️ Names the document revision the run `id` solves; another revision starts its fold over.
+    pub fn bind(id: ToolRunId, base: [u8; 32]) {
         if let Ok(mut folds) = FOLDS.lock() {
             let key = (u64::from(id.app_instance_id), u64::from(id.run));
             folds.retain(|held, _| held.0 != key.0 || held.1 == key.1);
-            folds.entry(key).or_default().take(tick);
-        }
-    }
-
-    /// 🎨️ Records the colour sets of the pixels the last complete tick changed.
-    pub fn paint(id: ToolRunId, colors: BTreeMap<u32, BitmapColorSet>) {
-        if let Ok(mut folds) = FOLDS.lock() {
-            if let Some(fold) = folds.get_mut(&(u64::from(id.app_instance_id), u64::from(id.run))) {
-                fold.colors.extend(colors);
+            let fold = folds.entry(key).or_default();
+            if fold.base != base {
+                *fold = BitmapRunFold { base, ..Default::default() };
             }
         }
     }
 
-    /// 🔎️ The pixels at `indices` of the run `id`; `None` before its first complete tick.
-    pub fn inspect(id: ToolRunId, indices: &[u32]) -> Option<BitmapSearchView> {
-        FOLDS.lock().ok()?.get(&(u64::from(id.app_instance_id), u64::from(id.run))).filter(|fold| fold.revision != 0).map(|fold| fold.inspect(indices))
+    /// 📥️ Takes one published tick or part; it is folded when a reader holds it or the job publishes past it.
+    pub fn take(id: ToolRunId, tick: &BitmapFillPayload) {
+        if let Ok(mut folds) = FOLDS.lock() {
+            let key = (u64::from(id.app_instance_id), u64::from(id.run));
+            folds.retain(|held, _| held.0 != key.0 || held.1 == key.1);
+            let fold = folds.entry(key).or_default();
+            if fold.next.first().is_some_and(|held| held.revision != tick.revision) {
+                fold.advance(u64::MAX);
+                fold.next.clear();
+            }
+            if tick.part == 0 {
+                fold.next.clear();
+            }
+            fold.next.push(tick.clone());
+        }
     }
 
-    pub fn view(id: ToolRunId) -> Option<BitmapFillPayload> {
-        FOLDS.lock().ok()?.get(&(u64::from(id.app_instance_id), u64::from(id.run))).map(BitmapFillFold::view)
+    /// 🎨️ Records the colour sets of the pixels the waiting tick changed.
+    pub fn paint(id: ToolRunId, colors: BTreeMap<u32, BitmapColorSet>) {
+        Self::with(id, |fold| fold.colors.extend(colors));
+    }
+
+    /// 🔎️ The shown pixels at `indices` of the run `id`; `None` before its first shown tick.
+    pub fn inspect(id: ToolRunId, indices: &[u32]) -> Option<BitmapSearchView> {
+        Self::with(id, |fold| (fold.shown.revision != 0).then(|| fold.shown.inspect(indices))).flatten()
+    }
+
+    /// 🖼️ What a reader holding the revision `reached` shows.
+    pub fn view(id: ToolRunId, reached: u64) -> Option<BitmapFillPayload> {
+        Self::with(id, |fold| {
+            fold.advance(reached);
+            (fold.shown.revision != 0).then(|| fold.shown.view())
+        })
+        .flatten()
+    }
+
+    /// 👁️ The colour of every pixel the unfinished run of `instance` on `base` shows as decided; `None` without one, then the
+    /// retained solve is what is shown.
+    pub fn assignment(instance: u32, base: [u8; 32]) -> Option<Vec<Option<u32>>> {
+        let folds = FOLDS.lock().ok()?;
+        let (_, fold) = folds.iter().find(|((held, _), fold)| *held == u64::from(instance) && fold.base == base)?;
+        let ended = fold.shown.head.done || fold.next.iter().any(|part| part.done);
+        (fold.shown.revision != 0 && !ended).then(|| fold.shown.board.cells.iter().map(|cell| cell.decided.then_some(u32::from(cell.color))).collect())
+    }
+
+    /// 🗑️ Drops the fold of a run that closed without a result.
+    pub fn retire(id: ToolRunId) {
+        if let Ok(mut folds) = FOLDS.lock() {
+            folds.remove(&(u64::from(id.app_instance_id), u64::from(id.run)));
+        }
+    }
+}
+
+/// 🙋️ What a run was last asked to search: the listed row-major pixels, or every pixel.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BitmapFillAsk {
+    pub serial: u64,
+    pub scope: Option<Vec<u32>>,
+}
+
+/// 🎫️ The one fill run of an app instance and what it was last asked.
+struct BitmapFillLane {
+    run: u64,
+    generation: u32,
+    searching: bool,
+    ask: BitmapFillAsk,
+}
+
+static ASKS: Mutex<BTreeMap<u64, BitmapFillLane>> = Mutex::new(BTreeMap::new());
+static PLANNED: Mutex<BTreeMap<u64, Option<Vec<u32>>>> = Mutex::new(BTreeMap::new());
+
+/// 📮️ Where Solve and Collapse Selected say what to search: before a start as the plan of the next run, during a run as a
+/// request the searching job takes itself, because a second start would be refused without a word. Ephemeral local-only.
+pub struct BitmapFillAsks;
+
+impl BitmapFillAsks {
+    /// 🗺️ What the run that is started next searches; a start from elsewhere searches every pixel.
+    pub fn plan(instance: u32, scope: Option<Vec<u32>>) {
+        if let Ok(mut planned) = PLANNED.lock() {
+            planned.insert(u64::from(instance), scope);
+        }
+    }
+
+    /// 🔓️ Registers the job that searches the run `id` now and returns what it was last asked: a restarted run keeps its
+    /// request, a new one takes the plan.
+    pub fn open(id: ToolRunId, generation: u32) -> BitmapFillAsk {
+        let instance = u64::from(id.app_instance_id);
+        let planned = PLANNED.lock().ok().and_then(|mut planned| planned.remove(&instance)).flatten();
+        let Ok(mut asks) = ASKS.lock() else { return BitmapFillAsk::default() };
+        let ask = match asks.get(&instance) {
+            Some(lane) if lane.run == id.run && lane.generation < generation => lane.ask.clone(),
+            _ => BitmapFillAsk { serial: 0, scope: planned },
+        };
+        asks.insert(instance, BitmapFillLane { run: id.run, generation, searching: true, ask: ask.clone() });
+        ask
+    }
+
+    /// 📨️ Leaves `scope` for the searching run of `instance`; `false` when none searches, then a run is started.
+    pub fn ask(instance: u32, scope: Option<Vec<u32>>) -> bool {
+        let Ok(mut asks) = ASKS.lock() else { return false };
+        let Some(lane) = asks.get_mut(&u64::from(instance)).filter(|lane| lane.searching) else { return false };
+        lane.ask = BitmapFillAsk { serial: lane.ask.serial + 1, scope };
+        true
+    }
+
+    /// 📬️ The request left for the run `id` after the one numbered `serial`.
+    pub fn since(id: ToolRunId, serial: u64) -> Option<BitmapFillAsk> {
+        let asks = ASKS.lock().ok()?;
+        asks.get(&u64::from(id.app_instance_id)).filter(|lane| lane.run == id.run && lane.ask.serial > serial).map(|lane| lane.ask.clone())
+    }
+
+    /// 🔒️ The job generation stopped searching.
+    pub fn close(id: ToolRunId, generation: u32) {
+        if let Ok(mut asks) = ASKS.lock() {
+            if let Some(lane) = asks.get_mut(&u64::from(id.app_instance_id)).filter(|lane| lane.run == id.run && lane.generation == generation) {
+                lane.searching = false;
+            }
+        }
     }
 }
 

@@ -36,14 +36,14 @@ semio-s-artifact-stdio-semio-kit = { workspace = true }
 semio-s-plugin-block = { workspace = true }
 
 [dev-dependencies]
-semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-zip = { workspace = true }
 serde_json = { workspace = true }
-semio-framework-io-base64 = { workspace = true }
-semio-s-artifact-stdio-semio-graph = { workspace = true }
-semio-s-artifact-stdio-semio-kit = { workspace = true }
-semio-s-artifact-stdio-semio-table = { workspace = true }
-semio-s-artifact-stdio-semio-mesh = { workspace = true }
-semio-s-artifact-stdio-semio-base = { workspace = true }
+gltf = "1"
+tobj = "4"
+stl_io = "0.8"
+ply-rs = "0.1"
+png = "0.17"
+semio-s-plugin-block-exchange = { workspace = true }
 semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-async-macros = { workspace = true }

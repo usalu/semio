@@ -75,6 +75,7 @@ import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰
 import { applyDownloadMediaExportEffect, applyIconRenderExportEffect, applyVideoRenderExportEffect } from "./📤️export-effects/🟦️.ts";
 import { applyDispatchActionEffect, applyInvokeExtensionEffect, applyRequestMediaFramesEffect } from "./🔁️dispatch-media-and-extension-effects/🟦️.ts";
 import { applyReplayShellCommandEffect } from "./🎯️replay-shell-command-effect/🟦️.ts";
+import { DOCUMENT_RESTORED_ACTION_ID } from "../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { applyOpenPluginInstanceEffect, applySpawnPluginInstanceEffect } from "./🌱️spawn-and-open-instance-effects/🟦️.ts";
 import { useOperationCompletionSubscriptions, useOperationProgressSubscriptions } from "./📡️operation-subscriptions/🟦️.ts";
 
@@ -120,7 +121,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       };
       const applyDeferredResponse = applyResponseAs(effectOwner);
       let nextViewState = baseSession.viewState;
-      let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect);
+      let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect || ("replayShellCommand" in effect && effect.replayShellCommand.actionId === DOCUMENT_RESTORED_ACTION_ID));
       const published = () => { if (provable && isCurrentEffectOwner(effectOwner)) observe?.("applied"); };
       for (const effect of effects) {
         if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }

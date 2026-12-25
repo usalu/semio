@@ -127,6 +127,22 @@ async fn a_drag_commits_on_release_and_a_click_does_not() {
     let (_, released) = step("worldPointerUp", [4.0, 3.0, 0.0], &moved);
     assert_eq!(cad_runtime_from(&config, &released).last_finalized_interaction_id.as_deref(), Some("curve.line"), "the release finished the line");
 }
+/// 🚪️ LAW: `cancel`, typed or chosen, ends the tool completely, and saying it again puts no word into the action line.
+#[semio_framework_async_macros::async_test]
+async fn cancel_releases_the_tool_and_never_becomes_typed_text() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    let choose = |possible: &str, transient: &CadWorldWindowTransient| drive_engagement(&app, &scene, "engagementPossibleSelect", Some(json!({ "pane": "shape", "possibleId": possible })), &config, transient).unwrap_or_else(|fault| panic!("{possible}: {fault:?}")).1;
+    let started = choose("curve.line", &CadWorldWindowTransient::default());
+    assert!(cad_runtime_from(&config, &started).engagement_session.is_some());
+    let cancelled = choose("cancel", &started);
+    let runtime = cad_runtime_from(&config, &cancelled);
+    assert!(runtime.engagement_session.is_none(), "the tool is released");
+    assert_eq!(runtime.engagement_step, "Idle", "the resting step, never a state name");
+    let again = choose("cancel", &cancelled);
+    assert_eq!(cad_runtime_from(&config, &again).engagement_input, "");
+}
 //#endregion 🔖️Engagement
 
 //#region 🔖️Import

@@ -8,12 +8,22 @@
     "bimViewer": { "artifactKind": "s.bim.model", "role": "viewer", "formatKind": "s.stdio.ifc@4", "extension": ".ifc" },
     "ifc4": { "artifactKind": "s.stdio.ifc", "role": "editor", "formatKind": "s.stdio.ifc@4", "extension": ".ifc" },
     "ifc2x3": { "artifactKind": "s.stdio.ifc", "role": "editor", "formatKind": "s.stdio.ifc@2x3", "extension": ".ifc" },
-    "txt": { "artifactKind": "s.stdio.txt", "role": "editor", "formatKind": "s.stdio.txt@utf-8", "extension": ".txt" }
+    "txt": { "artifactKind": "s.stdio.txt", "role": "editor", "formatKind": "s.stdio.txt@utf-8", "extension": ".txt" },
+    "xml": { "artifactKind": "s.stdio.xml", "role": "editor", "formatKind": "s.stdio.xml@1.0", "extension": ".xml" },
+    "energy": { "artifactKind": "s.energy.model", "role": "editor", "formatKind": "s.stdio.idf@25.2", "extension": ".idf", "openExtensions": ".epjson,.gbxml,.xml" }
   },
+  "routes": [
+    { "fileName": "Office.gbXML", "installed": ["bim", "energy"], "artifactRef": "s.energy.model@1/*" },
+    { "fileName": "model.epJSON", "installed": ["energy"], "artifactRef": "s.energy.model@1/*" },
+    { "fileName": "notes.unknown", "installed": ["energy", "bim"], "artifactRef": null }
+  ],
   "cases": [
     { "name": "the converting editor comes before the format owner", "extensions": [".ifc"], "installed": ["ifc4", "ifc2x3", "bim", "bimViewer", "txt"], "routed": "ifc4", "host": null, "offered": ["bim", "ifc4"] },
     { "name": "the hosted editor is the default", "extensions": [".ifc"], "installed": ["bim", "ifc4"], "routed": "ifc4", "host": "ifc4", "offered": ["ifc4", "bim"] },
     { "name": "without the format owner the converting editor stands alone", "extensions": [".ifc"], "installed": ["bim", "bimViewer"], "routed": null, "host": "bim", "offered": ["bim"] },
-    { "name": "other extensions keep the format owner", "extensions": [".txt"], "installed": ["bim", "txt"], "routed": "txt", "host": "bim", "offered": ["txt"] }
+    { "name": "other extensions keep the format owner", "extensions": [".txt"], "installed": ["bim", "txt"], "routed": "txt", "host": "bim", "offered": ["txt"] },
+    { "name": "a further open extension leaves opening from another editor unchanged", "extensions": [".xml"], "installed": ["xml", "energy"], "routed": "xml", "host": "xml", "offered": ["xml"] },
+    { "name": "a further open extension offers the hosted editor first", "extensions": [".xml"], "installed": ["xml", "energy"], "routed": "xml", "host": "energy", "offered": ["energy", "xml"] },
+    { "name": "a further open extension without a format owner is offered", "extensions": [".gbxml"], "installed": ["energy", "bim"], "routed": null, "host": null, "offered": ["energy"] }
   ]
 }

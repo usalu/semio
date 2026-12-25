@@ -382,6 +382,490 @@
               "de": "Flächenlast"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "face",
+            "fx",
+            "fy",
+            "fz",
+            "id",
+            "kind",
+            "solidId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "face",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "solidId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Solid",
+                  "de": "Volumenkörper"
+                },
+                "ref": {
+                  "kind": "solid",
+                  "domain": "fem3d",
+                  "granularity": "solid"
+                }
+              }
+            },
+            "face": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Face",
+                  "de": "Fläche"
+                }
+              }
+            },
+            "fx": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Traction X (Pa)",
+                  "de": "Spannung X (Pa)"
+                }
+              }
+            },
+            "fy": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Traction Y (Pa)",
+                  "de": "Spannung Y (Pa)"
+                }
+              }
+            },
+            "fz": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Traction Z (Pa)",
+                  "de": "Spannung Z (Pa)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fx",
+            "fy",
+            "fz",
+            "id",
+            "kind",
+            "solidId",
+            "x",
+            "y",
+            "z"
+          ],
+          "properties": {
+            "kind": {
+              "const": "point",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "solidId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Solid",
+                  "de": "Volumenkörper"
+                },
+                "ref": {
+                  "kind": "solid",
+                  "domain": "fem3d",
+                  "granularity": "solid"
+                }
+              }
+            },
+            "x": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "X",
+                  "de": "X"
+                }
+              }
+            },
+            "y": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Y",
+                  "de": "Y"
+                }
+              }
+            },
+            "z": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Z",
+                  "de": "Z"
+                }
+              }
+            },
+            "fx": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Force X",
+                  "de": "Kraft X"
+                }
+              }
+            },
+            "fy": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Force Y",
+                  "de": "Kraft Y"
+                }
+              }
+            },
+            "fz": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Force Z",
+                  "de": "Kraft Z"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deltaT",
+            "id",
+            "kind",
+            "solidId"
+          ],
+          "properties": {
+            "kind": {
+              "const": "thermal",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "solidId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Solid",
+                  "de": "Volumenkörper"
+                },
+                "ref": {
+                  "kind": "solid",
+                  "domain": "fem3d",
+                  "granularity": "solid"
+                }
+              }
+            },
+            "deltaT": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Temperature change (K)",
+                  "de": "Temperaturänderung (K)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deltaT",
+            "elementId",
+            "id",
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "memberThermal",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "elementId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Element",
+                  "de": "Element"
+                },
+                "ref": {
+                  "kind": "element",
+                  "domain": "fem3d",
+                  "granularity": "element"
+                },
+                "group": "target",
+                "order": 30
+              }
+            },
+            "deltaT": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Temperature change (K)",
+                  "de": "Temperaturänderung (K)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dof",
+            "id",
+            "kind",
+            "nodeId",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "prescribed",
+              "x-semio-ui": {
+                "widget": "hidden",
+                "role": "discriminator",
+                "label": {
+                  "en": "Load type",
+                  "de": "Lastart"
+                }
+              }
+            },
+            "id": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "text",
+                "role": "value",
+                "label": {
+                  "en": "ID",
+                  "de": "ID"
+                },
+                "description": {
+                  "en": "Unique id of the record.",
+                  "de": "Eindeutige ID des Eintrags."
+                },
+                "group": "identity",
+                "order": 20
+              }
+            },
+            "nodeId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Node",
+                  "de": "Knoten"
+                },
+                "ref": {
+                  "kind": "node",
+                  "domain": "fem3d",
+                  "granularity": "node"
+                },
+                "group": "target",
+                "order": 30
+              }
+            },
+            "dof": {
+              "type": "string",
+              "enum": [
+                "Tx",
+                "Ty",
+                "Tz",
+                "Rx",
+                "Ry",
+                "Rz"
+              ],
+              "x-semio-ui": {
+                "widget": "select",
+                "role": "value",
+                "label": {
+                  "en": "Degree of freedom",
+                  "de": "Freiheitsgrad"
+                },
+                "options": {
+                  "Tx": {
+                    "en": "Translation X",
+                    "de": "Verschiebung x"
+                  },
+                  "Ty": {
+                    "en": "Translation Y",
+                    "de": "Verschiebung y"
+                  },
+                  "Tz": {
+                    "en": "Translation Z",
+                    "de": "Verschiebung z"
+                  },
+                  "Rx": {
+                    "en": "Rotation about X",
+                    "de": "Verdrehung um x"
+                  },
+                  "Ry": {
+                    "en": "Rotation about Y",
+                    "de": "Verdrehung um y"
+                  },
+                  "Rz": {
+                    "en": "Rotation about Z",
+                    "de": "Verdrehung um z"
+                  }
+                },
+                "group": "load",
+                "order": 40
+              }
+            },
+            "value": {
+              "type": "number",
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          }
         }
       ],
       "x-semio-ui": {

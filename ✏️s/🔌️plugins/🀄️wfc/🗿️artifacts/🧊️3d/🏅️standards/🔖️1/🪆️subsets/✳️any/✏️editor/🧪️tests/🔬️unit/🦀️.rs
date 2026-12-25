@@ -259,10 +259,30 @@ fn bridge_args(action: &str) -> Option<semio_framework_value::DslValue> {
         "change-camera" => r#"{"x":0,"y":0,"zoom":1}"#,
         "change-orbit" => r#"{"targetX":0,"targetY":0,"targetZ":0,"yaw":0,"pitch":0.4,"distance":5}"#,
         "change-active-tile" => r#"{"tileId":"t"}"#,
+        "setCamera" => r#"{"windowId":"preview-1","camera":{"position":[0,-5,0],"target":[0,0,0],"zoom":1}}"#,
         "change-view" => r#"{"viewMode":"ghost","neighbourDepth":2}"#,
+        "importMediaFile" => r#"{"name":"problem.txt","payload":"wfc3d"}"#,
+        "commit-fill" => r#"{"payloadJson":"{}"}"#,
         _ => return None,
     };
     Some(semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the staged args are JSON"))
+}
+
+/// 🔽️ The form of an action whose arguments are all choices, each staged with its first option as declared.
+fn chosen_args(definition: &semio_plugin::AppDefinition, action: &str) -> Option<semio_framework_value::DslValue> {
+    let windows = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|declared| (&declared.id, &declared.args)));
+    let commands = definition.commands.iter().map(|declared| (&declared.id, &declared.args));
+    let choices: Vec<String> = windows
+        .chain(commands)
+        .find(|(id, _)| id.as_str() == action)?
+        .1
+        .iter()
+        .filter_map(|argument| match &argument.schema {
+            semio_framework::ArgSchema::String { options, .. } => options.first().map(|option| format!("\"{}\":\"{}\"", argument.id, option.value)),
+            _ => None,
+        })
+        .collect();
+    (!choices.is_empty()).then(|| semio_framework_pack_json::from_json_str(&format!("{{{}}}", choices.join(",")), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the chosen args are JSON"))
 }
 
 /// 🎯️ Every action the editor manifest declares must bridge through `command_from_action`, or the
@@ -300,22 +320,14 @@ fn every_declared_action_bridges_through_command_from_action() {
         "selectAll",
         "setSelectionMode",
         "setInteractionGranularity",
-        "toolRunStart",
-        "toolRunPause",
-        "toolRunResume",
-        "toolRunStep",
-        "toolRunAbort",
-        "toolRunFinalize",
-        "toolRunDismiss",
-        "commit-fill",
     ];
     let mut bridged = 0;
     let declared = definition.window_kinds.iter().flat_map(|window| window.actions.iter().map(|action| action.id.clone())).chain(definition.commands.iter().map(|command| command.id.clone()));
     for id in declared {
-        if skip.contains(&id.as_str()) {
+        if skip.contains(&id.as_str()) || semio_plugin::is_tool_run_action_id(id.as_str()) {
             continue;
         }
-        let mut args = bridge_args(&id);
+        let mut args = bridge_args(&id).or_else(|| chosen_args(&definition, &id));
         <Wfc3dEditor as semio_plugin::ArtifactEditor>::command_from_action(&id, &mut args, &mut None).unwrap_or_else(|error| panic!("verb {id} failed to bridge: {}", error.message));
         bridged += 1;
     }
@@ -874,5 +886,46 @@ async fn undo_beside_another_persons_edit_keeps_replicas_converged() {
             &mut semio_plugin::artifact_app_laws::fixture_identity(),
         )
         .await;
+    }
+}
+
+/// ⏳️ A request made while a cancelled run is still closing is answered with a notice in both languages, never dropped.
+#[test]
+fn a_request_while_a_cancelled_run_closes_is_answered_with_a_notice() {
+    use crate::editor::wfc3d::modes::edit::tools::fill::problem::Wfc3dClosingRuns;
+    let document = document();
+    let scope = Wfc3dCommandScope { instance: 42_000, window_id: Some("preview-1".into()), ..selecting(&["slot:room-a"]) };
+    Wfc3dClosingRuns::set(42_000, true);
+    for command in [Wfc3dEditorCommand::Solve, Wfc3dEditorCommand::CollapseSelectedSlots { ids: Vec::new() }] {
+        let Err(fault) = scoped(&command, &document, &scope) else { panic!("{command:?} must be answered") };
+        assert_eq!(fault.code.0, "wfc3d.run.closing");
+    }
+    let (_, label) = <Wfc3dEditor as ArtifactEditor>::fault_notices().iter().find(|(code, _)| *code == "wfc3d.run.closing").expect("a notice");
+    for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+        assert!(!label.resolve(semio_ui_locale::Terminology::Native, locale).is_empty());
+    }
+    Wfc3dClosingRuns::set(42_000, false);
+    assert!(scoped(&Wfc3dEditorCommand::Solve, &document, &scope).is_ok());
+}
+
+/// 📷️ The camera the 3d host reports is kept as the pane's view and published back as the same camera, so the view never
+/// jumps back to an older pose; it edits nothing.
+#[test]
+fn the_shell_camera_is_kept_and_published_back_unchanged() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎥️shell-camera.json")).expect("shell camera cases");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let mut args = Some(semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&case["camera"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map(|camera| semio_framework::dsl_value!({ "windowId": case["windowId"].as_str().expect("window"), "camera": camera })).expect("args"));
+        let command = <Wfc3dEditor as ArtifactEditor>::command_from_action("setCamera", &mut args, &mut None).expect("the shell's form bridges");
+        let emit = dispatch(&command, &document(), &Wfc3dConfig::default()).expect("the camera is view state");
+        assert!(emit.artifact_mutations.is_empty(), "{}", case["id"]);
+        let [Wfc3dConfigMutation::ChangeOrbit(orbit)] = emit.config_mutations.as_slice() else { panic!("{}: one orbit", case["id"]) };
+        let pose = preview::OrbitPose { target: [orbit.target_x, orbit.target_y, orbit.target_z], yaw: orbit.yaw, pitch: orbit.pitch, distance: orbit.distance };
+        let camera: serde_json::Value = serde_json::from_str(&preview::orbit_camera_json(&document(), &pose)).expect("camera json");
+        for key in ["position", "target"] {
+            for axis in 0..3 {
+                let (published, reported) = (camera[key][axis].as_f64().expect("axis"), case["camera"][key][axis].as_f64().expect("axis"));
+                assert!((published - reported).abs() < 1e-6, "{} {key} {axis}: {published} {reported}", case["id"]);
+            }
+        }
     }
 }

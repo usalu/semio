@@ -53,6 +53,8 @@ impl OriginalUpload {
                 if !guard.is_current(deadline()).await {return error(request_id,ErrorCode::StaleFrontier)}
                 let committed=match state.db.storage().await.payload().await.put(pages).await {Ok(value)=>value,Err(_)=>return error(request_id,ErrorCode::Unavailable)};
                 if committed!=address || !guard.is_current(deadline()).await {return error(request_id,ErrorCode::Corrupt)}
+                let SocketAudienceV1::Document(scope)=&live.record.audience else {return error(request_id,ErrorCode::Unavailable)};
+                if state.directory.bind_space_payload(&scope.space_id,&committed.to_string()).await.is_err() {return error(request_id,ErrorCode::Unavailable)}
                 drop(guard);
                 UploadServer::Committed{request_id,length:capture.length,hash:address.0}
             }

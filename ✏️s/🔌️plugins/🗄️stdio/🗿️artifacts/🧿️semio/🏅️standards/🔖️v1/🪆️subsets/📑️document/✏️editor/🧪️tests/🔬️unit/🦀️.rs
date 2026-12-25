@@ -20,3 +20,9 @@ async fn editor_and_viewer_share_one_dialect() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio/SemioDocumentEditor", SemioDocumentEditor, || semio_plugin::App { definition: create_semio_document_editor(), examples: Vec::new() }, "../..");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<SemioDocumentEditor>>(create_semio_document_editor).await;
+}

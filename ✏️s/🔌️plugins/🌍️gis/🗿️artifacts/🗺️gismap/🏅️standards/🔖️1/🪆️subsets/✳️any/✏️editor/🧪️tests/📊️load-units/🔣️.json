@@ -1,0 +1,7 @@
+{
+  "terms": ["settled", "fold", "stage", "members", "decoded", "hydration"],
+  "cases": [
+    { "id": "small", "document": "empty" },
+    { "id": "example", "document": "example" }
+  ]
+}

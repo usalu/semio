@@ -1,9 +1,10 @@
 //! 🌳️ the artifact tree).
 //! 🗺️ FEM 2D module engine — cheap mesh preview + nodal stress bridge (pure FE algorithm, moved out of
 
-use crate::fem2d_engine::meshing::build_nodes_and_elements;
+use crate::fem2d_engine::meshing::mesh_region;
+use crate::fem2d_engine::meshing::resolve_geometry;
 use crate::fem2d_engine::Fem2dError;
-use semio_s_fem_model::{StaticResult, Support};
+use semio_s_fem_model::StaticResult;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 use std::collections::HashMap;
 
@@ -23,15 +24,13 @@ pub struct RegionMesh {
     pub node_ids: Vec<String>,
 }
 
-/// 📄️ Triangulates every `FemRegion` in `doc` (same `semio_s_fem_mesh::triangulate` call as
+/// 📄️ Triangulates every `FemRegion` in `doc` (same [`mesh_region`] as
 /// `build_nodes_and_elements`, so triangle indices/ids line up deterministically with solved results)
 /// and returns just the geometry — cheap enough to call on every render.
 pub fn fem2d_mesh_preview(doc: &Fem2dSnapshot) -> Result<Vec<RegionMesh>, Fem2dError> {
     let mut out = Vec::with_capacity(doc.regions.len());
     for region in &doc.regions {
-        let domain = semio_s_fem_mesh::PlanarDomain { outer: region.outline.clone(), holes: region.holes.clone() };
-        let opts = semio_s_fem_mesh::MeshOpts { max_edge: region.mesh_size, min_angle_deg: 20.0 };
-        let tri_mesh = semio_s_fem_mesh::triangulate(&domain, &opts).map_err(|e| Fem2dError::MeshFailed { region_id: region.id.clone(), reason: e.to_string() })?;
+        let tri_mesh = mesh_region(doc, region)?.mesh;
         let node_ids = tri_mesh
             .points
             .iter()
@@ -48,10 +47,14 @@ pub fn fem2d_mesh_preview(doc: &Fem2dSnapshot) -> Result<Vec<RegionMesh>, Fem2dE
 
 /// 🎨️ Nodal-averaged von Mises stress for an already solved result of this document, keyed by node id.
 pub fn fem2d_nodal_von_mises(doc: &Fem2dSnapshot, result: &StaticResult) -> Result<HashMap<String, f64>, Fem2dError> {
-    let (nodes, elements, _regions) = build_nodes_and_elements(doc)?;
-    let supports: Vec<Support> = doc.supports.iter().map(|s| Support { node_id: s.node_id.clone(), fixed: s.fixed.iter().map(|d| (*d).into()).collect() }).collect();
+    fem2d_nodal_stress(doc, result, semio_s_fem_analyses::StressScalar::VonMises)
+}
+
+/// 🌡️ Nodal-averaged values of any recovered stress quantity of an already solved result, keyed by node id.
+pub fn fem2d_nodal_stress(doc: &Fem2dSnapshot, result: &StaticResult, scalar: semio_s_fem_analyses::StressScalar) -> Result<HashMap<String, f64>, Fem2dError> {
+    let (nodes, elements, _regions, supports) = resolve_geometry(doc)?;
     let model = semio_s_fem_analyses_model::AnalysisModel { nodes, elements, supports };
-    Ok(semio_s_fem_analyses::nodal_averaged_scalar(&model, result, semio_s_fem_analyses::StressScalar::VonMises))
+    Ok(semio_s_fem_analyses::nodal_averaged_scalar(&model, result, scalar))
 }
 
 // #region 🧪️Tests

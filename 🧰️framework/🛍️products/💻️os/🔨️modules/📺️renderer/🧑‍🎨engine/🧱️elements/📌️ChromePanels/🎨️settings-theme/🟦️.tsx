@@ -137,10 +137,10 @@ export function themeContrastBadgeText(
   return {
     text: `${ratio}:1 · ${gradeLabel(worst.grade)}`,
     grade: worst.grade,
-    passesBodyText: worst.passesBodyText,
+    passesBodyText: worst.passes,
     ratio: worst.ratio,
     counterpart: worst.counterpart,
-    warning: worst.passesBodyText ? null : warningLabel({ ratio, minimum: formatRatio(WCAG_AA_CONTRAST), counterpart: worst.counterpart }),
+    warning: worst.passes ? null : warningLabel({ ratio, minimum: formatRatio(worst.minimum ?? WCAG_AA_CONTRAST), counterpart: worst.counterpart }),
   };
 }
 

@@ -1,0 +1,79 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🧊️ Whether this build is the self-contained static website: no hub, no local server, documents kept in the browser. */
++export function staticSiteV1(): boolean {
++  try {
++    return (import.meta as unknown as { readonly env?: Readonly<Record<string, string | undefined>> }).env?.VITE_SEMIO_STATIC_SITE === "1";
++  } catch {
++    return false;
++  }
++}
++
++/** 🗣️ What the sync tab of the static website says instead of offering hub, folder and file targets. */
++export function staticSiteSyncNoticeV1(locale: string): string {
++  return locale.startsWith("de")
++    ? "Diese Website speichert Dokumente nur in diesem Browser und kann sie nicht teilen. Mit „Dokument exportieren“ sicherst du eine Kopie als Datei."
++    : "This website keeps documents only in this browser and cannot share them. Use “Export Document” to keep a copy as a file.";
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
+@@ -72,6 +72,7 @@
+ } from "../🏷️labels/🟦️.tsx";
+ import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+ import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
++import { staticSiteV1 } from "../🧊️static-site/🟦️.ts";
+ import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
+ import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
+ import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
+@@ -234,7 +235,7 @@
+   locale: string = SHELL_LOCALES[0],
+   hasOpenArtifactSurfaces = false,
+ ): CommandDefinition[] {
+-  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
++  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : []), ...(staticSiteV1() ? [OPEN_HUB_COMMAND_ID] : [])]);
+   const commands: CommandDefinition[] = [
+     { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+     { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+@@ -1,6 +1,7 @@
+ /** 🔸️ The auto checkin scheduler phase of useCheckInAndSync. */
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+ import { buildFrameworkSyncUtilities } from "@semio-tech/framework/backbone";
++import { staticSiteSyncNoticeV1, staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+ import { type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
+ import { selectQuarantinedConflicts } from "../../../🐚️Shell/🕹️shell-store/🟦️.ts";
+ import { panelTabDefinitionToNode, partitionFrameworkHistoryPanelTab } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+@@ -107,7 +108,9 @@
+               {
+                 id: "framework.sync.card",
+                 label: "",
+-                control: (
++                control: staticSiteV1() ? (
++                  <p className="text-sm">{staticSiteSyncNoticeV1(uiLocale)}</p>
++                ) : (
+                   <SyncAttachCard
+                     uiLocale={uiLocale}
+                     onPayloadTransferPaused={(paused) => (syncBackboneUri ? setPayloadTransferPaused(syncBackboneUri.replace(/^actor:\/\//, ""), paused) : undefined)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -260,6 +260,7 @@
+     "import.meta.env.VITE_SEMIO_BRAND": JSON.stringify(brand?.id ?? ""),
+     "import.meta.env.VITE_S_HUB_URL": JSON.stringify(process.env.S_HUB_URL ?? ""),
+     "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR ?? ""),
++    "import.meta.env.VITE_SEMIO_STATIC_SITE": JSON.stringify(process.env.SEMIO_STATIC_SITE ?? ""),
+     "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(command === "serve" ? "1" : ""),
+   },
+ };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs
+@@ -329,7 +329,7 @@
+       parallelism: false,
+       metadata: orchestrator,
+       outputs: generatedTargetOutputsV1("build-release",{variant:playground.variant}),
+-      inputs: ["production", "^production", "viteBundleSources", transitiveOutputs, ...ownerSources(selected), ...contributionSources, { env: "S_HUB_URL" }, { env: "S_DATA_DIR" }, { runtime: `repo ${JSON.stringify(buildPath(relative(workspaceRoot, resolve(workspaceRoot, projectRoot, "../../🚚️distribution/📜️script.ts"))))} inputs` }],
++      inputs: ["production", "^production", "viteBundleSources", transitiveOutputs, ...ownerSources(selected), ...contributionSources, { env: "S_HUB_URL" }, { env: "S_DATA_DIR" }, { env: "SEMIO_STATIC_SITE" }, { runtime: `repo ${JSON.stringify(buildPath(relative(workspaceRoot, resolve(workspaceRoot, projectRoot, "../../🚚️distribution/📜️script.ts"))))} inputs` }],
+       dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`, "@semio-tech/framework-plugin-web:support", "semio-os-infinite:fonts", "semio-framework-canvas:stage-runtime-assets", `${flowProject.name}:wasm`, ...distributionEngines, ...engines, ...selectedComponents, "@semio-tech/assets:build"],
+       options: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react release`, forwardAllArgs: true },
+     }, "deterministic", "pure-function-of-inputs");

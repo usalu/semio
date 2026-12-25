@@ -142,18 +142,20 @@ pub(super) struct FinalizationPreparation {
 }
 
 impl MeshingPreparation {
-    /// 🆕️ A walk seeded with the sparse points' robust box; dense points widen it by at most a quarter
-    /// of its longest side.
-    pub(super) fn new(sparse: &[[f64; 3]]) -> Self {
-        let (bounds_min, bounds_max) = robust_bounds(sparse).unwrap_or(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]));
+    /// 🆕️ A walk seeded with the region of interest; dense points widen it by at most a quarter of its longest side,
+    /// and those beyond that are not part of it.
+    pub(super) fn new(region: Option<([f64; 3], [f64; 3])>) -> Self {
+        let (bounds_min, bounds_max) = region.unwrap_or(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]));
         let margin = (0..3).map(|axis| bounds_max[axis] - bounds_min[axis]).fold(0.0, f64::max) * 0.25;
         let reach = if margin > 0.0 { (bounds_min.map(|value| value - margin), bounds_max.map(|value| value + margin)) } else { ([f64::NEG_INFINITY; 3], [f64::INFINITY; 3]) };
         Self { dense_cursor: 0, bounds_min, bounds_max, reach, view_cursor: 0, active_view: None, views: Vec::new() }
     }
 
     fn include(&mut self, point: [f64; 3]) {
+        if (0..3).any(|axis| point[axis] < self.reach.0[axis] || point[axis] > self.reach.1[axis]) {
+            return;
+        }
         for (axis, coordinate) in point.into_iter().enumerate() {
-            let coordinate = coordinate.clamp(self.reach.0[axis], self.reach.1[axis]);
             self.bounds_min[axis] = self.bounds_min[axis].min(coordinate);
             self.bounds_max[axis] = self.bounds_max[axis].max(coordinate);
         }
@@ -355,14 +357,38 @@ impl ReconstructionEngine {
         self.stage_cursor < n_dense
     }
 
+    /// 🎯️ The region of interest of the reconstruction (see [`region_of_interest`]).
+    pub(super) fn meshing_region(&self) -> Option<([f64; 3], [f64; 3])> {
+        let reconstruction = self.reconstruction.as_ref()?;
+        let mut observed = vec![0u32; reconstruction.points.len()];
+        for &(_, point, _) in &self.observations {
+            if let Some(count) = observed.get_mut(point) {
+                *count += 1;
+            }
+        }
+        let views: Vec<ViewCone> = reconstruction
+            .cameras
+            .iter()
+            .filter_map(|(frame, pose)| {
+                let intrinsics = reconstruction.intrinsics.get(frame)?;
+                let to_world = pose.0.inverse();
+                let (centre, ahead) = (to_world.act([0.0; 3]), to_world.act([0.0, 0.0, 1.0]));
+                Some((centre, std::array::from_fn(|axis| ahead[axis] - centre[axis]), intrinsics.cx.min(intrinsics.cy) / intrinsics.fx))
+            })
+            .collect();
+        region_of_interest(&reconstruction.points, &observed, &views)
+    }
+
     /// 🧮️ One fuel-bounded slice of the sparse+dense extrema walk that fixes the meshing lattice (and
     /// with it the TSDF integration box); `true` once both clouds are walked. The cursors live in
     /// [`MeshingPreparation`], so the fusion stage and [`Self::step_begin_meshing`] share one walk
     /// rather than each performing their own.
     fn step_meshing_bounds(&mut self) -> bool {
         const POINTS_PER_STEP: usize = 2_048;
-        let sparse = self.reconstruction.as_ref().map_or(&[][..], |reconstruction| reconstruction.points.as_slice());
-        let preparation = self.meshing_preparation.get_or_insert_with(|| MeshingPreparation::new(sparse));
+        if self.meshing_preparation.is_none() {
+            self.meshing_preparation = Some(MeshingPreparation::new(self.meshing_region()));
+        }
+        let preparation = self.meshing_preparation.as_mut().expect("just ensured");
         if let Some(cloud) = &self.dense_cloud {
             if preparation.dense_cursor < cloud.positions.len() {
                 let end = preparation.dense_cursor.saturating_add(POINTS_PER_STEP).min(cloud.positions.len());
@@ -473,16 +499,16 @@ impl ReconstructionEngine {
         false
     }
 
-    /// ✅️ Cross-view agreement the fusion stage demands of a depth pixel before the TSDF takes it:
-    /// [`FUSION_MAX_RELATIVE_DEPTH_DIFF`] and the document's `min-view-consistency` views (counting
-    /// the pixel's own). Two views are not enough: a background pixel beside the object's silhouette
-    /// takes the object's depth in PatchMatch (its patch holds object texture), two neighbouring views
-    /// fatten the silhouette alike and agree, and the pair fused a fin out of the orbit's cube.
+    /// ✅️ Cross-view agreement the fusion stage demands of a depth pixel before the TSDF takes it: the document's
+    /// `min-view-consistency` views (counting the pixel's own) within [`FUSION_MAX_RELATIVE_DEPTH_DIFF`], or fewer
+    /// that agree tightly. A background pixel beside the object's silhouette takes the object's depth in PatchMatch
+    /// (its patch holds object texture) and two neighbouring views fatten the silhouette alike; the other views see
+    /// the background behind it, which drops it again.
     pub fn fusion_config(&self) -> remodeling_dense::FusionConfig {
         remodeling_dense::FusionConfig { max_relative_depth_diff: FUSION_MAX_RELATIVE_DEPTH_DIFF, min_consistent_views: self.params.dense_source_views.max(2), ..remodeling_dense::FusionConfig::default() }
     }
 
-    /// 🧊️ Voxel size, truncation and object extent of the surface lattice. A monocular reconstruction
+    /// 🧊️ Voxel size, truncation and object extent of the surface lattice, both within the region of interest. A monocular reconstruction
     /// has no metric scale, so the lattice follows its own geometry: the document's voxel size, held
     /// between the finest voxel the dense images resolve ([`VOXEL_PIXEL_FOOTPRINTS`] footprints at the
     /// median viewing depth, at most [`MAX_OBJECT_CELLS`] across the object) and the coarsest useful
@@ -490,9 +516,11 @@ impl ReconstructionEngine {
     pub(super) fn choose_lattice(&self) -> (f64, f64, f64) {
         let requested = self.params.tsdf_voxel_size;
         let points = self.reconstruction.as_ref().map_or(&[][..], |reconstruction| reconstruction.points.as_slice());
-        let extent = robust_bounds(points).map_or(0.0, |(low, high)| (0..3).map(|axis| high[axis] - low[axis]).fold(0.0, f64::max));
-        let stride = points.len().div_ceil(256).max(1);
-        let mut footprints: Vec<f64> = self.fusion_views.iter().flat_map(|(pose, intrinsics)| points.iter().step_by(stride).map(move |&point| pose.0.act(point)[2] / intrinsics.fx)).filter(|footprint| footprint.is_finite() && *footprint > 0.0).collect();
+        let region = self.meshing_region();
+        let extent = region.map_or(0.0, |(low, high)| (0..3).map(|axis| high[axis] - low[axis]).fold(0.0, f64::max));
+        let inside: Vec<[f64; 3]> = points.iter().copied().filter(|point| region.is_some_and(|(low, high)| (0..3).all(|axis| point[axis] >= low[axis] && point[axis] <= high[axis]))).collect();
+        let stride = inside.len().div_ceil(256).max(1);
+        let mut footprints: Vec<f64> = self.fusion_views.iter().flat_map(|(pose, intrinsics)| inside.iter().step_by(stride).map(move |&point| pose.0.act(point)[2] / intrinsics.fx)).filter(|footprint| footprint.is_finite() && *footprint > 0.0).collect();
         footprints.sort_by(f64::total_cmp);
         let footprint = footprints.get(footprints.len() / 2).copied().unwrap_or(0.0);
         let voxel = if extent > 0.0 {

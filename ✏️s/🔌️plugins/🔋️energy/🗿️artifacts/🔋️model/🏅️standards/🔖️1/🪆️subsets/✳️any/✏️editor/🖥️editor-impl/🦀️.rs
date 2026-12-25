@@ -189,7 +189,7 @@ impl ArtifactEditor for EnergyModelEditor {
         }
         let host = request.host;
         let job = EnergySimulationRunJob::for_document(request.identity, request.snapshot, request.config.simulation_template(), request.port, |link, waker| {
-            let host = host.as_ref().ok_or_else(|| Fault::from("Weather artifact resolution is unavailable. / Das Wetterartefakt kann nicht aufgelöst werden."))?;
+            let host = host.as_ref().ok_or_else(|| refusal("energy.weather.unresolved", "Weather artifact resolution is unavailable.", "Das Wetterartefakt kann nicht aufgelöst werden."))?;
             host.resolve_link_retained(semio_framework_pack_json::to_json_string(link), waker)
         })?;
         Ok(Some(Box::new(job)))
@@ -227,7 +227,7 @@ impl ArtifactEditor for EnergyModelEditor {
         if let Some(results) = results_emit(command, doc.original_tool_run(), _view_state, _cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>()) {
             return results;
         }
-        reduce(command, doc)
+        reduce(command, doc, _view_state)
     }
 
     /// 🎨️ The plain render path: no request context, so no live interaction domain to read. The 3d

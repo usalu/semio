@@ -59,6 +59,7 @@ impl Ending {
     fn of(outcome: &Outcome) -> Self {
         let (kind, start, period, code) = match outcome {
             Outcome::Converged => ("converged", None, None, None),
+            Outcome::Completed => ("completed", None, None, None),
             Outcome::StepLimit => ("step-limit", None, None, None),
             Outcome::SizeLimit => ("size-limit", None, None, None),
             Outcome::MatchLimit => ("match-limit", None, None, None),
@@ -184,7 +185,7 @@ fn cancelling_anywhere_keeps_the_last_committed_graph() {
             }
             rewrite.cancel();
             let Progress::Done(outcome) = rewrite.advance(u32::MAX) else { panic!("{}: still running", vector.name) };
-            assert!(done || outcome == Outcome::Cancelled || cut == 0 || matches!(outcome, Outcome::Refused(_)), "{}: {outcome:?}", vector.name);
+            assert!(done || matches!(outcome, Outcome::Cancelled | Outcome::Refused(_) | Outcome::Completed), "{}: {outcome:?}", vector.name);
             assert_eq!(&replay(&vector.graph, rewrite.steps()), rewrite.graph(), "{} cut {cut}", vector.name);
         }
     }
@@ -236,4 +237,139 @@ fn no_work_happens_without_a_budget() {
         assert!(search.advance(&vector.graph, 0).is_pending());
         assert!(search.matches().is_empty());
     }
+}
+
+#[derive(FromValue)]
+struct Conformance {
+    cases: Vec<Case>,
+}
+
+#[derive(FromValue)]
+struct Case {
+    name: String,
+    graph: PortGraph,
+    rule: Rule,
+    #[value(default)]
+    bindings: Properties,
+    #[value(default)]
+    selected: Option<Match>,
+    #[value(default, rename = "cancelBeforeAdvance")]
+    cancel_before_advance: bool,
+    expect: Expect,
+}
+
+#[derive(FromValue)]
+struct Expect {
+    #[value(default)]
+    diagnostics: Vec<Diagnostic>,
+    #[value(default)]
+    truncated: bool,
+    #[value(default)]
+    matches: Vec<Match>,
+    #[value(default)]
+    explanation: Option<Miss>,
+    #[value(default)]
+    result: Option<Finish>,
+}
+
+#[derive(FromValue)]
+struct Miss {
+    reason: String,
+    #[value(rename = "elementOneOf")]
+    element_one_of: Vec<String>,
+    #[value(rename = "maxPartialSize")]
+    max_partial_size: usize,
+    #[value(default)]
+    group: Option<String>,
+}
+
+#[derive(FromValue)]
+struct Finish {
+    outcome: Ending,
+    steps: usize,
+    #[value(rename = "stepMatches")]
+    step_matches: Vec<Vec<Match>>,
+    warnings: Vec<Diagnostic>,
+    graph: PortGraph,
+}
+
+fn reason(miss: &MissReason) -> (&'static str, Option<String>) {
+    match miss {
+        MissReason::NoCandidate => ("noCandidate", None),
+        MissReason::KindMissing => ("kindMissing", None),
+        MissReason::PortMissing => ("portMissing", None),
+        MissReason::NotConnected => ("notConnected", None),
+        MissReason::NotInjective => ("notInjective", None),
+        MissReason::ConditionFalse => ("conditionFalse", None),
+        MissReason::Forbidden { group } => ("forbidden", Some(group.clone())),
+        MissReason::Dangling => ("dangling", None),
+        MissReason::Inadmissible => ("inadmissible", None),
+    }
+}
+
+fn searched(case: &Case, budget: u32) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut search = MatchSearch::new(&case.rule, &case.bindings).unwrap();
+    let end = loop {
+        if let Poll::Ready(end) = search.advance(&case.graph, budget) {
+            break end;
+        }
+    };
+    if search.matches() != case.expect.matches || (end == SearchEnd::Truncated) != case.expect.truncated {
+        problems.push(format!("{end:?} with {} matches instead of {}", search.matches().len(), case.expect.matches.len()));
+    }
+    if let Some(expected) = &case.expect.explanation {
+        let found = search.explanation();
+        let agrees = found.as_ref().is_some_and(|found| {
+            let element = found.element.as_ref().map_or(expected.element_one_of.is_empty(), |element| expected.element_one_of.contains(element));
+            element && reason(&found.reason) == (expected.reason.as_str(), expected.group.clone()) && found.partial.nodes.len() + found.partial.edges.len() <= expected.max_partial_size
+        });
+        if !agrees {
+            problems.push(format!("explanation {found:?} instead of {} at {:?}", expected.reason, expected.element_one_of));
+        }
+    }
+    problems
+}
+
+fn finished(case: &Case, expected: &Finish, budget: u32) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut rewrite = Rewrite::new(case.graph.clone(), case.rule.clone(), case.bindings.clone(), case.selected.clone()).unwrap();
+    if case.cancel_before_advance {
+        rewrite.cancel();
+    }
+    let outcome = Ending::of(&run(&mut rewrite, budget));
+    if outcome != expected.outcome || rewrite.steps().len() != expected.steps {
+        problems.push(format!("{outcome:?} after {} steps instead of {:?} after {}", rewrite.steps().len(), expected.outcome, expected.steps));
+    }
+    if !rewrite.steps().iter().map(|step| &step.matches).eq(&expected.step_matches) {
+        problems.push("other matches per step".to_string());
+    }
+    if sorted(rewrite.warnings().to_vec()) != sorted(expected.warnings.clone()) {
+        problems.push(format!("warnings {:?} instead of {:?}", rewrite.warnings(), expected.warnings));
+    }
+    if rewrite.graph() != &expected.graph {
+        problems.push(format!("graph {} instead of {}", to_json_string(rewrite.graph()), to_json_string(&expected.graph)));
+    }
+    problems
+}
+
+fn conforms(case: &Case) -> Vec<String> {
+    let refused = case.expect.diagnostics.iter().any(|problem| problem.severity == Severity::Error);
+    if refused {
+        let found = Rewrite::new(case.graph.clone(), case.rule.clone(), case.bindings.clone(), None).err().unwrap_or_default();
+        let missing = case.expect.diagnostics.iter().filter(|problem| !found.contains(problem));
+        return missing.map(|problem| format!("{problem:?} not in {found:?}")).collect();
+    }
+    let found = diagnose(&case.rule);
+    let missing = case.expect.diagnostics.iter().filter(|problem| !found.contains(problem)).map(|problem| format!("{problem:?} not in {found:?}"));
+    let runs = [1, u32::MAX].into_iter().flat_map(|budget| searched(case, budget).into_iter().chain(case.expect.result.iter().flat_map(move |expected| finished(case, expected, budget))));
+    missing.chain(runs).collect()
+}
+
+#[test]
+fn the_conformance_suite_holds_for_small_and_large_budgets() {
+    let suite: Conformance = parse(include_str!("../🧫️vectors/conformance.json"));
+    assert!(suite.cases.len() >= 200);
+    let failures: Vec<String> = suite.cases.iter().flat_map(|case| conforms(case).into_iter().map(|problem| format!("{}: {}", case.name, problem.chars().take(600).collect::<String>()))).collect();
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }

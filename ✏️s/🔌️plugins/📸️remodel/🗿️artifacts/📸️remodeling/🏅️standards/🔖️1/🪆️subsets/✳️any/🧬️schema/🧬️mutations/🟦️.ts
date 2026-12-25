@@ -1,7 +1,7 @@
 import {binary32Value,binary64Value,type Binary32,type Binary64} from "@semio-tech/framework/value/ieee754";
 import type {ByteBuffer, Float32Buffer} from "../📸️snapshot/🟦️.ts";
 /** 🧬️ Remodeling mutation vocabulary — TypeScript twin of `🧬️mutations/🦀️.rs` and of all
- *  thirty-six `<slug>/🔺️diff/🦀️.rs` leaves.
+ *  forty `<slug>/🔺️diff/🦀️.rs` leaves.
  *
  *  `RemodelingMutation` carries `#[serde(tag = "mutation", rename_all = "camelCase")]`, so the wire
  *  tag is the camelCase form of the Rust variant name (`createStream`), never the kebab-case
@@ -16,7 +16,7 @@ import type {ByteBuffer, Float32Buffer} from "../📸️snapshot/🟦️.ts";
 
 import { contentId } from "@semio-tech/framework/schema/artifact-reference";
 import {applyRemodelingDiff, assigned, calibrationRows, emptyRemodelingDiff, paramsDiff, resultsDiff, streamPatch, type RemodelingAssetEntry, type RemodelingContentRow, type RemodelingDiff, type RemodelingNoPatch, type RemodelingRow, type RemodelingRows} from "../🔺️diff/🟦️.ts";
-import {CAMERA_CALIBRATION_SPEC, CAMERA_TRAJECTORY_SPEC, DENSE_CLOUD_SPEC, DENSE_PARAMS_SPEC, FEATURE_PARAMS_SPEC, FRAME_REF_SPEC, GCP_OBSERVATION_SPEC, GEO_PARAMS_SPEC, GEO_PRODUCTS_SPEC, GROUND_CONTROL_POINT_SPEC, IMAGE_ASSET_SPEC, INGEST_PARAMS_SPEC, MATCH_PARAMS_SPEC, MEDIA_KINDS, REMODELING_CONTENT_KINDS, MEDIA_STREAM_SPEC, MESH_PARAMS_SPEC, MOTION_PARAMS_SPEC, MOTION_TRACK_SUMMARY_SPEC, QC_REPORT_SPEC, REMODELING_MESH_SPEC, RIG_EXTRINSIC_SPEC, SFM_PARAMS_SPEC, SPARSE_CLOUD_SPEC, VIDEO_SOURCE_SPEC, camelOf, type CalibrationState, type CameraCalibration, type CameraTrajectory, type DenseCloud, type DenseParams, type FeatureParams, type FieldSpec, type FrameRef, type GcpObservation, type GeoParams, type GeoProducts, type GroundControlPoint, type ImageAsset, type IngestParams, type MatchParams, type MediaKind, type MediaStream, type MeshParams, type MotionParams, type MotionTrackSummary, type QcReportSnapshot, type ReconstructionResults, type RecordSpec, type RemodelingAssetChild, type RemodelingContentKind, type RemodelingDurableArtifact, type RemodelingDurableArtifactStore, type RemodelingMesh, type RemodelingSnapshot, type RigExtrinsic, type SfmParams, type SparseCloud, type ValueSpec, type VideoSource} from "../📸️snapshot/🟦️.ts";
+import {CAMERA_CALIBRATION_SPEC, CAMERA_TRAJECTORY_SPEC, DENSE_CLOUD_SPEC, DENSE_PARAMS_SPEC, FEATURE_PARAMS_SPEC, FRAME_PRIOR_SPEC, FRAME_REF_SPEC, GCP_OBSERVATION_SPEC, GEO_PARAMS_SPEC, GEO_PRODUCTS_SPEC, GROUND_CONTROL_POINT_SPEC, IMAGE_ASSET_SPEC, INGEST_PARAMS_SPEC, MATCH_PARAMS_SPEC, MEDIA_KINDS, REMODELING_CONTENT_KINDS, MEDIA_STREAM_SPEC, MESH_PARAMS_SPEC, MOTION_PARAMS_SPEC, MOTION_TRACK_SUMMARY_SPEC, PLACEMENT_SPEC, QC_REPORT_SPEC, REGION_BOX_SPEC, REMODELING_MESH_SPEC, RIG_EXTRINSIC_SPEC, SFM_PARAMS_SPEC, SPARSE_CLOUD_SPEC, VIDEO_SOURCE_SPEC, camelOf, type FramePrior, type Placement, type RegionBox, type CalibrationState, type CameraCalibration, type CameraTrajectory, type DenseCloud, type DenseParams, type FeatureParams, type FieldSpec, type FrameRef, type GcpObservation, type GeoParams, type GeoProducts, type GroundControlPoint, type ImageAsset, type IngestParams, type MatchParams, type MediaKind, type MediaStream, type MeshParams, type MotionParams, type MotionTrackSummary, type QcReportSnapshot, type ReconstructionResults, type RecordSpec, type RemodelingAssetChild, type RemodelingContentKind, type RemodelingDurableArtifact, type RemodelingDurableArtifactStore, type RemodelingMesh, type RemodelingSnapshot, type RigExtrinsic, type SfmParams, type SparseCloud, type ValueSpec, type VideoSource} from "../📸️snapshot/🟦️.ts";
 
 //#region 🔖️Payloads
 export interface CreateStream {
@@ -152,6 +152,19 @@ export interface CommitReconstruction {
   assets: ReconstructionAssetCommit[];
 }
 
+export interface SetFramePrior {
+  prior: FramePrior;
+}
+export interface DiscardFramePrior {
+  assetId: string;
+}
+export interface UpdatePlacement {
+  placement: Placement;
+}
+export interface UpdateRegion {
+  region: RegionBox | null;
+}
+
 export type RemodelingMutationTag =
   | "createStream"
   | "deleteStream"
@@ -188,7 +201,11 @@ export type RemodelingMutationTag =
   | "replaceQc"
   | "appendContent"
   | "removeContent"
-  | "commitReconstruction";
+  | "commitReconstruction"
+  | "setFramePrior"
+  | "discardFramePrior"
+  | "updatePlacement"
+  | "updateRegion";
 
 export type RemodelingMutation =
   | ({ mutation: "createStream" } & CreateStream)
@@ -226,7 +243,11 @@ export type RemodelingMutation =
   | ({ mutation: "replaceQc" } & ReplaceQc)
   | ({ mutation: "appendContent" } & AppendContent)
   | ({ mutation: "removeContent" } & RemoveContent)
-  | ({ mutation: "commitReconstruction" } & CommitReconstruction);
+  | ({ mutation: "commitReconstruction" } & CommitReconstruction)
+  | ({ mutation: "setFramePrior" } & SetFramePrior)
+  | ({ mutation: "discardFramePrior" } & DiscardFramePrior)
+  | ({ mutation: "updatePlacement" } & UpdatePlacement)
+  | ({ mutation: "updateRegion" } & UpdateRegion);
 
 export interface RemodelingMutationEnvelope {
   mutation: RemodelingMutationTag;
@@ -303,6 +324,10 @@ export const REMODELING_MUTATION_SPECS: Record<RemodelingMutationTag, RecordSpec
     f("qc", opt(rec(() => QC_REPORT_SPEC)), nothing),
     f("assets", list(rec(() => RECONSTRUCTION_ASSET_COMMIT_SPEC)), required),
   ]),
+  setFramePrior: payload("SetFramePrior", [f("prior", rec(() => FRAME_PRIOR_SPEC), required)]),
+  discardFramePrior: payload("DiscardFramePrior", [f("asset_id", text, required)]),
+  updatePlacement: payload("UpdatePlacement", [f("placement", rec(() => PLACEMENT_SPEC), required)]),
+  updateRegion: payload("UpdateRegion", [f("region", opt(rec(() => REGION_BOX_SPEC)), nothing, { jsonOptional: true })]),
 };
 
 export const REMODELING_MUTATION_TAGS = Object.keys(REMODELING_MUTATION_SPECS) as RemodelingMutationTag[];
@@ -582,6 +607,13 @@ export function remodelingMutationOutcome(base: RemodelingSnapshot, mutation: Re
     case "appendContent": return appendContentOutcome(base, mutation);
     case "removeContent": return removeContentOutcome(base, mutation);
     case "commitReconstruction": return commitReconstructionOutcome(base, mutation);
+    case "setFramePrior": return setFramePriorOutcome(base, mutation);
+    case "discardFramePrior": {
+      if (!base.framePriors.some((prior) => prior.assetId === mutation.assetId)) return refuse("error", "mutation.target-missing", `Frame "${mutation.assetId}" has no recorded capture facts.`, [mutation.assetId]);
+      return ok({ framePriors: rows({ row: "remove", key: mutation.assetId }) });
+    }
+    case "updatePlacement": return updatePlacementOutcome(base, mutation);
+    case "updateRegion": return updateRegionOutcome(base, mutation);
   }
 }
 
@@ -656,6 +688,7 @@ function deleteAssetOutcome(base: RemodelingSnapshot, mutation: Extract<Remodeli
   if (base.results.geo !== null)
     for (const [lane, assetId] of [["dsm", base.results.geo.dsmAssetId], ["dtm", base.results.geo.dtmAssetId], ["ortho", base.results.geo.orthoAssetId]] as const)
       if (assetId === mutation.key) referencing.push(`results.geo.${lane}AssetId`);
+  referencing.push(...base.framePriors.filter((prior) => referencedAssets(prior).includes(mutation.key)).map((prior) => `framePriors/${prior.assetId}`));
   if (referencing.length > 0) return refuse("error", "mutation.target-referenced", `Asset "${mutation.key}" is still referenced by ${referencing.length} place(s) in the document.`, referencing);
   const childId = base.assets[mutation.key]!.childId;
   const content: RemodelingContentRow[] = Object.hasOwn(base.durableArtifacts, childId) ? [{ row: "truncate", id: childId, from: 0n }] : [];
@@ -889,6 +922,44 @@ function commitReconstructionOutcome(base: RemodelingSnapshot, mutation: Extract
   const resultsEmpty = Object.values(results).every((slot) => slot === null);
   if (assetRows.length === 0 && resultsEmpty) return noted(empty(), "warning", "mutation.no-op", "The reconstruction result is already committed.");
   return ok({ assets: assetRows.length > 0 ? { rows: assetRows } : null, results: resultsEmpty ? null : results });
+}
+
+/** 🔗️ Every asset id a frame prior names: its frame, then depth, depth confidence and mask. */
+const referencedAssets = (prior: FramePrior): string[] => [
+  prior.assetId,
+  ...(prior.depth === null ? [] : [prior.depth.assetId, ...(prior.depth.confidenceAssetId === null ? [] : [prior.depth.confidenceAssetId])]),
+  ...(prior.mask === null ? [] : [prior.mask.assetId]),
+];
+
+/** 🧭️ Outcome of the `setFramePrior` case of `remodelingMutationOutcome`. */
+function setFramePriorOutcome(base: RemodelingSnapshot, mutation: Extract<RemodelingMutation, { readonly mutation: "setFramePrior" }>): RemodelingMutationOutcome {
+  const assetId = mutation.prior.assetId;
+  const missing = referencedAssets(mutation.prior).find((id) => !Object.hasOwn(base.assets, id));
+  if (missing !== undefined) return refuse("error", "mutation.target-missing", `Frame prior references unknown asset "${missing}".`, [missing]);
+  const existing = base.framePriors.find((prior) => prior.assetId === assetId);
+  if (existing !== undefined && same(existing, mutation.prior)) return noted(empty(), "warning", "mutation.no-op", `Capture facts of frame "${assetId}" are unchanged.`);
+  return ok({ framePriors: rows({ row: existing === undefined ? "insert" : "replace", entity: clone(mutation.prior) }) });
+}
+
+/** 🔢️ Whether a quaternion of binary64 words has a norm within 1e-6 of 1. */
+const unit = (quaternion: readonly Binary64[]): boolean => Math.abs(Math.sqrt(quaternion.reduce((sum, word) => sum + numberOf(word) ** 2, 0)) - 1) <= 1e-6;
+
+/** 📍️ Outcome of the `updatePlacement` case of `remodelingMutationOutcome`. */
+function updatePlacementOutcome(base: RemodelingSnapshot, mutation: Extract<RemodelingMutation, { readonly mutation: "updatePlacement" }>): RemodelingMutationOutcome {
+  const placement = mutation.placement;
+  if (![placement.scale, ...placement.rotationWxyz, ...placement.translation].every(finite) || numberOf(placement.scale) <= 0 || !unit(placement.rotationWxyz))
+    return refuse("fatal", "mutation.invariant", "Placement needs finite numbers, a scale above zero and a unit rotation.", ["placement"]);
+  if (same(placement, base.placement)) return noted(empty(), "warning", "mutation.no-op", "Placement is unchanged.");
+  return ok({ placement: clone(placement) });
+}
+
+/** 🔲️ Outcome of the `updateRegion` case of `remodelingMutationOutcome`. */
+function updateRegionOutcome(base: RemodelingSnapshot, mutation: Extract<RemodelingMutation, { readonly mutation: "updateRegion" }>): RemodelingMutationOutcome {
+  const region = mutation.region;
+  if (region !== null && (![...region.center, ...region.rotationWxyz, ...region.halfExtents].every(finite) || !unit(region.rotationWxyz) || region.halfExtents.some((extent) => numberOf(extent) <= 0)))
+    return refuse("fatal", "mutation.invariant", "Region needs finite numbers, a unit rotation and half extents above zero.", ["region"]);
+  if (same(region, base.region)) return noted(empty(), "warning", "mutation.no-op", "Region is unchanged.");
+  return ok({ region: assigned(clone(region)) });
 }
 
 /** ▶️ `apply_remodeling_mutation` — the outcome's diff applied; a refusal leaves `base` untouched. */

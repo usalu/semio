@@ -4,6 +4,10 @@ export const REVISION_POLICY_V1:Readonly<{maximumSourceBytes:number;maximumTextB
 export interface BoundedSourceRevisionV1{readonly sha256:string;readonly byteLength:number;readonly text:string|null}
 /** 🔏️ Allows only reducing byte extents; retained UTF8 text also requires the private text ceiling. */
 export function captureBoundedSourceRevisionV1(path:string,maximumBytes:number,retainText?:boolean):BoundedSourceRevisionV1;
+/** 🖼️ The workspace root of the captured Source image this process runs from, when it runs from one. */
+export function capturedPhysicalSourceRootV1():string|undefined;
+/** 🔐️ Reads a workspace Source through its admitted image only when an alternate physical root holds the same revision. */
+export function captureMatchingSourceRevisionV1(path:string,capturedPath:string,maximumBytes:number,retainText?:boolean):BoundedSourceRevisionV1;
 /** 🧊️ Offers only the digest and bounded text of the actual held Source. */
 export function bindCapturedPhysicalSourceV1(root:string):Readonly<{digest(path:string):string|undefined;text(path:string,maximumBytes:number):string|undefined}>|undefined;
 

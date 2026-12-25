@@ -21,6 +21,12 @@ function rayAt(x: number, y: number, rect: DOMRect, camera: ThreeCamera): Ray | 
   return worldRayFromNdc(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2, camera);
 }
 
+/** 🔦️ The pointer ray as plain triples for an engagement message; nothing when the camera yields none. */
+export function world3dPointerRay(clientX: number, clientY: number, rect: DOMRect, camera: ThreeCamera): { readonly rayOrigin: [number, number, number]; readonly rayDirection: [number, number, number] } | null {
+  const ray = rect.width > 0 && rect.height > 0 ? rayAt(clientX, clientY, rect, camera) : null;
+  return ray ? { rayOrigin: [ray.origin.x, ray.origin.y, ray.origin.z], rayDirection: [ray.direction.x, ray.direction.y, ray.direction.z] } : null;
+}
+
 /** 🎯️ Where the pointer ray meets `plane`, with the world length one pixel covers there, so tolerances follow zoom. Null when the ray misses or grazes the plane. */
 export function raycastWorkingPlane(clientX: number, clientY: number, rect: DOMRect, camera: ThreeCamera, plane: World3dWorkingPlane = WORLD3D_GROUND_PLANE): World3dPlanePick | null {
   if (rect.width <= 0 || rect.height <= 0) return null;

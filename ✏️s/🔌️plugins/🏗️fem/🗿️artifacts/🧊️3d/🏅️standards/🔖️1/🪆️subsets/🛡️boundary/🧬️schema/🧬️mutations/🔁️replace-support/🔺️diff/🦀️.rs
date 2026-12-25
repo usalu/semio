@@ -18,9 +18,7 @@ pub fn diff(payload: &ReplaceSupport, base: &Fem3dSnapshotValue) -> protocol::Mu
     if existing == &payload.new_support {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Support \"{}\" already has that value.", payload.id));
     }
-    if !base.nodes.iter().any(|node| node.id == payload.new_support.node_id) {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Node \"{}\" does not exist.", payload.new_support.node_id), [payload.new_support.node_id.clone()]);
-    }
+    if let Some(refusal) = semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::resolve_support(base, &payload.new_support) { return refusal; }
     protocol::MutationOutcome::new(Fem3dDiff { supports: Some(Fem3dSupportsDelta { modified: vec![Fem3dSupportsModification { id: payload.id.clone(), patch: semio_s_artifact_fem_3d_diff::standards::v1::subsets::any::schema::diff::Fem3dSupportPatch::replacement(&payload.new_support) }], ..Default::default() }), ..Default::default() })
 }
 //#endregion 🔖️Diff

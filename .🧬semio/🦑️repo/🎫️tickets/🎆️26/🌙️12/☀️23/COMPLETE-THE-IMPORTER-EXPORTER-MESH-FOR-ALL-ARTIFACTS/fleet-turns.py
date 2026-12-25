@@ -51,15 +51,16 @@ while time.time()<end:
     if time.time()>=end: break
     words,name=placed(arguments)
     child=subprocess.Popen(["repo","fleet","run",*words],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace")
-    missed=False; choosing=False; started=False
+    missed=False; choosing=False; started=False; full=False
     for line in child.stdout:
         print(line,end="",flush=True)
         missed=missed or any(word in line for word in retry)
         started=started or "running on g1-" in line
+        full=full or "no new lane is started until space is freed" in line
         if choosing: fcntl.flock(turn,fcntl.LOCK_UN)
         choosing=choosing or "choosing the worker" in line
     code=child.wait(); fcntl.flock(turn,fcntl.LOCK_UN)
-    if started or code in (0,64,130,143) or not (missed or name): sys.exit(code)
+    if (started and not (full and name)) or code in (0,64,130,143) or not (missed or name): sys.exit(code)
     if name: refuse(name)
     print(time.strftime("%T"),"not taken, waiting for another turn",flush=True); time.sleep(5)
 print("no submission got through within 60 minutes"); sys.exit(75)

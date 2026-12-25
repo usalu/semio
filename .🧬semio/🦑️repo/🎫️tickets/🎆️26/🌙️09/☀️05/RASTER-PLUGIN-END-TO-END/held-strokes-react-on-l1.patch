@@ -1,0 +1,47 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts
+@@ -62,14 +62,14 @@
+   /** 🗃️ The drawn buffers, in the order their layers got their first waiting stroke. */
+   drawn():{id:string;target:Target;image:Image}[] {return [...this.buffers.values()].map(({id,target,image})=>({id,target,image}));}
+ 
+-  /** ➕️ Draws the stroke of `press` into the buffer of its layer, starting that buffer from `base`. Beyond the budget the
+-   * layers that waited longest stop being previewed; `false` when this layer alone exceeds it. */
++  /** ➕️ Draws the stroke of `press` into the buffer of its layer, starting that buffer from `base`. A buffer that holds a
++   * waiting stroke is never given up: `false` when a new one would exceed the budget, and the caller previews that stroke
++   * another way. */
+   add(press:string,id:string,target:Target,base:{key:string;image:Image},paint:PendingPaint):boolean {
+     const key=named(id,target),bytes=base.image.pixels.length;
+     let buffer=this.buffers.get(key);
+     if(!buffer){
+-      if(bytes>this.budget)return false;
+-      for(const [oldest,other] of this.buffers){if([...this.buffers.values()].reduce((sum,entry)=>sum+entry.image.pixels.length,bytes)<=this.budget)break;this.buffers.delete(oldest);this.forget(other);}
++      if([...this.buffers.values()].reduce((sum,entry)=>sum+entry.image.pixels.length,bytes)>this.budget)return false;
+       buffer={id,target,base:base.image.pixels,baseKey:base.key,image:{width:base.image.width,height:base.image.height,pixels:base.image.pixels.slice()},entries:[],redraw:null};
+       this.buffers.set(key,buffer);
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts
+@@ -101,9 +101,16 @@
+   expect(pending.has("p0")).toBe(false);
+ });
+ 
+-test("over budget the oldest layer stops being previewed, and a layer too large is refused", () => {
+-  const pending = new PendingLayers(side * side * 4 * 2), stroke = paintOf(0);
+-  for (const id of ["one", "two", "three"]) expect(pending.add(id, id, "pixels", { key: "k", image: painted }, stroke)).toBe(true);
+-  expect(pending.drawn().map(entry => entry.id)).toEqual(["two", "three"]);
+-  expect(new PendingLayers(16).add("x", "x", "pixels", { key: "k", image: painted }, stroke)).toBe(false);
++test("a full budget refuses a new layer and keeps every waiting stroke until its picture arrives", () => {
++  const pending = new PendingLayers(side * side * 4 * 2), stroke = paintOf(0), base = { key: "k", image: painted };
++  for (const id of ["one", "two"]) expect(pending.add(id, id, "pixels", base, stroke)).toBe(true);
++  expect(pending.add("three", "three", "pixels", base, stroke)).toBe(false);
++  expect(pending.add("again", "one", "pixels", base, paintOf(1))).toBe(true);
++  expect(pending.drawn().map(entry => entry.id)).toEqual(["one", "two"]);
++  for (const press of ["one", "two", "again"]) expect(pending.has(press)).toBe(true);
++  pending.settle(new Set(["two"]), () => undefined);
++  while (pending.advance(() => true)) continue;
++  expect(pending.add("three", "three", "pixels", base, stroke)).toBe(true);
++  expect(pending.drawn().map(entry => entry.id)).toEqual(["one", "three"]);
++  expect(new PendingLayers(16).add("x", "x", "pixels", base, stroke)).toBe(false);
+ });

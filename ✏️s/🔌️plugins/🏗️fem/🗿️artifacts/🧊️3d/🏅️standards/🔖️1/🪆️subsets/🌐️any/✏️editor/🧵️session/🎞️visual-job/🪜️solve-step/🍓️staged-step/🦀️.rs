@@ -1,5 +1,6 @@
 //! 🍓️ Staged step: the numerical child staged solve step across solid mesh, assembly, PCG and the finishing stages. See [`super`].
 
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemElementOrder;
 use semio_s_fem_payload_turns::NumericalStep;
 use super::*;
 
@@ -32,6 +33,12 @@ impl Fem3dNumericalChild {
             }
             if self.stage == Fem3dNumericalStage::ReserveNodes && self.request.mode.is_none() && self.request.buckling.is_none() && doc.supports.len() == 0 && (doc.elements.len() != 0 || doc.solids.len() != 0) {
                 return Err((b"fem3d.numerical-unrestrained".to_vec()).into());
+            }
+            if self.stage == Fem3dNumericalStage::ReserveNodes && doc.mesh.as_ref().is_some_and(|mesh| mesh.order == FemElementOrder::Quadratic) {
+                return Err((b"fem3d.numerical-order-unsupported".to_vec()).into());
+            }
+            if self.stage == Fem3dNumericalStage::ReserveNodes && semio_s_artifact_fem_3d_engine::fem3d_engine::live_controls_unsupported(doc) {
+                return Err((b"fem3d.numerical-controls-unsupported".to_vec()).into());
             }
             if context.should_yield() || self.delegated() {
                 return Ok(false);

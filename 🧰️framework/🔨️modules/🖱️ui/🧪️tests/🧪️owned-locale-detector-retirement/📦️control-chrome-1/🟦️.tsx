@@ -376,7 +376,7 @@ describe("control chrome", () => {
         expect(css).toContain("@utility bg-hover-interactive-fill");
         expect(css).toContain("--hover-ink: var(--color-emphasized)");
         expect(css).toContain("--muted-foreground: var(--color-emphasized)");
-        expect(css).toContain("color: var(--hover-ink, var(--border-element-color))");
+        expect(css).toContain("color: var(--hover-ink, var(--element-ink))");
         expect(css).toContain('[data-hover-scope]:hover [data-slot="drag-handle"]');
         expect(css).toContain('[data-hover-scope]:hover :is([data-slot="mode-dock-tab-focus"], [data-slot="mode-dock-tab-close"])');
         expect(css).toMatch(/\[data-hover-scope\]:hover\s*\[data-slot="drag-handle"\]\s*,\s*\n\[data-hover-scope\]:hover\s*:is\(\[data-slot="mode-dock-tab-focus"\]/);

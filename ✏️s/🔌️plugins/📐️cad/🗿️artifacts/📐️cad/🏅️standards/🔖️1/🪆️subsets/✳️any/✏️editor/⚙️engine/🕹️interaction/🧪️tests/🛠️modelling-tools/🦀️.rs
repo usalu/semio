@@ -69,6 +69,24 @@ fn scene_of(fixture: &DslValue) -> CommitScene {
         let run = [CurvePiece::Spline { degree, knots, weights: vec![1.0; controls.len()], controls }];
         hold(&mut objects, &mut geometry, id, &run);
     }
+    for arc in described.get("arcs").and_then(DslValue::as_array).unwrap_or_default() {
+        let point = |key: &str| parse_vec3(at(arc, key)).expect("arc point");
+        let sweep = at(arc, "sweep").as_f64().expect("sweep");
+        hold(&mut objects, &mut geometry, text(arc, "id"), &[CurvePiece::Arc { center: point("center"), normal: point("normal"), from: point("from"), sweep }]);
+    }
+    for chain in described.get("chains").and_then(DslValue::as_array).unwrap_or_default() {
+        let run: Vec<CurvePiece> = rows(chain, "pieces")
+            .iter()
+            .map(|piece| {
+                let point = |key: &str| parse_vec3(at(piece, key)).expect("chain point");
+                match piece.get("sweep").and_then(DslValue::as_f64) {
+                    Some(sweep) => CurvePiece::Arc { center: point("center"), normal: point("normal"), from: point("from"), sweep },
+                    None => CurvePiece::Line { from: point("from"), to: point("to") },
+                }
+            })
+            .collect();
+        hold(&mut objects, &mut geometry, text(chain, "id"), &run);
+    }
     CommitScene::new(objects, Some(geometry))
 }
 
@@ -109,20 +127,21 @@ fn measure(built: &mut Built, created: &[CreatedObject]) {
             continue;
         }
         let body = body_from_snapshot(snapshot).expect("persisted topology decodes");
-        if body.solids.ids().next().is_some() {
-            let mut kernel = Brep::new();
-            built.volume += kernel.merge_representation(body).iter().filter_map(|root| kernel.volume(root).ok()).sum::<f64>();
-            continue;
+        let solid = body.solids.ids().next().is_some();
+        let mut kernel = Brep::new();
+        let roots = kernel.merge_representation(body);
+        if solid {
+            built.volume += roots.iter().filter_map(|root| kernel.volume(root).ok()).sum::<f64>();
+        } else {
+            built.area += roots.iter().map(|root| kernel.area(root).expect("the exact area of a surface")).sum::<f64>();
         }
-        let mesh = mesh_from_owned_brep(snapshot).expect("tessellates");
-        let corner = |index: u32| -> [f64; 3] { std::array::from_fn(|axis| f64::from(mesh.positions[index as usize * 3 + axis])) };
-        built.area += mesh.indices.chunks_exact(3).map(|triangle| scene::norm(scene::cross(scene::sub(corner(triangle[1]), corner(triangle[0])), scene::sub(corner(triangle[2]), corner(triangle[0])))) * 0.5).sum::<f64>();
     }
 }
 
 fn drive(world: &CommitScene, case: &DslValue) -> Vec<CommitOutcome> {
     let name = text(case, "name");
     let mut session = start_session(text(case, "interaction"), CadPaneId::Shape).unwrap_or_else(|| panic!("{name}: no such tool"));
+    assert!(apply_event(&mut session, "start", None), "{name}: the tool does not start");
     for (index, step) in rows(case, "steps").iter().enumerate() {
         attach_scene(&mut session, std::sync::Arc::new(SceneIndex::build(world)));
         let accepted = if step.get("select").is_some() {
@@ -309,5 +328,32 @@ async fn a_created_object_rebuilds_from_an_edited_parameter() {
         if let Some(wanted) = expect.get("extent").and_then(parse_vec3) {
             assert_eq!(replacement.created[0].object.extent, Some(wanted), "{built} {key}");
         }
+    }
+}
+
+/// ⚖️ LAW: the bounds of a round body are those of its exact surface at every size, whether it is still its primitive or
+/// computed, and a primitive cylinder or sphere is bounded about its origin.
+#[semio_framework_async_macros::async_test]
+async fn a_round_body_is_bounded_exactly_at_every_size() {
+    let fixture: DslValue = semio_framework_pack_json::from_json_str(FIXTURE, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
+    let exact = at(&fixture, "exact");
+    let world = scene_of(exact);
+    for case in rows(exact, "cases") {
+        let name = text(case, "name");
+        let (scene, id) = match case.get("of").and_then(DslValue::as_str) {
+            Some(id) => (world.clone(), id.to_string()),
+            None => {
+                let mut request = case.clone();
+                if let DslValue::Object(fields) = &mut request {
+                    fields.push(("context".to_string(), DslValue::object(Vec::<(String, DslValue)>::new())));
+                }
+                let created = created_of(act(&world, &request));
+                (CommitScene::default().with_created(&created), created[0].object.id.clone())
+            }
+        };
+        let [low, high] = [0, 1].map(|side| parse_vec3(&rows(case, "bounds")[side]).expect("bounds"));
+        let size = (0..3).map(|axis| high[axis] - low[axis]).fold(0.0, f64::max);
+        let (found_low, found_high) = scene.bounds(&id).expect("bounds");
+        assert!(distance(found_low, low) <= 1e-6 * size && distance(found_high, high) <= 1e-6 * size, "{name}: {found_low:?} {found_high:?}");
     }
 }

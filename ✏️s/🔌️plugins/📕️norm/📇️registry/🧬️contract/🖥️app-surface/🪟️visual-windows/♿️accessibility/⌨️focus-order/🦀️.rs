@@ -123,7 +123,6 @@ pub enum ShortcutAction {
     NudgeHandle { dx: i8, dy: i8, step: NudgeStep },
     CycleHandle { forward: bool },
     CycleGripInEntity { forward: bool },
-    ConfirmHandle,
     CancelHandle,
     ToggleSceneAsList,
     NextCheck,
@@ -139,9 +138,7 @@ pub enum ShortcutAction {
     Duplicate,
     Delete,
     SelectAll,
-    SearchCatalogue,
     ClearSelection,
-    Help,
 }
 
 /// 📋️ One documented shortcut.
@@ -191,14 +188,11 @@ pub fn shortcuts() -> Vec<Shortcut> {
         s(Global, chord("d", true, false, false), Duplicate, "Duplicate selected entities", "Ausgewählte Bauteile duplizieren"),
         s(Global, chord("Delete", false, false, false), Delete, "Delete selected entities", "Ausgewählte Bauteile löschen"),
         s(Viewport, chord("a", true, false, false), SelectAll, "Select all entities", "Alle Bauteile auswählen"),
-        s(Global, chord("k", true, false, false), SearchCatalogue, "Search catalogue", "Katalog durchsuchen"),
-        s(Global, chord("/", false, false, false), SearchCatalogue, "Search catalogue", "Katalog durchsuchen"),
         s(Global, chord("]", false, false, false), NextCheck, "Next check", "Nächster Nachweis"),
         s(Global, chord("[", false, false, false), PreviousCheck, "Previous check", "Vorheriger Nachweis"),
         s(Global, chord("g", false, true, false), NextGoverningCheck, "Next governing check", "Nächster maßgebender Nachweis"),
         s(Global, chord("g", false, true, true), PreviousGoverningCheck, "Previous governing check", "Vorheriger maßgebender Nachweis"),
         s(Global, chord("l", false, true, false), ToggleSceneAsList, "Toggle scene as list", "Szene als Liste umschalten"),
-        s(Global, chord("?", false, false, true), Help, "Show keyboard help", "Tastaturhilfe anzeigen"),
         s(Viewport, chord("PageDown", false, false, false), CycleSelection { forward: true }, "Select next entity", "Nächstes Bauteil auswählen"),
         s(Viewport, chord("PageUp", false, false, false), CycleSelection { forward: false }, "Select previous entity", "Vorheriges Bauteil auswählen"),
         s(Viewport, chord("Enter", false, false, false), EnterHandles, "Edit the handles of the selection", "Griffe der Auswahl bearbeiten"),
@@ -222,7 +216,6 @@ pub fn shortcuts() -> Vec<Shortcut> {
         s(Handle, chord("ArrowDown", true, false, false), CycleGripInEntity { forward: true }, "Next handle of the same entity", "Nächster Griff desselben Bauteils"),
         s(Handle, chord("ArrowLeft", true, false, false), CycleGripInEntity { forward: false }, "Previous handle of the same entity", "Vorheriger Griff desselben Bauteils"),
         s(Handle, chord("ArrowUp", true, false, false), CycleGripInEntity { forward: false }, "Previous handle of the same entity", "Vorheriger Griff desselben Bauteils"),
-        s(Handle, chord("Enter", false, false, false), ConfirmHandle, "Open the value field of the handle, or apply the typed value", "Wertfeld des Griffs öffnen oder eingegebenen Wert übernehmen"),
         s(Handle, chord("Escape", false, false, false), CancelHandle, "Cancel the handle change", "Griffänderung abbrechen"),
     ];
     all.extend(nudges());
@@ -253,7 +246,6 @@ pub fn shortcut_action_id(action: &ShortcutAction) -> String {
         }
         ShortcutAction::CycleHandle { forward } => format!("norm.handle.tab.{}", if *forward { "forward" } else { "backward" }),
         ShortcutAction::CycleGripInEntity { forward } => format!("norm.handle.cycle-grip.{}", if *forward { "forward" } else { "backward" }),
-        ShortcutAction::ConfirmHandle => "norm.handle.enter.normal".to_owned(),
         ShortcutAction::CancelHandle => "norm.handle.escape.normal".to_owned(),
         other => format!("norm.shortcut.{}", kebab(&format!("{other:?}"))),
     }

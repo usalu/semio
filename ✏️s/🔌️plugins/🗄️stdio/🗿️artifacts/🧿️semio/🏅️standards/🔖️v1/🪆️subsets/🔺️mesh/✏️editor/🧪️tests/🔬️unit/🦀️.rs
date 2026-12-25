@@ -138,3 +138,9 @@ async fn registered_set_vertex_refuses_duplicate_targets_without_history() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio", SemioMeshEditor, || semio_plugin::App { definition: create_semio_mesh_editor(), examples: Vec::new() }, "../..");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<SemioMeshEditor>>(create_semio_mesh_editor).await;
+}

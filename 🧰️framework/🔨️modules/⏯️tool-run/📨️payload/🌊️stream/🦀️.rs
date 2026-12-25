@@ -37,6 +37,10 @@ pub struct ToolRunPayloadStream{
  pub(super) chunk_bytes:usize,pub(super) pages:PersistentList<Vec<u8>>,
 }
 impl ToolRunPayloadStream{
+ /// 🪢️ Lends a run's result across its generations; the preview keeps it until a later tick replaces it.
+ pub fn borrowed_run_view(&self,run:crate::ToolRunId)->Option<ToolRunPayloadView<'_>>{(self.identity.id==run).then_some(ToolRunPayloadView{source:self})}
+ /// 🔎️ Whether every declared byte of the publication arrived.
+ pub fn complete(&self)->bool{self.received_bytes==self.total_bytes}
  /// 🪪️ A generation and model revision fence is required before the directory lends any result bytes.
  pub fn borrowed_view(&self,identity:ToolRunIdentity)->Option<ToolRunPayloadView<'_>>{(self.identity==identity).then_some(ToolRunPayloadView{source:self})}
  pub fn contiguous(&self)->Option<&[u8]>{if self.received_bytes!=self.total_bytes||self.pages.len()!=1{return None;}self.pages.get(0).map(Vec::as_slice)}

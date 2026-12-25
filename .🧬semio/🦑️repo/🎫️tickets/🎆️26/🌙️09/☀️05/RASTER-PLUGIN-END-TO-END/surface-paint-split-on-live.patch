@@ -1,0 +1,1566 @@
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -2506,6 +2506,24 @@
+       "name": "@semio-tech/framework-surface-paint-rulers-rs",
+       "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-document-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-compositing-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-stroke-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
+     },
+     {
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -427,6 +427,9 @@
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🏔️terrain/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🕸️node-graph/📦️packages/🦀️rust",
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! vocabulary and pure functions are the `semio-framework-surface-paint-pixel-keys` crate.
+ use super::{cursor_announcement, gradient_announcement, keyboard_camera_step, keyboard_marquee, keyboard_stamp_path, source_announcement, step_keyboard_cursor};
+ use super::{gesture, Affine, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
++use semio_framework_surface_paint_stroke::{EditParams,PaintEditCommand};
+ 
+ const REPEAT_STRIDE: u32 = 8;
+ const CAMERA_SCREEN_STRIDE: f64 = 40.0;
+@@ -142,7 +143,7 @@
+                         self.keyboard.announcement = source_announcement(locale, None);
+                         return PixelKeyOutcome::Consumed;
+                     };
+-                    if let gesture::EditParams::Retouch { offset: target, .. } = &mut pending.params {
++                    if let EditParams::Retouch { offset: target, .. } = &mut pending.params {
+                         *target = offset;
+                     }
+                 }
+@@ -152,7 +153,7 @@
+         }
+     }
+ 
+-    fn queue_keyboard_edit(&mut self, edit: Option<gesture::PaintEditCommand>) -> PixelKeyOutcome {
++    fn queue_keyboard_edit(&mut self, edit: Option<PaintEditCommand>) -> PixelKeyOutcome {
+         let Some(edit) = edit else { return PixelKeyOutcome::Consumed };
+         self.paint_edit = Some(edit);
+         PixelKeyOutcome::Edit
+@@ -160,7 +161,7 @@
+ 
+     /// ⎋️ Escape drops the keyboard marquee or gradient anchor and a gradient or retouch drag in flight; `true` while one was.
+     pub fn cancel_keyboard_marquee(&mut self) -> bool {
+-        let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != gesture::EditParams::None);
++        let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != EditParams::None);
+         if dragged {
+             if let Some(gesture) = self.paint_gesture.take() {
+                 self.restore_retouch_preview(gesture.retouch.as_ref());
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs
+@@ -1,106 +0,0 @@
+-//! ⚠️ Errors and pixels of surface paint: the paint error with its conversions and the checkerboard, image and test-only brightness and blur pixel helpers. See [`super`].
+-
+-//#region ⚠️ Errors
+-/// ⚠️ Raster-paint host errors — JSON decode failures, unsupported document schema, and image decode failures.
+-#[derive(Debug)]
+-pub enum FrameworkSurfacePaintError {
+-    Json(serde_json::Error),
+-    Image(String),
+-    UnsupportedSchema(String),
+-    Composite(String),
+-}
+-
+-impl std::fmt::Display for FrameworkSurfacePaintError {
+-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+-        match self {
+-            Self::Json(error) => error.fmt(formatter),
+-            Self::Image(message) => formatter.write_str(message),
+-            Self::UnsupportedSchema(schema) => write!(formatter, "unsupported schema {schema}"),
+-            Self::Composite(message) => formatter.write_str(message),
+-        }
+-    }
+-}
+-
+-impl std::error::Error for FrameworkSurfacePaintError {
+-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+-        match self {
+-            Self::Json(error) => Some(error),
+-            Self::Image(_) | Self::UnsupportedSchema(_) | Self::Composite(_) => None,
+-        }
+-    }
+-}
+-
+-impl From<serde_json::Error> for FrameworkSurfacePaintError {
+-    fn from(error: serde_json::Error) -> Self {
+-        Self::Json(error)
+-    }
+-}
+-
+-impl From<semio_framework_pixels::RasterError> for FrameworkSurfacePaintError {
+-    fn from(error: semio_framework_pixels::RasterError) -> Self {
+-        Self::Image(error.to_string())
+-    }
+-}
+-//#endregion ⚠️ Errors
+-
+-// #region 🔖️Pixels
+-pub(super) fn checkerboard_rgba(width: u32, height: u32, light_cell: u8, dark_cell: u8) -> Vec<u8> {
+-    let mut rgba = vec![0u8; (width * height * 4) as usize];
+-    let cell = 16u32;
+-    for y in 0..height {
+-        for x in 0..width {
+-            let idx = ((y * width + x) * 4) as usize;
+-            let on = ((x / cell) + (y / cell)).is_multiple_of(2);
+-            let v = if on { light_cell } else { dark_cell };
+-            rgba[idx] = v;
+-            rgba[idx + 1] = v;
+-            rgba[idx + 2] = v;
+-            rgba[idx + 3] = 255;
+-        }
+-    }
+-    rgba
+-}
+-
+-#[cfg(test)]
+-pub(super) fn apply_brightness_contrast(rgba: &mut [u8], brightness: f32, contrast: f32) {
+-    let b = brightness;
+-    let c = contrast;
+-    for px in rgba.chunks_exact_mut(4) {
+-        for ch in 0..3 {
+-            let v = px[ch] as f32 / 255.0;
+-            let adjusted = ((v - 0.5) * (1.0 + c) + 0.5 + b).clamp(0.0, 1.0);
+-            px[ch] = (adjusted * 255.0).round() as u8;
+-        }
+-    }
+-}
+-
+-#[cfg(test)]
+-pub(super) fn apply_blur_box(rgba: &mut [u8], width: u32, height: u32, radius: u32) {
+-    if radius == 0 {
+-        return;
+-    }
+-    let r = radius.min(8);
+-    let src = rgba.to_vec();
+-    for y in 0..height {
+-        for x in 0..width {
+-            let mut acc = [0u32; 4];
+-            let mut count = 0u32;
+-            for dy in 0..=(r * 2) {
+-                for dx in 0..=(r * 2) {
+-                    let sx = x.saturating_add(dx).saturating_sub(r).min(width - 1);
+-                    let sy = y.saturating_add(dy).saturating_sub(r).min(height - 1);
+-                    let idx = ((sy * width + sx) * 4) as usize;
+-                    for c in 0..4 {
+-                        acc[c] += src[idx + c] as u32;
+-                    }
+-                    count += 1;
+-                }
+-            }
+-            let idx = ((y * width + x) * 4) as usize;
+-            for c in 0..4 {
+-                rgba[idx + c] = (acc[c] / count) as u8;
+-            }
+-        }
+-    }
+-}
+-// #endregion 🔖️Pixels
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+@@ -4,11 +4,13 @@
+ //! holds the patched view while the picture itself is kept aside. A preview never outlives its stroke: a failed edit is
+ //! sent once more (`📮️resend`), and what is lost for good drops its preview and is counted for the shell to tell.
+ use super::super::{LayerNode,RasterHost};
+-use super::held_previews::{patch::{Gradient,Patch,PatchPixels},Held,HeldPreviews,LayerPicture};
+-use super::live_stroke::LiveStroke;
+-use super::resend::{Resends,Style};
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
++use semio_framework_surface_paint_stroke::held_previews::{patch::{Gradient,Patch,PatchPixels},Held,HeldPreviews,LayerPicture};
++use semio_framework_surface_paint_stroke::live_stroke::LiveStroke;
++use semio_framework_surface_paint_stroke::resend::{Resends,Style};
+ use super::retouch_preview::{image_key,PreviewBuffer,RetouchPreview};
+-use super::{EditParams,PaintEditCommand,PaintGesture,PaintTarget};
++use super::PaintGesture;
++use semio_framework_surface_paint_stroke::{EditParams,PaintEditCommand,PaintTarget};
+ use canvas::{raster,Affine,Scene,Vec2};
+ use semio_framework_pixels::RasterImage as PixelImage;
+ use std::collections::{BTreeMap,HashMap};
+@@ -90,7 +92,7 @@
+ /// 🔢️ How many layers and masks paint from `key`.
+ fn users(layers:&[LayerNode],key:&str)->usize{
+     layers.iter().map(|layer|match layer{
+-        LayerNode::Pixel{id,image_key,mask,..}=>usize::from(image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(id))==key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
++        LayerNode::Pixel{id,image_key,mask,..}=>usize::from(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))==key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
+         LayerNode::Group{children,mask,..}=>users(children,key)+usize::from(mask.as_ref().and_then(|mask|mask.descriptor.image_key.as_deref())==Some(key)),
+         LayerNode::Adjustment=>0,
+     }).sum()
+@@ -171,12 +173,12 @@
+     pub fn held_presses(&self)->Vec<&str>{self.held.previews.entries().iter().map(|held|held.press.as_str()).collect()}
+ 
+     pub(crate) fn publish_presses(&mut self,document:&str){
+-        if self.held.resends.restarted(super::held_previews::published_session(document)){
++        if self.held.resends.restarted(semio_framework_surface_paint_stroke::held_previews::published_session(document)){
+             let (gone,lost)=self.held.previews.restart();
+             self.held.resends.lost+=lost;
+             self.release_held(gone);
+         }
+-        let presses=super::held_previews::published_presses(document);
++        let presses=semio_framework_surface_paint_stroke::held_previews::published_presses(document);
+         let style=self.paint_style();
+         let failed=presses.as_ref().map_or_else(Vec::new,|presses|self.held.resends.observe(presses,style));
+         self.held.previews.publish(presses);
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs
+@@ -1,8 +1,9 @@
+ //! 👣️ A retouch stroke in flight: the released kernels run on a copy of the layer's pixels, and that copy stands in the
+ //! layer's image buffer, so the compositor draws it with every blend mode, mask and group of the stack.
+ use super::super::{LayerNode,RasterHost};
+-use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
+-use super::EditParams;
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
++use semio_framework_surface_paint_stroke::held_previews::patch::{Patch,PatchBlend,PatchPixels};
++use semio_framework_surface_paint_stroke::EditParams;
+ use semio_framework_pixels::RasterImage as PixelImage;
+ use semio_framework_pixels_adjust::{LiveBrush,LiveRetouch,Retouch,TonalRange};
+ use std::sync::Arc;
+@@ -14,7 +15,7 @@
+ 
+ pub(crate) fn image_key(layers:&[LayerNode],id:&str)->Option<String>{
+     layers.iter().find_map(|layer|match layer{
+-        LayerNode::Pixel{id:layer_id,image_key,..} if layer_id==id=>Some(image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(id))),
++        LayerNode::Pixel{id:layer_id,image_key,..} if layer_id==id=>Some(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))),
+         LayerNode::Group{children,..}=>image_key(children,id),
+         _=>None,
+     })
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+@@ -7,27 +7,27 @@
+ use std::collections::{BTreeMap,HashMap,HashSet,VecDeque};
+ 
+ #[path = "🩹️patch/🦀️.rs"]
+-pub(crate) mod patch;
++pub mod patch;
+ 
+ /// 🧠️ The presses and picture names a ledger remembers to compare dispatch order and coverage.
+-pub(crate) const REMEMBERED_PRESSES:usize=2048;
++pub const REMEMBERED_PRESSES:usize=2048;
+ 
+ /// 🧾️ What one publication's `presses` member says about the presses of one layer.
+ #[derive(Clone,Debug,Default,Deserialize)]
+ #[serde(default)]
+-pub(crate) struct PressLedger{pub(crate) applied:Vec<String>,pub(crate) refused:Vec<String>,pub(crate) withdrawn:Vec<String>,pub(crate) failed:Vec<String>,pub(crate) oldest:Option<String>}
++pub struct PressLedger{pub applied:Vec<String>,pub refused:Vec<String>,pub withdrawn:Vec<String>,pub failed:Vec<String>,pub oldest:Option<String>}
+ 
+-pub(crate) type Presses=BTreeMap<String,PressLedger>;
++pub type Presses=BTreeMap<String,PressLedger>;
+ 
+ /// 📨️ The `presses` member of a published document, `None` for a guest that publishes none.
+-pub(crate) fn published_presses(document:&str)->Option<Presses>{
++pub fn published_presses(document:&str)->Option<Presses>{
+     #[derive(Deserialize)]
+     struct Published{presses:Option<Presses>}
+     serde_json::from_str::<Published>(document).ok()?.presses
+ }
+ 
+ /// 🪪️ The `session` member of a published document: new on every guest start.
+-pub(crate) fn published_session(document:&str)->Option<String>{
++pub fn published_session(document:&str)->Option<String>{
+     #[derive(Deserialize)]
+     struct Published{session:Option<String>}
+     serde_json::from_str::<Published>(document).ok()?.session
+@@ -35,25 +35,25 @@
+ 
+ /// 🖼️ What one publication says about the picture of a layer or mask: the name of the pixels it names and the name of the
+ /// pixels the surface shows, `None` while the named ones are still coming.
+-pub(crate) struct LayerPicture{pub(crate) named:String,pub(crate) shown:Option<String>}
++pub struct LayerPicture{pub named:String,pub shown:Option<String>}
+ 
+ /// 📎️ One finished stroke the surface still previews.
+-pub(crate) struct Held<P>{pub(crate) press:String,pub(crate) layer_id:String,pub(crate) target:PaintTarget,pub(crate) order:u64,seen:Option<String>,contained:bool,dispatched:bool,frames:u32,pub(crate) preview:P}
++pub struct Held<P>{pub press:String,pub layer_id:String,pub target:PaintTarget,pub order:u64,seen:Option<String>,contained:bool,dispatched:bool,frames:u32,pub preview:P}
+ 
+ /// 🗂️ The held previews of one surface in the order dispatched. Until a publication carries `presses`, a preview goes as
+ /// soon as its layer shows other pixels than at its press.
+-pub(crate) struct HeldPreviews<P>{list:Vec<Held<P>>,orders:HashMap<String,u64>,ordered:VecDeque<String>,covers:HashMap<String,HashSet<String>>,covered:VecDeque<String>,presses:Presses,order:u64,listed:bool}
++pub struct HeldPreviews<P>{list:Vec<Held<P>>,orders:HashMap<String,u64>,ordered:VecDeque<String>,covers:HashMap<String,HashSet<String>>,covered:VecDeque<String>,presses:Presses,order:u64,listed:bool}
+ 
+ impl<P> Default for HeldPreviews<P>{
+     fn default()->Self{Self{list:Vec::new(),orders:HashMap::new(),ordered:VecDeque::new(),covers:HashMap::new(),covered:VecDeque::new(),presses:Presses::new(),order:0,listed:false}}
+ }
+ 
+ impl<P> HeldPreviews<P>{
+-    pub(crate) fn entries(&self)->&[Held<P>]{&self.list}
+-    pub(crate) fn entries_mut(&mut self)->&mut [Held<P>]{&mut self.list}
++    pub fn entries(&self)->&[Held<P>]{&self.list}
++    pub fn entries_mut(&mut self)->&mut [Held<P>]{&mut self.list}
+ 
+     /// 🧾️ Whether a guest ever published `presses`; from then on only its word and its images drop a preview.
+-    pub(crate) fn correlated(&self)->bool{self.listed}
++    pub fn correlated(&self)->bool{self.listed}
+ 
+     /// 🔢️ The place of `press` among the presses of this surface, given on first sight.
+     fn place(&mut self,press:&str)->u64{
+@@ -65,13 +65,13 @@
+         self.order
+     }
+ 
+-    pub(crate) fn add(&mut self,press:&str,layer_id:&str,target:PaintTarget,seen:Option<String>,preview:P){
++    pub fn add(&mut self,press:&str,layer_id:&str,target:PaintTarget,seen:Option<String>,preview:P){
+         let order=self.place(press);
+         self.list.push(Held{press:press.to_owned(),layer_id:layer_id.to_owned(),target,order,seen,contained:false,dispatched:false,frames:0,preview});
+     }
+ 
+     /// 📤️ Notes that the edit of `press` left the host, whether it holds a preview or not.
+-    pub(crate) fn dispatched(&mut self,press:&str){
++    pub fn dispatched(&mut self,press:&str){
+         self.place(press);
+         for held in self.list.iter_mut().filter(|held|held.press==press){held.dispatched=true;}
+     }
+@@ -85,17 +85,17 @@
+     }
+ 
+     /// 🧯️ Ends the preview of a press whose dispatch failed.
+-    pub(crate) fn remove(&mut self,press:&str)->Vec<Held<P>>{self.take(|held|held.press==press)}
++    pub fn remove(&mut self,press:&str)->Vec<Held<P>>{self.take(|held|held.press==press)}
+ 
+     /// ⏳️ Counts one frame and ends the previews no publication can name after `limit` of them: every one before a guest
+     /// published `presses`, afterwards only those whose edit never left the host.
+-    pub(crate) fn expire(&mut self,limit:u32)->Vec<Held<P>>{
++    pub fn expire(&mut self,limit:u32)->Vec<Held<P>>{
+         let listed=self.listed;
+         self.take(|held|{held.frames=held.frames.saturating_add(1);(!listed||!held.dispatched)&&held.frames>limit})
+     }
+ 
+     /// 🔄️ Ends every preview because the guest lost its presses, and returns them with how many were not contained.
+-    pub(crate) fn restart(&mut self)->(Vec<Held<P>>,usize){
++    pub fn restart(&mut self)->(Vec<Held<P>>,usize){
+         let gone=std::mem::take(&mut self.list);
+         let lost=gone.iter().filter(|held|!held.contained).count();
+         self.presses.clear();
+@@ -103,7 +103,7 @@
+     }
+ 
+     /// 🧺️ Ends the oldest previews while there are more than `count` or they cost more than `budget`; the newest stays.
+-    pub(crate) fn evict(&mut self,budget:usize,count:usize,cost:impl Fn(&P)->usize)->Vec<Held<P>>{
++    pub fn evict(&mut self,budget:usize,count:usize,cost:impl Fn(&P)->usize)->Vec<Held<P>>{
+         let mut total=self.list.iter().map(|held|cost(&held.preview)).sum::<usize>();
+         let mut drop=0;
+         while drop+1<self.list.len()&&(total>budget||self.list.len()-drop>count){total-=cost(&self.list[drop].preview);drop+=1;}
+@@ -111,13 +111,13 @@
+     }
+ 
+     /// 📥️ Takes the `presses` member of a publication, `None` when it has none.
+-    pub(crate) fn publish(&mut self,presses:Option<Presses>){
++    pub fn publish(&mut self,presses:Option<Presses>){
+         self.listed|=presses.is_some();
+         self.presses=presses.unwrap_or_default();
+     }
+ 
+     /// 👁️ Compares every preview with the publication and the pictures shown now and returns the ones that end.
+-    pub(crate) fn observe(&mut self,picture:impl Fn(&str,PaintTarget)->Option<LayerPicture>)->Vec<Held<P>>{
++    pub fn observe(&mut self,picture:impl Fn(&str,PaintTarget)->Option<LayerPicture>)->Vec<Held<P>>{
+         let Self{list,orders,covers,covered,presses,listed,..}=self;
+         let listed=*listed;
+         let mut removed=Vec::new();
+@@ -154,7 +154,7 @@
+     }
+ 
+     /// 🧹️ Releases one preview per call; `None` once empty.
+-    pub(crate) fn pop(&mut self)->Option<Held<P>>{
++    pub fn pop(&mut self)->Option<Held<P>>{
+         let held=self.list.pop();
+         if held.is_none(){self.orders.clear();self.ordered.clear();self.covers.clear();self.covered.clear();self.presses.clear();}
+         held
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
+@@ -3,18 +3,18 @@
+ 
+ /// 🎨️ How the pixels of a patch meet the picture below: painted over it, erasing it by their alpha, or replacing the
+ /// pixels the mask marks.
+-pub(crate) enum PatchBlend{Over,Erase,Replace(Vec<u8>)}
++pub enum PatchBlend{Over,Erase,Replace(Vec<u8>)}
+ 
+ /// 🌈️ A gradient of a whole layer, kept as its parameters and sampled when laid.
+-pub(crate) struct Gradient{pub(crate) start:[f64;2],pub(crate) end:[f64;2],pub(crate) radial:bool,pub(crate) opacity:f64,pub(crate) stops:Vec<(u32,[u8;4])>,pub(crate) selection:Option<Vec<u8>>}
++pub struct Gradient{pub start:[f64;2],pub end:[f64;2],pub radial:bool,pub opacity:f64,pub stops:Vec<(u32,[u8;4])>,pub selection:Option<Vec<u8>>}
+ 
+-pub(crate) enum PatchPixels{Cropped{pixels:Vec<u8>,blend:PatchBlend},Gradient(Gradient)}
++pub enum PatchPixels{Cropped{pixels:Vec<u8>,blend:PatchBlend},Gradient(Gradient)}
+ 
+ /// 🩹️ A change to a picture of `extent` pixels inside `rect` `[x0,y0,x1,y1]`.
+-pub(crate) struct Patch{pub(crate) extent:(u32,u32),pub(crate) rect:[u32;4],pub(crate) pixels:PatchPixels}
++pub struct Patch{pub extent:(u32,u32),pub rect:[u32;4],pub pixels:PatchPixels}
+ 
+ /// 🧮️ Lays the straight-alpha `source` over `target` pixel.
+-pub(crate) fn over(target:&mut [u8],source:[u8;4]){
++pub fn over(target:&mut [u8],source:[u8;4]){
+     let (above,below)=(f64::from(source[3])/255.0,f64::from(target[3])/255.0);
+     let alpha=above+below*(1.0-above);
+     if alpha<=0.0{return;}
+@@ -23,7 +23,7 @@
+ }
+ 
+ impl Patch{
+-    pub(crate) fn cost(&self)->usize{
++    pub fn cost(&self)->usize{
+         match &self.pixels{
+             PatchPixels::Cropped{pixels,blend}=>pixels.len()+match blend{PatchBlend::Replace(mask)=>mask.len(),_=>0},
+             PatchPixels::Gradient(gradient)=>gradient.selection.as_ref().map_or(0,Vec::len)+gradient.stops.len()*8,
+@@ -31,7 +31,7 @@
+     }
+ 
+     /// 🖌️ Lays the patch on an RGBA picture of `extent`; a picture of another size stays as it is.
+-    pub(crate) fn lay(&self,extent:(u32,u32),image:&mut [u8])->bool{
++    pub fn lay(&self,extent:(u32,u32),image:&mut [u8])->bool{
+         if extent!=self.extent{return false;}
+         let [left,top,right,bottom]=self.rect;
+         let (width,span)=(extent.0 as usize,(right-left) as usize);
+@@ -55,7 +55,7 @@
+                         if !(length>0.0){return false;}
+                         let (px,py)=(f64::from(x)+0.5-gradient.start[0],f64::from(y)+0.5-gradient.start[1]);
+                         let position=if gradient.radial{((px*px+py*py)/length).sqrt()}else{(px*dx+py*dy)/length};
+-                        let mut color=super::super::super::pixel_tools::gradient_color(&gradient.stops,position);
++                        let mut color=gradient_color(&gradient.stops,position);
+                         let selected=gradient.selection.as_ref().map_or(255,|selection|selection[y as usize*width+x as usize]);
+                         color[3]=(f64::from(color[3])*gradient.opacity*f64::from(selected)/255.0).round() as u8;
+                         if color[3]>0{over(target,color);}
+@@ -66,3 +66,16 @@
+         true
+     }
+ }
++
++/// 🎨️ The straight RGBA colour of `stops` at `position` (0..=1, clamped).
++pub fn gradient_color(stops: &[(u32, [u8; 4])], position: f64) -> [u8; 4] {
++    let at = (position.clamp(0.0, 1.0) * 65536.0).round() as u32;
++    let next = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len().saturating_sub(1));
++    let Some(&(high, to)) = stops.get(next) else { return [0; 4] };
++    let Some(&(low, from)) = next.checked_sub(1).and_then(|previous| stops.get(previous)) else { return to };
++    if high <= low || at >= high {
++        return to;
++    }
++    let share = f64::from(at.saturating_sub(low)) / f64::from(high - low);
++    std::array::from_fn(|channel| (f64::from(from[channel]) + (f64::from(to[channel]) - f64::from(from[channel])) * share).round() as u8)
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs
+@@ -11,7 +11,7 @@
+ const REMEMBERED_EDITS:usize=64;
+ 
+ /// 🎨️ The session style an edit was painted with; the edit itself does not carry it.
+-pub(crate) type Style=(super::PaintTarget,u32,u32,[u8;4],u32,u8);
++pub type Style=(super::PaintTarget,u32,u32,[u8;4],u32,u8);
+ 
+ /// 🔂️ Where an edit stands on its way to a second dispatch.
+ #[derive(Clone,Copy,PartialEq)]
+@@ -20,11 +20,11 @@
+ struct Sent{command:PaintEditCommand,style:Style,whole:bool,resent:Resent}
+ 
+ #[derive(Default)]
+-pub(crate) struct Resends{sent:VecDeque<Sent>,pub(crate) queue:VecDeque<PaintEditCommand>,pub(crate) lost:usize,session:Option<String>}
++pub struct Resends{sent:VecDeque<Sent>,pub queue:VecDeque<PaintEditCommand>,pub lost:usize,session:Option<String>}
+ 
+ impl Resends{
+     /// 📤️ Remembers a dispatched edit, joining the ticks and the commit of a streamed stroke into one whole stroke.
+-    pub(crate) fn sent(&mut self,edit:&PaintEditCommand,style:Style){
++    pub fn sent(&mut self,edit:&PaintEditCommand,style:Style){
+         let at=self.sent.iter().position(|sent|sent.command.press==edit.press);
+         match (edit.phase,at){
+             (Some("abort"),Some(at))=>{self.sent.remove(at);}
+@@ -46,7 +46,7 @@
+     }
+ 
+     /// 🔄️ Notes the guest session of a publication; `true` when it is another one than before.
+-    pub(crate) fn restarted(&mut self,session:Option<String>)->bool{
++    pub fn restarted(&mut self,session:Option<String>)->bool{
+         let Some(session)=session else{return false};
+         let changed=self.session.as_ref().is_some_and(|previous|*previous!=session);
+         if changed{self.sent.clear();self.queue.clear();}
+@@ -56,7 +56,7 @@
+ 
+     /// 🧾️ Takes what a publication says about the sent presses: queues each newly `failed` one that can be sent again as
+     /// it was, and returns those that cannot and are lost.
+-    pub(crate) fn observe(&mut self,presses:&Presses,style:Style)->Vec<String>{
++    pub fn observe(&mut self,presses:&Presses,style:Style)->Vec<String>{
+         let mut gone=Vec::new();
+         for ledger in presses.values(){
+             for press in &ledger.failed{
+@@ -88,7 +88,7 @@
+ 
+     /// 📵️ Takes a turned down dispatch of `press`: the first one queues it again, one of the second dispatch loses it.
+     /// `true` when it is lost; another host's press changes nothing.
+-    pub(crate) fn rejected(&mut self,press:&str,style:Style)->bool{
++    pub fn rejected(&mut self,press:&str,style:Style)->bool{
+         let Some(at)=self.sent.iter().position(|sent|sent.command.press==press) else{return false};
+         match self.sent[at].resent{
+             Resent::No=>self.again(at,style),
+@@ -98,8 +98,8 @@
+     }
+ 
+     /// 🧯️ Forgets a press that could not be dispatched.
+-    pub(crate) fn forget(&mut self,press:&str){self.sent.retain(|sent|sent.command.press!=press);}
++    pub fn forget(&mut self,press:&str){self.sent.retain(|sent|sent.command.press!=press);}
+ 
+     /// 🧹️ Releases one edit per call; `false` once empty.
+-    pub(crate) fn pop(&mut self)->bool{self.queue.pop_back().is_some()||self.sent.pop_back().is_some()}
++    pub fn pop(&mut self)->bool{self.queue.pop_back().is_some()||self.sent.pop_back().is_some()}
+ }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+@@ -1,29 +1,29 @@
+ //! 🖌️ A brush, pencil or eraser stroke in flight as tiles of layer pixels: every pixel keeps the strongest coverage any
+ //! segment has laid on it, by the final kernel's rule, so a new sample costs its own segment and never the path before it.
+ //! Only the tiles a sample changed are rebuilt.
+-use super::super::RasterImage;
++use canvas::RasterImage;
+ use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
+ use semio_framework_pixels::editing::stroke_segment_coverage;
+ use std::{collections::BTreeMap,sync::Arc};
+ 
+ /// 🧱️ The side of one preview tile in layer pixels.
+-pub(crate) const LIVE_TILE:u32=256;
++pub const LIVE_TILE:u32=256;
+ 
+ /// 🎨️ What a covered pixel shows: one colour, or the transparency checkerboard an erased pixel leaves.
+ #[derive(Clone,Copy,Debug)]
+-pub(crate) enum LiveInk{Color([u8;3]),Checker}
++pub enum LiveInk{Color([u8;3]),Checker}
+ 
+ struct Tile{coverage:Vec<u8>,pixels:Vec<u8>,image:Option<Arc<RasterImage>>}
+ 
+-pub(crate) struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>}
++pub struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>}
+ 
+ impl LiveStroke{
+-    pub(crate) fn new(extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,selection:Option<Vec<u8>>)->Self{
++    pub fn new(extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,selection:Option<Vec<u8>>)->Self{
+         Self{extent,size,hardness,opacity,ink,selection,last:None,tiles:BTreeMap::new()}
+     }
+ 
+     /// ✍️ Paints the segment from the sample before to `point`, in layer pixels.
+-    pub(crate) fn extend(&mut self,point:[f64;2]){
++    pub fn extend(&mut self,point:[f64;2]){
+         let from=self.last.replace(point).unwrap_or(point);
+         let (pair,reach)=([from,point],self.size/2.0);
+         let (width,height)=self.extent;
+@@ -54,7 +54,7 @@
+     }
+ 
+     /// 🖼️ Every touched tile with its origin in layer pixels.
+-    pub(crate) fn images(&mut self)->impl Iterator<Item=([f64;2],&Arc<RasterImage>)>{
++    pub fn images(&mut self)->impl Iterator<Item=([f64;2],&Arc<RasterImage>)>{
+         self.tiles.iter_mut().map(|(&(column,row),tile)|{
+             let image=tile.image.get_or_insert_with(||Arc::new(RasterImage::rgba8(LIVE_TILE,LIVE_TILE,Arc::new(tile.pixels.clone()))));
+             ([f64::from(column*LIVE_TILE),f64::from(row*LIVE_TILE)],&*image)
+@@ -62,10 +62,10 @@
+     }
+ 
+     /// 🧮️ The bytes the tiles hold.
+-    pub(crate) fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize}
++    pub fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize}
+ 
+     /// 🩹️ The whole stroke as a patch of its layer's picture, cropped to the pixels it covers.
+-    pub(crate) fn patch(&self)->Option<Patch>{
++    pub fn patch(&self)->Option<Patch>{
+         let mut bounds:Option<[u32;4]>=None;
+         for (&(column,row),tile) in &self.tiles{
+             for (at,pixel) in tile.pixels.chunks_exact(4).enumerate(){
+@@ -90,7 +90,7 @@
+     }
+ 
+     /// 🧹️ Releases one tile per call; `true` once empty.
+-    pub(crate) fn close_step(&mut self)->bool{self.tiles.pop_first().is_none()}
++    pub fn close_step(&mut self)->bool{self.tiles.pop_first().is_none()}
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -8,49 +8,19 @@
+ //! edit — never cancels it.
+ use super::{affine_from_json,rollover_stroke,Affine,LayerNode,MaskState,Point,RasterHost,STROKE_POINT_CAP};
+ use std::sync::atomic::{AtomicU64,Ordering};
+-
+-#[path = "🖌️live-stroke/🦀️.rs"]
+-pub(super) mod live_stroke;
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
++use semio_framework_surface_paint_stroke::{compaction,live_stroke,EditParams,PaintEditCommand,PaintTarget};
++
+ #[path = "👣️retouch-preview/🦀️.rs"]
+ pub(super) mod retouch_preview;
+-#[path = "📌️held-previews/🦀️.rs"]
+-pub(super) mod held_previews;
+ #[path = "⏳️settling/🦀️.rs"]
+ pub(super) mod settling;
+-#[path = "📮️resend/🦀️.rs"]
+-pub(super) mod resend;
+-#[path = "🪢️compaction/🦀️.rs"]
+-mod compaction;
+ 
+ /// 🌊️ How many new samples a stroke gathers before it streams them as one `paintStroke{phase: stream}` tick.
+ pub const RASTER_STROKE_STREAM_BATCH:usize=16;
+ 
+ /// 🆔️ Numbers every edit of this process, so that no press id is ever reused.
+ static STROKE_PRESS:AtomicU64=AtomicU64::new(0);
+-
+-#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+-pub enum PaintTarget {Pixels,Mask}
+-
+-/// ✉️ What an edit carries besides its points: nothing for a stroke or a fill, the source offset and tonal range of a retouch
+-/// stroke, the shape and dithering of a gradient.
+-#[derive(Clone,Copy,Debug,Default,PartialEq)]
+-pub enum EditParams {#[default] None,Retouch {offset:[i32;2],range:&'static str},Gradient {radial:bool,dither:bool}}
+-
+-#[derive(Clone,Debug,PartialEq)]
+-pub struct PaintEditCommand {
+-    pub layer_id:String,
+-    target:PaintTarget,
+-    pub tool:&'static str,
+-    pub points:Vec<[f64;2]>,
+-    pub params:EditParams,
+-    /// 🌊️ Where the edit sits in a streamed stroke (`stream`, `commit`, `abort`); `None` for a whole stroke or a click.
+-    pub phase:Option<&'static str>,
+-    /// 🧯️ Why a streamed stroke was abandoned (`captureLost`); `None` otherwise.
+-    pub reason:Option<&'static str>,
+-    /// 🆔️ The id of the gesture this edit comes from: every tick, commit and abort of a streamed stroke share one, and the
+-    /// guest's press ledger names it.
+-    pub press:String,
+-}
+ 
+ pub(super) struct PaintGesture {
+     pub(super) command:PaintEditCommand,
+@@ -87,7 +57,7 @@
+             return match host.paint_target{
+                 PaintTarget::Mask=>mask.as_ref().map(|mask|mask_placement(host,mask,parent,*transform)),
+                 PaintTarget::Pixels=>{
+-                    let fallback=RasterHost::layer_pixel_buffer_key(id);let extent=host.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback)).map(|image|(image.width,image.height)).unwrap_or((*width,*height));
++                    let fallback=layer_pixel_buffer_key(id);let extent=host.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback)).map(|image|(image.width,image.height)).unwrap_or((*width,*height));
+                     Some((centered(parent* *transform,*width,*height,extent),extent))
+                 }
+             };
+@@ -114,10 +84,6 @@
+     let local=inverted(matrix)?*world;
+     (local.x.is_finite()&&local.y.is_finite()).then(||(id.clone(),[local.x,local.y]))
+ }
+-
+-/// ✉️ The bytes a retouch path may take as text pages ([`encode_path`](semio_framework_pixels_adjust::encode_path)) beside
+-/// the other arguments of its one action, which holds 16 KiB of strings.
+-pub(super) const RETOUCH_PATH_BYTES:usize=15*1024;
+ 
+ impl PaintGesture {
+     pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
+@@ -235,14 +201,3 @@
+         self.command.close_step()
+     }
+ }
+-
+-impl PaintEditCommand {
+-    /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
+-    /// target from its session.
+-    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
+-    /// 🎯️ The target the edit paints: the layer's pixels or its mask.
+-    pub fn target(&self)->PaintTarget{self.target}
+-    pub fn close_step(&mut self)->bool{
+-        self.layer_id.pop().is_none()&&self.points.pop().is_none()&&self.press.pop().is_none()
+-    }
+-}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,33 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-framework-surface-paint-stroke"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the paint edit, its live tiles, held previews, resends and path compaction"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-stroke"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pixels = { path = "../../../../../../🔲️pixels/📦️packages/🦀️rust" }
++semio-framework-pixels-adjust = { path = "../../../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }
++semio-framework-surface-paint-pixel-keys = { path = "../../../../🎹️pixel-keys/📦️packages/🦀️rust" }
++serde = { version = "1.0.219", features = ["derive"] }
++serde_json = "1.0.140"
++
++[dev-dependencies]
++image = { version = "0.25", default-features = false, features = ["png"] }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-stroke-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🦀️.rs
+@@ -0,0 +1,47 @@
++//! 🧾️ The paint edit a stroke or a click becomes, and what a surface keeps of it until the guest contains it: the live
++//! tiles, the held previews, the edits it may send again and the compaction of a long retouch path.
++use semio_framework_surface_paint_pixel_keys::STROKE_POINT_CAP;
++
++#[path = "../🖌️live-stroke/🦀️.rs"]
++pub mod live_stroke;
++#[path = "../📌️held-previews/🦀️.rs"]
++pub mod held_previews;
++#[path = "../📮️resend/🦀️.rs"]
++pub mod resend;
++#[path = "../🪢️compaction/🦀️.rs"]
++pub mod compaction;
++
++#[derive(Clone,Copy,Debug,PartialEq,Eq)]
++pub enum PaintTarget {Pixels,Mask}
++
++/// ✉️ What an edit carries besides its points: nothing for a stroke or a fill, the source offset and tonal range of a retouch
++/// stroke, the shape and dithering of a gradient.
++#[derive(Clone,Copy,Debug,Default,PartialEq)]
++pub enum EditParams {#[default] None,Retouch {offset:[i32;2],range:&'static str},Gradient {radial:bool,dither:bool}}
++
++#[derive(Clone,Debug,PartialEq)]
++pub struct PaintEditCommand {
++    pub layer_id:String,
++    pub target:PaintTarget,
++    pub tool:&'static str,
++    pub points:Vec<[f64;2]>,
++    pub params:EditParams,
++    /// 🌊️ Where the edit sits in a streamed stroke (`stream`, `commit`, `abort`); `None` for a whole stroke or a click.
++    pub phase:Option<&'static str>,
++    /// 🧯️ Why a streamed stroke was abandoned (`captureLost`); `None` otherwise.
++    pub reason:Option<&'static str>,
++    /// 🆔️ The id of the gesture this edit comes from: every tick, commit and abort of a streamed stroke share one, and the
++    /// guest's press ledger names it.
++    pub press:String,
++}
++
++impl PaintEditCommand {
++    /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
++    /// target from its session.
++    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
++    /// 🎯️ The target the edit paints: the layer's pixels or its mask.
++    pub fn target(&self)->PaintTarget{self.target}
++    pub fn close_step(&mut self)->bool{
++        self.layer_id.pop().is_none()&&self.points.pop().is_none()&&self.press.pop().is_none()
++    }
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs
+@@ -1,14 +1,17 @@
+ //! 🪢️ Keeps a long retouch path within what one edit carries: samples are dropped only once the path gets close to a
+ //! limit, and only where the path without them stays within a quarter pixel of the path as drawn.
+-use super::RETOUCH_PATH_BYTES;
+ use semio_framework_pixels_adjust::{path_value_bytes,MAXIMUM_DABS,MAXIMUM_STROKE_POINTS};
+ 
++/// ✉️ The bytes a retouch path may take as text pages ([`encode_path`](semio_framework_pixels_adjust::encode_path)) beside
++/// the other arguments of its one action, which holds 16 KiB of strings.
++pub const RETOUCH_PATH_BYTES:usize=15*1024;
++
+ /// 📐️ The farthest a dropped sample may lie from the path that is sent, in pixels.
+-pub(crate) const TOLERANCE:f64=0.25;
++pub const TOLERANCE:f64=0.25;
+ 
+ /// ✉️ Whether `points` fit one retouch edit: its point count, its action's path bytes and its stamps at a brush of
+ /// `spacing` pixels between stamps.
+-pub(crate) fn fits(points:&[[f64;2]],spacing:f64,share:f64)->bool{
++pub fn fits(points:&[[f64;2]],spacing:f64,share:f64)->bool{
+     if points.len() as f64>MAXIMUM_STROKE_POINTS as f64*share{return false;}
+     let (mut bytes,mut length,mut last)=(0,0.0,[0_i32;2]);
+     let mut before:Option<[f64;2]>=None;
+@@ -22,7 +25,7 @@
+ }
+ 
+ /// 🪢️ `points` without those within [`TOLERANCE`] of the segment that replaces them (Ramer–Douglas–Peucker), ends kept.
+-pub(crate) fn simplified(points:&[[f64;2]])->Vec<[f64;2]>{
++pub fn simplified(points:&[[f64;2]])->Vec<[f64;2]>{
+     if points.len()<3{return points.to_vec();}
+     let last=points.len()-1;
+     let mut kept=vec![false;points.len()];
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs
+@@ -64,7 +64,7 @@
+     fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
+         let [x,y]=intent.points[0];
+         if x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
+-        let fallback=RasterHost::layer_pixel_buffer_key(&intent.layer_id);
++        let fallback=layer_pixel_buffer_key(&intent.layer_id);
+         let image=self.buffers.paint.get(intent.image_key.as_deref().unwrap_or(&fallback));
+         let Some(image)=image else{return intent.image_key.is_none().then_some([0,0,0,0]);};
+         let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🏁️checkerboard/🦀️.rs
+@@ -0,0 +1,63 @@
++//! 🏁️ The checkerboard and test-only brightness and blur pixel helpers of surface paint. See [`super`].
++
++// #region 🔖️Pixels
++pub(super) fn checkerboard_rgba(width: u32, height: u32, light_cell: u8, dark_cell: u8) -> Vec<u8> {
++    let mut rgba = vec![0u8; (width * height * 4) as usize];
++    let cell = 16u32;
++    for y in 0..height {
++        for x in 0..width {
++            let idx = ((y * width + x) * 4) as usize;
++            let on = ((x / cell) + (y / cell)).is_multiple_of(2);
++            let v = if on { light_cell } else { dark_cell };
++            rgba[idx] = v;
++            rgba[idx + 1] = v;
++            rgba[idx + 2] = v;
++            rgba[idx + 3] = 255;
++        }
++    }
++    rgba
++}
++
++#[cfg(test)]
++pub(super) fn apply_brightness_contrast(rgba: &mut [u8], brightness: f32, contrast: f32) {
++    let b = brightness;
++    let c = contrast;
++    for px in rgba.chunks_exact_mut(4) {
++        for ch in 0..3 {
++            let v = px[ch] as f32 / 255.0;
++            let adjusted = ((v - 0.5) * (1.0 + c) + 0.5 + b).clamp(0.0, 1.0);
++            px[ch] = (adjusted * 255.0).round() as u8;
++        }
++    }
++}
++
++#[cfg(test)]
++pub(super) fn apply_blur_box(rgba: &mut [u8], width: u32, height: u32, radius: u32) {
++    if radius == 0 {
++        return;
++    }
++    let r = radius.min(8);
++    let src = rgba.to_vec();
++    for y in 0..height {
++        for x in 0..width {
++            let mut acc = [0u32; 4];
++            let mut count = 0u32;
++            for dy in 0..=(r * 2) {
++                for dx in 0..=(r * 2) {
++                    let sx = x.saturating_add(dx).saturating_sub(r).min(width - 1);
++                    let sy = y.saturating_add(dy).saturating_sub(r).min(height - 1);
++                    let idx = ((sy * width + sx) * 4) as usize;
++                    for c in 0..4 {
++                        acc[c] += src[idx + c] as u32;
++                    }
++                    count += 1;
++                }
++            }
++            let idx = ((y * width + x) * 4) as usize;
++            for c in 0..4 {
++                rgba[idx + c] = (acc[c] / count) as u8;
++            }
++        }
++    }
++}
++// #endregion 🔖️Pixels
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/⚠️errors/🦀️.rs
+@@ -0,0 +1,42 @@
++//! ⚠️ The surface paint error and its conversions.
++
++/// ⚠️ Raster-paint host errors — JSON decode failures, unsupported document schema, and image decode failures.
++#[derive(Debug)]
++pub enum FrameworkSurfacePaintError {
++    Json(serde_json::Error),
++    Image(String),
++    UnsupportedSchema(String),
++    Composite(String),
++}
++
++impl std::fmt::Display for FrameworkSurfacePaintError {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            Self::Json(error) => error.fmt(formatter),
++            Self::Image(message) => formatter.write_str(message),
++            Self::UnsupportedSchema(schema) => write!(formatter, "unsupported schema {schema}"),
++            Self::Composite(message) => formatter.write_str(message),
++        }
++    }
++}
++
++impl std::error::Error for FrameworkSurfacePaintError {
++    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
++        match self {
++            Self::Json(error) => Some(error),
++            Self::Image(_) | Self::UnsupportedSchema(_) | Self::Composite(_) => None,
++        }
++    }
++}
++
++impl From<serde_json::Error> for FrameworkSurfacePaintError {
++    fn from(error: serde_json::Error) -> Self {
++        Self::Json(error)
++    }
++}
++
++impl From<semio_framework_pixels::RasterError> for FrameworkSurfacePaintError {
++    fn from(error: semio_framework_pixels::RasterError) -> Self {
++        Self::Image(error.to_string())
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,31 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-document"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the document wire records, layer tree, compositor stack and parser"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-document"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
++semio-framework-pixels-layer-style = { path = "../../../../../🔲️pixels/💄️layer-style/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
++serde = { version = "1.0.219", features = ["derive"] }
++serde_json = "1.0.140"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-document-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs
+@@ -1,12 +1,21 @@
+-//! 📄️ Document records of surface paint: the layer, transform, mask and document wire records, the layer node and mask state and the document parser. See [`super`].
+-
+-use super::*;
++//! 📄️ Document records of surface paint: the layer, transform, mask and document wire records, the layer node and mask state, the compositor stack they describe and the document parser.
++
++use canvas::{Affine,BlendMode};
++use semio_framework_pixels::compositing::{layers::{RasterStackContent,RasterStackLayer,RasterStackMask,RasterStackTransform},CompositeBlend};
++use semio_framework_pixels_layer_style::LayerStyle;
++use serde::Deserialize;
++use std::collections::BTreeMap;
++use std::sync::Arc;
++
++#[path = "⚠️errors/🦀️.rs"]
++mod errors;
++pub use errors::FrameworkSurfacePaintError;
+ 
+ // #region 🔖️Document
+ #[derive(Clone, Debug, Deserialize, semio_framework_value::FromValue)]
+ #[serde(tag = "kind")]
+ #[value(tag = "kind")]
+-pub(super) enum LayerNodeJson {
++pub enum LayerNodeJson {
+     #[serde(rename = "pixel", rename_all = "camelCase")]
+     #[value(rename = "pixel", rename_all = "camelCase")]
+     Pixel {
+@@ -92,27 +101,27 @@
+ #[derive(Clone, Debug, PartialEq, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+ #[serde(rename_all = "camelCase")]
+ #[value(rename_all = "camelCase")]
+-pub(super) struct TransformJson {pub(super) x:f64,pub(super) y:f64,pub(super) a:f64,pub(super) b:f64,pub(super) c:f64,pub(super) d:f64}
++pub struct TransformJson {pub x:f64,pub y:f64,pub a:f64,pub b:f64,pub c:f64,pub d:f64}
+ 
+ #[derive(Clone, Debug, PartialEq, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+ #[serde(rename_all = "camelCase")]
+ #[value(rename_all = "camelCase")]
+-pub(super) struct MaskJson {
++pub struct MaskJson {
+     #[serde(default = "default_true")]
+     #[value(default = "default_true")]
+-    pub(super) enabled: bool,
++    pub enabled: bool,
+     #[serde(default)]
+     #[value(default)]
+-    pub(super) invert: bool,
++    pub invert: bool,
+     #[serde(default = "default_true")]
+     #[value(default = "default_true")]
+-    pub(super) linked: bool,
+-    pub(super) image_key: Option<String>,
++    pub linked: bool,
++    pub image_key: Option<String>,
+     #[serde(default = "default_transform")]
+     #[value(default = "default_transform")]
+-    pub(super) transform: TransformJson,
+-    pub(super) width: Option<u32>,
+-    pub(super) height: Option<u32>,
++    pub transform: TransformJson,
++    pub width: Option<u32>,
++    pub height: Option<u32>,
+ }
+ 
+ fn default_transform()->TransformJson {TransformJson {x:0.0,y:0.0,a:1.0,b:0.0,c:0.0,d:1.0}}
+@@ -120,40 +129,41 @@
+ #[derive(Clone, Debug, Default, Deserialize, semio_framework_value::FromValue)]
+ #[serde(rename_all = "camelCase")]
+ #[value(rename_all = "camelCase")]
+-pub(super) struct AdjustmentParamsJson {
+-    pub(super) brightness: Option<f32>,
+-    pub(super) contrast: Option<f32>,
++pub struct AdjustmentParamsJson {
++    pub brightness: Option<f32>,
++    pub contrast: Option<f32>,
+ }
+ 
+ #[derive(Clone, Debug, Deserialize, semio_framework_value::FromValue)]
+ #[serde(rename_all = "camelCase")]
+ #[value(rename_all = "camelCase")]
+ struct DocumentJson {
+-    pub(super) schema: String,
+-    pub(super) layers: Vec<LayerNodeJson>,
++    pub schema: String,
++    pub layers: Vec<LayerNodeJson>,
+ }
+ 
+ #[derive(Clone)]
+-pub(super) enum LayerNode {
++pub enum LayerNode {
+     Pixel { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, width: u32, height: u32, image_key: Option<String>, mask: Option<MaskState> },
+     Group { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, children: Vec<LayerNode>, mask: Option<MaskState> },
+     Adjustment,
+ }
+ 
+ #[derive(Clone)]
+-pub(super) struct MaskState {
+-    pub(super) descriptor: MaskJson,
+-    pub(super) width: u32,
+-    pub(super) height: u32,
++pub struct MaskState {
++    pub descriptor: MaskJson,
++    pub width: u32,
++    pub height: u32,
+ }
+ 
+ #[derive(Clone)]
+-pub(super) struct RasterDocument {
+-    pub(super) layers: Vec<LayerNode>,
+-    pub(super) stack: Arc<Vec<RasterStackLayer>>,
+-}
+-
+-pub(super) fn blend_from_str(raw: &str) -> BlendMode {
++pub struct RasterDocument {
++    pub layers: Vec<LayerNode>,
++    pub stack: Arc<Vec<RasterStackLayer>>,
++}
++
++/// 🎨️ The blend mode a document names, normal for an unknown one.
++pub fn blend_from_str(raw: &str) -> BlendMode {
+     match raw {
+         "multiply" => BlendMode::Multiply,
+         "screen" => BlendMode::Screen,
+@@ -174,8 +184,31 @@
+     }
+ }
+ 
+-pub(super) fn affine_from_json(t: &TransformJson) -> Affine {
++pub fn affine_from_json(t: &TransformJson) -> Affine {
+     Affine::new([t.a,t.b,t.c,t.d,t.x,t.y])
++}
++
++fn transform(value:&TransformJson)->RasterStackTransform {RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}}
++fn mask(value:&Option<MaskJson>)->Option<RasterStackMask>{value.as_ref().map(|m|RasterStackMask {enabled:m.enabled,linked:m.linked,invert:m.invert,width:m.width,height:m.height,image_key:m.image_key.clone(),transform:transform(&m.transform)})}
++fn stack_layers(source:&[LayerNodeJson])->Result<Vec<RasterStackLayer>,String>{
++    fn visit(source:&[LayerNodeJson],depth:usize,nodes:&mut usize)->Result<Vec<RasterStackLayer>,String>{
++        if depth>32{return Err("Layer nesting exceeds compositor budget".into());}
++        source.iter().map(|layer|{
++            *nodes+=1;if *nodes>1024{return Err("Layer count exceeds compositor budget".into());}
++            let (id,clipping,visible,opacity,blend,placement,mask,content)=match layer{
++                LayerNodeJson::Pixel {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,width,height,image_key}=>
++                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Pixel {width:*width,height:*height,image_key:image_key.clone()}),
++                LayerNodeJson::Group {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,children}=>
++                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Group(visit(children,depth+1,nodes)?)),
++                LayerNodeJson::Adjustment {id,clipping,visible,opacity,blend_mode,transform,adjustment_kind,params}=>{
++                    if adjustment_kind!="brightnessContrast"{return Err(format!("Unsupported adjustment {adjustment_kind}"));}
++                    (id,*clipping,*visible,*opacity,blend_mode,transform,None,RasterStackContent::BrightnessContrast {brightness:f64::from(params.brightness.unwrap_or(0.0)),contrast:f64::from(params.contrast.unwrap_or(0.0))})
++                }
++            };
++            Ok(RasterStackLayer {clipping,id:id.clone(),visible,opacity:f64::from(opacity),blend_mode:if blend.is_empty(){CompositeBlend::Normal}else{blend.parse().map_err(|e:semio_framework_pixels::editing::PixelEditError|e.to_string())?},transform:transform(placement),mask,content})
++        }).collect()
++    }
++    visit(source,0,&mut 0)
+ }
+ 
+ fn parse_mask(descriptor:MaskJson,width:u32,height:u32)->MaskState {
+@@ -203,12 +236,12 @@
+     }
+ }
+ 
+-pub(super) fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurfacePaintError> {
++pub fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurfacePaintError> {
+     let doc: DocumentJson = serde_json::from_str(json)?;
+     if doc.schema != "raster.document" {
+         return Err(FrameworkSurfacePaintError::UnsupportedSchema(doc.schema));
+     }
+-    let stack=compositing::layers(&doc.layers).map_err(FrameworkSurfacePaintError::Composite)?;
++    let stack=stack_layers(&doc.layers).map_err(FrameworkSurfacePaintError::Composite)?;
+     Ok(RasterDocument { layers: doc.layers.into_iter().map(parse_layer).collect(),stack: Arc::new(stack) })
+ }
+ // #endregion 🔖️Document
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+@@ -85,7 +85,7 @@
+     pub fn begin_upload_image_key(&mut self,key:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,None,bytes)}
+     /// 🏷️ [`RasterHost::begin_upload_image_key`] for bytes a publication names `name`.
+     pub fn begin_upload_named_image_key(&mut self,key:&str,name:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,Some(name.to_owned()),bytes)}
+-    pub fn begin_upload_layer_image(&mut self,layer_id:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.begin_upload_image_key(&Self::layer_pixel_buffer_key(layer_id),bytes)}
++    pub fn begin_upload_layer_image(&mut self,layer_id:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.begin_upload_image_key(&layer_pixel_buffer_key(layer_id),bytes)}
+     pub fn uploads_pending(&self)->bool{!self.uploads.is_empty()}
+     /// 🩶️ Gives `key` a flat picture of `width`×`height` until its own arrives, and answers that picture's identity.
+     pub fn show_placeholder_key(&mut self,key:&str,width:u32,height:u32,rgba:[u8;4])->Option<usize>{
+@@ -116,7 +116,7 @@
+     }
+     pub(super) fn advance_scene_work(&mut self){
+         let _=self.advance_uploads_typed(SCENE_UPLOAD_UNITS);
+-        if self.uploads.is_empty(){let _=self.advance_retained(compositing::SCENE_COMPOSITE_STEPS);}
++        if self.uploads.is_empty(){let _=self.advance_retained(SCENE_COMPOSITE_STEPS);}
+     }
+     pub(super) fn install_image(&mut self,keys:Vec<String>,tag:Option<String>,decoded:PixelImage){
+         let image=keys.iter().filter_map(|key|self.picture_of(key)).find(|current|current.width==decoded.width&&current.height==decoded.height&&current.pixels==decoded.pixels).cloned().unwrap_or_else(||Arc::new(decoded));
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+@@ -31,6 +31,9 @@
+ semio-framework-pixels-resample = { path = "../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+ ui_styling = { path = "../../../../🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
+ semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transform-gesture/📦️packages/🦀️rust" }
++semio-framework-surface-paint-document = { path = "../../📄️document-json/📦️packages/🦀️rust" }
++semio-framework-surface-paint-compositing = { path = "../../🧩️compositing/📦️packages/🦀️rust" }
++semio-framework-surface-paint-stroke = { path = "../../✍️gesture/🧾️edit/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-snapping = { path = "../../🧲️snapping/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-rulers = { path = "../../📏️rulers/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+@@ -122,7 +122,7 @@
+     selection_json: Option<String>,
+     session: Option<Session>,
+     crop: Option<(CropRect, CropRect, Option<(CropHandle, Point2, CropRect)>)>,
+-    modifiers: Modifiers,
++    pub(super) modifiers: Modifiers,
+     focus: usize,
+     tab_released: bool,
+     hidden: Vec<String>,
+@@ -149,7 +149,7 @@
+ fn pictures_of(host: &RasterHost, node: &LayerNode, into: Affine, images: &mut Vec<(String, [f64; 6])>, bounds: &mut [f64; 4]) {
+     match node {
+         LayerNode::Pixel { id, visible: true, width, height, image_key, .. } => {
+-            let key = image_key.clone().unwrap_or_else(|| RasterHost::layer_pixel_buffer_key(id));
++            let key = image_key.clone().unwrap_or_else(|| layer_pixel_buffer_key(id));
+             let (w, h) = (f64::from(*width), f64::from(*height));
+             let extent = host.buffers.paint.get(&key).map_or((*width, *height), |image| (image.width, image.height));
+             let placement = into * Affine::new([w / f64::from(extent.0.max(1)), 0.0, 0.0, h / f64::from(extent.1.max(1)), -w / 2.0, -h / 2.0]);
+@@ -307,7 +307,7 @@
+ 
+     fn remainder(&self, id: &str, image_key: Option<&str>) -> Option<semio_framework_pixels::RasterImage> {
+         let selection = self.transform.selection.as_ref()?;
+-        let fallback = RasterHost::layer_pixel_buffer_key(id);
++        let fallback = layer_pixel_buffer_key(id);
+         let image = self.buffers.paint.get(image_key.unwrap_or(&fallback))?;
+         if (image.width, image.height) != (selection.width, selection.height) {
+             return None;
+@@ -581,7 +581,7 @@
+ 
+     fn lifted(&self, subject: &Subject) -> Option<canvas::RasterImage> {
+         let selection = self.transform.selection.as_ref().filter(|_| subject.selection == Some(TransformTarget::Pixels))?;
+-        let fallback = RasterHost::layer_pixel_buffer_key(&subject.layer_id);
++        let fallback = layer_pixel_buffer_key(&subject.layer_id);
+         let (_, node) = find(&self.document.layers, &subject.layer_id, Affine::IDENTITY)?;
+         let LayerNode::Pixel { image_key, .. } = node else { return None };
+         let image = self.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback))?;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
+@@ -2,7 +2,8 @@
+ //! source point with its source cursor, and the gradient drag preview. The source point never leaves the host: only the
+ //! offset from a stroke to it enters the edit. See [`super`].
+ 
+-use super::gesture::{live_stroke::{LiveInk, LiveStroke}, local_point, PaintGesture};
++use super::gesture::{local_point, PaintGesture};
++use semio_framework_surface_paint_stroke::{held_previews::patch::gradient_color, live_stroke::{LiveInk, LiveStroke}};
+ use super::*;
+ 
+ /// 🧰️ The stroke name a paint utility records, `None` for a utility that paints no pointer gesture.
+@@ -218,16 +219,3 @@
+         }
+     }
+ }
+-
+-/// 🎨️ The straight RGBA colour of `stops` at `position` (0..=1, clamped).
+-pub(super) fn gradient_color(stops: &[(u32, [u8; 4])], position: f64) -> [u8; 4] {
+-    let at = (position.clamp(0.0, 1.0) * 65536.0).round() as u32;
+-    let next = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len().saturating_sub(1));
+-    let Some(&(high, to)) = stops.get(next) else { return [0; 4] };
+-    let Some(&(low, from)) = next.checked_sub(1).and_then(|previous| stops.get(previous)) else { return to };
+-    if high <= low || at >= high {
+-        return to;
+-    }
+-    let share = f64::from(at.saturating_sub(low)) / f64::from(high - low);
+-    std::array::from_fn(|channel| (f64::from(from[channel]) + (f64::from(to[channel]) - f64::from(from[channel])) * share).round() as u8)
+-}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -25,7 +25,7 @@
+     /// painted pixels is an `image:in`-shaped asset import through the plugin's real `add-layer-asset`
+     /// mutation (see the module docstring) — this host never calls that; it only holds the scratch.
+     pub(super) buffers: RasterLayerBuffers,
+-    pub(super) composite: compositing::RetainedComposite,
++    pub(super) composite: RetainedComposite,
+     /// 📥️ (d) runtime wiring — PNG uploads still being decoded in frame slices.
+     pub(super) uploads: image_upload::UploadQueue,
+     pub(super) upload_error: Option<String>,
+@@ -100,7 +100,7 @@
+     pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}
+     pub fn cancel_composite(&mut self){self.composite.cancel();}
+     pub fn composite_progress_json(&self)->String{self.composite.progress_json()}
+-    pub fn set_composite_view(&mut self,mode:&str,id:Option<&str>){self.composite.select(match (mode,id){("layer",Some(id))=>compositing::View::Layer(id.into()),("mask",Some(id))=>compositing::View::Mask(id.into()),_=>compositing::View::Composite});}
++    pub fn set_composite_view(&mut self,mode:&str,id:Option<&str>){self.composite.select(match (mode,id){("layer",Some(id))=>View::Layer(id.into()),("mask",Some(id))=>View::Mask(id.into()),_=>View::Composite});}
+ 
+     pub fn new() -> Self {
+         let theme_clear = theme::canvas_clear_for(ui_styling::appearance::AppearanceName::Light);
+@@ -110,7 +110,7 @@
+             viewport: Viewport { width: 800, height: 600, dpr: 1.0 },
+             document: RasterDocument { layers: vec![],stack:Arc::default() },
+             buffers: RasterLayerBuffers::default(),
+-            composite: compositing::RetainedComposite::default(),
++            composite: RetainedComposite::default(),
+             uploads: image_upload::UploadQueue::default(),
+             upload_error: None,
+             document_json: None,
+@@ -275,8 +275,6 @@
+     pub fn set_brush_color(&mut self, color: [u8; 4]) { self.brush_color = color; }
+     pub fn set_brush_hardness(&mut self, hardness: f32) { self.brush_hardness = hardness.clamp(0.0, 1.0); }
+ 
+-    pub(super) fn layer_pixel_buffer_key(id: &str) -> String { format!("layer:{id}") }
+-
+     pub fn sync_document_json(&mut self, json: &str) -> Result<(), FrameworkSurfacePaintError> {
+         if self.document_json.as_deref()==Some(json){return Ok(());}
+         self.document = parse_document(json)?;
+@@ -300,7 +298,7 @@
+         fn visit(nodes:&mut [LayerNode],stack:&[RasterStackLayer],images:&HashMap<String,Arc<semio_framework_pixels::RasterImage>>){
+             for (node,layer) in nodes.iter_mut().zip(stack){match (node,&layer.content){
+                 (LayerNode::Pixel {id,width,height,..},RasterStackContent::Pixel {width:display_width,height:display_height,image_key})=>{
+-                    let fallback=RasterHost::layer_pixel_buffer_key(id);let image=images.get(image_key.as_deref().unwrap_or(&fallback));
++                    let fallback=layer_pixel_buffer_key(id);let image=images.get(image_key.as_deref().unwrap_or(&fallback));
+                     *width=display_width.unwrap_or_else(||image.map_or(512,|image|image.width));*height=display_height.unwrap_or_else(||image.map_or(512,|image|image.height));
+                 }
+                 (LayerNode::Group {children,..},RasterStackContent::Group(stack))=>visit(children,stack,images),
+@@ -382,17 +380,17 @@
+         let cam=camera::camera_content_affine(&self.camera,&self.viewport);
+         if let (Some(output),Some(image))=(&self.composite.output,&self.composite.image) {
+             let world=cam*Affine::IDENTITY.translate(Vec2::new(output.origin[0],output.origin[1]));
+-            if matches!(self.composite.view,compositing::View::Mask(_)) {
++            if matches!(self.composite.view,View::Mask(_)) {
+                 scene.fill(FillRule::NonZero,world,Color::from_rgba8(0,0,0,255),None,&Rect::new(0.0,0.0,f64::from(output.width),f64::from(output.height)));
+             }
+             raster::draw_image_arc(&mut scene,image,world);
+         }
+-        let transforming = self.show_selection_chrome && matches!(self.composite.view, compositing::View::Composite);
++        let transforming = self.show_selection_chrome && matches!(self.composite.view, View::Composite);
+         if transforming { self.transform_preview(&mut scene); }
+         self.append_canvas_frame(&mut scene);
+-        if !matches!(self.composite.view,compositing::View::Mask(_)){self.append_selection_chrome(&mut scene,cam,&self.document.layers);}
++        if !matches!(self.composite.view,View::Mask(_)){self.append_selection_chrome(&mut scene,cam,&self.document.layers);}
+         self.sync_keyboard();
+-        let isolated=match &self.composite.view{compositing::View::Layer(id)|compositing::View::Mask(id)=>Some(id.as_str()),compositing::View::Composite=>None};
++        let isolated=match &self.composite.view{View::Layer(id)|View::Mask(id)=>Some(id.as_str()),View::Composite=>None};
+         self.held.draw(&self.document.layers, &mut scene, cam, isolated);
+         let tint = self.paint_gesture.as_ref().filter(|gesture| gesture.live.is_none()).and_then(|gesture| self.stroke_preview_color(gesture.command.tool));
+         if let Some(gesture) = &mut self.paint_gesture {
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+@@ -26,7 +26,8 @@
+ 
+ #[path = "✍️gesture/🦀️.rs"]
+ mod gesture;
+-pub use gesture::{EditParams,PaintEditCommand,PaintTarget,RASTER_STROKE_STREAM_BATCH};
++pub use gesture::RASTER_STROKE_STREAM_BATCH;
++pub use semio_framework_surface_paint_stroke::{EditParams,PaintEditCommand,PaintTarget};
+ pub use semio_framework_pixels_adjust::encode_path;
+ 
+ #[path = "🖌️pixel-tools/🦀️.rs"]
+@@ -43,20 +44,18 @@
+ mod pixel_selection;
+ pub use pixel_selection::RasterSelectionIntent;
+ 
+-#[path = "🧩️compositing/🦀️.rs"]
+-mod compositing;
++use semio_framework_surface_paint_compositing::{layer_pixel_buffer_key,RetainedComposite,View,FRAME_COMPOSITE_STEPS,SCENE_COMPOSITE_STEPS};
+ use semio_framework_pixels::compositing::layers::{RasterStackLayer,RasterStackContent};
+ 
+ #[path = "📥️image-upload/🦀️.rs"]
+ mod image_upload;
+ 
+-#[path = "📄️document-json/🦀️.rs"]
+-mod document_json;
+-use document_json::*;
++use semio_framework_surface_paint_document::*;
++pub use semio_framework_surface_paint_document::FrameworkSurfacePaintError;
+ 
+-#[path = "⚠️errors-and-pixels/🦀️.rs"]
+-mod errors_and_pixels;
+-pub use errors_and_pixels::*;
++#[path = "🏁️checkerboard/🦀️.rs"]
++mod checkerboard;
++use checkerboard::*;
+ 
+ #[path = "🖥️raster-host/🦀️.rs"]
+ mod raster_host;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,30 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-compositing"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: retained, budgeted document composites"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-compositing"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
++semio-framework-pixels-layer-style = { path = "../../../../../🔲️pixels/💄️layer-style/📦️packages/🦀️rust" }
++semio-framework-pixels-layer-style-render = { path = "../../../../../🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
++serde_json = "1.0.140"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-compositing-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+@@ -1,40 +1,21 @@
+ //! 🧩️ Retained document composites shared by browser and native raster surfaces.
+-use super::*;
++use canvas::RasterImage;
+ use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap,HashMap};
++use std::sync::Arc;
+ use semio_framework_value::{work::RetainedWorkLedger,RetainedCloneGrant};
+ 
++/// 🔑️ The buffer of a pixel layer that names no image.
++pub fn layer_pixel_buffer_key(id:&str)->String{format!("layer:{id}")}
++
+ const TURN_WORK:u64=1_000_000_000;
+ 
+ /// 🧮️ One composite step is one pixel of one compositing command inside a tile it covers (one layer node, mask chunk or compared pixel run while planning); a frame advances at most this many.
+-pub(super) const FRAME_COMPOSITE_STEPS:usize=1<<19;
++pub const FRAME_COMPOSITE_STEPS:usize=1<<19;
+ /// 🎞️ The slice a scene build advances itself.
+-pub(super) const SCENE_COMPOSITE_STEPS:usize=1<<18;
++pub const SCENE_COMPOSITE_STEPS:usize=1<<18;
+ 
+ const STOCK:RetainedCloneGrant=RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
+-
+-fn transform(value:&TransformJson)->RasterStackTransform {RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}}
+-fn mask(value:&Option<MaskJson>)->Option<RasterStackMask>{value.as_ref().map(|m|RasterStackMask {enabled:m.enabled,linked:m.linked,invert:m.invert,width:m.width,height:m.height,image_key:m.image_key.clone(),transform:transform(&m.transform)})}
+-pub(super) fn layers(source:&[LayerNodeJson])->Result<Vec<RasterStackLayer>,String>{
+-    fn visit(source:&[LayerNodeJson],depth:usize,nodes:&mut usize)->Result<Vec<RasterStackLayer>,String>{
+-        if depth>32{return Err("Layer nesting exceeds compositor budget".into());}
+-        source.iter().map(|layer|{
+-            *nodes+=1;if *nodes>1024{return Err("Layer count exceeds compositor budget".into());}
+-            let (id,clipping,visible,opacity,blend,placement,mask,content)=match layer{
+-                LayerNodeJson::Pixel {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,width,height,image_key}=>
+-                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Pixel {width:*width,height:*height,image_key:image_key.clone()}),
+-                LayerNodeJson::Group {id,clipping,visible,locked:_,opacity,blend_mode,transform,mask:layer_mask,children}=>
+-                    (id,*clipping,*visible,*opacity,blend_mode,transform,mask(layer_mask),RasterStackContent::Group(visit(children,depth+1,nodes)?)),
+-                LayerNodeJson::Adjustment {id,clipping,visible,opacity,blend_mode,transform,adjustment_kind,params}=>{
+-                    if adjustment_kind!="brightnessContrast"{return Err(format!("Unsupported adjustment {adjustment_kind}"));}
+-                    (id,*clipping,*visible,*opacity,blend_mode,transform,None,RasterStackContent::BrightnessContrast {brightness:f64::from(params.brightness.unwrap_or(0.0)),contrast:f64::from(params.contrast.unwrap_or(0.0))})
+-                }
+-            };
+-            Ok(RasterStackLayer {clipping,id:id.clone(),visible,opacity:f64::from(opacity),blend_mode:if blend.is_empty(){CompositeBlend::Normal}else{blend.parse().map_err(|e:semio_framework_pixels::editing::PixelEditError|e.to_string())?},transform:transform(placement),mask,content})
+-        }).collect()
+-    }
+-    visit(source,0,&mut 0)
+-}
+ 
+ fn same_transform(a:&RasterStackTransform,b:&RasterStackTransform)->bool{[a.x,a.y,a.a,a.b,a.c,a.d]==[b.x,b.y,b.a,b.b,b.c,b.d]}
+ fn same_mask(a:&Option<RasterStackMask>,b:&Option<RasterStackMask>)->bool{match (a,b){(None,None)=>true,(Some(a),Some(b))=>a.enabled==b.enabled&&a.linked==b.linked&&a.invert==b.invert&&a.width==b.width&&a.height==b.height&&a.image_key==b.image_key&&same_transform(&a.transform,&b.transform),_=>false}}
+@@ -46,7 +27,7 @@
+     _=>false,
+ }}
+ /// 🟰️ Whether two layer trees composite to the same pixels, field by field.
+-pub(super) fn same_layers(a:&[RasterStackLayer],b:&[RasterStackLayer])->bool{
++pub fn same_layers(a:&[RasterStackLayer],b:&[RasterStackLayer])->bool{
+     a.len()==b.len()&&a.iter().zip(b).all(|(a,b)|a.id==b.id&&a.clipping==b.clipping&&a.visible==b.visible&&a.opacity==b.opacity&&a.blend_mode==b.blend_mode&&same_transform(&a.transform,&b.transform)&&same_mask(&a.mask,&b.mask)&&same_content(&a.content,&b.content))
+ }
+ 
+@@ -54,7 +35,7 @@
+     for layer in layers{
+         if let Some(image)=layer.mask.as_ref().and_then(|mask|mask.image_key.as_ref()).and_then(|key|buffers.get(key).map(|image|(key,image))){images.insert(image.0.clone(),Arc::clone(image.1));}
+         match &layer.content{
+-            RasterStackContent::Pixel {image_key,..}=>{let key=image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(&layer.id));if let Some(image)=buffers.get(&key){images.insert(key,Arc::clone(image));}}
++            RasterStackContent::Pixel {image_key,..}=>{let key=image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(&layer.id));if let Some(image)=buffers.get(&key){images.insert(key,Arc::clone(image));}}
+             RasterStackContent::Group(children)=>referenced(children,buffers,images),
+             RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
+         }
+@@ -62,10 +43,10 @@
+ }
+ 
+ #[derive(Clone,PartialEq,Eq,Default)]
+-pub(super) enum View {#[default] Composite,Layer(String),Mask(String)}
++pub enum View {#[default] Composite,Layer(String),Mask(String)}
+ 
+ /// 🔖️ Everything a composite reads: the view, the layer tree and the very image buffers it references; equal revisions composite to equal pixels.
+-pub(super) struct Revision {view:View,stack:Arc<Vec<RasterStackLayer>>,images:Vec<(String,Arc<PixelImage>)>}
++struct Revision {view:View,stack:Arc<Vec<RasterStackLayer>>,images:Vec<(String,Arc<PixelImage>)>}
+ impl PartialEq for Revision {
+     fn eq(&self,other:&Self)->bool{
+         self.view==other.view&&(Arc::ptr_eq(&self.stack,&other.stack)||same_layers(&self.stack,&other.stack))&&self.images.len()==other.images.len()&&self.images.iter().zip(&other.images).all(|(a,b)|a.0==b.0&&Arc::ptr_eq(&a.1,&b.1))
+@@ -73,13 +54,13 @@
+ }
+ 
+ /// 🖼️ A finished composite whose pixels are shared, never copied, with the scene image drawn from them.
+-pub(super) struct CompositeOutput {pub width:u32,pub height:u32,pub origin:[f64;2],pub pixels:Arc<Vec<u8>>}
++pub struct CompositeOutput {pub width:u32,pub height:u32,pub origin:[f64;2],pub pixels:Arc<Vec<u8>>}
+ 
+ /// 🧾️ What the shown pixels are: every tile outside `stale` equals the composite of `plan`.
+ struct Base {plan:CompositePlan,stale:Vec<u32>}
+ 
+ #[derive(Default)]
+-pub(super) struct RetainedComposite {
++pub struct RetainedComposite {
+     pub output:Option<CompositeOutput>,
+     pub image:Option<Arc<RasterImage>>,
+     pub pending:bool,
+@@ -162,7 +143,7 @@
+                 if let Some(mask)=&layer.mask{if mask.enabled{if let Some(key)=&mask.image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>layer.mask=None}}}}
+                 match &mut layer.content{
+                     RasterStackContent::Pixel {image_key,..}=>{
+-                        if image_key.is_none(){let key=RasterHost::layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
++                        if image_key.is_none(){let key=layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
+                         if let Some(key)=image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>if !images.contains_key(key){*image_key=None}}}
+                     }
+                     RasterStackContent::Group(children)=>collect(children,buffers,images),
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 📌️ Held previews: the ledger and patch fixtures shared with the React host, and the raster host under lagging images,
+ //! refusals, undo, another person's pixels, two layers, blend modes and the eraser.
+-use super::super::gesture::held_previews::{patch::{Patch,PatchBlend,PatchPixels},published_presses,HeldPreviews,LayerPicture};
+-use super::super::gesture::resend::Resends;
++use semio_framework_surface_paint_stroke::held_previews::{patch::{Patch,PatchBlend,PatchPixels},published_presses,HeldPreviews,LayerPicture};
++use semio_framework_surface_paint_stroke::resend::Resends;
+ use super::super::*;
+ use serde_json::{json,Value};
+ 
+@@ -11,7 +11,7 @@
+ 
+ fn bytes(value:&Value)->Vec<u8>{serde_json::from_value(value.clone()).unwrap()}
+ 
+-fn presses(document:Option<&Value>)->Option<super::super::gesture::held_previews::Presses>{published_presses(&document.map_or_else(||json!({}),|presses|json!({"presses":presses})).to_string())}
++fn presses(document:Option<&Value>)->Option<semio_framework_surface_paint_stroke::held_previews::Presses>{published_presses(&document.map_or_else(||json!({}),|presses|json!({"presses":presses})).to_string())}
+ 
+ #[test]
+ fn the_ledger_ends_the_previews_the_shared_fixtures_name(){
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
+@@ -722,7 +722,7 @@
+     let mut host = RasterHost::new();
+     let bytes = png_bytes(4, 4);
+     host.upload_layer_image("layer1", &bytes).expect("decode");
+-    let key = RasterHost::layer_pixel_buffer_key("layer1");
++    let key = layer_pixel_buffer_key("layer1");
+     let buf = host.buffers.paint.get(&key).expect("buffer stored");
+     assert_eq!(buf.pixels.len(),4*4*4);
+     assert_eq!(&buf.pixels[0..4],&[10,20,30,255]);
+@@ -1385,7 +1385,7 @@
+     for sample in pixel_tool_fixture()["gradient"].as_array().unwrap() {
+         let stops: Vec<(u32, [u8; 4])> = serde_json::from_value(sample["stops"].clone()).unwrap();
+         let expected: [u8; 4] = serde_json::from_value(sample["expected"].clone()).unwrap();
+-        assert_eq!(pixel_tools::gradient_color(&stops, sample["position"].as_f64().unwrap()), expected, "{sample}");
++        assert_eq!(semio_framework_surface_paint_stroke::held_previews::patch::gradient_color(&stops, sample["position"].as_f64().unwrap()), expected, "{sample}");
+     }
+ }
+ 
+@@ -1443,7 +1443,7 @@
+ fn a_long_retouch_path_keeps_every_sample(){
+     let long:Vec<[i32;2]>=(0..2048).map(|step|{let angle=f64::from(step)/100.0;[((500.0+400.0*angle.cos())*16.0) as i32,((500.0+400.0*angle.sin())*16.0) as i32]}).collect();
+     let pages=encode_path(&long);
+-    assert!(pages.concat().len()<=gesture::RETOUCH_PATH_BYTES);
++    assert!(pages.concat().len()<=semio_framework_surface_paint_stroke::compaction::RETOUCH_PATH_BYTES);
+     assert_eq!(semio_framework_pixels_adjust::decode_path(pages.iter().map(String::as_str)).unwrap(),long);
+ }
+ 
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
+@@ -10,7 +10,7 @@
+ pub struct RasterHostRetirement {
+     pub(super) layers: Vec<LayerNode>,
+     pub(super) stack: Arc<Vec<RasterStackLayer>>,
+-    pub(super) composite: compositing::RetainedComposite,
++    pub(super) composite: RetainedComposite,
+     uploads: image_upload::UploadQueue,
+     pub(super) paint: HashMap<String, Arc<semio_framework_pixels::RasterImage>>,
+     pub(super) active_utility: String,

@@ -19,7 +19,7 @@ const TEXTS = {
     first: "Click the terrain to set point A, or enter coordinates.",
     second: "Click to set point B.",
     third: "Click to start a new measurement. Escape clears.",
-    streamed: "Measuring needs a terrain with an elevation grid.",
+    streamed: "Measuring needs a terrain with an elevation grid. Create or import a grid.",
     pointer: "Pointer",
     point: (name: string, latitude: string, longitude: string, elevation: string) => `Point ${name}: latitude ${latitude}, longitude ${longitude}, elevation ${elevation}`,
     unknown: "unknown",
@@ -27,13 +27,13 @@ const TEXTS = {
     difference: "Height difference",
     slope: "Mean slope",
     steepest: "Steepest section",
-    minimum: "Lowest",
-    maximum: "Highest",
+    minimum: "Lowest point",
+    maximum: "Highest point",
     ascent: "Total ascent",
     descent: "Total descent",
     uncovered: "Without elevation data",
     profile: "Elevation profile",
-    summary: (distance: string, from: string, to: string, minimum: string, maximum: string) => `Over ${distance}, from ${from} at A to ${to} at B, lowest ${minimum}, highest ${maximum}.`,
+    summary: (distance: string, from: string, to: string, minimum: string, maximum: string) => `Over ${distance}, from ${from} at A to ${to} at B, lowest point ${minimum}, highest point ${maximum}.`,
     table: "Profile as a table",
     along: "Distance from A",
     elevation: "Elevation",
@@ -47,34 +47,34 @@ const TEXTS = {
     panel: "Geländemessung",
     first: "Auf das Gelände klicken, um Punkt A zu setzen, oder Koordinaten eingeben.",
     second: "Klicken, um Punkt B zu setzen.",
-    third: "Klicken beginnt eine neue Messung. Escape löscht.",
-    streamed: "Zum Messen wird ein Gelände mit Höhenraster benötigt.",
+    third: "Klicken beginnt eine neue Messung. Esc löscht.",
+    streamed: "Zum Messen wird ein Gelände mit Höhenraster benötigt. Ein Raster erstellen oder importieren.",
     pointer: "Zeiger",
-    point: (name: string, latitude: string, longitude: string, elevation: string) => `Punkt ${name}: Breite ${latitude}, Länge ${longitude}, Höhe ${elevation}`,
+    point: (name: string, latitude: string, longitude: string, elevation: string) => `Punkt ${name}: Breitengrad ${latitude}, Längengrad ${longitude}, Höhe ${elevation}`,
     unknown: "unbekannt",
     distance: "Entfernung",
     difference: "Höhenunterschied",
     slope: "Mittlere Neigung",
     steepest: "Steilster Abschnitt",
-    minimum: "Tiefster Wert",
-    maximum: "Höchster Wert",
+    minimum: "Tiefster Punkt",
+    maximum: "Höchster Punkt",
     ascent: "Gesamtanstieg",
     descent: "Gesamtabstieg",
     uncovered: "Ohne Höhendaten",
     profile: "Höhenprofil",
-    summary: (distance: string, from: string, to: string, minimum: string, maximum: string) => `Auf ${distance} von ${from} bei A nach ${to} bei B, tiefster Wert ${minimum}, höchster Wert ${maximum}.`,
+    summary: (distance: string, from: string, to: string, minimum: string, maximum: string) => `Auf ${distance} von ${from} bei A nach ${to} bei B, tiefster Punkt ${minimum}, höchster Punkt ${maximum}.`,
     table: "Profil als Tabelle",
     along: "Entfernung ab A",
     elevation: "Höhe",
-    latitude: (name: string) => `Breite ${name}`,
-    longitude: (name: string) => `Länge ${name}`,
+    latitude: (name: string) => `Breitengrad ${name}`,
+    longitude: (name: string) => `Längengrad ${name}`,
     measure: "Messen",
-    invalid: "Breite und Länge beider Punkte in Grad eingeben.",
+    invalid: "Breitengrad und Längengrad beider Punkte in Grad eingeben.",
     clear: "Löschen",
   },
 } as const;
 
-const BUTTON = "underline focus-visible:outline focus-visible:outline-2";
+const BUTTON = "underline focus-visible:outline focus-visible:outline-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 const TABLE_STEPS = 10;
 const WIDTH = 256;
 const HEIGHT = 96;
@@ -124,6 +124,10 @@ function Profile({ result, words }: { readonly result: TerrainMeasurement; reado
   const y = (elevation: number) => HEIGHT - 4 - (elevation - low) / span * (HEIGHT - 8);
   const path = result.profile.map(([a, from, b, to], index) => `${index && Math.abs(result.profile[index - 1]![2] - a) < 1e-6 ? "L" : "M"}${x(a)} ${y(from)}L${x(b)} ${y(to)}`).join("");
   const hovered = cursor === null ? null : terrainProfileElevation(result.profile, cursor);
+  const scrub = (event: { readonly currentTarget: Element; readonly clientX: number }) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width > 0) setCursor(Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * result.distance);
+  };
   const samples = Array.from({ length: TABLE_STEPS + 1 }, (_, step) => result.distance * step / TABLE_STEPS);
   return (
     <figure className="m-0">
@@ -134,12 +138,10 @@ function Profile({ result, words }: { readonly result: TerrainMeasurement; reado
         aria-labelledby={`${id}-title ${id}-summary`}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
-        className="block h-24 shrink-0 w-full border-b border-l border-border"
-        onPointerMove={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          if (box.width > 0) setCursor(Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1) * result.distance);
-        }}
-        onPointerLeave={() => setCursor(null)}
+        className="block h-24 shrink-0 w-full touch-pan-y border-b border-l border-border"
+        onPointerDown={scrub}
+        onPointerMove={scrub}
+        onPointerLeave={(event) => { if (event.pointerType !== "touch") setCursor(null); }}
       >
         <title id={`${id}-title`}>{words.text("profile")}</title>
         <desc id={`${id}-summary`}>{words.summary(result)}</desc>
@@ -151,7 +153,7 @@ function Profile({ result, words }: { readonly result: TerrainMeasurement; reado
         <span aria-hidden="true">{cursor === null ? words.metres(result.distance) : `${words.metres(cursor)}: ${words.metres(hovered)}`}</span>
       </div>
       <details>
-        <summary>{words.text("table")}</summary>
+        <summary className="pointer-coarse:py-3">{words.text("table")}</summary>
         <table className="w-full">
           <thead><tr><th scope="col" className="text-left">{words.text("along")}</th><th scope="col" className="text-right">{words.text("elevation")}</th></tr></thead>
           <tbody>
@@ -182,7 +184,7 @@ function Coordinates({ store, words }: { readonly store: TerrainMeasureStore; re
       {FIELDS.map(([name, axis], index) => (
         <label key={`${name}-${axis}`} className="flex min-w-0 flex-col">
           {words.each((language) => TEXTS[language][axis](name))}
-          <input type="text" inputMode="decimal" className="w-full min-w-0 border border-border bg-background px-1" value={values[index]} aria-invalid={invalid || undefined} onChange={(event) => setValues(values.map((value, at) => at === index ? event.target.value : value))} />
+          <input type="text" inputMode="decimal" className="w-full min-w-0 border border-border bg-background px-1 pointer-coarse:min-h-11" value={values[index]} aria-invalid={invalid || undefined} onChange={(event) => setValues(values.map((value, at) => at === index ? event.target.value : value))} />
         </label>
       ))}
       <button type="submit" className={`col-span-2 text-left ${BUTTON}`}>{words.text("measure")}</button>

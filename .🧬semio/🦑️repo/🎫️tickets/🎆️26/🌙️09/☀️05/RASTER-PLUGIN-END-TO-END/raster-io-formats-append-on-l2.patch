@@ -1,0 +1,57 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
+@@ -35,6 +35,10 @@
+ mod losses;
+ pub use losses::{raster_export_losses, RASTER_EXPORT_LOSSES};
+ 
++#[path = "🧩️append/🦀️.rs"]
++mod append;
++pub use append::raster_document_append_mutations;
++
+ //#region 🧪️Tests
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,9 @@
+ semio-s-artifact-raster-raster-io = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
++semio-s-artifact-raster-raster-mutations-layer-props = { workspace = true }
++semio-s-artifact-raster-raster-mutations-layers = { workspace = true }
++semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+ semio-s-artifact-stdio-bmp = { workspace = true }
+ semio-s-artifact-stdio-gif = { workspace = true }
+ semio-s-artifact-stdio-jpg = { workspace = true }
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -75228,6 +75228,9 @@
+  "semio-s-artifact-raster-raster-io",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-raster-raster-mutations",
++ "semio-s-artifact-raster-raster-mutations-layer-props",
++ "semio-s-artifact-raster-raster-mutations-layers",
++ "semio-s-artifact-raster-raster-mutations-pixels",
+  "semio-s-artifact-stdio-bmp",
+  "semio-s-artifact-stdio-gif",
+  "semio-s-artifact-stdio-jpg",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -10866,6 +10866,7 @@
+  "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-value",
++ "semio-framework-value-native-owned",
+  "semio-os-host-media-raster",
+  "semio-os-kernel",
+  "semio-plugin",
+@@ -10873,6 +10874,9 @@
+  "semio-s-artifact-raster-raster-io",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-raster-raster-mutations",
++ "semio-s-artifact-raster-raster-mutations-layer-props",
++ "semio-s-artifact-raster-raster-mutations-layers",
++ "semio-s-artifact-raster-raster-mutations-pixels",
+  "semio-s-artifact-stdio-bmp",
+  "semio-s-artifact-stdio-gif",
+  "semio-s-artifact-stdio-jpg",

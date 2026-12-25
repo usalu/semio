@@ -1,0 +1,12 @@
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🎞️media-and-calibration/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🎞️media-and-calibration/🦀️.rs
+@@ -14,8 +14,7 @@
+ #[value(rename_all = "camelCase")]
+ #[serde(rename_all = "camelCase")]
+ pub struct ImageAsset {
+-    pub mime: String,
+-    pub data: String,
++    pub blob: semio_framework_replication_mutation::BlobReference,
+     pub width: u32,
+     pub height: u32,
+ }

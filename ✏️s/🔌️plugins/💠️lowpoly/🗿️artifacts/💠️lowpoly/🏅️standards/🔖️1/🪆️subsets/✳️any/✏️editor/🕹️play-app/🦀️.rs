@@ -219,6 +219,23 @@ impl ArtifactEditor for LowpolyPlayApp {
         Some(std::sync::Arc::new(LowpolyConfigStorePreparationFactory))
     }
 
+    /// 🗺️ Everything the framework's `selectAll` can take: each visible object, and each vertex, edge and face of the active one.
+    fn interaction_topology(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        use semio_plugin::TopologyNode;
+        use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, document_target_row_id, resolve_active_object_id, visible_snapshot, MESH_GRANULARITY_OBJECT};
+        let node = |granularity: &str, id: String| TopologyNode { id, granularity: granularity.to_string(), parent: None };
+        let visible = visible_snapshot(doc.snapshot, cfg.snapshot);
+        let mut ordered: Vec<TopologyNode> = visible.objects.iter().map(|object| node(MESH_GRANULARITY_OBJECT, document_object_row_id(&object.id))).collect();
+        let active = resolve_active_object_id(&visible, cfg.snapshot);
+        if let Some(mesh) = visible.objects.iter().find(|object| object.id == active).and_then(|object| semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(object).ok()) {
+            let mesh = mesh.halfedge.as_ref();
+            ordered.extend((0..mesh.vertex_count() as u32).map(|id| node("vertex", document_target_row_id(&active, "vertex", id))));
+            ordered.extend(mesh.edge_ids().into_iter().map(|id| node("edge", document_target_row_id(&active, "edge", id.0))));
+            ordered.extend((0..mesh.face_count() as u32).map(|id| node("face", document_target_row_id(&active, "face", id))));
+        }
+        Ok(semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(MESH_INTERACTION_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })]) })
+    }
+
     /// 🎯️ What a mesh-domain interaction verb repaints. Hover: the Model scene only (the guest echoes
     /// `hoveredComponent` there; the rail and panels never show a hover). A moved selection: the scene,
     /// the Artifact tree and Inspection panels, the engagement rail (`N faces selected`) and the

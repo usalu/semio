@@ -31,7 +31,7 @@ function run(runs:string,name:string,options:Readonly<{ageMs:number;owner:"live"
  if(options.owner==="live")writeRunOwnerV1(path);
  if(options.owner==="dead"){const child=spawnSync(process.execPath,["-e",""]);writeRunOwnerV1(path,{pid:child.pid??2147483646,startMs:now-DAY});}
  if(options.owner==="ended"){writeRunOwnerV1(path);endRunV1(path,now);}
- if(options.owner==="remote")writeFileSync(join(path,"owner.json"),JSON.stringify({version:1,pid:process.pid,startMs:1,host:"another-host-"+now}));
+ if(options.owner==="remote")writeFileSync(join(path,"owner.json"),JSON.stringify({version:2,pid:process.pid,startMs:1,machine:"f".repeat(32)}));
  const past=(now-options.ageMs)/1000;
  for(const entry of [join(path,"w","k","component.wasm"),join(path,"w","k"),join(path,"w"),join(path,"l","cargo.log"),join(path,"l"),join(path,"r","report.md"),join(path,"r"),join(path,"owner.json"),path])if(existsSync(entry))utimesSync(entry,past,past);
  return path;

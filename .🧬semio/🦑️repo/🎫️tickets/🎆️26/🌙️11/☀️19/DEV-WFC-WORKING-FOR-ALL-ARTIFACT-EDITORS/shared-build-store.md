@@ -205,31 +205,33 @@ its own; detach that image (`hdiutil detach ~/.l/d082/x/<name>/m`) before removi
 - Whether the 09:54 copy is complete for the web host and the wasm build (its green tests are native).
 - Real disk use, build time and reused units.
 
-## 6. The serving copy `~/.cache/semio-wfc/serve` (prepared 23 December, 18:00 to 18:30; nothing was started or built)
+## 6. The serving copy `~/.cache/semio-wfc/serve2` (24 December; nothing was started, installed or built)
 
-`tree` stays the test copy. Serving uses its own copy, so its `.cache` and `~/.l/508d` never mix with the test runs.
+`tree2` stays the test copy. `serve2` has its own `.cache` and `~/.l/5d35`. The first serving copy `serve` was removed on 24 December (nothing
+depended on it; `serve-seed` stays). The first start comes after the first full test runs, preceded by `serve-sync.sh`.
 
 ### 6.1 Content
-- APFS clone of `tree` without `.cache`, `target`, `node_modules` (193,431 files, about 160 MB of metadata).
-- Two links led into the live products store (`🖼️bitmap/📦️packages/🟦️typescript/dist` and `📤️dist/prototype`); deleted. The copy holds no link at all.
-- wfc folder synced from live (18 files; without `Cargo.lock`, `node_modules`, `.cache`, `dist`).
-- Hub composition (checked again: the copy's line with `prepare` matches the `prepare` arm of `plugin_exports!` in the copy's framework): one difference, `🧩️component/🦀️.rs`. Live dropped the fourth argument `prepare` of `plugin_exports!` at 17:45, together with the
-  macro in the live framework. The copy keeps its own line, which fits its 09:54 macro. **Not synced, and the start script does not sync it.**
-- Added from live (unchanged since 09:54, 7,598 files): `🎓️teaching`, `♻️mit-bestand`, `🏢️semio-tech`, `👴️leutwiler`, `🧪️tests`, `.storybook`, dot folders,
-  `.🧬semio/🦑️repo/📋️config.toml`, `.🧬semio/🌐os`, `.🧬semio/🔗space`. None of them is a bun or Cargo workspace member of the dev path.
-- Added `.git` (APFS clone of the live one; `origin` remote and `fsmonitor` removed from its config). **The root does need it:** the graph seal reads
-  membership with `git ls-files` and fails without (`CACHING/🕸️graph/🔏️seal/📥️membership/🟦️.ts`), and every child `repo run` of the dev path plans that graph.
-  A later repack in live keeps the old blocks allocated until the copy is removed.
+- APFS clone of `tree2` without `.cache`, `target`, `node_modules`.
+- Two links into the live products store (the bitmap package's `dist` and `📤️dist/prototype`) removed; no link is left.
+- Added from `serve`: the same 7,598 files as before (teaching, mit-bestand, other top folders, dot folders, `.🧬semio` settings) and its `.git` clone
+  (needed by the graph seal; no `origin` remote, `fsmonitor` off).
+- The wfc folder is `tree2`'s own; nothing is synced from live any more.
 
-### 6.2 Checked
-- `package.json`, `bun.lock` (135 workspaces, no difference to the manifests, both patches present), `pyproject.toml`, `uv.lock`, `.cargo`, `.config`,
-  `bunfig.toml`, `rust-toolchain.toml`, `nx.json`, `📋️project.json`, `.gitignore`, `go.work`, generated catalog.
-- `wfc-build-gaps.py` with the hub metadata of 22 December 23:44 (paths rewritten to the copy): 1,236 crates, 9,184 files, 0 absent outside tests.
-- Hub `Cargo.lock` against the manifests of the component's path closure (781 crates, non-optional dependencies): 0 differences. Not a cargo check.
-- `missing-workspace-dependencies.ts` (git listing replaced by a find): one missing entry, in the raster plugin, not in wfc.
-- `absent-packages.py` logic without git: only two `…` placeholders from comments.
-- `check-framework-fixes.py`: 12 of 13. The widget-label fix of the flow plugin is not there; the file is identical in live, tree and serve.
-- No live path in configuration; the files that name `/Users/ueli/Documents/semio` are tests, fixtures, documents and a few scripts.
+### 6.2 Web build
+- `package.json`, `bun.lock` (135 locked members, no difference to the manifests), `✏️s/package.json`, `✏️s/bun.lock` (305), `uv.lock`: identical in
+  `serve2`, live and g1-server, and identical to what `serve-seed` was filled from. Every registry crate of both Cargo locks (775 hub, 709 root) is in the seed.
+- Hub composition `🌎️hub/🧩️compositions/🀄️wfc`: every file g1-server answered for is identical in all three (`🧩️component/🔣️.json` got no answer there, equal to live).
+- No file below a `🤖️generated` folder of the framework, `✏️s` or the hub that live has is absent.
+- Imports followed statically (TypeScript parser, no bundler) from the browser entry, every wfc TypeScript file and the command and Vite side. The mixed
+  dates had left **missing files and names**; nine files were taken from other machines into `serve2` only (list: `serve2-fetched.txt`):
+  `stored-link`, `external-link`, `place-finder`, `map-input`, `place-search`, `contour-label`, the styling `tokens`, both `published-page` modules.
+  Live has the same gaps except `stored-link`.
+- Left over, not breaking the React dev server as far as reading shows: the wgpu component and frame worker URLs (not built for React), the optional
+  `import()` of wasm bindings, `?worker&url` default imports, one schema used only by a test.
+- Only absent files and names were checked; changed signatures would show in a type check only.
+- `check-framework-fixes.py`: 11 of 13; both reports are stale markers, nothing to carry over. Flow widget labels: the file (identical in live, `tree2`,
+  `serve2`) keeps wired ports that are not declared, deduplicated through a set of known ids (`known_inputs`, `keep_unresolved_ports`) where the marker
+  looked for `port.id != synapse.…`. Peer presence: the line still passes `label` and now also `presence_pack`. Live holds the same two files as `tree2`.
 
 ### 6.3 What the start needs: found on this Mac, staged, still downloaded
 
@@ -273,24 +275,15 @@ normally. Whether bun, cargo and uv stay silent with these caches under a dead p
 **Offline fallback** if a manager still asks the network: the caches above are each manager's own offline source (bun `--cache-dir`, `CARGO_HOME`,
 `UV_CACHE_DIR`); none of the three is forced into an offline flag, because `repo` builds their command lines.
 
+The pinned tool archives and the four npm packages are approved for download.
+
 ### 6.3a Disk
-Measured (allocated blocks): live compiler child image `~/.l/3f08/x/p-16c1dec9` 6.2 GiB (content 3.6), its empty parent 0.04 GiB; the 8 GiB rust
-store `r-fixed-1126` 3.8 GiB (lanes 3.4). A second start of the same kind writes:
+A first start writes about 15 GiB (compiler image 6.3, host-tool lanes 3.8, products 2.5, tools 1.2, other 0.5; measured on live, staged packages and
+crates cost nothing). The host floor is 22.8 GiB, so it needs **38 GiB free**, later starts 28. Free on 24 December: 40.2 GiB.
+- Alone: possible, with about 2 GiB to spare. The dependency store declares a need of 27 GiB; whether admission refuses on that is unproven.
+- With test runs that still need about 10 GB: no (48 GiB would be needed, 8 GiB are missing). The script also refuses while cargo runs. Let the tests
+  finish and free about 8 GiB (finished build folders below the live `.cache/b/r/m/u/l`) before the first start.
 
-| Part | GiB |
-|---|---|
-| Compiler image (component and its wasm dependencies) | 6.3 |
-| Rust store (host tools: descriptor emitter, native transpile; lanes) | 3.8 |
-| Products (activation, browser bundle; live image 2.2, includes other plugins) | 2.5 |
-| Tools (rustup, nx, archives) | 1.2 |
-| Graph, snapshots, logs (estimate) | 0.5 |
-| node_modules, Python environment, crates: clones of the staged caches | about 0 |
-| **Written** | **about 15** |
-
-Without the staged caches add 5 GiB. On top comes the host floor, `max(16 GiB, min(32 GiB, 10 % of the volume))` = 22.8 GiB, below which writes are
-refused: **38 GiB free** for the first start, 28 GiB afterwards (both in the script). Free at 19:00 about 23 GiB. Unproven: the dependency store
-declares a need of 27 GiB, and image and store sizes are taken from free space at birth.
-- The image is sparse: a 16 GiB parent with a child of about 12 GiB, physical size as written.
 - **Ports** 6041 to 6045 (React). No other server may hold them.
 - Environment: none required beyond `SEMIO_LANGUAGE=en SEMIO_OFFLOAD=never`. The script also sets `SEMIO_REPO_SELF_REINSTALL=off`: without it a `repo`
   that finds another contract version in the copy starts a background install **from the calling root**, replacing the installed binary of the machine
@@ -302,7 +295,7 @@ declares a need of 27 GiB, and image and store sizes are taken from free space a
 | Thing | Verdict | Decided by |
 |---|---|---|
 | Build store `.cache/b/r` | No: every partition is below the root, which is found from the working directory | launcher `README.md` "How it works" 1; `📜️script.ts` `WORKSPACE_ROOT`; `.cargo/config.toml` relative paths; `PROC/🏗️build/🏠️machine-state` |
-| Image `~/.l/3f08` | No: the copy uses `~/.l/508d` (hash of the root) | `PROC/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts` `checkoutShortParentV1` (overridable by an environment variable, unset here) |
+| Image `~/.l/3f08` | No: the copy uses `~/.l/5d35` (hash of the root) | `PROC/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts` `checkoutShortParentV1` (overridable by an environment variable, unset here) |
 | Graph service and Nx daemon | No: namespace and socket are keyed by the root | `CACHING/🚀️bootstrap/📜️script.ts` `nxWatcherEnvironment`; `CACHING/🕸️graph/🏁️startup/🚦️service` |
 | Replica | No daemon is started for the copy; the running one watches `--worktree` of live | `repo replica run` only; `readReplicaStoreRoleV1(workspace)` |
 | `~/Library/Caches/semio` | Shared: capacity queue (live and copy wait for each other), lease registry, agent sessions; per-root epoch files | `PROC/🏗️build/🌡️host-capacity`, `PROC/🔒️leases` |
@@ -312,13 +305,14 @@ declares a need of 27 GiB, and image and store sizes are taken from free space a
 | Source files | Only through links into live; there is none, the script refuses one | 6.1 |
 
 ### 6.5 Scripts
-- `serve-frozen.sh <variant> <log>`: refuses (active cargo run, running playground of the variant, link into live, too little space), syncs the wfc folder
-  (`SERVE_FROZEN_SYNC=off` skips), records inodes of `.cache/b/r` and `.cache/b/r/m`, starts `repo dev playground` from the copy, waits, compares, and
-  warns when the log names the live checkout. `SERVE_FROZEN_NETWORK=off` blocks downloads. Calls the seed script first.
-- `serve-frozen-seed.sh`: clones the staged caches into born stores of the copy; writes no record. The removal script also removes `serve-seed`.
-- `serve-frozen-remove.sh [--dry-run]`: stops processes of the copy, detaches its images, removes `~/.l/508d`, the per-root entries and the copy. It does
-  not call `repo service host stop` (not established that it is limited to one checkout). Its path guard was run alone on 13 sample paths.
-- All three pass `zsh -n`; none was run (the path guard of the removal script alone was).
+- `serve-frozen.sh <variant> <log> [serve2|serve]`: refuses (active cargo run, running playground of the variant, link into live, too little space),
+  takes the corrections of `tree2` (`SERVE_FROZEN_SYNC=off` skips; use it while `tree2` is half edited), seeds, records inodes of the live store,
+  starts, waits, compares. `SERVE_FROZEN_NETWORK=off` blocks downloads.
+- `serve-sync.sh [serve2] [--dry-run]`: copies only files changed in `tree2` since the last take, no links, deletes nothing (lists what is gone). A
+  fetched file stays until `tree2` changes it. State in `~/.cache/semio-wfc/serve2-sync.json` (recorded: 199,819 files).
+- `serve-frozen-seed.sh [serve2|serve]`: clones `serve-seed` into the born stores; writes no record.
+- `serve-frozen-remove.sh <serve|serve2> [--dry-run]`: every deleted path is literal.
+- All pass `zsh -n`. Run so far: `serve-sync.sh --init` and `--dry-run`, and both removal dry runs. The start was not run.
 
 ```sh
 T=$(ls -d /Users/ueli/Documents/semio/.🧬semio/🦑*/🎫*/🎆*26/🌙*11/☀*19/DEV-WFC-WORKING-FOR-ALL-ARTIFACT-EDITORS)
@@ -328,12 +322,104 @@ SERVE_FROZEN_NETWORK=off "$T/serve-frozen.sh" bitmap "$T/🗑️generated/playgr
 ```
 
 ### 6.6 Unproven
-- That the copy installs, compiles and serves at all: no `cargo check`, no install. Live wfc changes after 09:54 may need the newer framework
-  (files were still changing at 18:03; the framework changed all day). Then use `SERVE_FROZEN_SYNC=off` after restoring the affected files from `tree`.
-- A stale hub lock would stop the `--locked` build ("cannot update the lock file"): repair it in the copy with
-  `repo cargo … -- update --workspace --manifest-path 🌎️hub/Cargo.toml` from the copy.
-- No refusal of a root outside the known checkout (worktree, claims, fleet, component signature trust) was found, but the paths were read in parts only.
-- Admission of the second image and of the dependency partition on this disk; download size, build time, reused units.
-- `serve` follows `tree` as of 18:00; framework fixes added to `tree` later are not in it.
+- That `serve2` installs, type checks, bundles and serves: none of it was run.
+- That the offline phase fills the stores, and that bun, cargo and uv stay off the network with the seeded caches.
+- That nothing refuses a root outside the known checkout.
 
-**19:57, 23 December:** `r-fixed-1126` removed for disk space. Sections 1 to 4 (parking the live store) no longer apply; serving uses the copy with its own store (sections 5 and 6).
+### 6.7 Disk on 24 December, 03:40 (nothing removed)
+
+Free 25.7 GiB; wanted 46 (38 for the first start, 8 for the test runs of wfc3d, grid2d, wfc2d): **about 20 GiB missing**.
+
+No lane in `.cache/b/r/m/u/l` belongs to `tree` alone, so none was removed (`r/m` keeps inode 92649592). "Private" is what APFS would free for that
+folder alone; the rest is shared clones (mostly with `~/.cache/semio/cas`).
+
+| Lane | du GiB | private GiB | Last use | Sources in its `.d` files | State at 03:40 |
+|---|---|---|---|---|---|
+| `pccccd` | 11.4 | 4.7 | 03:13 | `tree2`, live | open by cargo 83945 |
+| `pcca6a` | 7.7 | 4.4 | 03:35 | `tree2`, live | in current use |
+| `pa7ef7` | 5.2 | 4.8 | 03:39 | `tree2`, `tree`, live | open by cargo 89037 and rustc |
+| `p97be6` | 0.5 | 0.1 | 03:20 | live (workspace `b83efc33e293`, framework pixel crates; not ours) | stays |
+
+Next candidates, none deleted:
+
+| Candidate | GiB | Owner | Cost of removing |
+|---|---|---|---|
+| `pccccd`, `pcca6a`, `pa7ef7`, after the last test run | 14 to 24 | shared live store; used by our test runs and by live work | rebuild on next use |
+| `~/.l/3f08/x/p-16c1dec9` (compiler image) | 6.5 | live checkout's component builds | component rebuild in live |
+| `~/.cache/semio/cas` | 3.4 alone, more together with the lanes (du 15) | machine-wide unit cache | recompilation everywhere |
+| `~/.cache/semio-wfc/tree` | 0.2 (data 0.01) | us; kept until all five editors are green | none then |
+
+The three lanes alone give 40 to 50 GiB free; with the compiler image 46 to 56.
+
+`serve-sync.sh --dry-run` at 03:40: 1,194 changed files (1,176 wfc, 18 stdio), 0 gone, no fetched file replaced. The `Cargo.lock` of bitmap, wfc2d,
+grid2d and wfc3d come with it; grid3d's, the hub's and the root's are already equal. Nothing was copied. After the real sync, run the import check again.
+
+### 6.8 Web side of import and export (24 December, after the full sync; read, not run)
+
+`serve-sync.sh` copied 1,242 files; no `Cargo.lock` differs any more between `tree2` and `serve2`. The import check finds what it found before
+(nothing that stops the React dev server). Hub composition: identical in live and `serve2` (50 files). wfc plugin: one `.rs` differs, no TypeScript
+or JSON. The commands, labels (en, de) and icons of `exportMedia`, `loadMediaRequest`, `importMediaFile` are declared in Rust in all five editors
+and reach the web side through the built descriptor; the TypeScript needs no list of them. Cosmetic: the icon `upload` is drawn as `hard-drive`
+(alias table in `🔣️Icons/🟦️.tsx`).
+
+Paths (in `…/📺️renderer/🧑‍🎨engine/🧱️elements`):
+- Export: command, `Effect::DownloadMediaExport`, `wireDownloadMediaExport` (`🎭️actor/🖼️wire-turn/🟦️.ts:81`), `🏛️ShellHost/⚡️host-effects/🟦️.ts:191`,
+  `📤️export-effects/🟦️.ts:71`, `📥️downloads-and-file-requests/🟦️.ts:20-45` (blob and anchor click). No gap; no user activation needed.
+- Import: command, `Effect::RequestFileOpen` (all five set `max_file_bytes`), wire-turn `request-file-open`, `⚡️host-effects/🟦️.ts:203`,
+  `📥️document-load-effects/🟦️.ts:148-258`, `requestFileSelectionV1` (`📥️downloads-and-file-requests/🟦️.ts:136-155`, `input.click()`), bounded read, chunks
+  (`🗄️file-open-import/🟦️.ts`, reassembled by the guest's import staging), `importMediaFile`.
+- Gap, unproven: the chooser opens only after the round trip through the worker. A browser allows `input.click()` only shortly after the person's
+  click (Safari is stricter), and an agent-run `loadMediaRequest` has no click. A blocked chooser fires no `cancel`, so the promise at `:136-155`
+  never settles. Test in the browser check.
+
+**Refused import: one notice, sometimes the wrong one.** Never two. `withTypedOperationCall` rejects the dispatching call when the fault page arrives
+inside it (`📬️typed-result/🟦️.ts:346-347`, and `:381`); then `publishOperationFault` is not called, and the catch at
+`📥️document-load-effects/🟦️.ts:247-254` shows only `import-failed` ("“{file}” could not be opened as a document."): the editor's reason is **replaced**.
+When the fault arrives after the call returned, only the editor's notice appears (`📡️operation-subscriptions/🟦️.ts:148-151`). An extension or JSON
+refusal is immediate, so the first case is likely; which one occurs is unproven without a browser. The MCP witness (step 103) does not use the picker.
+
+**Corrected on 24 December, 06:40** in live, `tree2` and `serve2` (claimed, no other holder; released as fixed). Run with `repo test-file`, all green: the document-load-effects
+laws 15 of 15, `host-outcome.test.ts` 5, `picked-file-opening` 49, `picked-files` 14, `natural-scope` 44. The laws file had no runner before
+(Vitest with `vi.hoisted`, in no config); it is now in the include list of the engine suites (`🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts`).
+- `📥️document-load-effects/🟦️.ts`: a refusal of the program (a `SemioFaultError` of origin app, plugin, module, extension or framework, or an actor's
+  `action-guest-refused:` reason) is told once with `settledFaultNoticeV1`; `import-failed` stays for transfer faults (plain errors, origins `edge`,
+  `renderer`, `os`). A late refusal was already told once by the operation fault path.
+- Blocked chooser: Chromium keeps the activation of a click for about 5 s. The shell had no check anywhere (archive import and theme import open the
+  chooser inside the click; a dropped file needs none). Now, without activation, the request ends with the notice `file-chooser-blocked` whose
+  "Try again" reopens it from a fresh click (`fileChooserAllowedV1` in `📥️downloads-and-file-requests`, label in `🧾️transfer-checkin-tutorial`).
+  Not covered: the video frame import (`🎞️media-import/🟦️.ts:279`), and a browser that blocks although it reports activation (unproven for Safari).
+- Test: cases `refusedImport` in `📥️document-load-effects/🧪️tests/🔣️.json`, laws in `🧪️tests/🟦️.ts` (immediate, late, two transfer faults, en and de;
+  blocked chooser and retry). One older law expected `import-failed` for a guest refusal and now expects the refusal.
+
+### 6.9 Removing the three lanes (only after the last test run, with the user's yes)
+
+Sizes at 06:45, hard links counted once: `pccccd` 25.9 GiB (APFS private 23.9), `pcca6a` 3.5 (1.3), `pa7ef7` 4.2 (2.0); free 20.8 GiB. Removing
+all three gives at least 48 GiB free. The 47 GiB reported for `pccccd` earlier counted hard-linked files twice. The user's instruction for this work
+covers the removal; it happens on the coordinator's signal after the last test run.
+
+**Why `pccccd` grew (11.4 to 25.9 GiB).** Each editor's test run resolves its own workspace lock, so the same crates are built in several variants:
+`rlib` 18.0 GiB, `rmeta` 3.2, test programs 4.0, incremental 0. 10.7 GiB of `rlib`/`rmeta` are beyond the newest variant of their crate. These are not
+stale generations (a changed source overwrites its own unit), and which variant a later run needs cannot be told from the files. Safe without
+touching what runs use: only the test programs of editors whose runs are over, being leaves: `grid3d` 0.8 GiB (11 programs, last 02:30), `bitmap`
+1.0 (12, 06:05), `wfc3d` 0.9 (13, 04:53), `wfc2d` 1.2 (11, 05:51). Nothing removed.
+
+A lane is in use when a cargo run is active, its claim `u/k/lane-<id>.lock` exists or a process has a
+file open; each line removes only when none of these holds and otherwise says so. One after the other:
+
+```sh
+export LC_ALL=en_US.UTF-8
+if pgrep -x cargo >/dev/null || pgrep -x rustc >/dev/null; then echo "a build is running: remove nothing"; fi
+
+! pgrep -x cargo >/dev/null && ! pgrep -x rustc >/dev/null && [ ! -e /Users/ueli/Documents/semio/.cache/b/r/m/u/k/lane-pccccd.lock ] && [ -z "$(lsof +D /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pccccd 2>/dev/null)" ] && nice -n 19 rm -rf -- /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pccccd || echo "kept pccccd: in use or not removed"
+
+! pgrep -x cargo >/dev/null && ! pgrep -x rustc >/dev/null && [ ! -e /Users/ueli/Documents/semio/.cache/b/r/m/u/k/lane-pcca6a.lock ] && [ -z "$(lsof +D /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pcca6a 2>/dev/null)" ] && nice -n 19 rm -rf -- /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pcca6a || echo "kept pcca6a: in use or not removed"
+
+! pgrep -x cargo >/dev/null && ! pgrep -x rustc >/dev/null && [ ! -e /Users/ueli/Documents/semio/.cache/b/r/m/u/k/lane-pa7ef7.lock ] && [ -z "$(lsof +D /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pa7ef7 2>/dev/null)" ] && nice -n 19 rm -rf -- /Users/ueli/Documents/semio/.cache/b/r/m/u/l/pa7ef7 || echo "kept pa7ef7: in use or not removed"
+
+stat -f %i /Users/ueli/Documents/semio/.cache/b/r/m   # 92649592
+df -h /System/Volumes/Data
+```
+A claim left by a dead process (its `pid` is inside the file) keeps its lane; report it, do not delete the claim by hand.
+
+If the live project's checks need a lane again: the pool makes a new one under a new id; nothing refers to the old ids. Units still in
+`~/.cache/semio/cas` are reused, everything else is compiled again, so the first check of each crate set is slow once. No source or result is lost.

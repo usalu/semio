@@ -30,8 +30,18 @@ const must = (condition, reason) => {
 };
 
 /** 🖥️ One browser page with its console record; `text` is the collapsed visible text, `idle` waits until it settles. */
-export async function openSession(browser, { example = "demo", query = "", locale = "en-US" } = {}) {
+export async function openSession(browser, { example = "demo", query = "", locale = "en-US", component } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale, acceptDownloads: true });
+  if (component)
+    await context.route(url => decodeURIComponent(url.pathname).includes("plugin-modules/📸️remodel/"), async route => {
+      const file = join(component, decodeURIComponent(new URL(route.request().url()).pathname).split("📸️remodel/").slice(1).join("📸️remodel/"));
+      const response = await route.fetch();
+      if (!existsSync(file)) return route.fulfill({ response });
+      const headers = { ...response.headers() };
+      delete headers["content-length"];
+      delete headers["content-encoding"];
+      return route.fulfill({ response, headers, body: readFileSync(file) });
+    });
   const page = await context.newPage();
   const console_ = [], started = Date.now();
   const record = (kind, value) => console_.push({ at: (Date.now() - started) / 1000, kind, text: String(value).slice(0, 1500) });
@@ -46,10 +56,14 @@ export async function openSession(browser, { example = "demo", query = "", local
   const session = {
     page,
     console: console_,
+    marks: {},
+    now: () => (Date.now() - started) / 1000,
     text: () => page.evaluate(() => document.body.innerText.replace(/\s+/g, " ")),
     panel: id => page.locator(`[id="${id}"]`),
     async healthy() {
       const text = await session.text();
+      const counted = /(\d+) (?:photos|Fotos)\b/.exec(text);
+      if (counted) session.marks.photos = Number(counted[1]);
       for (const word of trapWords) must(!text.includes(word), `page shows "${word}": …${text.slice(Math.max(0, text.indexOf(word) - 80), text.indexOf(word) + 300)}…`);
       const bad = console_.filter(row => row.kind === "error" || row.kind === "pageerror" || trapWords.some(word => row.text.includes(word)));
       must(bad.length === 0, `console: ${bad[0]?.text.slice(0, 400)}`);
@@ -68,6 +82,14 @@ export async function openSession(browser, { example = "demo", query = "", local
       }
       throw new Failure(`not idle within ${timeout} s: ${previous.slice(0, 500)}`);
     },
+    async awaitPhotos(count, timeout = 240) {
+      const started = Date.now();
+      for (let text = ""; Date.now() - started < timeout * 1000; await page.waitForTimeout(1000)) {
+        text = await session.healthy();
+        if (session.marks.photos >= count) return text;
+      }
+      throw new Failure(`import stalled at ${session.marks.photos ?? 0} of ${count} photos after ${timeout} s`);
+    },
     async show(id) {
       const tab = session.panel(id).first();
       must(await tab.isVisible(), `panel tab ${id} is not visible`);
@@ -75,6 +97,7 @@ export async function openSession(browser, { example = "demo", query = "", local
       await page.waitForTimeout(800);
     },
     async importFiles(label, files) {
+      session.marks = { panel: session.marks.panel, importStarted: session.now() };
       const chooser = page.waitForEvent("filechooser", { timeout: 30000 });
       await page.getByText(label, { exact: true }).first().click();
       await (await chooser).setFiles(files);
@@ -96,6 +119,7 @@ async function togglePanels(session) {
     const tab = session.panel(id).first();
     if (!(await tab.isVisible().catch(() => false))) continue;
     await tab.click();
+    session.marks.panel = id;
     await session.page.waitForTimeout(1200);
     await session.healthy();
     if (await tab.isVisible().catch(() => false)) await tab.click();
@@ -128,8 +152,10 @@ async function servedCore() {
   const name = "semio_hub_remodel_component.core.wasm";
   const published = readFileSync(join(root, folder, name));
   const url = new URL(`/${encodeURIComponent("🔌️plugin-modules")}/${encodeURIComponent(folder)}/${name}`, base);
-  const response = await fetch(url);
-  must(response.ok, `served core ${url} answers ${response.status}`);
+  const plain = await fetch(url);
+  const packed = plain.ok ? undefined : await fetch(`${url}.gz.bin`);
+  const response = packed?.ok ? new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))) : plain;
+  must(response.ok, `served core ${url} answers ${plain.status}`);
   const digest = bytes => createHash("sha256").update(bytes).digest("hex");
   const [served, built] = [digest(Buffer.from(await response.arrayBuffer())), digest(published)];
   must(served === built, `the server serves core ${served.slice(0, 16)}, the last build published ${built.slice(0, 16)}: restart it (sh 🐍️playground-serve.sh release)`);
@@ -265,7 +291,12 @@ async function paint(session, jobs) {
       async ({ job, source }) => {
         const canvas = new OffscreenCanvas(job.width, job.height);
         const context = canvas.getContext("2d");
-        if (source) context.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${source}`)).blob()), 0, 0, job.width, job.height);
+        if (job.noise) {
+          const picture = context.createImageData(job.width, job.height);
+          const words = new Uint32Array(picture.data.buffer);
+          for (let at = 0; at < words.length; at++) words[at] = (Math.random() * 0x1000000) | 0xff000000;
+          context.putImageData(picture, 0, 0);
+        } else if (source) context.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${source}`)).blob()), 0, 0, job.width, job.height);
         else {
           let seed = job.seed;
           const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -367,14 +398,15 @@ export const steps = [
   },
   {
     id: "import",
-    title: "36 orbit frames through the file input, every panel opened and closed, 30 s quiet",
+    title: "36 orbit frames through the file input, then every panel opened and closed once, 30 s quiet",
     async run(state) {
       must(orbitFrames.every(existsSync), "orbit frames are missing");
       const session = (state.session = await openSession(state.browser));
       await session.show("remodeling.media");
       const started = Date.now();
       await session.importFiles("Import photos", orbitFrames);
-      const text = await session.idle({ timeout: 900, until: text => !/No (media streams|photos or video) imported yet/.test(text) });
+      const text = await session.awaitPhotos(36);
+      session.marks.idle = session.now();
       const importSeconds = (Date.now() - started) / 1000;
       const panels = await togglePanels(session);
       await session.page.waitForTimeout(30000);
@@ -386,6 +418,39 @@ export const steps = [
     },
   },
   {
+    id: "import-quiet",
+    repeats: 4,
+    title: "36 orbit frames through the file input, then 45 s without touching or reading the page: all 36 are in",
+    async run(state) {
+      await state.session?.close();
+      const session = (state.session = await openSession(state.browser));
+      await session.show("remodeling.media");
+      session.marks.panel = "remodeling.media";
+      await session.importFiles("Import photos", orbitFrames);
+      await session.page.waitForTimeout(45000);
+      await session.healthy();
+      must(session.marks.photos === 36, `untouched for 45 s the import holds ${session.marks.photos ?? 0} of 36 photos`);
+      return {};
+    },
+  },
+  {
+    id: "import-large",
+    title: "one photo over 30 MB and five small ones, 45 s without touching or reading the page: all six are in",
+    async run(state) {
+      await state.session?.close();
+      const session = (state.session = await openSession(state.browser));
+      const large = await paint(session, [{ width: 3700, height: 3000, type: "image/png", noise: true, name: "large-00.png" }]);
+      const bytes = readFileSync(large[0]).length;
+      must(bytes > 30 * 2 ** 20 && bytes <= 40 * 2 ** 20, `the large photo holds ${bytes} bytes`);
+      await session.show("remodeling.media");
+      await session.importFiles("Import photos", [...large, ...orbitFrames.slice(1, 6)]);
+      await session.page.waitForTimeout(45000);
+      await session.healthy();
+      must(session.marks.photos === 6, `untouched for 45 s the import holds ${session.marks.photos ?? 0} of 6 photos`);
+      return { bytes };
+    },
+  },
+  {
     id: "import-toggle",
     repeats: 5,
     title: "36 frames, then every panel opened and closed at 100 ms, three rounds, 30 s quiet",
@@ -394,11 +459,13 @@ export const steps = [
       const session = (state.session = await openSession(state.browser));
       await session.show("remodeling.media");
       await session.importFiles("Import photos", orbitFrames);
-      await session.idle({ timeout: 900, until: text => !/No (media streams|photos or video) imported yet/.test(text) });
+      await session.awaitPhotos(36);
+      session.marks.idle = session.now();
       for (let round = 1; round <= 3; round++)
         for (const id of panelTabs)
           for (const verb of ["opened", "closed"]) {
             await session.panel(id).click({ timeout: 15000 });
+            if (verb === "opened") session.marks.panel = id;
             await session.page.waitForTimeout(100);
             await session.healthy().catch(error => {
               throw new Failure(`round ${round}, ${verb} ${id}: ${error.message}`);
@@ -642,6 +709,9 @@ export async function runJourney(selected) {
       row.reason = String(error.message ?? error).slice(0, 1500);
     }
     row.seconds = (Date.now() - started) / 1000;
+    const marks = state.session && state.session !== earlier ? state.session.marks : {};
+    const trap = row.status === "failed" && marks.importStarted !== undefined ? state.session.console.find(entry => /original-turn|actor-trapped/.test(entry.text)) : undefined;
+    if (trap) row.trap = { secondsAfterImportStart: trap.at - marks.importStarted, secondsAfterImportIdle: marks.idle === undefined ? null : trap.at - marks.idle, lastOpenedPanel: marks.panel ?? null, photos: marks.photos ?? 0 };
     if (state.session) {
       row.console = state.session.console.slice(state.session === earlier ? before : 0);
       row.screenshot = join(out, `${id}.png`);

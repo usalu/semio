@@ -28,7 +28,7 @@ export type MeshStylePalette = Readonly<Record<MeshStyleKind, MeshStyleColors>>;
 
 /** 🎨️ CSS-expression paint spec per style kind, ported from the premigration puzzle 3d paint table. */
 const MESH_STYLE_PAINT: Readonly<Record<MeshStyleKind, { readonly fill: string; readonly line: string; readonly emissiveIntensity: number; readonly opacity: number }>> = {
-  neutral: { fill: "var(--panel)", line: semanticVar("border-normal-color"), emissiveIntensity: 0, opacity: 1 },
+  neutral: { fill: "color-mix(in oklab, var(--foreground) 45%, var(--panel))", line: "color-mix(in oklab, var(--foreground) 85%, var(--panel))", emissiveIntensity: 0, opacity: 1 },
   hovered: { fill: semanticVar("hover-interactive-fill"), line: semanticVar("border-emphasized-color"), emissiveIntensity: 0.08, opacity: 1 },
   selected: { fill: tokenVar("primary"), line: tokenVar("primary"), emissiveIntensity: 0.35, opacity: 1 },
   highlighted: { fill: tokenVar("secondary"), line: tokenVar("secondary"), emissiveIntensity: 0.2, opacity: 1 },

@@ -68,7 +68,7 @@ fn results_view() -> ViewModel {
 
 /// 🎚️ The playback the addressed results window ended up in: the durable settings off its config partition composed with the clock off its transient partition.
 async fn published(app: &mut Fem2dApp) -> FemResultsAnimation {
-    let settings = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem2dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().playback;
+    let settings = semio_plugin::artifact_app_laws::capture_fixture_window_config::<results::config::Fem2dResultsWindowConfigOwner, _, _>(app, &results_view()).await.expect("capture results window config").unwrap_or_default().animation;
     clock(app).unwrap_or(FemPlaybackClock::REST).drawn_with(settings)
 }
 

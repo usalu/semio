@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"t-hut","properties":{"name":"Hut"},"geometry":{"type":"Point","coordinates":[8.042,46.620,1300]}},
+{"type":"Feature","id":"t-path","properties":{"name":"Path"},"geometry":{"type":"LineString","coordinates":[[8.033,46.613],[8.040,46.618],[8.048,46.626]]}},
+{"type":"Feature","id":"t-plot","properties":{"name":"Plot to grade"},"geometry":{"type":"Polygon","coordinates":[[[8.035,46.614],[8.047,46.614],[8.047,46.622],[8.035,46.622],[8.035,46.614]]]}}
+]}

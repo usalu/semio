@@ -1,0 +1,140 @@
+{
+ "name": "invalid-field-two-assignments",
+ "hand": "Two ignored assignments give two warnings.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "T",
+    "name": "keep",
+    "x": 10,
+    "y": 20,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "x",
+    "value": {
+     "literal": null
+    },
+    "text": "null"
+   },
+   {
+    "var": "x",
+    "property": "name",
+    "value": {
+     "literal": 1.0
+    },
+    "text": "1"
+   },
+   {
+    "var": "x",
+    "property": "seen",
+    "value": {
+     "literal": true
+    },
+    "text": "true"
+   }
+  ],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [
+    {
+     "code": "invalid-field-value",
+     "element": "x",
+     "severity": "warning"
+    },
+    {
+     "code": "invalid-field-value",
+     "element": "x",
+     "severity": "warning"
+    }
+   ],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "T",
+      "name": "keep",
+      "x": 10,
+      "y": 20,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "seen": true
+      }
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

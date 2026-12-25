@@ -17,6 +17,8 @@ extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 extern crate semio_s_plugin_energy_engine_bestest as bestest;
 #[cfg(test)]
 extern crate semio_s_artifact_energy_model_examples as examples;
+#[cfg(test)]
+extern crate semio_s_plugin_energy_engine_schedule as schedule;
 
 #[path = "🗿️artifact/🦀️.rs"]
 pub mod artifact;

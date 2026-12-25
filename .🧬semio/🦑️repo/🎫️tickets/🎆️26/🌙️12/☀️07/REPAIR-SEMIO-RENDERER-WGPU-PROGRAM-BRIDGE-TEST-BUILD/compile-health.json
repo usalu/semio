@@ -3,9 +3,16 @@
  "crate": "semio-renderer-wgpu-program-bridge",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "OPS1c-20261208T120747-79edd9",
- "origin": "g1-m01",
- "atMs": 1796764770977,
- "digest": ""
+ "status": "broken",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-server",
+ "atMs": 1798107062736,
+ "digest": "fcb0bb6cfa3cd3f5",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_renderer_wgpu_program_bridge",
+  "message": "unresolved import `super::gateway_exchange`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📖️reads.rs",
+  "line": 4
+ }
 }

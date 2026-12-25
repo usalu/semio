@@ -34,7 +34,7 @@ import { type LocalHubHostV1, withLocalHubHostTaskV1, withRetainedLocalHubSource
 import { captureTrustedBootstrapCodecsV1, type TrustedBootstrapBundleV1, trustedBootstrapFileObservationControlV1, trustedBootstrapFsyncDirectory, trustedBootstrapGenerationReceipt, trustedBootstrapHubOpenTargetsV1, type TrustedBootstrapMaterializationV1, trustedBootstrapPluginModuleV1, withTrustedBootstrapFontV1, withRetainedHubPluginModuleAssetsV1, trustedBootstrapVerifyGeneration, trustedBootstrapWriteNew, UNLIMITED_TRUSTED_BUILD_DEADLINE_MS } from "../../🗃️bootstrap-bundle/🟦️.ts";
 import {withRetainedHubFreshComponentV1} from "../📸️retained-component/🟦️.ts";
 import {withRetainedHubClosedBrowserActorV1,withRetainedHubBrowserActorVerificationV1,requireRetainedHubBrowserActorVerificationV1} from "../📸️retained-actor/🟦️.ts";
-import {validateAndPublishTrustedStdioGisCandidate} from "../🟦️.ts";
+import {validateAndPublishTrustedCandidate} from "../🟦️.ts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import { canonicalPhaseJsonV1, runResumablePhasesV1, type PhaseDeclarationV1 } from "../../♻️phase-receipts/🟦️.ts";
 import { diskPhaseStoreV1 } from "../../♻️phase-receipts/💾️disk-store/🟦️.ts";
@@ -58,7 +58,7 @@ export function withRetainedMaterializedTrustedCatalogBundleV1<T>(host:LocalHubH
 
 async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,sourceRoot:string,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<TrustedBootstrapPublishedV1>)=>Promise<T>):Promise<T>{
   let live=true,publication:Promise<TrustedBootstrapPublishedV1>|undefined;
-  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");let published:TrustedBootstrapPublishedV1|undefined;publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot,value=>{published=value;}).then(()=>{if(!published)throw Error("Exact retained publication evidence required");return published;});return publication;};
+  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");let published:TrustedBootstrapPublishedV1|undefined;publication=validateAndPublishTrustedCandidate(host,phase,receipt,undefined,sourceRoot,value=>{published=value;}).then(()=>{if(!published)throw Error("Exact retained publication evidence required");return published;});return publication;};
   try{const result=await consume(receipt,phase,publish);if(!publication)throw Error("Retained catalog publication was not requested");await publication;return result;}
   catch(error){if(publication)try{await publication;}catch(failure){if(failure!==error)throw new AggregateError([error,failure],"Retained catalog publication failed");}throw error;}
   finally{live=false;}

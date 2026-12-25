@@ -83,7 +83,7 @@ fn a_neighbour_row_selects_that_slot_through_the_framework_selection() {
     for row in expected["rows"].as_array().unwrap() {
         let key = format!("wfc-wfc2d-inspector.neighbour.{}", row["edge"].as_str().unwrap());
         let node = find(&tree, &key).unwrap_or_else(|| panic!("no row {key}"));
-        let picked = format!("\"id\":\"{}\"", row["selects"].as_str().unwrap());
+        let picked = format!("\"id\":\"slot:{}\"", row["selects"].as_str().unwrap());
         assert!(has_text(&node["component"], &|text| text == semio_plugin::INTERACTION_SELECT_ACTION_ID), "{key}: {node}");
         assert!(has_text(&node["component"], &|text| text.contains(&picked)), "{key}: {node}");
     }
@@ -139,7 +139,7 @@ fn the_graph_highlights_the_edges_it_draws_and_keeps_a_selected_slots_whole_name
     let mut document = document();
     let overlay = wfc2d_graph_overlay(&document, &collapse_view(&document, &Wfc2dTransient::default(), Some(&run)), &[], semio_ui_locale::Locale::En);
     let (_, edges) = graph_records(&Wfc2dGraphView(&document), &overlay);
-    assert_eq!(overlay.highlighted, ids(&fixture["waveEdges"]));
+    assert_eq!(overlay.highlighted.iter().map(|id| format!("edge:{id}")).collect::<Vec<_>>(), ids(&fixture["waveEdges"]));
     assert!(overlay.highlighted.iter().all(|id| edges.iter().any(|edge| edge.id == *id)));
     let long = fixture["longName"].as_str().unwrap().to_string();
     document.slots[1].id = long.clone();

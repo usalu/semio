@@ -1,0 +1,9 @@
+{
+ "relight": [
+  { "id": "flat-overhead", "exaggeration": 2, "normal": [0, 0, 1], "sun": { "azimuthDegrees": 315, "altitudeDegrees": 90 }, "hillshade": 1 },
+  { "id": "flat-low", "exaggeration": 1, "normal": [0, 0, 1], "sun": { "azimuthDegrees": 315, "altitudeDegrees": 30 }, "hillshade": 0.5 },
+  { "id": "exaggeration-removed", "exaggeration": 2, "normal": [0.894427191, 0, 0.447213595], "sun": { "azimuthDegrees": 90, "altitudeDegrees": 45 }, "hillshade": 1 },
+  { "id": "away-from-sun", "exaggeration": 1, "normal": [-0.866025404, 0, 0.5], "sun": { "azimuthDegrees": 90, "altitudeDegrees": 0 }, "hillshade": 0 },
+  { "id": "north-slope", "exaggeration": 4, "normal": [0, 0.9701425, 0.242535625], "sun": { "azimuthDegrees": 0, "altitudeDegrees": 45 }, "hillshade": 1 }
+ ]
+}

@@ -1,0 +1,14 @@
+case,parent,archive,refused,writer,loads,write
+map-add-feature,edited,0,0,current,1,pair
+member-only-edit,same,0,0,current,1,archive
+second-member-edit,same,1,0,current,1,archive
+stale-archive,edited,1,0,current,1,archive
+nested-member-edit,same,0,0,current,1,archive
+imported-member,edited,1,0,current,2,archive
+other-regeneration,edited,1,0,current,2,archive
+added-member,edited,0,0,current,1,archive
+removed-member,edited,1,0,current,1,archive
+unchanged-edited,same,1,0,current,1,none
+unchanged-unedited,same,1,0,current,1,none
+refused-partial-load,edited,1,1,current,2,archive
+stale-writer,same,0,0,stale,1,conflict

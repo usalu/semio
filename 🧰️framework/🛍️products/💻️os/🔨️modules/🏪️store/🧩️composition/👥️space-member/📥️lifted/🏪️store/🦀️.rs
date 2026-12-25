@@ -73,6 +73,7 @@ pub use space_member_trait::{SpaceMember,MemberIdentityRef};
 
 #[path = "🏪️space-member-for-artifact-store/🦀️.rs"]
 mod space_member_for_artifact_store;
+pub use space_member_for_artifact_store::announce_member_publication;
 
 #[path = "🏭️member-factory-visitors-and-no-members/🦀️.rs"]
 mod member_factory_visitors_and_no_members;

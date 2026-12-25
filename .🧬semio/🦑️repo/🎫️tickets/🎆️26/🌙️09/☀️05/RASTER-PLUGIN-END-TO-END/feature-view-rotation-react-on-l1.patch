@@ -1,0 +1,796 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx
+@@ -2,6 +2,7 @@
+ /** 🕹️ The React side of the move, free transform and crop tools: handles, pointer and keyboard, the local preview and the one
+  * command a commit dispatches. */
+ import { unlessHeld } from "../../📏️view-aids/🟦️.tsx";
++import {ViewChrome, frameClient, frameRect} from "../../🧭️view-rotation/🟦️.tsx";
+ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../../⚛️react-port/🟦️.ts";
+ import { useTranslation, sharedBorderlessBoxProps, SharedBorderRow } from "@semio-tech/ui-react";
+ import { invert } from "../../../../../../../../../🔨️modules/🔲️pixels/🔁️resample/🟦️.ts";
+@@ -191,18 +192,18 @@
+   }, [moved, subjectKey, assetsJson]);
+ 
+   const view = (): Matrix | null => {
+-    const area = container.current?.getBoundingClientRect(), at = camera.current;
++    const area = container.current ? frameRect(container.current) : undefined, at = camera.current;
+     return area && at ? [at.zoom, 0, 0, at.zoom, area.width / 2 - at.x * at.zoom, area.height / 2 - at.y * at.zoom] : null;
+   };
+   const screenPoint = (event: PointerEvent<HTMLDivElement>): Point => {
+-    const area = container.current!.getBoundingClientRect();
+-    return [event.clientX - area.left, event.clientY - area.top];
++    const area = frameRect(container.current!), framed = frameClient(container.current!, event);
++    return [framed.clientX - area.left, framed.clientY - area.top];
+   };
+ 
+   useEffect(() => {
+     const canvas = overlay.current, host = container.current, screen = view();
+     if (!canvas || !host || !screen) return;
+-    const area = host.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
++    const area = frameRect(host), dpr = window.devicePixelRatio || 1;
+     canvas.width = Math.max(1, Math.round(area.width * dpr)); canvas.height = Math.max(1, Math.round(area.height * dpr));
+     canvas.style.width = `${area.width}px`; canvas.style.height = `${area.height}px`;
+     const context = canvas.getContext("2d");
+@@ -372,7 +373,7 @@
+     }
+     if (key === "Enter" && tool === "transformMove") {
+       handled();
+-      const area = container.current?.getBoundingClientRect();
++      const area = container.current ? frameRect(container.current) : undefined;
+       const ids = area && !event.repeat ? pickedSelection(selectedIds, pick([area.width / 2, area.height / 2]), event.shiftKey) : null;
+       if (ids) select(ids);
+       return;
+@@ -410,7 +411,8 @@
+       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={abort} onLostPointerCapture={abort} onWheel={onWheel} onKeyDown={keyDown} />
+     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+     {(tool === "transformFree" ? !!subjects[0] : tool === "transformCrop" && !current.committed && !!current.crop) && (
+-      <SharedBorderRow overlay="chip" className="absolute bottom-2 right-2 z-40 text-sm">
++      <ViewChrome>
++      <SharedBorderRow overlay="chip" className="pointer-events-auto absolute bottom-2 right-2 z-40 text-sm">
+         {tool === "transformFree" && <>
+           <button data-shared-border-cell="" type="button" className="px-single" onClick={() => flip("h")}>{text.flipHorizontal}</button>
+           <button data-shared-border-cell="" type="button" className="px-single" onClick={() => flip("v")}>{text.flipVertical}</button>
+@@ -420,6 +422,7 @@
+           <button data-shared-border-cell="" type="button" className="px-single" onClick={cancel}>{text.cancel}</button>
+         </>}
+       </SharedBorderRow>
++      </ViewChrome>
+     )}
+   </>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔍️zoom/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔍️zoom/🟦️.tsx
+@@ -1,6 +1,7 @@
+ /** 🔍️ The React side of the zoom tool: click zooms in, Alt-click zooms out, a dragged rectangle is zoomed to, and Enter,
+  * Alt+Enter, arrows and Shift+arrows do the same by keyboard. The camera math is `🗺️surface/🎨️paint/🔍️zoom/🟦️.ts`. */
+ import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../../⚛️react-port/🟦️.ts";
++import {frameClient, frameRect} from "../../🧭️view-rotation/🟦️.tsx";
+ import { useTranslation, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+ import { dragZoom, pressZoom, releaseZoom, zoomKey, zoomMarquee, type ZoomCamera, type ZoomDrag, type ZoomPoint, type ZoomRect } from "../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🔍️zoom/🟦️.ts";
+ import { keyboardCameraStep } from "../⌨️keyboard/🟦️.ts";
+@@ -29,10 +30,11 @@
+   const [marquee, setMarquee] = useState<ZoomRect | null>(null);
+   const [announcement, setAnnouncement] = useState("");
+ 
+-  const area = () => container.current?.getBoundingClientRect();
++  const area = () => (container.current ? frameRect(container.current) : undefined);
+   const pointOf = (event: PointerEvent<HTMLDivElement>): ZoomPoint => {
+     const bounds = area();
+-    return [event.clientX - (bounds?.left ?? 0), event.clientY - (bounds?.top ?? 0)];
++    const framed = container.current ? frameClient(container.current, event) : event;
++    return [framed.clientX - (bounds?.left ?? 0), framed.clientY - (bounds?.top ?? 0)];
+   };
+   const reset = () => {
+     gesture.current = null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔤️content/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔤️content/🟦️.tsx
+@@ -1,5 +1,6 @@
+ /** 🔤️ The text and shape tools over the paint canvas, and the on-canvas text field the scene publishes. */
+ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "../../../⚛️react-port/🟦️.ts";
++import {frameClient, frameRect} from "../../🧭️view-rotation/🟦️.tsx";
+ import { parseTextOverlay } from "@semio-tech/framework";
+ import { useTranslation } from "@semio-tech/ui-react";
+ import { canvasSpaceHeldV1 } from "../../../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
+@@ -53,7 +54,7 @@
+     const host = container.current;
+     if (!host) return;
+     const measure = () => {
+-      const rect = host.getBoundingClientRect();
++      const rect = frameRect(host);
+       setSize({ width: rect.width, height: rect.height });
+     };
+     measure();
+@@ -69,8 +70,8 @@
+   }, [activeUtility]);
+ 
+   const pointAt = (event: PointerEvent<HTMLDivElement>): CanvasPoint => {
+-    const rect = event.currentTarget.getBoundingClientRect();
+-    return canvasPoint([event.clientX - rect.left, event.clientY - rect.top], camera.current, rect);
++    const rect = frameRect(event.currentTarget), framed = frameClient(event.currentTarget, event);
++    return canvasPoint([framed.clientX - rect.left, framed.clientY - rect.top], camera.current, rect);
+   };
+   const commit = (start: CanvasPoint, end: CanvasPoint) => {
+     if (tool === "text") void dispatch("beginTextEdit", { id: textEditId(layers, textIds, end) });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️pen/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️pen/🟦️.tsx
+@@ -1,6 +1,7 @@
+ /** 🖊️ The pen tool on the React paint surface: it feeds pointer and keys to the pen state machine, draws its overlay data as
+  * SVG and sends a finished path through `selectPixels`, `fillSelection` and `paintStroke`. The draft lives only here. */
+ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "../../../⚛️react-port/🟦️.ts";
++import {ViewChrome} from "../../🧭️view-rotation/🟦️.tsx";
+ import type { SelectionMerge } from "@semio-tech/framework/pixels/editing";
+ import { quantize, pixels, type Cubic, type Point } from "../../../../../../../../../🔨️modules/🖊️pen/〰️path/🟦️.ts";
+ import { initialState, label, reduce, text, type Context, type Finish, type Input, type Locale, type State } from "../../../../../../../../../🔨️modules/🖊️pen/🛠️tool/🟦️.ts";
+@@ -137,7 +138,8 @@
+       })}
+       {cursor && <path data-pen-cursor="" d={`M ${cursor[0] - CURSOR_PIXELS} ${cursor[1]} h ${2 * CURSOR_PIXELS} M ${cursor[0]} ${cursor[1] - CURSOR_PIXELS} v ${2 * CURSOR_PIXELS}`} stroke="#ffcc00" strokeWidth={1.5} />}
+     </svg>
+-    <div ref={toolbar} role="toolbar" aria-label={label(locale, "tool")} className="absolute left-1 top-1 z-40 flex items-center gap-1">
++    <ViewChrome>
++    <div ref={toolbar} role="toolbar" aria-label={label(locale, "tool")} className="pointer-events-auto absolute left-1 top-1 z-40 flex items-center gap-1">
+       {(["selection", "fill", "stroke"] as const).map(intent => <button key={intent} type="button" className={button} disabled={!drawn || busy} onClick={event => { feed({ type: "key", key: intent === "selection" ? "Enter" : intent === "fill" ? "f" : "k" }, merge(event as never)); surface.current?.focus(); }}>{actions[locale][intent]}</button>)}
+       <button type="button" className={button} disabled={!drawn || busy} onClick={() => { feed({ type: "reset" }, "replace"); setAnnouncement(text(locale, { key: "cancelled", values: [] })); surface.current?.focus(); }}>{actions[locale].discard}</button>
+       <label className="bg-background px-1 text-xs"><input type="checkbox" checked={feather} onChange={event => setFeather(event.currentTarget.checked)} /> {actions[locale].feather}</label>
+@@ -145,6 +147,7 @@
+         {(["brush", "pencil", "eraser"] as const).map(tool => <option key={tool} value={tool}>{actions[locale][tool]}</option>)}
+       </select></label>
+     </div>
++    </ViewChrome>
+     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+   </>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -1,5 +1,6 @@
+ import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
+ import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
++import {ViewChrome, frameClient, frameElement, frameRect, type FrameRect} from "../🧭️view-rotation/🟦️.tsx";
+ /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
+ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
+ import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
+@@ -200,7 +201,7 @@
+   const settled=useRef(0);
+   const modifiers=useRef<Pick<PointerEvent,"shiftKey"|"altKey"|"ctrlKey"|"metaKey">>({shiftKey:false,altKey:false,ctrlKey:false,metaKey:false});
+   const released=useRef<Uint8Array|null>(null);
+-  const box=useRef<DOMRect|null>(null);
++  const box=useRef<FrameRect|null>(null);
+   const frame=useRef<number|null>(null);
+   const redrawAll=useRef(false);
+   const moved=useRef(false);
+@@ -418,7 +419,7 @@
+   const [announcement,setAnnouncement]=useState("");
+   useEffect(()=>{
+     const host=container.current;if(!host) return;
+-    const observer=new ResizeObserver(()=>{box.current=null;setViewportVersion(v=>v+1);});observer.observe(host);
++    const observer=new ResizeObserver(()=>{box.current=null;setViewportVersion(v=>v+1);});observer.observe(frameElement(host));
+     return ()=>observer.disconnect();
+   },[container]);
+   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
+@@ -537,7 +538,7 @@
+   const penScreen=():[number,number,number,number,number,number]|null=>{
+     const host=container.current,view=camera.current;
+     if(!active||!host||!view)return null;
+-    const area=box.current??=host.getBoundingClientRect(),[a,b,c,d,e,f]=active.matrix as [number,number,number,number,number,number],zoom=view.zoom;
++    const area=box.current??=frameRect(host),[a,b,c,d,e,f]=active.matrix as [number,number,number,number,number,number],zoom=view.zoom;
+     return [a*zoom,b*zoom,c*zoom,d*zoom,(e-view.x)*zoom+area.width/2,(f-view.y)*zoom+area.height/2];
+   };
+   const placeGuides=()=>{
+@@ -550,7 +551,7 @@
+     const source=shown&&usesSource(tool)&&retouchSource.current?.layerId===active!.id?retouchSource.current:null;
+     cross.style.display=source?"":"none";
+     if(!shown)return;
+-    group.setAttribute("transform",guideGeometry(active!.matrix,view!,box.current??=host!.getBoundingClientRect()));
++    group.setAttribute("transform",guideGeometry(active!.matrix,view!,box.current??=frameRect(host!)));
+     if(at){ring.setAttribute("cx",String(at[0]));ring.setAttribute("cy",String(at[1]));ring.setAttribute("r",String(brushSize/2));}
+     if(source)cross.setAttribute("d",crossPath(sourceCursorPoint(source,at),Math.max(4,brushSize/4)));
+   };
+@@ -663,7 +664,7 @@
+     placeGuides();
+     const canvas=overlay.current,strokes=strokeLayer.current,host=container.current,view=camera.current;
+     if(!canvas || !strokes || !host || !view) return;
+-    const area=box.current??=host.getBoundingClientRect();
++    const area=box.current??=frameRect(host);
+     const dpr=window.devicePixelRatio||1,width=Math.max(1,Math.round(area.width*dpr)),height=Math.max(1,Math.round(area.height*dpr));
+     let cleared=all;
+     for(const layer of [canvas,strokes]) if(layer.width!==width||layer.height!==height) {layer.width=width;layer.height=height;layer.style.width=area.width+"px";layer.style.height=area.height+"px";cleared=true;}
+@@ -765,8 +766,8 @@
+   const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
+     const host=container.current,view=camera.current;
+     if(!host || !view || !active) throw new Error("No active image");
+-    const area=box.current??=host.getBoundingClientRect();
+-    const point=layerPoint(active,view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom);
++    const area=box.current??=frameRect(host);
++    const point=layerPoint(active,view.x+(frameClient(host,event).clientX-area.left-area.width/2)/view.zoom,view.y+(frameClient(host,event).clientY-area.top-area.height/2)/view.zoom);
+     if(event.pointerType==="pen"&&event.pressure>0)samplePressure.set(point,event.pressure);
+     return point;
+   };
+@@ -862,10 +863,10 @@
+     if(event.button!==0 && event.button!==1) return;
+     event.stopPropagation();event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);
+     if(navigation.pointers.length===0){gestureGeneration.current=utilityVersion();box.current=null;}
+-    const verdict=navigation.down({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
++    const framed=frameClient(event.currentTarget,event),verdict=navigation.down({pointerId:event.pointerId,x:framed.clientX,y:framed.clientY});
+     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
+     if(verdict.kind!=="single") return;
+-    if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
++    if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[framed.clientX,framed.clientY];return;}
+     setHint(active?"":text?.noLayer??"");
+     if(!ready || !active) return;
+     if(tool==="pen") {try {pen.current?.pointer("down",localPoint(event),event);} catch(cause) {setError(String(cause));} return;}
+@@ -890,9 +891,9 @@
+     if(isStrokeTool(tool)&&active) {
+       try {hover.current=localPoint(event);placeGuides();} catch(cause) {setError(String(cause));}
+     }
+-    const verdict=navigation.move({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
++    const framed=frameClient(event.currentTarget,event),verdict=navigation.move({pointerId:event.pointerId,x:framed.clientX,y:framed.clientY});
+     if(verdict.kind==="pinch") {
+-      const area=box.current??=container.current?.getBoundingClientRect()??null;
++      const area=box.current??=container.current?frameRect(container.current):null;
+       if(area && camera.current) {
+         const step={...verdict.step,centroidX:verdict.step.centroidX-area.left,centroidY:verdict.step.centroidY-area.top};
+         moveCamera(canvasPinchCamera(camera.current,step,area.width,area.height),false);
+@@ -902,8 +903,8 @@
+     if(verdict.kind!=="single") return;
+     if(pan.current && camera.current) {
+       const view=camera.current;
+-      moveCamera({...view,x:view.x-(event.clientX-pan.current[0])/view.zoom,y:view.y-(event.clientY-pan.current[1])/view.zoom},false);
+-      pan.current=[event.clientX,event.clientY];return;
++      moveCamera({...view,x:view.x-(framed.clientX-pan.current[0])/view.zoom,y:view.y-(framed.clientY-pan.current[1])/view.zoom},false);
++      pan.current=[framed.clientX,framed.clientY];return;
+     }
+     if(tool==="pen") {if(active){try {pen.current?.pointer("move",localPoint(event),event);} catch(cause) {setError(String(cause));}} return;}
+     if(pointer.current!==event.pointerId) return;
+@@ -1035,6 +1036,7 @@
+       }}/>
+     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+     {tool==="pen"&&<PenLayer locale={locale==="de"?"de":"en"} subject={active?{layerId:active.id,target,imageKey:active.imageKey,width:active.width,height:active.height,matrix:active.matrix}:null} screen={penScreen} merge={event=>event?gestureMerge(event):merge} handle={pen} surface={penSurface} paintTool={lastPaintTool.current} dispatch={dispatch}/>}
++    <ViewChrome>
+     {pending && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{text.pending}</p>}
+     {!pending && (progress!==null || restoreProgress!==null) && (
+       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
+@@ -1042,6 +1044,7 @@
+     {message && <p role="status" className="sr-only">{message}</p>}
+     {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
+     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
++    </ViewChrome>
+     </>}
+   </>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx
+@@ -1,6 +1,7 @@
+ /** 📏️ Rulers, guides and grid over the paint canvas, the React twin of the wgpu host's `🧭️view-aids`: a drag out of a ruler
+  * makes a guide, a drag back onto it removes one, and both also work from the keyboard. */
+ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject, type WheelEvent } from "../../⚛️react-port/🟦️.ts";
++import {frameClient, frameElement, frameRect} from "../🧭️view-rotation/🟦️.tsx";
+ import { useTranslation } from "@semio-tech/ui-react";
+ import { followGuide, gridStep, linePositions, releaseGuide, rulerMinorCount, rulerStep, RULER_SIZE, type GuideDrag, type GuideEdit } from "../../../../../../../../🔨️modules/🗺️surface/🎨️paint/📏️rulers/🟦️.ts";
+ import { createSnapper, guideCoordinate, type Guide, type GuideAxis, type SnapBox, type SnapPoint, type SnapScene } from "../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🧲️snapping/🟦️.ts";
+@@ -108,9 +109,9 @@
+   useEffect(() => {
+     const host = container.current;
+     if (!host) return;
+-    const measure = () => { const area = host.getBoundingClientRect(); setSize({ width: area.width, height: area.height }); };
++    const measure = () => { const area = frameRect(host); setSize({ width: area.width, height: area.height }); };
+     const observer = new ResizeObserver(measure);
+-    observer.observe(host);
++    observer.observe(frameElement(host));
+     measure();
+     return () => observer.disconnect();
+   }, [container]);
+@@ -120,8 +121,8 @@
+   const toScreen = (value: number, coordinate: 0 | 1) => (value - (coordinate === 0 ? view.x : view.y)) * view.zoom + (coordinate === 0 ? size.width : size.height) / 2;
+   const origin = screenToWorldLogical(0, 0, view, size.width, size.height), limit = screenToWorldLogical(size.width, size.height, view, size.width, size.height);
+   const screenPoint = (event: PointerEvent<Element>): SnapPoint => {
+-    const area = container.current!.getBoundingClientRect();
+-    return [event.clientX - area.left, event.clientY - area.top];
++    const area = frameRect(container.current!), framed = frameClient(container.current!, event);
++    return [framed.clientX - area.left, framed.clientY - area.top];
+   };
+   const follow = (from: GuideDrag, screen: SnapPoint, held: boolean) => {
+     const at = screenToWorldLogical(screen[0], screen[1], view, size.width, size.height);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -8,6 +8,8 @@
+ 
+ // #region 🔌️Adapters
+ import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "../⚛️react-port/🟦️.ts";
++import {RotatedFrame, TurnedRulers, ViewChrome, ViewTurnControl, clientOfFrame, frameClient, frameRect, useViewTurn} from "./🧭️view-rotation/🟦️.tsx";
++import { CANVAS_CAMERA_ZOOM_MAX, CANVAS_CAMERA_ZOOM_MIN } from "../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
+ import {
+   ContextMenuController,
+   registerIntroductionSurfaceResolver,
+@@ -192,6 +194,7 @@
+ //#endregion Paint2dMarqueeOverlay
+ 
+ //#region Paint2dCanvasSurface
++const VIEW_ZOOM_RANGE: readonly [number, number] = [CANVAS_CAMERA_ZOOM_MIN, CANVAS_CAMERA_ZOOM_MAX];
+ /** 🪜️ The paint surface's root class. `isolate` keeps this host's own layer numbers — the navigator frame at
+  * `z-20`, the full-bleed pointer overlay at `z-30` — inside its own stacking context, so they can never paint over
+  * the window chrome or a floating pane beside it. Without it the `z-30` overlay hit-tested above both raster
+@@ -281,7 +284,7 @@
+     [node.controllerId, node.surfaceId, onAction],
+   );
+   const updateNavigatorOverlay = useCallback((camera: CanvasCamera) => {
+-    const rect = containerRef.current?.getBoundingClientRect();
++    const rect = containerRef.current ? frameRect(containerRef.current) : undefined;
+     const viewport = parsePaint2dViewport(scene.compositeViewportJson);
+     if (!rect || !viewport || !scene.compositeCameraJson) {
+       setOverlayRect(null);
+@@ -355,9 +358,9 @@
+       canvasPoint: (x, y) => {
+         const container = containerRef.current;
+         if (!container) return null;
+-        const rect = container.getBoundingClientRect();
++        const rect = frameRect(container);
+         const screen = worldToScreenLogical(x, y, cameraRef.current, rect.width, rect.height);
+-        return { x: rect.left + screen.x, y: rect.top + screen.y, visible: true };
++        return { ...clientOfFrame(container, rect.left + screen.x, rect.top + screen.y), visible: true };
+       },
+     });
+   }, [windowInstanceId]);
+@@ -418,7 +421,7 @@
+     if (cameraHeldRef.current) {
+       if (isNavigator) updateNavigatorOverlay(cameraRef.current);
+     } else if (isNavigator) {
+-      const rect = containerRef.current?.getBoundingClientRect();
++      const rect = containerRef.current ? frameRect(containerRef.current) : undefined;
+       const cameraJson = scene.cameraJson || session.navigatorFitCameraJson(rect?.width || 1, rect?.height || 1);
+       const navigatorCamera = parsePaint2dCameraJson(cameraJson);
+       session.setCamera(navigatorCamera.x, navigatorCamera.y, navigatorCamera.zoom);
+@@ -483,7 +486,7 @@
+     let last: Paint2dViewportSize = { width: 0, height: 0 };
+     const report = () => {
+       if (!active) return;
+-      const rect = container.getBoundingClientRect();
++      const rect = frameRect(container);
+       const width = Math.round(rect.width);
+       const height = Math.round(rect.height);
+       if (width === last.width && height === last.height) return;
+@@ -502,8 +505,10 @@
+ 
+   //#region PickInteraction
+   const clientPoint = useCallback((event: { readonly clientX: number; readonly clientY: number }): { readonly x: number; readonly y: number } => {
+-    const rect = containerRef.current?.getBoundingClientRect();
+-    return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
++    const host = containerRef.current;
++    if (!host) return { x: event.clientX, y: event.clientY };
++    const rect = frameRect(host), at = frameClient(host, event);
++    return { x: at.clientX - rect.left, y: at.clientY - rect.top };
+   }, []);
+ 
+   const pickInteraction = useCanvasPickInteraction({
+@@ -511,8 +516,8 @@
+       const session = sessionRef.current;
+       const container = containerRef.current;
+       if (!session || !container) return [];
+-      const rect = container.getBoundingClientRect();
+-      const point = { x: client.x - rect.left, y: client.y - rect.top };
++      const rect = frameRect(container), at = frameClient(container, { clientX: client.x, clientY: client.y });
++      const point = { x: at.clientX - rect.left, y: at.clientY - rect.top };
+       try {
+         const targets = JSON.parse(session.pickTargetsAtScreenJson(point.x, point.y)) as Paint2dPickTarget[];
+         return targets.map((target) => ({ ...target, label: target.id }));
+@@ -578,10 +583,13 @@
+   );
+   //#endregion Marquee
+ 
++  const turnLocale = i18n.resolvedLanguage?.startsWith("de") ? ("de" as const) : ("en" as const);
++  const viewTurn = useViewTurn({ surface: containerRef, camera: () => cameraRef.current, onCamera: (next, ended) => { previewCamera(next); if (ended) dispatchCamera(); }, enabled: !isNavigator, zoomRange: VIEW_ZOOM_RANGE, locale: turnLocale });
++
+   //#region Pointer
+   const [gestureRecognizer] = useState(() => new GestureRecognizer());
+   const containerSize = useCallback((): { readonly width: number; readonly height: number } => {
+-    const rect = containerRef.current?.getBoundingClientRect();
++    const rect = containerRef.current ? frameRect(containerRef.current) : undefined;
+     return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
+   }, []);
+ 
+@@ -847,6 +855,7 @@
+         event.stopPropagation();
+       }
+     }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
++      <RotatedFrame rotation={viewTurn.rotation} size={viewTurn.size}>
+       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender} />
+       {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}
+       {attachError ? (
+@@ -874,14 +883,19 @@
+         onWheel={onWheel}
+         onContextMenu={onContextMenu}
+       />
+-      {!isNavigator && !isViewer ? (
+-        <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
+-      ) : null}
+       {!isNavigator && !isViewer && <PixelEditingOverlay suspended={contentTools.has(scene.activeUtility) || scene.activeUtility === "zoomCanvas"} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
+       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
+       {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} autoSelect={scene.editingOptions.viewAids?.autoSelect ?? true} pick={at => JSON.parse(sessionRef.current?.pickLayerAtScreenJson(at[0], at[1]) ?? "null")} />}
+       {!isNavigator && !isViewer && scene.activeUtility === "zoomCanvas" && <ZoomOverlay camera={cameraRef} container={containerRef} onCameraChange={(next, ended) => { previewCamera(next); if (ended) dispatchCamera(); }} onWheel={onWheel} />}
+-      {!isNavigator && !isViewer && <ViewAidsOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} aids={scene.editingOptions.viewAids} grabGuides={scene.activeUtility === "selectLayers"} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} />}
++      {!isNavigator && !isViewer && <ViewAidsOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} aids={viewTurn.rotation ? { ...scene.editingOptions.viewAids, rulers: false } : scene.editingOptions.viewAids} grabGuides={scene.activeUtility === "selectLayers"} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} />}
++      <ViewChrome>
++        {!isNavigator && !isViewer && !!viewTurn.rotation && scene.editingOptions.viewAids?.rulers && <TurnedRulers view={{ ...cameraRef.current, rotation: viewTurn.rotation }} size={viewTurn.size} locale={turnLocale} onGuide={(axis, position) => void dispatch("addGuide", { axis, position })} />}
++        <ViewTurnControl turn={viewTurn} locale={turnLocale} />
++      </ViewChrome>
++      </RotatedFrame>
++      {!isNavigator && !isViewer ? (
++        <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
++      ) : null}
+       <ContextMenuController
+         title={contextMenuTitleLabel}
+         open={contextMenu != null}
+@@ -925,7 +939,7 @@
+     cancelRef.current=()=>{session.cancelRender();scheduler.paintNow();};
+     onSessionReady(frameDemandingSessionV1(session, scheduler));
+     const measure = () => {
+-      const { width, height } = container.getBoundingClientRect();
++      const { width, height } = frameRect(container);
+       return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)), dpr: Math.max(1, globalThis.devicePixelRatio || 1) };
+     };
+     let size = measure();
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧭️view-rotation/🟦️.tsx
+@@ -0,0 +1,239 @@
++/** 🧭️ Rotating the canvas view on the React paint surface. Everything that shows the image sits in one *frame* turned about
++ * the middle of the surface; every measurement goes through {@link frameRect} and every pointer position through
++ * {@link frameClient}, so tools keep computing upright. Only the view turns, never the document, and the turn is not stored. */
++import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "../../⚛️react-port/🟦️.ts";
++import { TWIST_THRESHOLD_DEGREES, dragRotation, frameSize, normalize, rulerAxis, turnKey, twoFinger, twist, type Edge, type Point, type Size, type View } from "../../../../../../../../🔨️modules/🧭️view-rotation/🟦️.ts";
++
++export type TurnedCamera = Readonly<{ x: number; y: number; zoom: number }>;
++export type FrameRect = Readonly<{ left: number; top: number; width: number; height: number }>;
++
++const FRAME = "[data-view-turn]";
++const frameOf = (element: Element): HTMLElement | null => element.closest<HTMLElement>(FRAME) ?? element.querySelector<HTMLElement>(`:scope > ${FRAME}`);
++const turnOf = (element: Element) => Number(frameOf(element)?.dataset.viewTurn ?? 0);
++/** 🔎️ The element whose size changes when the view turns; size observers watch it. */
++export const frameElement = (element: Element): Element => frameOf(element) ?? element;
++
++function about(x: number, y: number, centre: Point, degrees: number): Point {
++  const radians = (degrees * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians), dx = x - centre[0], dy = y - centre[1];
++  return [centre[0] + dx * cos - dy * sin, centre[1] + dx * sin + dy * cos];
++}
++const centreOf = (element: Element): Point => {
++  const rect = (frameOf(element) ?? element).getBoundingClientRect();
++  return [rect.left + rect.width / 2, rect.top + rect.height / 2];
++};
++
++/** 🖼️ The upright box tools compute in: the element's own box while the view is upright, else the frame around its centre. */
++export function frameRect(element: Element): FrameRect {
++  const frame = frameOf(element);
++  if (!frame || !turnOf(element)) return element.getBoundingClientRect();
++  const [x, y] = centreOf(element);
++  return { left: x - frame.offsetWidth / 2, top: y - frame.offsetHeight / 2, width: frame.offsetWidth, height: frame.offsetHeight };
++}
++
++/** 🖱️ A pointer position as the upright frame sees it. */
++export function frameClient(element: Element, at: { readonly clientX: number; readonly clientY: number }): { clientX: number; clientY: number } {
++  const degrees = turnOf(element);
++  if (!degrees) return { clientX: at.clientX, clientY: at.clientY };
++  const [clientX, clientY] = about(at.clientX, at.clientY, centreOf(element), -degrees);
++  return { clientX, clientY };
++}
++
++/** 📍️ The reverse of {@link frameClient}: where a point of the frame shows on screen. */
++export function clientOfFrame(element: Element, x: number, y: number): { x: number; y: number } {
++  const degrees = turnOf(element);
++  if (!degrees) return { x, y };
++  const [sx, sy] = about(x, y, centreOf(element), degrees);
++  return { x: sx, y: sy };
++}
++
++export function RotatedFrame({ rotation, size, children }: { rotation: number; size: Size; children: ReactNode }) {
++  const frame = frameSize(size, rotation), x = (frame[0] - size[0]) / 2, y = (frame[1] - size[1]) / 2;
++  const style = (rotation
++    ? { position: "absolute", left: -x, top: -y, width: frame[0], height: frame[1], transform: `rotate(${rotation}deg)`, "--view-turn": `${rotation}deg`, "--view-inset-x": `${x}px`, "--view-inset-y": `${y}px` }
++    : { position: "absolute", inset: 0 }) as CSSProperties;
++  return <div data-view-turn={rotation} style={style}>{children}</div>;
++}
++
++/** 🪟️ Controls and notices that stay upright: a box the size of the surface, turned back inside the frame. Its children
++ * take pointer events themselves. */
++export function ViewChrome({ children }: { children: ReactNode }) {
++  return <div data-view-chrome="" className="pointer-events-none absolute z-40" style={{ left: "var(--view-inset-x, 0px)", right: "var(--view-inset-x, 0px)", top: "var(--view-inset-y, 0px)", bottom: "var(--view-inset-y, 0px)", transform: "rotate(calc(-1 * var(--view-turn, 0deg)))" }}>{children}</div>;
++}
++
++const texts = {
++  en: { turned: (degrees: number) => `View rotated to ${degrees} degrees`, upright: "View upright", mode: "Rotate view: arrows turn by 1 degree, with Shift by 15, 0 sets upright, R leaves", left: "Rotate view", reset: "Upright" },
++  de: { turned: (degrees: number) => `Ansicht auf ${degrees} Grad gedreht`, upright: "Ansicht aufrecht", mode: "Ansicht drehen: Pfeiltasten drehen um 1 Grad, mit Umschalt um 15, 0 richtet auf, R beendet", left: "Ansicht drehen", reset: "Aufrecht" },
++} as const;
++
++export type ViewTurn = Readonly<{ rotation: number; size: Size; announcement: string; reset: () => void }>;
++
++const editable = (target: EventTarget | null) => target instanceof Element && target.matches("input,textarea,select,[contenteditable]:not([contenteditable='false'])");
++
++/** 🕹️ The view turn of one surface: hold R and drag (Shift: steps of 15°), R then arrows, 0 to set upright, and two
++ * fingers. It listens in the capture phase so no tool sees the pointer or key that turns the view. */
++export function useViewTurn({ surface, camera, onCamera, enabled, zoomRange, locale }: {
++  surface: RefObject<HTMLElement | null>;
++  camera: () => TurnedCamera;
++  onCamera: (camera: TurnedCamera, ended: boolean) => void;
++  enabled: boolean;
++  zoomRange: Point;
++  locale: keyof typeof texts;
++}): ViewTurn {
++  const [rotation, setRotation] = useState(0);
++  const [size, setSize] = useState<Size>([0, 0]);
++  const [announcement, setAnnouncement] = useState("");
++  const latest = useRef({ camera, onCamera, locale, zoomRange, rotation });
++  latest.current = { ...latest.current, camera, onCamera, locale, zoomRange };
++  const measure = () => {
++    const area = surface.current?.getBoundingClientRect();
++    if (area) setSize(old => (old[0] === Math.round(area.width) && old[1] === Math.round(area.height) ? old : [Math.round(area.width), Math.round(area.height)]));
++  };
++  const apply = (next: number) => {
++    if (next) measure();
++    latest.current.rotation = next;
++    setRotation(next);
++    setAnnouncement(next ? texts[latest.current.locale].turned(Math.round(next)) : texts[latest.current.locale].upright);
++  };
++
++  useEffect(() => {
++    const host = surface.current;
++    if (!host || !rotation) return;
++    const observer = new ResizeObserver(measure);
++    observer.observe(host);
++    return () => observer.disconnect();
++  }, [surface, !rotation]);
++
++  useEffect(() => {
++    const host = surface.current;
++    if (!host || !enabled) return;
++    let held = false, used = false, sticky = false;
++    let drag: { id: number; start: number; centre: Point; from: Point } | null = null;
++    const touches = new Map<number, Point>();
++    let pair: { ids: [number, number]; from: [Point, Point]; engaged: { view: View; from: [Point, Point] } | null } | null = null;
++    const swallow = (event: Event) => { event.preventDefault(); event.stopPropagation(); };
++    const local = (event: PointerEvent): Point => { const area = host.getBoundingClientRect(); return [event.clientX - area.left, event.clientY - area.top]; };
++    const keydown = (event: KeyboardEvent) => {
++      if (editable(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
++      if (event.key === "r" || event.key === "R") {
++        swallow(event);
++        if (!event.repeat) { held = true; used = false; }
++        return;
++      }
++      if (!held && !sticky) return;
++      if (sticky && !held && (event.key === "Escape" || event.key === "Enter")) { swallow(event); sticky = false; return; }
++      const next = turnKey(latest.current.rotation, event.key, event.shiftKey);
++      if (next === null) return;
++      swallow(event);
++      used = true;
++      apply(next);
++    };
++    const keyup = (event: KeyboardEvent) => {
++      if (!held || (event.key !== "r" && event.key !== "R")) return;
++      swallow(event);
++      held = false;
++      if (used) return;
++      sticky = !sticky;
++      if (sticky) setAnnouncement(texts[latest.current.locale].mode);
++    };
++    const down = (event: PointerEvent) => {
++      if (event.pointerType === "touch") {
++        touches.set(event.pointerId, local(event));
++        if (touches.size === 2) {
++          const [[a, p], [b, q]] = [...touches] as [[number, Point], [number, Point]];
++          pair = { ids: [a, b], from: [p, q], engaged: null };
++        }
++        return;
++      }
++      if (event.button !== 0 || (!held && !sticky)) return;
++      swallow(event);
++      used = true;
++      const area = host.getBoundingClientRect();
++      drag = { id: event.pointerId, start: latest.current.rotation, centre: [area.width / 2, area.height / 2], from: local(event) };
++      host.setPointerCapture?.(event.pointerId);
++    };
++    const move = (event: PointerEvent) => {
++      if (drag && drag.id === event.pointerId) {
++        swallow(event);
++        apply(dragRotation(drag.start, drag.centre, drag.from, local(event), event.shiftKey));
++        return;
++      }
++      if (event.pointerType !== "touch" || !touches.has(event.pointerId)) return;
++      touches.set(event.pointerId, local(event));
++      if (!pair || !pair.ids.includes(event.pointerId)) return;
++      const to = [touches.get(pair.ids[0])!, touches.get(pair.ids[1])!] as [Point, Point];
++      if (!pair.engaged) {
++        if (Math.abs(twist(pair.from[0], pair.from[1], to[0], to[1])) < TWIST_THRESHOLD_DEGREES) return;
++        pair.engaged = { view: { ...latest.current.camera(), rotation: latest.current.rotation }, from: to };
++      }
++      swallow(event);
++      const area = host.getBoundingClientRect();
++      const next = twoFinger(pair.engaged.view, [area.width, area.height], pair.engaged.from[0], pair.engaged.from[1], to[0], to[1], latest.current.zoomRange);
++      apply(normalize(next.rotation));
++      latest.current.onCamera({ x: next.x, y: next.y, zoom: next.zoom }, false);
++    };
++    const up = (event: PointerEvent) => {
++      if (drag && drag.id === event.pointerId) { swallow(event); drag = null; return; }
++      if (!touches.delete(event.pointerId) || !pair || !pair.ids.includes(event.pointerId)) return;
++      if (pair.engaged) latest.current.onCamera(latest.current.camera(), true);
++      pair = null;
++    };
++    const blur = () => { held = false; };
++    const listeners = [["keydown", keydown], ["keyup", keyup], ["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["focusout", blur]] as const;
++    for (const [type, listener] of listeners) host.addEventListener(type, listener as EventListener, true);
++    return () => { for (const [type, listener] of listeners) host.removeEventListener(type, listener as EventListener, true); };
++  }, [surface, enabled]);
++
++  return { rotation, size, announcement, reset: () => apply(0) };
++}
++
++const RULER = 16;
++const tickStep = (zoom: number) => { const raw = 64 / zoom, base = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map(factor => factor * base).find(value => value >= raw)!; };
++
++/** 📏️ Rulers of a turned view along the screen edges. Each measures the image axis that changes fastest along its edge;
++ * dragging out of one adds the guide most parallel to it. */
++export function TurnedRulers({ view, size, locale, onGuide }: {
++  view: View;
++  size: Size;
++  locale: keyof typeof texts;
++  onGuide: (axis: "horizontal" | "vertical", position: number) => void;
++}) {
++  const names = { en: { top: "Top ruler", left: "Left ruler" }, de: { top: "Oberes Lineal", left: "Linkes Lineal" } }[locale];
++  const strip = (edge: Edge) => {
++    const found = rulerAxis(view, size, edge), length = edge === "top" ? size[0] : size[1], step = tickStep(view.zoom);
++    const ends = [found.start, found.start + found.perPixel * length].sort((a, b) => a - b) as [number, number];
++    const ticks = found.perPixel === 0 ? [] : Array.from({ length: Math.max(0, Math.min(512, Math.floor(ends[1] / step) - Math.ceil(ends[0] / step) + 1)) }, (_, at) => (Math.ceil(ends[0] / step) + at) * step);
++    const axis = found.axis === 0 ? "horizontal" : "vertical";
++    const inside = (event: { readonly clientX: number; readonly clientY: number; readonly currentTarget: Element }) => {
++      const area = event.currentTarget.getBoundingClientRect();
++      return edge === "top" ? event.clientY - area.top < RULER : event.clientX - area.left < RULER;
++    };
++    const position = (event: { readonly clientX: number; readonly clientY: number; readonly currentTarget: Element }) => {
++      const area = event.currentTarget.closest("[data-view-chrome]")?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect();
++      const radians = (-view.rotation * Math.PI) / 180;
++      const x = (event.clientX - area.left - size[0] / 2) / view.zoom, y = (event.clientY - area.top - size[1] / 2) / view.zoom;
++      return Math.round(found.axis === 0 ? x * Math.sin(radians) + y * Math.cos(radians) + view.y : x * Math.cos(radians) - y * Math.sin(radians) + view.x);
++    };
++    return <svg key={edge} data-paint2d-turned-ruler={edge} data-axis={found.axis} role="button" tabIndex={0} aria-label={names[edge]} className="pointer-events-auto absolute touch-none bg-background"
++      style={edge === "top" ? { left: 0, top: 0, width: size[0], height: RULER } : { left: 0, top: 0, width: RULER, height: size[1] }}
++      onPointerDown={event => { event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture?.(event.pointerId); }}
++      onPointerUp={event => { event.stopPropagation(); if (!inside(event)) onGuide(axis, position(event)); }}
++      onKeyDown={event => { if (event.key !== "Enter") return; event.preventDefault(); event.stopPropagation(); onGuide(axis, Math.round(found.axis === 0 ? view.y : view.x)); }}>
++      {ticks.map(value => {
++        const at = (value - found.start) / found.perPixel;
++        return <g key={value}>
++          <path d={edge === "top" ? `M${at} ${RULER}V0` : `M${RULER} ${at}H0`} className="stroke-muted-foreground" />
++          <text className="fill-muted-foreground text-[9px]" transform={edge === "top" ? `translate(${at + 2} 9)` : `translate(9 ${at - 2}) rotate(-90)`}>{Math.round(value)}</text>
++        </g>;
++      })}
++    </svg>;
++  };
++  return <>{strip("top")}{strip("left")}</>;
++}
++
++/** 🏷️ The angle of a turned view and the button that sets it upright. */
++export function ViewTurnControl({ turn, locale }: { turn: ViewTurn; locale: keyof typeof texts }) {
++  return <>
++    {!!turn.rotation && <button type="button" className="pointer-events-auto absolute bottom-1 right-1 border bg-background px-1 text-xs" aria-label={`${texts[locale].left}: ${Math.round(turn.rotation)}°. ${texts[locale].reset}`} onClick={turn.reset}>{Math.round(turn.rotation)}° · {texts[locale].reset}</button>}
++    <p role="status" aria-live="polite" className="sr-only">{turn.announcement}</p>
++  </>;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧭️view-rotation/🧪️tests/🟦️.tsx
+@@ -0,0 +1,122 @@
++/** 🧪️ A turned view: tools receive the image coordinates under the pointer, and R, drag, keys and two fingers turn it. */
++import {act,cleanup,fireEvent,render} from "@semio-tech/ui-react/test";
++import {afterEach,expect,test,vi} from "vitest";
++import {useRef,useState} from "react";
++import {PixelEditingOverlay} from "../../✍️editing/🟦️.tsx";
++import {RotatedFrame,TurnedRulers,ViewChrome,useViewTurn} from "../🟦️.tsx";
++import {surfaceToFrame,surfaceToWorld,type Size} from "../../../../../../../../../🔨️modules/🧭️view-rotation/🟦️.ts";
++
++vi.mock("@semio-tech/ui-react",async original=>({...await original<typeof import("@semio-tech/ui-react")>(),useTranslation:()=>({i18n:{resolvedLanguage:"en"}})}));
++vi.mock("../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts",()=>({canvasPinchCamera:()=>({x:0,y:0,zoom:1})}));
++afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
++
++const size:Size=[200,100];
++function stubLayout(){
++  vi.stubGlobal("ResizeObserver",class{observe(){}unobserve(){}disconnect(){}});
++  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
++  vi.spyOn(HTMLElement.prototype,"getBoundingClientRect").mockReturnValue({left:0,top:0,width:200,height:100,right:200,bottom:100,x:0,y:0,toJSON(){}} as DOMRect);
++}
++const pointer=(target:Element,type:string,at:readonly [number,number],extra:Record<string,unknown>={})=>{act(()=>{target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,button:0,clientX:at[0],clientY:at[1],...extra}));});};
++
++for(const rotation of [0,90,30,-135]){
++  test(`a marquee drawn on a view turned by ${rotation} degrees selects the image pixels under the pointer`,async()=>{
++    stubLayout();
++    const frameWidth=rotation===0?200:rotation===90?200:rotation===30?224:214,frameHeight=rotation===0?100:rotation===90?200:rotation===30?188:214;
++    vi.spyOn(HTMLElement.prototype,"offsetWidth","get").mockReturnValue(frameWidth);
++    vi.spyOn(HTMLElement.prototype,"offsetHeight","get").mockReturnValue(frameHeight);
++    const dispatch=vi.fn(async(_action:string,_args?:Record<string,unknown>)=>({kind:"applied"}));
++    function Harness(){
++      const host=useRef<HTMLDivElement>(null);
++      return <div ref={host}><RotatedFrame rotation={rotation} size={size}><PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":400,"height":400,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="selectMarquee" brushSize={4} brushOpacity={1} brushColor="#2878dc" paintTarget="pixels" maskValue={255} camera={{current:{x:0,y:0,zoom:1}}} container={host} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/></RotatedFrame></div>;
++    }
++    const view=render(<Harness/>),canvas=view.getByRole("application",{name:"Image editor"});
++    canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
++    const start=[80,40] as const,end=[130,70] as const;
++    pointer(canvas,"pointerdown",start);pointer(canvas,"pointermove",end);
++    await act(async()=>{canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:end[0],clientY:end[1]}));await new Promise(resolve=>setTimeout(resolve,20));});
++    const path=JSON.parse(dispatch.mock.calls.find(call=>call[0]==="selectPixels")![1]!.path as string) as [number,number][];
++    const [width,height]=[frameWidth,frameHeight];
++    [start,end].forEach((client,index)=>{
++      const inFrame=surfaceToFrame(client,size,rotation),expected=[inFrame[0]-width/2+200,inFrame[1]-height/2+200];
++      expect(path[index]![0]).toBeCloseTo(expected[0]!,0);expect(path[index]![1]).toBeCloseTo(expected[1]!,0);
++      const world=surfaceToWorld({x:0,y:0,zoom:1,rotation},size,client);
++      expect(Math.hypot(path[index]![0]-200-world[0],path[index]![1]-200-world[1])).toBeLessThan(1.5);
++    });
++  });
++}
++
++function mountTurn(){
++  stubLayout();
++  const cameras:{x:number;y:number;zoom:number;ended:boolean}[]=[],tool:string[]=[];
++  let camera={x:0,y:0,zoom:1},turned=0;
++  function Harness(){
++    const host=useRef<HTMLDivElement>(null),[,draw]=useState(0);
++    const view=useViewTurn({surface:host,camera:()=>camera,onCamera:(next,ended)=>{camera=next;cameras.push({...next,ended});draw(value=>value+1);},enabled:true,zoomRange:[0.05,64],locale:"en"});
++    turned=view.rotation;
++    return <div ref={host}><div tabIndex={0} data-tool="" onPointerDown={()=>tool.push("down")} onPointerMove={()=>tool.push("move")} onKeyDown={event=>tool.push(event.key)}/><p role="status">{view.announcement}</p></div>;
++  }
++  const view=render(<Harness/>),target=view.container.querySelector("[data-tool]")!;
++  const key=(type:"keyDown"|"keyUp",name:string,extra:Record<string,unknown>={})=>act(()=>{fireEvent[type](target,{key:name,...extra});});
++  return {view,target,key,tool,cameras,turned:()=>turned};
++}
++
++test("R held and dragged turns the view, with Shift in steps of 15 degrees, and no tool sees it",()=>{
++  const at=mountTurn();
++  at.key("keyDown","r");
++  pointer(at.target,"pointerdown",[150,50]);
++  pointer(at.target,"pointermove",[100,100]);
++  expect(at.turned()).toBeCloseTo(90,6);
++  pointer(at.target,"pointermove",[140,75],{shiftKey:true});
++  expect(at.turned()).toBe(30);
++  pointer(at.target,"pointerup",[140,75]);
++  at.key("keyUp","r");
++  expect(at.tool).toEqual([]);
++  pointer(at.target,"pointerdown",[10,10]);
++  expect(at.tool).toEqual(["down"]);
++});
++
++test("the keyboard turns the view while R is held or after a tap, and resets it",()=>{
++  const at=mountTurn();
++  at.key("keyDown","r");at.key("keyDown","ArrowRight",{shiftKey:true});at.key("keyDown","ArrowRight");at.key("keyUp","r");
++  expect(at.turned()).toBe(16);
++  at.key("keyDown","ArrowRight");
++  expect(at.turned()).toBe(16);
++  at.key("keyDown","r");at.key("keyUp","r");
++  expect(at.view.getByRole("status").textContent).toContain("arrows turn");
++  at.key("keyDown","ArrowLeft",{shiftKey:true});
++  expect(at.turned()).toBe(15);
++  at.key("keyDown","0");
++  expect(at.turned()).toBe(0);
++  expect(at.view.getByRole("status").textContent).toBe("View upright");
++  at.key("keyDown","Escape");at.key("keyDown","x");
++  expect(at.tool).toEqual(["ArrowRight","x"]);
++});
++
++test("two fingers turn, zoom and pan once they turned past the threshold",()=>{
++  const at=mountTurn(),touch=(type:string,id:number,x:number,y:number)=>pointer(at.target,type,[x,y],{pointerId:id,pointerType:"touch"});
++  touch("pointerdown",1,50,50);touch("pointerdown",2,150,50);
++  touch("pointermove",2,150,54);
++  expect(at.turned()).toBe(0);
++  expect(at.cameras).toEqual([]);
++  touch("pointermove",2,150,80);
++  touch("pointermove",1,100,0);touch("pointermove",2,100,100);
++  expect(at.turned()).toBeGreaterThan(60);
++  expect(at.cameras.length).toBeGreaterThan(0);
++  touch("pointerup",1,100,0);
++  expect(at.cameras.at(-1)!.ended).toBe(true);
++});
++
++test("dragging out of a turned ruler adds the guide parallel to that edge, measured where it is dropped",()=>{
++  stubLayout();
++  const guides:[string,number][]=[];
++  const view=render(<ViewChrome><TurnedRulers view={{x:10,y:20,zoom:2,rotation:90}} size={size} locale="en" onGuide={(axis,position)=>guides.push([axis,position])}/></ViewChrome>);
++  const top=view.container.querySelector("[data-paint2d-turned-ruler=top]")!,left=view.container.querySelector("[data-paint2d-turned-ruler=left]")!;
++  expect([top.getAttribute("data-axis"),left.getAttribute("data-axis")]).toEqual(["1","0"]);
++  pointer(top,"pointerdown",[120,8]);pointer(top,"pointerup",[120,60]);
++  const dropped=surfaceToWorld({x:10,y:20,zoom:2,rotation:90},size,[120,60]);
++  expect(guides).toEqual([["vertical",Math.round(dropped[0])]]);
++  pointer(left,"pointerdown",[8,60]);pointer(left,"pointerup",[90,60]);
++  expect(guides[1]).toEqual(["horizontal",Math.round(surfaceToWorld({x:10,y:20,zoom:2,rotation:90},size,[90,60])[1])]);
++  pointer(top,"pointerdown",[120,8]);pointer(top,"pointerup",[140,8]);
++  expect(guides.length).toBe(2);
++});

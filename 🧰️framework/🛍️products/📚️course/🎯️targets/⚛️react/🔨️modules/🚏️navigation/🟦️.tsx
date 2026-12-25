@@ -40,9 +40,11 @@ export const NAVIGATION_WAYS = ["overview", "back", "forward", "up"] as const;
 /** 🔃️ One way of the navbar. */
 export type NavigationWay = (typeof NAVIGATION_WAYS)[number];
 
-const WAY_ICONS: { readonly [W in NavigationWay]: IconName } = { overview: "layout-grid", back: "arrow-left", forward: "arrow-right", up: "arrow-up" };
+/** 🖼️ The icon of every way. */
+export const WAY_ICONS: { readonly [W in NavigationWay]: IconName } = { overview: "layout-grid", back: "arrow-left", forward: "arrow-right", up: "arrow-up" };
 
-const WAY_LABELS: { readonly [W in Exclude<NavigationWay, "overview">]: { readonly bare: CourseLabelKey; readonly to: CourseLabelKey } } = {
+/** 🏷️ The words of every way, alone and with the place it leads to. */
+export const WAY_LABELS: { readonly [W in Exclude<NavigationWay, "overview">]: { readonly bare: CourseLabelKey; readonly to: CourseLabelKey } } = {
   back: { bare: "course.nav.back", to: "course.nav.backTo" },
   forward: { bare: "course.nav.forward", to: "course.nav.forwardTo" },
   up: { bare: "course.nav.up", to: "course.nav.upTo" },

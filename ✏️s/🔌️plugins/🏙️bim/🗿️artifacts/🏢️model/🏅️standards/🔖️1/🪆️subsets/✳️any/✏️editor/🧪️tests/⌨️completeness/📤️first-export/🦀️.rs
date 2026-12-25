@@ -1,6 +1,6 @@
 //! 📤️ First IFC export and committed repaint through the mounted BIM editor.
 use semio_plugin::{ArtifactEditor as _, Effect};
-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, dispatch, render_text, view};
+use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, dispatch, render_text, view};
 use semio_s_artifact_bim_model_bim::editor::bim::{BimCommand, BimModelApp};
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::CreateEntity;
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
@@ -14,7 +14,7 @@ async fn the_mounted_editor_analyzes_and_downloads_both_ifc_dialects() {
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
     use semio_s_artifact_stdio_contract::part21::parse_part21;
 
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     for (kind, parent, name) in [("slab-type", "", "Floor type"), ("slab", "st-ground", "Ground floor")] {
         let floor = BimCommand::CreateEntity(CreateEntity { kind: kind.into(), parent: parent.into(), name: name.into() });
         assert!(dispatch(&mut app, floor).await.edited_document());

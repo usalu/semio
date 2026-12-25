@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/gis/gisterrain/display-settings.json",
+  "title": "Terrain Display Settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "ramp", "sunAzimuthDegrees", "sunAltitudeDegrees"],
+  "properties": {
+    "mode": {"enum": ["elevation", "slope", "aspect", "hillshade"]},
+    "ramp": {"enum": ["hypsometric", "grayscale", "viridis"]},
+    "sunAzimuthDegrees": {"type": "integer", "minimum": 0, "maximum": 360},
+    "sunAltitudeDegrees": {"type": "integer", "minimum": 0, "maximum": 90}
+  }
+}

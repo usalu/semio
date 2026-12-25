@@ -13,7 +13,7 @@ test("timeline drops conform to the schema and produce the expected stable order
     expect(validate(args)).toBe(schemaAccepted);
     const remaining = difference(fixture.steps, [args.stepId]);
     const target = remaining.indexOf(args.targetId);
-    if (!schemaAccepted || args.documentId !== fixture.documentId || target < 0 || remaining.length === fixture.steps.length) {
+    if (!schemaAccepted || (args.documentId !== "" && args.documentId !== fixture.documentId) || target < 0 || remaining.length === fixture.steps.length) {
       expect(order).toBeNull();
       continue;
     }

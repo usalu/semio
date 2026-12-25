@@ -51,10 +51,6 @@ impl ArtifactEditor for Wfc3dEditor {
         use semio_ui_locale::LocalizedLabel;
         static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
             let mut notices = vec![
-            ("wfc3d.media.format", LocalizedLabel::native("This file format is not supported here.", "Dieses Dateiformat wird hier nicht unterstützt.")),
-            ("wfc3d.media.nothing-placed", LocalizedLabel::native("Nothing is placed yet: solve or pin first.", "Noch ist nichts platziert: zuerst lösen oder anheften.")),
-            ("wfc3d.media.unreadable", LocalizedLabel::native("The file could not be read as a problem of this document.", "Die Datei konnte nicht als Problem dieses Dokuments gelesen werden.")),
-            ("wfc3d.media.too-large", LocalizedLabel::native("The export is too large for one download; choose glb, stl or ply.", "Der Export ist für einen Download zu groß; glb, stl oder ply wählen.")),
             ("wfc3d.tile.unknown-pin", LocalizedLabel::native("This pin does not exist.", "Diese angeheftete Kachel existiert nicht.")),
             ("wfc3d.example.unknown", LocalizedLabel::native("This example does not exist.", "Dieses Beispiel existiert nicht.")),
             ("wfc3d.action.unknown", LocalizedLabel::native("This action is not known.", "Diese Aktion ist unbekannt.")),
@@ -66,11 +62,13 @@ impl ArtifactEditor for Wfc3dEditor {
             ("wfc3d.selection.empty", LocalizedLabel::native("Select at least one slot first.", "Wählen Sie zuerst mindestens einen Slot aus.")),
             ("wfc3d.preview.nothing-shown", LocalizedLabel::native("There is nothing to keep yet: solve first.", "Es gibt noch nichts zu übernehmen: zuerst lösen.")),
             ("wfc3d.preview.stale", LocalizedLabel::native("The document changed after this solve. Solve again, then keep the result.", "Das Dokument wurde nach dieser Lösung geändert. Erneut lösen und das Ergebnis dann übernehmen.")),
+            ("wfc3d.run.closing", LocalizedLabel::native("The cancelled run is still closing. Try again in a moment.", "Der abgebrochene Lauf wird noch beendet. In einem Moment erneut versuchen.")),
             ("wfc3d.window.required", LocalizedLabel::native("Open a window of this document to run the solver.", "Öffnen Sie ein Fenster dieses Dokuments, um den Löser zu starten.")),
             ("wfc3d.retained.route", LocalizedLabel::native("This action cannot run now. Try again.", "Diese Aktion kann gerade nicht ausgeführt werden. Versuchen Sie es erneut.")),
             ("wfc3d.node-graph.row", LocalizedLabel::native("The graph view cannot make this change.", "Die Graphansicht kann diese Änderung nicht vornehmen.")),
             ("wfc3d.retained.extent", LocalizedLabel::native("The document is too large for this action.", "Das Dokument ist für diese Aktion zu groß.")),
             ];
+            notices.extend(semio_s_artifact_wfc_3d_snapshot::standards::v1::subsets::any::io::exchange::REFUSALS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))));
             notices.extend(crate::editor::wfc3d::modes::edit::tools::fill::WFC_3D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
             notices
         });
@@ -217,7 +215,7 @@ impl ArtifactEditor for Wfc3dEditor {
         tools: [
             "change-seed", "create-slot", "delete-slot", "move-slot", "resize-slot", "connect-slots", "disconnect-slots", "pin-slot", "unpin-slot",
             "create-tile", "delete-tile", "change-tile-weight", "change-tile-label", "change-tile-media", "create-rule", "change-rule", "delete-rule", "change-edge", "change-solver",
-            "change-camera", "change-orbit", "change-active-tile", "solve", "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view", "exportMedia", "loadMediaRequest", "importMediaFile", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
+            "change-camera", "change-orbit", "setCamera", "change-active-tile", "solve", "pin-slots", "restrict-slots", "release-slots", "keep-preview", "collapse-selected-slots", "select-neighbours", "select-connected", "change-view", "exportMedia", "loadMediaRequest", "importMediaFile", "commit-fill", "setActiveExample", "nodeGraphEdit", "nodeGraphViewport"
         ]
     }
 
@@ -314,6 +312,17 @@ impl ArtifactEditor for Wfc3dEditor {
                 pitch: need_number("pitch")?,
                 distance: need_number("distance")?,
             }),
+            "setCamera" => {
+                let point = |key: &str| {
+                    let axes = args.and_then(|found| found.get("camera")).and_then(|camera| camera.get(key));
+                    match axes {
+                        Some(semio_framework_value::DslValue::Array(axes)) => <[f64; 3]>::try_from(axes.iter().filter_map(semio_framework_value::DslValue::as_f64).filter(|axis| axis.is_finite()).collect::<Vec<_>>()).map_err(|_| missing(key)),
+                        _ => Err(missing(key)),
+                    }
+                };
+                let ([position_x, position_y, position_z], [target_x, target_y, target_z]) = (point("position")?, point("target")?);
+                Ok(Wfc3dEditorCommand::SetCamera { position_x, position_y, position_z, target_x, target_y, target_z })
+            }
             "change-active-tile" => Ok(Wfc3dEditorCommand::ChangeActiveTile { tile_id: need_text("tileId")? }),
             "solve" => Ok(Wfc3dEditorCommand::Solve),
             "exportMedia" => Ok(Wfc3dEditorCommand::ExportMedia { format: need_text("format")? }),
@@ -406,6 +415,12 @@ pub fn command_emit_scoped(command: &Wfc3dEditorCommand, document: &Wfc3dSnapsho
                 let emitted = vec![Wfc3dConfigMutation::ChangeCamera(crate::editor::wfc3d::config::ChangeCamera { x: *x, y: *y, zoom: if *zoom > 0.0 { *zoom } else { 1.0 } })];
                 return Ok(Emit::config(emitted));
             }
+            Wfc3dEditorCommand::SetCamera { position_x, position_y, position_z, target_x, target_y, target_z } => {
+                let pose = preview::OrbitPose::looking([*position_x, *position_y, *position_z], [*target_x, *target_y, *target_z]);
+                let [target_x, target_y, target_z] = pose.target;
+                let emitted = vec![Wfc3dConfigMutation::ChangeOrbit(crate::editor::wfc3d::config::ChangeOrbit { target_x, target_y, target_z, yaw: pose.yaw, pitch: pose.pitch, distance: pose.distance })];
+                return Ok(Emit::config(emitted));
+            }
             Wfc3dEditorCommand::ChangeActiveTile { tile_id } => {
                 let emitted = vec![Wfc3dConfigMutation::ChangeActiveTile(crate::editor::wfc3d::config::ChangeActiveTile { tile_id: tile_id.clone() })];
                 return Ok(Emit::config(emitted));
@@ -419,7 +434,7 @@ pub fn command_emit_scoped(command: &Wfc3dEditorCommand, document: &Wfc3dSnapsho
             | Wfc3dEditorCommand::SelectNeighbours { .. }
             | Wfc3dEditorCommand::SelectConnected { .. }
             | Wfc3dEditorCommand::ChangeView { .. } => unreachable!("batch_emit answers every multi-slot command"),
-            Wfc3dEditorCommand::ExportMedia { format } => return media::export(document, &scope.shown, format),
+            Wfc3dEditorCommand::ExportMedia { format } => return media::export(document, &scope.shown, format, scope.locale),
             Wfc3dEditorCommand::LoadMediaRequest {} => return Ok(media::request()),
             Wfc3dEditorCommand::ImportMediaFile { name, payload } => return media::import(document, name, payload),
             Wfc3dEditorCommand::CommitFill { .. } => {

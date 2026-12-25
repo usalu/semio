@@ -1,0 +1,20 @@
+{
+  "title": "Nest Plugin End To End",
+  "emoji": "🪺",
+  "status": "open",
+  "description": "Create a new plugin: nest, with two artifacts, 2d and 3d. Production-grade, very fast nesting software with advanced features, integrated into the artifact system, tools, utilities, windows, history and MCP. Fully interactive with live state, interruptible, with redrag, pin and unpin. Fully end to end.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 19:58:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
+      "prompt": "Create a new plugin: nest, with two artifacts, 2d and 3d. Production-grade, very fast nesting software with advanced features, integrated into the artifact system, tools, utilities, windows, history and MCP. Fully interactive with live state, interruptible, with redrag, pin and unpin. Fully end to end.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -262,14 +262,25 @@ export function shellFrameAnswersACaller(payload: Uint8Array): boolean {
  * (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-world3d-interaction-2026-09-13.md` §7). */
 const pendingSpawnedJobs = new Map<number, Map<string, Extract<Effect, { readonly spawnJob: unknown }>["spawnJob"]>>();
 const isolatedJobCancellers = new Map<number, Map<string, () => void>>();
+const isolatedJobCancellersByLedgerKey = new Map<string, () => void>();
+
+/** 🛑️ Cancels the isolated job a task row names; a row whose drive is gone does nothing. */
+export function cancelIsolatedJobByLedgerKey(ledgerKey: string): void {
+  isolatedJobCancellersByLedgerKey.get(ledgerKey)?.();
+}
 
 /** 🛑️ Registers the live owner of an isolated job for guest cancellation. */
-export function registerIsolatedJobCancellation(instanceId: number, job: bigint, cancel: () => void): () => void {
+export function registerIsolatedJobCancellation(instanceId: number, job: bigint, cancel: () => void, ledgerKey?: string): () => void {
+  if (ledgerKey !== undefined) isolatedJobCancellersByLedgerKey.set(ledgerKey, cancel);
   const entries = isolatedJobCancellers.get(instanceId) ?? new Map<string, () => void>();
   const key = String(job);
   entries.set(key, cancel);
   isolatedJobCancellers.set(instanceId, entries);
-  return () => { if (entries.get(key) === cancel) entries.delete(key); if (entries.size === 0) isolatedJobCancellers.delete(instanceId); };
+  return () => {
+    if (ledgerKey !== undefined && isolatedJobCancellersByLedgerKey.get(ledgerKey) === cancel) isolatedJobCancellersByLedgerKey.delete(ledgerKey);
+    if (entries.get(key) === cancel) entries.delete(key);
+    if (entries.size === 0) isolatedJobCancellers.delete(instanceId);
+  };
 }
 
 /** 🧵️ How many job→completion→job rounds one drain admits before it refuses to keep going. A reserved

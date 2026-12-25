@@ -1,0 +1,70 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -430,10 +430,10 @@
+             .keybinding("]", "increaseBrushSize")
+             .keybinding("[", "decreaseBrushSize")
+             .keybinding("x", "swapColors")
+-            .keybinding_with_args("shift+y", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("symmetry".into())), ("value".into(), semio_framework_value::DslValue::String("next".into()))]))
+-            .keybinding_with_args("q", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("quickMask".into())), ("value".into(), semio_framework_value::DslValue::String("toggle".into()))]))
+-            .keybinding_with_args("shift+f", "fillSelection", semio_framework_value::DslValue::Object(vec![("layerId".into(), semio_framework_value::DslValue::String(String::new())), ("source".into(), semio_framework_value::DslValue::String("pattern".into()))]))
+-            .keybinding_with_args("escape", "setFilterParameter", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(String::new())), ("value".into(), semio_framework_value::DslValue::Null)]));
++            .keybinding_labelled("shift+y", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("symmetry".into())), ("value".into(), semio_framework_value::DslValue::String("next".into()))]), LocalizedLabel::native("Next symmetry mode", "Nächste Symmetrie"))
++            .keybinding_labelled("q", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("quickMask".into())), ("value".into(), semio_framework_value::DslValue::String("toggle".into()))]), LocalizedLabel::native("Quick mask on or off", "Schnellmaske ein oder aus"))
++            .keybinding_labelled("shift+f", "fillSelection", semio_framework_value::DslValue::Object(vec![("layerId".into(), semio_framework_value::DslValue::String(String::new())), ("source".into(), semio_framework_value::DslValue::String("pattern".into()))]), LocalizedLabel::native("Fill with the pattern", "Mit dem Muster füllen"))
++            .keybinding_labelled("escape", "setFilterParameter", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(String::new())), ("value".into(), semio_framework_value::DslValue::Null)]), LocalizedLabel::native("Discard the filter draft", "Filterentwurf verwerfen"));
+     let builder = crate::modes::edit::RASTER_TOOL_DEFINITIONS.iter().fold(builder, |builder, (id, name, icon, keys)| {
+         builder.tool(semio_plugin::ToolDefinition { id: (*id).into(), label: LocalizedLabel::native(name[0], name[1]), icon_id: (*icon).into(), keys: Some((*keys).into()), run: None })
+     });
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.test.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.test.ts
+@@ -12,7 +12,13 @@
+ const tools = readFileSync(resolve(import.meta.dir, "../../🎭️modes/✏️edit/🦀️.rs"), "utf8");
+ const toolRows = [...tools.matchAll(/\("(\w+)", \["([^"]+)", "([^"]+)"\], "[\w-]+", "([^"]+)"\),/gu)].map(([, tool, en, de, keys]) => ({ keys: keys!, tool: tool!, en: en!, de: de! }));
+ const utilityRows = [...source.matchAll(/keys: Some\("([^"]+)"\.into\(\)\),\s*\.\.UtilityDefinition::new\("(\w+)", LocalizedLabel::native\("([^"]+)", "([^"]+)"\)/gu)].map(([, keys, utility, en, de]) => ({ keys: keys!, utility: utility!, en: en!, de: de! }));
+-const withArguments = [...source.matchAll(/\.keybinding_with_args\("([^"]+)", "([^"]+)"(?:.*?"name"\.into\(\), [^)]*?String\("([^"]*)"\.into\(\)\)\), \("value"\.into\(\), [^)]*?String\("([^"]*)")?/gu)].map(([, keys, action, name, value]) => ({ keys: keys!, action: action!, name, value }));
++const withArguments = source.split("\n").filter((line) => /\.keybinding_labelled\("/u.test(line)).map((line) => {
++  const [, keys, action] = /\.keybinding_labelled\("([^"]+)", "([^"]+)"/u.exec(line)!;
++  const [, en, de] = /LocalizedLabel::native\("([^"]+)", "([^"]+)"\)\);?$/u.exec(line)!;
++  const named = /"name"\.into\(\), [^)]*?String\((?:"([^"]*)"\.into\(\)|String::new\(\))\)/u.exec(line);
++  const valued = /"value"\.into\(\), [^)]*?String\("([^"]*)"/u.exec(line);
++  return { keys: keys!, action: action!, ...(named ? { name: named[1] ?? "" } : {}), ...(valued ? { value: valued[1]! } : {}), en: en!, de: de! };
++});
+ 
+ describe("⌨️ raster keyboard shortcuts", () => {
+   test("every table row is declared once and no chord is bound twice", () => {
+@@ -21,7 +27,8 @@
+     expect(toolRows).toEqual(fixture.tools);
+     expect(utilityRows).toEqual(fixture.utilities);
+     expect(chords.filter((chord, at) => chords.indexOf(chord) !== at)).toEqual([]);
+-    for (const row of fixture.arguments) expect(withArguments.filter((binding) => binding.keys === row.keys)).toEqual([row]);
++    for (const row of fixture.arguments) expect<unknown>(withArguments.filter((binding) => binding.keys === row.keys)).toEqual([row]);
++    expect(withArguments.map((binding) => binding.keys).sort()).toEqual(fixture.arguments.map((row) => row.keys).sort());
+   });
+ 
+   test("each command is labelled in both languages", async () => {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
+@@ -65,9 +65,10 @@
+     { "keys": "r", "use": "rotate the view while held" }
+   ],
+   "arguments": [
+-    { "keys": "shift+y", "action": "setPaintTool", "name": "symmetry", "value": "next" },
+-    { "keys": "q", "action": "setPaintTool", "name": "quickMask", "value": "toggle" },
+-    { "keys": "shift+f", "action": "fillSelection" }
++    { "keys": "shift+y", "action": "setPaintTool", "name": "symmetry", "value": "next", "en": "Next symmetry mode", "de": "Nächste Symmetrie" },
++    { "keys": "q", "action": "setPaintTool", "name": "quickMask", "value": "toggle", "en": "Quick mask on or off", "de": "Schnellmaske ein oder aus" },
++    { "keys": "shift+f", "action": "fillSelection", "en": "Fill with the pattern", "de": "Mit dem Muster füllen" },
++    { "keys": "escape", "action": "setFilterParameter", "name": "", "en": "Discard the filter draft", "de": "Filterentwurf verwerfen" }
+   ],
+   "framework": [
+     { "keys": "mod+c", "action": "copy" },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/🦀️.rs
+@@ -17,6 +17,7 @@
+         let bound: Vec<_> = definition.keybindings.iter().filter(|binding| binding.keys == keys).collect();
+         assert_eq!(bound.len(), 1, "{keys}");
+         assert_eq!(bound[0].action.action.as_str(), row["action"].as_str().unwrap(), "{keys}");
++        assert_eq!(bound[0].label, Some(LocalizedLabel::native(row["en"].as_str().unwrap(), row["de"].as_str().unwrap())), "{keys}");
+     }
+     for row in rows {
+         let command = definition.commands.iter().find(|command| command.id == row["action"].as_str().unwrap()).expect("a shortcut names a declared command");

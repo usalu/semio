@@ -14,6 +14,18 @@ const fixture = JSON.parse(readFileSync(resolve(engine, "🧪️tests/🧫️fix
 const cssPath = resolve(engine, "../../../../../🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css");
 const css = readFileSync(cssPath, "utf8");
 
+describe("🔔️ Shell notice anchors", () => {
+  it("compiles a position for every anchor class of a floating shell notice", async () => {
+    const hosts = ["🏛️ShellHost/🟦️.tsx", "🏛️ShellHost/🍞️transient-notice/🟦️.tsx", "🏛️ShellHost/🔖️session-notice/🟦️.tsx", "🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx"].map((path) => readFileSync(resolve(engine, "🧱️elements", path), "utf8"));
+    const anchors = [...new Set(hosts.flatMap((source) => source.match(/(?<=[\s"])(?:top|bottom)-(?:workbench|double|single|\[var\(--[a-z-]+\)\])/g) ?? []))];
+    expect(anchors).toContain("top-workbench");
+    const compiler = await compile(css, { base: dirname(cssPath), onDependency: () => {} });
+    const compiled = compiler.build(anchors);
+    const positionless = anchors.filter((anchor) => !compiled.includes(`.${anchor.replace(/[[\]()]/g, "\\$&")} {`));
+    expect(positionless).toEqual([]);
+  });
+});
+
 describe("🎨️ Chrome palette projection", () => {
   
 

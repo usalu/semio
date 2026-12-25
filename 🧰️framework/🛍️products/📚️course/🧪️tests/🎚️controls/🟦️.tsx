@@ -154,3 +154,27 @@ describe("🎚️ the controls", () => {
     });
   });
 });
+
+describe("🎚️ a dialog holds the page's scroll", () => {
+  it("puts back only what was scrolled, reading no other element on every scroll", () => {
+    const rendered = render(
+      <div className="course-app">
+        <div data-testid="page" />
+        <div data-testid="other" />
+        <Dialog id="held" role="dialog" icon={null} title="Held" describedBy="held-body" onEscape={() => undefined}>
+          <p id="held-body">Body</p>
+        </Dialog>
+      </div>,
+    );
+    const page = screen.getByTestId("page");
+    const read = vi.fn(() => 0);
+    Object.defineProperty(screen.getByTestId("other"), "scrollTop", { configurable: true, get: read, set: () => undefined });
+    read.mockClear();
+    page.scrollTop = 40;
+    fireEvent.scroll(page);
+    expect(page.scrollTop).toBe(0);
+    fireEvent.scroll(screen.getByRole("dialog"));
+    expect(read).not.toHaveBeenCalled();
+    rendered.unmount();
+  });
+});

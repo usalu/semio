@@ -1,0 +1,333 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -18,6 +18,8 @@
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
++import {PenLayer,type PenHandle} from "./🖊️pen/🟦️.tsx";
++import {label as penLabel} from "../../../../../../../../🔨️modules/🖊️pen/🛠️tool/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+ import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
+@@ -143,6 +145,9 @@
+   const text=locale && labels[locale];
+   const layers=useMemo(()=>{try{return (target==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson);}catch{return [];}},[documentJson,assetExtentsJson,target]);
+   const tool=surfaceTools.get(activeUtility)??"layers";
++  const lastPaintTool=useRef<"brush"|"pencil"|"eraser">("brush");
++  if(tool==="brush"||tool==="pencil"||tool==="eraser")lastPaintTool.current=tool;
++  const penSurface=useRef<HTMLDivElement>(null);
+   const color=brushColor;
+   const setColor=(value:string)=>dispatch("setBrushColor",{value});
+   const [coverage,setCoverage]=useState<{key:string;mask:Uint8Array}>();
+@@ -527,7 +532,16 @@
+   const hiddenByPreview=()=>retouched.current?.stack?.hidden??(retouched.current?.replaced?retouched.current.region!.layers:null);
+   useEffect(()=>{const hidden=previewHidden();if(hidden.length>0&&settling.current===null&&!holding.current)onPreview?.({hidden,punched:null});},[documentJson]);
+   useEffect(()=>()=>{if(settling.current!==null)cancelAnimationFrame(settling.current);if(hiddenByPreview()||frozenHidden().length>0)onPreview?.({hidden:[],punched:null});},[]);
++  const pen=useRef<PenHandle|null>(null);
++  /** 📐️ Layer pixels to surface pixels of the active layer, for the pen overlay. */
++  const penScreen=():[number,number,number,number,number,number]|null=>{
++    const host=container.current,view=camera.current;
++    if(!active||!host||!view)return null;
++    const area=box.current??=host.getBoundingClientRect(),[a,b,c,d,e,f]=active.matrix as [number,number,number,number,number,number],zoom=view.zoom;
++    return [a*zoom,b*zoom,c*zoom,d*zoom,(e-view.x)*zoom+area.width/2,(f-view.y)*zoom+area.height/2];
++  };
+   const placeGuides=()=>{
++    pen.current?.place();
+     const group=guides.current,ring=brushOutline.current,cross=sourceCross.current,host=container.current,view=camera.current;
+     if(!group||!ring||!cross)return;
+     const shown=!!active&&!!host&&!!view&&isStrokeTool(tool);
+@@ -854,6 +868,7 @@
+     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
+     setHint(active?"":text?.noLayer??"");
+     if(!ready || !active) return;
++    if(tool==="pen") {try {pen.current?.pointer("down",localPoint(event),event);} catch(cause) {setError(String(cause));} return;}
+     if(usesSource(tool)&&event.altKey) {
+       try {retouchSource.current=setRetouchSource(active.id,localPoint(event));setAnnouncement(text?.sourceSet??"");schedulePaint(true);} catch(cause) {setError(String(cause));}
+       return;
+@@ -890,6 +905,7 @@
+       moveCamera({...view,x:view.x-(event.clientX-pan.current[0])/view.zoom,y:view.y-(event.clientY-pan.current[1])/view.zoom},false);
+       pan.current=[event.clientX,event.clientY];return;
+     }
++    if(tool==="pen") {if(active){try {pen.current?.pointer("move",localPoint(event),event);} catch(cause) {setError(String(cause));}} return;}
+     if(pointer.current!==event.pointerId) return;
+     try {
+       const point=localPoint(event),last=points.current[points.current.length-1]!;
+@@ -920,6 +936,7 @@
+     modifiers.current=event;
+     const verdict=navigation.up(event.pointerId);
+     if(verdict.kind!=="single" || pan.current) {pan.current=null;cancel();return;}
++    if(tool==="pen") {if(active){try {pen.current?.pointer("up",localPoint(event),event);} catch(cause) {setError(String(cause));}} if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId); return;}
+     if(pointer.current!==event.pointerId || !active) return;
+     const path=points.current;
+     try {
+@@ -1000,12 +1017,13 @@
+         <path ref={sourceCross} data-source-cursor="" vectorEffect="non-scaling-stroke" style={{display:"none"}} />
+       </g>
+     </svg>
+-    <div tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={text.keyboard} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none"+(tool==="layers"?" pointer-events-none":"")}
+-      onPointerDown={down} onPointerMove={move} onPointerLeave={()=>{hover.current=null;placeGuides();}} onPointerUp={up} onPointerCancel={event=>{navigation.up(event.pointerId);pan.current=null;cancel();}} onLostPointerCapture={()=>{if(pointer.current!==null)cancel();}} onWheel={onWheel}
++    <div ref={penSurface} tabIndex={0} role="application" aria-label={text.imageEditor} aria-description={tool==="pen"?penLabel(locale==="de"?"de":"en","keyboard"):text.keyboard} {...sharedBorderlessBoxProps} className={"absolute inset-0 z-30 touch-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"+(tool==="layers"?" pointer-events-none":"")}
++      onPointerDown={down} onPointerMove={move} onPointerLeave={()=>{hover.current=null;placeGuides();}} onPointerUp={up} onPointerCancel={event=>{navigation.up(event.pointerId);pan.current=null;pen.current?.cancel();cancel();}} onLostPointerCapture={()=>{if(pointer.current!==null)cancel();}} onWheel={onWheel}
+       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
+       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
+       onKeyDown={event=>{
+-        if(keyboardPaint(event)) return;
++        if(tool==="pen"&&pen.current?.key(event)) return;
++        if(tool!=="pen"&&keyboardPaint(event)) return;
+         if(event.code==="Space"){event.preventDefault();space.current=true;}
+         if(!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+           if(event.key==="["||event.key==="]"){event.preventDefault();dispatch("setBrushSize",{value:Math.max(1,Math.min(2048,brushSize+(event.key==="["?-1:1)))});}
+@@ -1016,6 +1034,7 @@
+         if(target==="pixels"&&(event.key==="Delete"||event.key==="Backspace")){event.preventDefault();event.stopPropagation();filterImage("clear");}
+       }}/>
+     <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
++    {tool==="pen"&&<PenLayer locale={locale==="de"?"de":"en"} subject={active?{layerId:active.id,target,imageKey:active.imageKey,width:active.width,height:active.height,matrix:active.matrix}:null} screen={penScreen} merge={event=>event?gestureMerge(event):merge} handle={pen} surface={penSurface} paintTool={lastPaintTool.current} dispatch={dispatch}/>}
+     {pending && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{text.pending}</p>}
+     {!pending && (progress!==null || restoreProgress!==null) && (
+       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -3,7 +3,7 @@
+ import type { PixelCursor, PixelExtent } from "../⌨️keyboard/🟦️.ts";
+ 
+ export type StrokeTool = "brush" | "eraser" | "pencil" | "clone" | "heal" | "smudge" | "dodge" | "burn";
+-export type Tool = StrokeTool | "layers" | "hand" | "gradient" | "rectangle" | "ellipse" | "lasso" | "wand" | "bucket" | "magicEraser" | "eyedropper";
++export type Tool = StrokeTool | "layers" | "hand" | "gradient" | "rectangle" | "ellipse" | "lasso" | "wand" | "bucket" | "magicEraser" | "eyedropper" | "pen";
+ export type TonalRange = "shadows" | "midtones" | "highlights" | "all";
+ export type PaintTools = {
+   readonly gradientShape: "linear" | "radial";
+@@ -35,6 +35,7 @@
+   ["selectMarquee", "rectangle"],
+   ["selectEllipse", "ellipse"],
+   ["selectLasso", "lasso"],
++  ["selectPen", "pen"],
+   ["selectWand", "wand"],
+   ["paintBucket", "bucket"],
+   ["paintMagicEraser", "magicEraser"],
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️pen/🟦️.tsx
+@@ -0,0 +1,150 @@
++/** 🖊️ The pen tool on the React paint surface: it feeds pointer and keys to the pen state machine, draws its overlay data as
++ * SVG and sends a finished path through `selectPixels`, `fillSelection` and `paintStroke`. The draft lives only here. */
++import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "../../../⚛️react-port/🟦️.ts";
++import type { SelectionMerge } from "@semio-tech/framework/pixels/editing";
++import { quantize, pixels, type Cubic, type Point } from "../../../../../../../../../🔨️modules/🖊️pen/〰️path/🟦️.ts";
++import { initialState, label, reduce, text, type Context, type Finish, type Input, type Locale, type State } from "../../../../../../../../../🔨️modules/🖊️pen/🛠️tool/🟦️.ts";
++import { ANCHOR_PIXELS, CURSOR_PIXELS, FOCUS_PIXELS, HANDLE_PIXELS, overlay } from "../../../../../../../../../🔨️modules/🖊️pen/🛠️tool/🪟️overlay/🟦️.ts";
++import { steps, type Step, type StrokeTool } from "../../../../../../../../../🔨️modules/🖊️pen/🛠️tool/📤️result/🟦️.ts";
++
++export type PenTarget = Readonly<{ layerId: string; target: "pixels" | "mask"; imageKey: string | null; width: number; height: number; matrix: readonly number[] }>;
++export type PenHandle = {
++  pointer: (type: "down" | "move" | "up", at: readonly [number, number], event: PointerEvent<HTMLDivElement>) => void;
++  key: (event: KeyboardEvent<HTMLDivElement>) => boolean;
++  cancel: () => void;
++  place: () => void;
++};
++
++const actions = {
++  en: { selection: "Make selection", fill: "Fill", stroke: "Stroke", discard: "Discard", feather: "Feather", tool: "Stroke with", brush: "Brush", pencil: "Pencil", eraser: "Eraser", refused: "The path could not be applied" },
++  de: { selection: "Auswahl erstellen", fill: "Füllen", stroke: "Kontur", discard: "Verwerfen", feather: "Weiche Kante", tool: "Kontur mit", brush: "Pinsel", pencil: "Stift", eraser: "Radierer", refused: "Der Pfad konnte nicht angewendet werden" },
++} as const;
++
++type Matrix = readonly [number, number, number, number, number, number];
++
++export function PenLayer({ locale, subject, screen, merge, handle, surface, paintTool, dispatch }: {
++  locale: Locale;
++  subject: PenTarget | null;
++  /** 📐️ Layer pixels to surface pixels under the current camera, `null` before the surface is measured. */
++  screen: () => Matrix | null;
++  merge: (event: Pick<PointerEvent | KeyboardEvent, "shiftKey" | "altKey" | "ctrlKey" | "metaKey"> | null) => SelectionMerge;
++  handle: RefObject<PenHandle | null>;
++  surface: RefObject<HTMLDivElement | null>;
++  /** 🖌️ The painting tool used last; a stroke along the path paints with it unless another is chosen. */
++  paintTool: StrokeTool;
++  dispatch: (action: string, args: Record<string, unknown>) => void | Promise<unknown>;
++}) {
++  const [matrix, setMatrix] = useState<Matrix | null>(screen);
++  const context = (): Context => {
++    const m = screen() ?? matrix ?? [1, 0, 0, 1, 0, 0];
++    return { zoom: Math.max(1, Math.round(Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) * 256)), extent: [(subject?.width ?? 0) * 256, (subject?.height ?? 0) * 256] };
++  };
++  const [state, setState] = useState<State>(() => initialState(context()));
++  const current = useRef(state);
++  const [announcement, setAnnouncement] = useState("");
++  const [feather, setFeather] = useState(false);
++  const [chosenTool, setChosenTool] = useState<StrokeTool | null>(null);
++  const strokeTool = chosenTool ?? paintTool;
++  const toolbar = useRef<HTMLDivElement>(null);
++  const [busy, setBusy] = useState(false);
++  const mounted = useRef(true);
++  const commit = (next: State) => { current.current = next; setState(next); };
++  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
++  useEffect(() => { commit(initialState(context())); setAnnouncement(""); }, [subject?.layerId, subject?.target, subject?.width, subject?.height]);
++
++  const send = async (finish: Finish, mode: SelectionMerge) => {
++    if (!subject) return;
++    const stamp = Date.now();
++    const select = (method: string, selectionMode: string, path: unknown) => dispatch("selectPixels", { layerId: subject.layerId, target: subject.target, expectedImageKey: subject.imageKey, width: subject.width, height: subject.height, method, mode: selectionMode, path: JSON.stringify(path) });
++    const run = (step: Step) => step.kind === "select" ? select("lasso", step.mode, step.path)
++      : step.kind === "feather" ? select("feather", "replace", [])
++      : step.kind === "fill" ? dispatch("fillSelection", { layerId: subject.layerId, press: `pen:${stamp}` })
++      : dispatch("paintStroke", { layerId: subject.layerId, tool: step.tool, xs: step.xs, ys: step.ys, gesture: `pen:${stamp}:${step.run}`, ...(step.phase ? { phase: step.phase } : {}) });
++    setBusy(true);
++    try {
++      for (const step of steps(finish, { zoom: context().zoom, mode, feather, tool: strokeTool })) {
++        const result = await run(step);
++        const kind = result && typeof result === "object" && "kind" in result ? result.kind : undefined;
++        if (!mounted.current) return;
++        if (kind === "refused" || kind === "superseded") { setAnnouncement(actions[locale].refused); return; }
++      }
++    } catch {
++      if (mounted.current) setAnnouncement(actions[locale].refused);
++    } finally {
++      if (mounted.current) setBusy(false);
++    }
++  };
++
++  const feed = (input: Input, mode: SelectionMerge): boolean => {
++    if (!subject || busy) return false;
++    const out = reduce(current.current, context(), input);
++    commit(out.state);
++    if (out.messages.length) setAnnouncement(out.messages.map(message => text(locale, message)).join(". "));
++    if (out.finish) void send(out.finish, mode);
++    return out.handled;
++  };
++
++  handle.current = {
++    pointer: (type, at, event) => { feed({ type, at: [quantize(at[0]), quantize(at[1])], shift: event.shiftKey, alt: event.altKey }, merge(event)); },
++    key: event => {
++      const handled = feed({ type: "key", key: event.key, shift: event.shiftKey, alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey }, merge(event));
++      const swallow = handled || (!event.ctrlKey && !event.metaKey && (event.key === "Backspace" || event.key === "Delete"));
++      if (swallow) { event.preventDefault(); event.stopPropagation(); }
++      return swallow;
++    },
++    cancel: () => { if (current.current.drag) feed({ type: "key", key: "Escape" }, "replace"); },
++    place: () => { const next = screen(); if (next && (!matrix || next.some((value, index) => value !== matrix[index]))) setMatrix(next); },
++  };
++
++  const escape = useRef<(event: globalThis.KeyboardEvent) => void>(() => {});
++  escape.current = event => {
++    const target = event.target;
++    if (event.key !== "Escape" || !current.current.path.subpaths.length || !(target instanceof Node) || !(target === surface.current || toolbar.current?.contains(target))) return;
++    if (!feed({ type: "key", key: "Escape" }, "replace")) return;
++    event.preventDefault();
++    event.stopPropagation();
++    surface.current?.focus();
++  };
++  useEffect(() => {
++    const listen = (event: globalThis.KeyboardEvent) => escape.current(event);
++    window.addEventListener("keydown", listen, true);
++    return () => window.removeEventListener("keydown", listen, true);
++  }, []);
++
++  const view = overlay(state, context());
++  const m = matrix ?? [1, 0, 0, 1, 0, 0];
++  const at = (p: Point): [number, number] => [m[0] * pixels(p[0]) + m[2] * pixels(p[1]) + m[4], m[1] * pixels(p[0]) + m[3] * pixels(p[1]) + m[5]];
++  const curve = (c: Cubic) => `M ${at(c[0]).join(" ")} C ${at(c[1]).join(" ")} ${at(c[2]).join(" ")} ${at(c[3]).join(" ")}`;
++  const outline = view.curves.map(curve).join(" ");
++  const cursor = view.cursor && at(view.cursor);
++  const button = "border bg-background px-1 text-xs disabled:opacity-50";
++  const drawn = state.path.subpaths.length > 0;
++
++  return <>
++    <svg aria-hidden="true" data-pen-overlay="" className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-hidden" fill="none">
++      <path d={outline} stroke="#000" strokeOpacity={0.6} strokeWidth={3} />
++      <path d={outline} stroke="#ffcc00" strokeWidth={1.5} />
++      {view.preview && <path d={curve(view.preview)} stroke="#ffcc00" strokeWidth={1} strokeDasharray="4 3" />}
++      {view.lines.map(([from, to], index) => <line key={index} x1={at(from)[0]} y1={at(from)[1]} x2={at(to)[0]} y2={at(to)[1]} stroke="#ffcc00" strokeWidth={1} />)}
++      {view.handles.map(row => <circle key={row.side} data-pen-handle={row.side} cx={at(row.at)[0]} cy={at(row.at)[1]} r={HANDLE_PIXELS} stroke="#000" fill={row.grabbed ? "#ffcc00" : "#fff"} />)}
++      {view.anchors.map((row, index) => {
++        const [x, y] = at(row.at), size = ANCHOR_PIXELS;
++        return <g key={index} data-pen-anchor={row.smooth ? "smooth" : "corner"}>
++          {row.smooth ? <circle cx={x} cy={y} r={size / 2} stroke="#000" fill={row.focused ? "#ffcc00" : "#fff"} /> : <rect x={x - size / 2} y={y - size / 2} width={size} height={size} stroke="#000" fill={row.focused ? "#ffcc00" : "#fff"} />}
++          {row.focused && <circle data-pen-focus="" cx={x} cy={y} r={FOCUS_PIXELS / 2} stroke="#ffcc00" strokeWidth={2} />}
++          {view.closing && row.first && index === view.anchors.findLastIndex(anchor => anchor.first) && <circle cx={x} cy={y} r={FOCUS_PIXELS / 2 + 2} stroke="#fff" strokeWidth={1.5} />}
++        </g>;
++      })}
++      {cursor && <path data-pen-cursor="" d={`M ${cursor[0] - CURSOR_PIXELS} ${cursor[1]} h ${2 * CURSOR_PIXELS} M ${cursor[0]} ${cursor[1] - CURSOR_PIXELS} v ${2 * CURSOR_PIXELS}`} stroke="#ffcc00" strokeWidth={1.5} />}
++    </svg>
++    <div ref={toolbar} role="toolbar" aria-label={label(locale, "tool")} className="absolute left-1 top-1 z-40 flex items-center gap-1">
++      {(["selection", "fill", "stroke"] as const).map(intent => <button key={intent} type="button" className={button} disabled={!drawn || busy} onClick={event => { feed({ type: "key", key: intent === "selection" ? "Enter" : intent === "fill" ? "f" : "k" }, merge(event as never)); surface.current?.focus(); }}>{actions[locale][intent]}</button>)}
++      <button type="button" className={button} disabled={!drawn || busy} onClick={() => { feed({ type: "reset" }, "replace"); setAnnouncement(text(locale, { key: "cancelled", values: [] })); surface.current?.focus(); }}>{actions[locale].discard}</button>
++      <label className="bg-background px-1 text-xs"><input type="checkbox" checked={feather} onChange={event => setFeather(event.currentTarget.checked)} /> {actions[locale].feather}</label>
++      <label className="bg-background px-1 text-xs">{actions[locale].tool} <select value={strokeTool} onChange={event => setChosenTool(event.currentTarget.value as StrokeTool)}>
++        {(["brush", "pencil", "eraser"] as const).map(tool => <option key={tool} value={tool}>{actions[locale][tool]}</option>)}
++      </select></label>
++    </div>
++    <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
++  </>;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖊️pen-keys/🟦️.tsx
+@@ -0,0 +1,71 @@
++/** 🧪️ While a pen path is open the canvas takes its keys before the shell: nothing reaches a document shortcut, a capturing
++ * popup listener or the Escape arbiter, and without a path the keys pass as before. */
++import {act,cleanup,fireEvent,render} from "@semio-tech/ui-react/test";
++import {afterEach,expect,test,vi} from "vitest";
++import {PixelEditingOverlay} from "../../🟦️.tsx";
++import {registerEscapeSurfaceV1} from "../../../../../../../../../../🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
++
++vi.mock("@semio-tech/ui-react",async original=>({...await original<typeof import("@semio-tech/ui-react")>(),useTranslation:()=>({i18n:{resolvedLanguage:"en"}})}));
++vi.mock("../../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts",()=>({canvasPinchCamera:()=>({x:0,y:0,zoom:1})}));
++afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
++
++function mount(activeUtility="selectPen"){
++  vi.stubGlobal("ResizeObserver",class{observe(){}unobserve(){}disconnect(){}});
++  vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
++  const host=document.createElement("div"),dispatch=vi.fn(async(_action:string,_args?:Record<string,unknown>)=>({kind:"applied"}));
++  host.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100} as DOMRect);
++  const props={documentJson:'{"layers":[{"kind":"pixel","id":"p","width":64,"height":64,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}',assetsJson:"{}",assetExtentsJson:"{}",selectionJson:'["p"]',brushSize:4,brushOpacity:1,brushColor:"#2878dc",paintTarget:"pixels" as const,maskValue:255,camera:{current:{x:0,y:0,zoom:1}},container:{current:host},dispatch,onWheel:()=>{},onCameraChange:()=>{}};
++  const view=render(<PixelEditingOverlay {...props} activeUtility={activeUtility}/>);
++  const canvas=()=>view.getByRole("application",{name:"Image editor"});
++  const press=(key:string,extra:Record<string,unknown>={})=>{act(()=>{fireEvent.keyDown(canvas(),{key,...extra});});};
++  return {view,canvas,press,dispatch,rerender:(utility:string)=>view.rerender(<PixelEditingOverlay {...props} activeUtility={utility}/>)};
++}
++
++/** 👂️ Listens as the shell does: a document shortcut, a capturing popup and the Escape arbiter with one surface open. */
++const stops:(()=>void)[]=[];
++afterEach(()=>{for(const stop of stops.splice(0))stop();});
++function shell(){
++  const bubbled:string[]=[],captured:string[]=[],closed:string[]=[];
++  const bubble=(event:KeyboardEvent)=>{if(!event.defaultPrevented)bubbled.push(event.key);},capture=(event:KeyboardEvent)=>{captured.push(event.key);};
++  document.addEventListener("keydown",bubble);document.addEventListener("keydown",capture,true);
++  const unregister=registerEscapeSurfaceV1(1,()=>{closed.push("surface");return true;});
++  stops.push(()=>{document.removeEventListener("keydown",bubble);document.removeEventListener("keydown",capture,true);unregister();});
++  return {bubbled,captured,closed};
++}
++
++const twoPoints=(press:(key:string,extra?:Record<string,unknown>)=>void)=>{press(" ");press("ArrowRight",{shiftKey:true});press("ArrowRight",{shiftKey:true});press(" ");};
++
++test("B, K, Enter and Backspace stay on the canvas while a path is open",async()=>{
++  const editor=mount();
++  twoPoints(editor.press);
++  const outside=shell();
++  for(const key of ["o","b","c","m","m","n","n","Backspace","o","b","c","Home","Enter"])editor.press(key);
++  expect(outside.bubbled).toEqual([]);
++});
++
++test("Escape reaches the canvas first and closes nothing else while a path is open",()=>{
++  const editor=mount();
++  twoPoints(editor.press);
++  const outside=shell();
++  editor.press("Escape");
++  expect({captured:outside.captured,closed:outside.closed,bubbled:outside.bubbled}).toEqual({captured:[],closed:[],bubbled:[]});
++  expect(editor.view.container.querySelectorAll("[data-pen-anchor]").length).toBe(0);
++  editor.press("Escape");
++  expect(outside.closed).toEqual(["surface"]);
++});
++
++test("without a path the tool keys pass to the shell",()=>{
++  const editor=mount();
++  const outside=shell();
++  for(const key of ["b","k","Enter"])editor.press(key);
++  expect(outside.bubbled).toEqual(["b","k","Enter"]);
++});
++
++test("K strokes with the painting tool used last",async()=>{
++  const editor=mount("paintPencil");
++  editor.rerender("selectPen");
++  twoPoints(editor.press);
++  await act(async()=>{fireEvent.keyDown(editor.canvas(),{key:"k"});});
++  const stroke=editor.dispatch.mock.calls.find(call=>call[0]==="paintStroke");
++  expect(stroke?.[1]).toMatchObject({layerId:"p",tool:"pencil"});
++});

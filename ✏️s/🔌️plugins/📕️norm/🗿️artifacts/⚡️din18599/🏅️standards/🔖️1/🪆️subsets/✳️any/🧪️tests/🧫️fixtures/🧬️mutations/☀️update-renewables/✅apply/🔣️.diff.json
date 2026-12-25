@@ -37,7 +37,8 @@
           58.5,
           31,
           16
-        ]
+        ],
+        "operatingMode": "siteUse"
       }
     },
     "windProduction": null,

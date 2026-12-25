@@ -1,0 +1,20 @@
+{
+  "mutation": "setFramePrior",
+  "prior": {
+    "assetId": "asset-a",
+    "fileName": "IMG_0001.jpg",
+    "capturedAtMs": null,
+    "pose": null,
+    "geo": null,
+    "depth": {
+      "assetId": "asset-missing",
+      "width": 2,
+      "height": 2,
+      "metresPerUnit": {
+        "bits": "3f50624dd2f1a9fc"
+      },
+      "confidenceAssetId": null
+    },
+    "mask": null
+  }
+}

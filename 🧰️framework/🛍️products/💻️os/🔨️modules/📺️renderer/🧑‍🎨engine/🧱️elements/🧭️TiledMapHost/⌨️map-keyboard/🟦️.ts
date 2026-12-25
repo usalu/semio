@@ -11,15 +11,16 @@ export const MAP_KEY_SHORTCUTS = "ArrowUp ArrowDown ArrowLeft ArrowRight Plus - 
 /** ♿️ Adds the feature keys to the camera keys and derives the live selection announcement. */
 export function useMapKeyboard(core: MapCore3) {
   const { dispatch, emitFeatureSelection, onMapKeyDown, overlayIndex, scene } = core;
-  const features = useMemo(() => [...overlayIndex.meta].flatMap(([kind, rows]) => [...rows].map(([id, meta]) => ({ id, kind, label: meta.label ?? id }))), [overlayIndex]);
+  const features = useMemo(() => [...overlayIndex.meta].flatMap(([kind, rows]) => [...rows].map(([id, meta]) => ({ id, kind, label: meta.label }))), [overlayIndex]);
   const selectionJson = scene?.selectionJson ?? "{}";
-  const selected = mapLayerIdsFlat(parseMapLayerIds(selectionJson));
+  const selected = useMemo(() => mapLayerIdsFlat(parseMapLayerIds(selectionJson)), [selectionJson]);
   const cursor = useRef<{ selectionJson: string; id: string | undefined }>({ selectionJson: "", id: undefined });
   const hadSelection = useRef(false);
   hadSelection.current ||= selected.length > 0;
 
-  const current = features.findIndex(({ id }) => id === selected[0]);
-  const singleLabel = useLabel("ui.map.featureSelected", { name: features[current]?.label ?? selected[0] ?? "", position: current + 1, count: features.length });
+  const current = useMemo(() => features.findIndex(({ id }) => id === selected[0]), [features, selected]);
+  const name = features[current]?.label;
+  const singleLabel = useLabel(name ? "ui.map.featureSelected" : "ui.map.unnamedFeatureSelected", { name: name ?? "", position: current + 1, count: features.length });
   const manyLabel = useLabel("ui.map.featuresSelected", { count: selected.length });
   const clearedLabel = useLabel("ui.diagram.selectionCleared");
   const announcement = selected.length > 1 ? manyLabel : selected.length === 1 ? singleLabel : hadSelection.current ? clearedLabel : "";

@@ -20,6 +20,7 @@ fn simply_supported_beam_doc() -> Fem2dSnapshotValue {
         load_cases: vec![FemLoadCase { id: "dead".into(), name: "dead".into(), loads: vec![FemLoad::MemberUdl { id: "l1".into(), element_id: "e1".into(), wx: 0.0, wy: -10000.0 }], self_weight: false }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -42,6 +43,7 @@ fn truss_doc() -> Fem2dSnapshotValue {
         }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -56,6 +58,7 @@ fn rectangle_region_doc() -> Fem2dSnapshotValue {
         load_cases: vec![FemLoadCase { id: "self".into(), name: "self weight".into(), loads: vec![], self_weight: true }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 

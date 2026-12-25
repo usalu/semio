@@ -13,7 +13,7 @@ const LIB = join(LIVE, "🧰️framework/🛍️products/🦑️repo/🔨️modu
 const load = (path: string) => import(path);
 const products = join(LIVE, ".cache/b/p/m");
 const INSTANCE = join(products, "browser/prototype/instances/boot-live/cad");
-const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), ACTIVATION = join(INSTANCE, "activation"), CATALOG = join(INSTANCE, "catalog");
+const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), ACTIVATION = join(INSTANCE, "activation"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 
 const COMPONENTS: Record<string, { package: string; owner: string; workspace: string; directory: string; extends?: string }> = {
   cad: { package: "semio-hub-cad-component", owner: "🌎️hub/🧩️compositions/📐️cad/🧩️component", workspace: "🌎️hub", directory: "📐️cad" },
@@ -28,7 +28,7 @@ const component = (id: string) => COMPONENTS[id] ?? (() => { throw Error("Unknow
 async function cargoArguments(id: string): Promise<void> {
   const { renderCargoProfileConfigurationV1, cargoProfileInvocationArgumentsV1 } = await load(join(LIB, "🏗️build/🎚️mode/🦀️profile/🟦️.ts"));
   const row = component(id);
-  const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: "prototype", target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: [row.package] }, row.workspace + "/Cargo.toml", "repository");
+  const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: (process.env.GUEST_MODE ?? "prototype") as "prototype", target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: [row.package] }, row.workspace + "/Cargo.toml", "repository");
   const manifest = join(SOURCE, row.owner, "📦️packages/🦀️rust/Cargo.toml");
   process.stdout.write(cargoProfileInvocationArgumentsV1(["build", "--manifest-path", manifest, "--target", "wasm32-wasip2", "-p", row.package], rendered).join("\0") + "\0");
 }
@@ -82,14 +82,15 @@ async function materialize(id: string, wasm: string, commit: boolean): Promise<v
   console.log("module ok " + module);
 }
 
-/** 📇️ Renders a private catalog projection, so the live generated catalog is neither trusted nor touched. */
+/** 📇️ Regenerates the live generated catalog from the committed descriptors, as the dev build does before it selects targets; the browser entry imports these files. */
 async function catalog(): Promise<void> {
-  const { renderCatalogFiles } = await load(join(PLUGIN, "📇️registry/📽️projection/🟦️.ts"));
+  const { renderCatalogFiles, publishCatalogFilesV1 } = await load(join(PLUGIN, "📇️registry/📽️projection/🟦️.ts"));
   const { parseCatalogPublicationV1 } = await load(join(PLUGIN, "📇️registry/📣️publication/🟦️.ts"));
-  const publication = parseCatalogPublicationV1(JSON.parse(readFileSync(join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/📣️publication.json"), "utf8")));
-  const { files, entries, diagnostics, playgrounds } = renderCatalogFiles(LIVE, undefined, "exclude", publication);
-  for (const [name, text] of Object.entries(files as Record<string, string>)) { const path = join(CATALOG, name); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }
-  console.log(`catalog ok: ${entries.length} admitted, ${diagnostics.length} withheld; cad playground ${playgrounds.some((row: { variant: string }) => row.variant === "cad") ? "present" : "ABSENT"}; ${CATALOG}`);
+  const publication = parseCatalogPublicationV1(JSON.parse(readFileSync(join(CATALOG, "📣️publication.json"), "utf8")));
+  const { files, entries, diagnostics } = renderCatalogFiles(LIVE, undefined, "exclude", publication);
+  if (!entries.some((row: { pluginId: string }) => row.pluginId === "cad")) throw Error("cad stays withheld: " + JSON.stringify(diagnostics.filter((row: { pluginId: string }) => row.pluginId.startsWith("cad"))));
+  publishCatalogFilesV1(CATALOG, files);
+  console.log(`catalog ok: ${entries.map((row: { pluginId: string }) => row.pluginId).join(", ")} admitted, ${diagnostics.length} withheld`);
 }
 
 /** 📬️ Writes the activation receipt from the modules that exist and installs the built extensions. */
@@ -111,7 +112,7 @@ async function activate(): Promise<void> {
     const installed = join(EXTENSIONS, row.directory);
     rmSync(installed, { recursive: true, force: true });
     cpSync(module, installed, { recursive: true });
-    for (const name of readdirSync(installed, { recursive: true }) as string[]) if (name.endsWith(".js")) { const path = join(installed, name); writeFileSync(path, rewritePreview2ShimImportSource(readFileSync(join(module, name), "utf8").replaceAll(/(\.\.\/)+[^"']*?preview2-shim\/lib\/browser\//g, ""), `../..${MODULE_PLUGIN_ROUTE}/${PREVIEW2_VENDOR_RELATIVE}/`)); }
+    for (const name of readdirSync(installed, { recursive: true }) as string[]) if (name.endsWith(".js")) { const path = join(installed, name); writeFileSync(path, rewritePreview2ShimImportSource(readFileSync(path, "utf8"), `../..${MODULE_PLUGIN_ROUTE}/${PREVIEW2_VENDOR_RELATIVE}/`)); }
     writeFileSync(join(installed, EXTENSION_INSTALL_META), JSON.stringify({ extensionId: pluginId, directoryName: row.directory, version: "0.0.0-dev", label: pluginId, extends: row.extends, moduleUrl: `${MODULE_EXTENSION_ROUTE}/${row.directory}/${MODULE_BRIDGE_FILE}`, packageHash: artifactSha256, installedAt: rebuiltAt }) + "\n");
   }
   if (!plugins.some(row => row.pluginId === "cad")) throw Error("The host component cad is not built");
@@ -127,11 +128,14 @@ async function engineDeliveries() {
 
 /** 🕸️ Fills every missing web engine package from the newest complete copy a sealed source cut left in the products store; an existing package is never overwritten. */
 async function engines(): Promise<void> {
-  const cuts = join(products, "c");
+  const cuts = join(products, "c"), safe = join(process.env.HOME!, ".sbc/tools/wasm-packages");
+  const font = join(products, "infinite/prototype/fonts/🔤️guestslim-typst-fonts.bin");
+  if (!existsSync(font)) { mkdirSync(dirname(font), { recursive: true }); cpSync(join(process.env.HOME!, ".sbc/tools/fonts/🔤️guestslim-typst-fonts.bin"), font); console.log("font seed restored"); }
   for (const row of await engineDeliveries()) {
     const complete = (root: string) => row.files.every(name => existsSync(join(root, name)));
     if (complete(row.root)) { console.log(`engine ${row.id}: present`); continue; }
-    const found = readdirSync(cuts).map(name => join(cuts, name, row.root.slice(products.length + 1))).filter(complete).sort((a, b) => statSync(join(b, row.files[0]!)).mtimeMs - statSync(join(a, row.files[0]!)).mtimeMs)[0];
+    if (complete(join(safe, row.id))) { cpSync(join(safe, row.id), row.root, { recursive: true }); console.log(`engine ${row.id}: restored from ${safe}`); continue; }
+    const found = (existsSync(cuts) ? readdirSync(cuts) : []).map(name => join(cuts, name, row.root.slice(products.length + 1))).filter(complete).sort((a, b) => statSync(join(b, row.files[0]!)).mtimeMs - statSync(join(a, row.files[0]!)).mtimeMs)[0];
     if (!found) throw Error(`engine ${row.id}: no built package, build it with the engine step`);
     mkdirSync(dirname(row.root), { recursive: true });
     cpSync(found, row.root, { recursive: true });

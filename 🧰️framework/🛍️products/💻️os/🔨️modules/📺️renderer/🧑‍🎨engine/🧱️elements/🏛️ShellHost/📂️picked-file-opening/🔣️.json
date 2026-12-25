@@ -2,6 +2,10 @@
   "schema": "semio.os.shell-picked-file-refusal/v1",
   "description": "Every way the shell's Open file refuses a picked file before any document is created (an unresolvable name, a format with no owner, or content that contradicts the name), with the notice text each reason shows (en, de; any other locale renders every language joined) and the fault code a probe and a law name it by (codePrefix + reason). `{file}` is the file name.",
   "codePrefix": "shell.openFile.",
+  "otherEntry": {
+    "en": "“{file}” cannot be opened as a document. To take it into this document, choose “{entry}”.",
+    "de": "„{file}“ kann nicht als Dokument geöffnet werden. Um die Datei in dieses Dokument zu übernehmen, wähle „{entry}“."
+  },
   "reasons": {
     "format-unresolved": {
       "en": "“{file}” is not a format this workspace knows, so no editor was chosen.",

@@ -1,0 +1,13 @@
+{
+  "$comment": "👆️ Finger and pen gestures: screen points are pixels of the editing fixture's window; `taps` are pressed in order.",
+  "doubleTap": [
+    { "tool": "drawLine", "pointerType": "touch", "taps": [[100, 100], [160, 120], [172, 134]], "vertices": 2 },
+    { "tool": "drawLine", "pointerType": "pen", "taps": [[100, 100], [160, 120], [172, 134]], "vertices": 2 },
+    { "tool": "drawLine", "pointerType": "mouse", "taps": [[100, 100], [160, 120], [172, 134]], "vertices": 0 }
+  ],
+  "close": [
+    { "pointerType": "touch", "taps": [[100, 100], [220, 100], [220, 200], [118, 108]], "closes": true },
+    { "pointerType": "pen", "taps": [[100, 100], [220, 100], [220, 200], [118, 108]], "closes": true },
+    { "pointerType": "mouse", "taps": [[100, 100], [220, 100], [220, 200], [118, 108]], "closes": false }
+  ]
+}

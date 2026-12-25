@@ -22,28 +22,30 @@ pub struct CreatedObject {
 pub struct Replacement {
     pub created: Vec<CreatedObject>,
     pub consumed: Vec<String>,
+    pub copies: Vec<Copied>,
+}
+
+/// 🧬️ A created object that repeats a standing one and so takes its domain attributes along; a reflected copy is no longer
+/// the parametric primitive its source's parameters describe.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Copied {
+    pub id: String,
+    pub source: String,
+    pub reflected: bool,
 }
 
 impl Replacement {
     pub fn new(created: Vec<CreatedObject>, consumed: Vec<String>) -> Self {
-        Self { created, consumed }
+        Self { created, consumed, copies: Vec::new() }
     }
 }
 
-/// 📦️ The axis-aligned extent of a kernel shape's tessellation: `(min, max)`.
+/// 📦️ The axis-aligned bounds of a kernel shape, `(min, max)`, from its exact geometry: closed form for lines, conics,
+/// spheres, cylinders, cones and tori, refined for spline curves; only spline surfaces are tessellated, relative to
+/// their size.
 pub fn shape_bounds(kernel: &Brep, shape: &GeometryHandle) -> Result<([f64; 3], [f64; 3]), CommitRefusal> {
-    let mesh = kernel.tessellate(shape, 0.05).map_err(CommitRefusal::from)?;
-    if mesh.position.len() + mesh.edges.len() < 3 {
-        return Err(RefusalReason::EmptyShape.into());
-    }
-    let (mut min, mut max) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
-    for vertex in mesh.position.chunks_exact(3).chain(mesh.edges.chunks_exact(3)) {
-        for axis in 0..3 {
-            min[axis] = min[axis].min(f64::from(vertex[axis]));
-            max[axis] = max[axis].max(f64::from(vertex[axis]));
-        }
-    }
-    Ok((min, max))
+    let bounds = kernel.bounds_sync(shape).map_err(|_| RefusalReason::EmptyShape)?;
+    Ok((bounds.min, bounds.max))
 }
 
 /// 🧊️ The exact topology of `shapes` alone; everything else the kernel holds is discarded.

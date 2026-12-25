@@ -222,6 +222,8 @@ pub async fn read(i: &mut Import<'_>) {
     read_types(i);
     let systems = assignments(i);
     let mut known: BTreeMap<String, String> = BTreeMap::new();
+    let mut components: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.components).into_entries().collect();
+    let mut component_overrides: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.component_overrides).into_entries().collect();
     for class in OCCURRENCES {
         for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
             pace(index).await;
@@ -252,8 +254,12 @@ pub async fn read(i: &mut Import<'_>) {
             }
             i.model.components.cold_insert(id.clone(), component);
             i.ids.insert(instance.id, id);
+            components.extend(std::mem::take(&mut i.model.components).into_entries());
+            component_overrides.extend(std::mem::take(&mut i.model.component_overrides).into_entries());
         }
     }
+    i.model.components = components.into_iter().collect();
+    i.model.component_overrides = component_overrides.into_iter().collect();
 }
 
 

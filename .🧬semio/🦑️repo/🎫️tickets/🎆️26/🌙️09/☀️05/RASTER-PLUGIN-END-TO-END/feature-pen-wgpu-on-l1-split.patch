@@ -1,0 +1,878 @@
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -431,6 +431,7 @@
+     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/🖊️pen-view/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust",
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs
+@@ -159,6 +159,13 @@
+     /// 🕹️ Routes one event through the exact presented interaction revision. Synchronous commands
+     /// have one owner: this return value. `drain_commands` is reserved for asynchronous producers.
+     #[allow(clippy::needless_pass_by_value, reason = "changing to &UiEvent is a breaking public API change across ~30 downstream plugins, out of T1 scope")]
++    /// 🚪️ Whether Tab from the focused node of this window's presented content would wrap around it.
++    pub fn tab_would_leave(&mut self, window_id: &str, backwards: bool) -> bool {
++        let Some(window) = self.windows.get_mut(window_id).filter(|window| window.closing.is_none()) else { return false };
++        let (tree, router) = if window.presented_ready { (&mut window.presented_tree, &mut window.presented_router) } else { (&mut window.tree, &mut window.router) };
++        tree.root.is_some_and(|root| router.tab_would_leave(tree, root, backwards))
++    }
++
+     pub fn dispatch_event(&mut self, window_id: &str, event: UiEvent) -> Vec<UiCommand> {
+         let reset_caret = matches!(&event, UiEvent::PointerDown { .. } | UiEvent::KeyDown { .. } | UiEvent::TextInput { .. } | UiEvent::Paste { .. } | UiEvent::Ime(_));
+         let metrics = TreeRowMetrics::from_theme(&self.theme);
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs
+@@ -14,6 +14,16 @@
+     /// `engine::Ui::window_with_pointer_capture` so a host keeps feeding a live drag its moves.
+     pub fn capture(&self) -> Option<(NodeId, CaptureKind)> {
+         self.capture.target.map(|(_, node, kind)| (node, kind))
++    }
++
++    /// 🚪️ Whether Tab (Shift+Tab when `backwards`) from the focused node would wrap around this window, where the host
++    /// lets focus leave instead. A focus trap never lets go.
++    pub fn tab_would_leave(&mut self, tree: &UiTree, root: NodeId, backwards: bool) -> bool {
++        if self.overlays.topmost_focus_trap_root().is_some() || self.focus.focused.is_none() {
++            return false;
++        }
++        let edge = if backwards { self.focus.first_tab_stop(tree, root) } else { self.focus.last_tab_stop(tree, root) };
++        self.focus.focused == edge
+     }
+ 
+     pub fn capture_pointer_id(&self) -> Option<u64> {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs
+@@ -463,6 +463,12 @@
+     pub fn first_tab_stop(&mut self, tree: &UiTree, root: NodeId) -> Option<NodeId> {
+         self.rebuild_tab_order(tree, root);
+         self.tab_order.first().copied()
++    }
++
++    /// 🏁️ The last tab stop under `root`.
++    pub fn last_tab_stop(&mut self, tree: &UiTree, root: NodeId) -> Option<NodeId> {
++        self.rebuild_tab_order(tree, root);
++        self.tab_order.last().copied()
+     }
+ 
+     pub fn focus_next(&mut self, tree: &mut UiTree, root: NodeId) -> Option<(NodeId, FiredAction)> {
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -47,6 +47,9 @@
+         if let Some(outcome) = self.auto_pick_key(input, locale) {
+             return outcome;
+         }
++        if let Some(outcome) = self.pen_key(input, locale) {
++            return outcome;
++        }
+         if let Some(outcome) = self.transform_key(input, locale) {
+             return outcome;
+         }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+@@ -42,6 +42,7 @@
+ semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-auto-pick = { path = "../../👆️auto-pick/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-zoom = { path = "../../🔍️zoom/📦️packages/🦀️rust" }
++semio-framework-surface-paint-pen = { path = "../../🖊️pen-view/📦️packages/🦀️rust" }
+ 
+ [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
+ semio-framework-async = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️pen-tool/🦀️.rs
+@@ -0,0 +1,84 @@
++//! 🖊️ The pen tool of the raster host: which layer the draft belongs to and how the host's pointer, keys and scene reach
++//! the `semio-framework-surface-paint-pen` view. The React twin is `🖌️Paint2dHost/✍️editing/🖊️pen/🟦️.tsx`.
++use super::{camera, gesture, Affine, PaintTarget, PixelKeyInput, PixelKeyOutcome, RasterHost, Scene};
++use semio_framework_surface_paint_pen::{PenLocale, PenModifiers, PenPointer, PenSubject};
++
++pub use semio_framework_surface_paint_pen::{PenPending, PenPhase, PenStep, PenStrokeTool};
++
++const PEN_UTILITY: &str = "selectPen";
++
++fn pen_locale(locale: &str) -> Option<PenLocale> {
++    match locale.split('-').next() {
++        Some("en") => Some(PenLocale::En),
++        Some("de") => Some(PenLocale::De),
++        _ => None,
++    }
++}
++
++impl RasterHost {
++    fn pen_subject(&self) -> Option<PenSubject> {
++        if self.active_utility != PEN_UTILITY {
++            return None;
++        }
++        let id = self.selected_ids.first()?;
++        let (world, extent) = gesture::target(self, &self.document.layers, id, Affine::IDENTITY, true)?;
++        let placement = camera::camera_content_affine(&self.camera, &self.viewport) * world;
++        Some(PenSubject { layer_id: id.clone(), target: if self.paint_target == PaintTarget::Pixels { "pixels" } else { "mask" }, placement, extent })
++    }
++
++    fn pen_announce(&mut self, spoken: Option<String>) {
++        if let Some(text) = spoken {
++            self.sync_keyboard();
++            self.keyboard.announcement = text;
++        }
++    }
++
++    pub(super) fn pen_pointer(&mut self, kind: PenPointer, sx: f64, sy: f64) {
++        let Some(subject) = self.pen_subject() else { return };
++        let held = self.transform.modifiers();
++        let modifiers = PenModifiers { shift: held.shift, alt: held.alt, ctrl: held.ctrl, meta: false };
++        let locale = self.pen_language;
++        let spoken = self.pen.pointer(&subject, kind, [sx, sy], modifiers, locale);
++        self.pen_announce(spoken);
++    }
++
++    pub(super) fn pen_key(&mut self, input: &PixelKeyInput<'_>, locale: &str) -> Option<PixelKeyOutcome> {
++        let subject = self.pen_subject()?;
++        self.pen_language = pen_locale(locale);
++        let key = if input.space { " " } else { input.key };
++        let modifiers = PenModifiers { shift: input.shift, alt: input.alt, ctrl: input.ctrl, meta: input.meta };
++        let (handled, spoken) = self.pen.key(&subject, key, modifiers, self.pen_language);
++        self.pen_announce(spoken);
++        let swallowed = !input.ctrl && !input.meta && matches!(key, "Backspace" | "Delete");
++        (handled || swallowed).then_some(PixelKeyOutcome::Consumed)
++    }
++
++    pub(super) fn pen_cancel(&mut self) {
++        if let Some(subject) = self.pen_subject() {
++            self.pen.cancel_drag(&subject);
++        }
++    }
++
++    pub(super) fn append_pen_overlay(&mut self, scene: &mut Scene) {
++        let subject = self.pen_subject();
++        self.pen.bind(subject.as_ref());
++        if let Some(subject) = subject {
++            self.pen.draw(scene, &subject);
++        }
++    }
++
++    /// 🎛️ Feather and stroke tool while the pen holds a path, for the on-canvas controls.
++    pub fn pen_options(&self) -> Option<(bool, PenStrokeTool)> {
++        (self.active_utility == PEN_UTILITY).then(|| self.pen.options()).flatten()
++    }
++
++    /// 📮️ The next step of a finished pen path, kept until [`RasterHost::advance_pen_step`].
++    pub fn pen_step(&self) -> Option<PenPending> {
++        self.pen.pending()
++    }
++
++    /// ⏭️ Drops the published pen step.
++    pub fn advance_pen_step(&mut self) {
++        self.pen.advance();
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️pen-view/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,27 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-pen"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the pen draft on a native canvas, its drawing and its queue of result steps"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-pen"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pen-path = { path = "../../../../../🖊️pen/〰️path/📦️packages/🦀️rust" }
++semio-framework-pen-tool = { path = "../../../../../🖊️pen/🛠️tool/📦️packages/🦀️rust" }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️pen-view/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-pen-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️pen-view/🦀️.rs
+@@ -0,0 +1,260 @@
++//! 🖊️ The pen draft on a native canvas: screen points become path units of the selected layer, the overlay data becomes
++//! scene strokes, and a finished path becomes a queue of steps for the window to publish. The draft lives only here.
++
++use canvas::{Affine, BezPath, Circle, Color, FillRule, Point, Rect, Scene, Stroke};
++use semio_framework_pen_path as kernel;
++use semio_framework_pen_tool::{self as tool, overlay, result, Context, Input, Modifiers, State};
++use std::collections::VecDeque;
++
++pub use semio_framework_pen_tool::result::{Phase as PenPhase, Step as PenStep, StrokeTool as PenStrokeTool};
++pub use semio_framework_pen_tool::{Locale as PenLocale, Modifiers as PenModifiers};
++
++const ACCENT: [u8; 4] = [255, 204, 0, 255];
++const SHADE: [u8; 4] = [0, 0, 0, 160];
++const PAPER: [u8; 4] = [255, 255, 255, 255];
++
++/// 🎯️ The layer a draft belongs to; `placement` maps its image pixels to surface pixels.
++#[derive(Clone, Debug)]
++pub struct PenSubject {
++    pub layer_id: String,
++    pub target: &'static str,
++    pub placement: Affine,
++    pub extent: (u32, u32),
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PenPointer {
++    Down,
++    Move,
++    Up,
++}
++
++/// 📮️ The next step of a finished path with the layer it was drawn on and the modifiers that finished it. `merges` says
++/// whether its selection combines with the present one; a fill selects the path alone.
++#[derive(Clone, Debug)]
++pub struct PenPending {
++    pub layer_id: String,
++    pub target: &'static str,
++    pub step: PenStep,
++    pub merges: bool,
++    pub shift: bool,
++    pub subtract: bool,
++    pub stamp: u64,
++}
++
++#[derive(Default)]
++pub struct PenView {
++    binding: Option<(String, &'static str, (u32, u32))>,
++    state: State,
++    steps: VecDeque<PenStep>,
++    modifiers: Modifiers,
++    finished: u64,
++    merges: bool,
++    feather: bool,
++    stroke_tool: Option<PenStrokeTool>,
++}
++
++fn context(subject: &PenSubject) -> Context {
++    let [a, b, c, d, _, _] = subject.placement.as_coeffs();
++    let zoom = ((a * d - b * c).abs().sqrt() * 256.0).round();
++    let extent = [i64::from(subject.extent.0) * kernel::UNIT, i64::from(subject.extent.1) * kernel::UNIT];
++    Context { zoom: if zoom.is_finite() { (zoom as i64).max(1) } else { 1 }, extent }
++}
++
++fn local(subject: &PenSubject, [sx, sy]: [f64; 2]) -> Option<[i64; 2]> {
++    let [a, b, c, d, e, f] = subject.placement.as_coeffs();
++    let determinant = a * d - b * c;
++    if !determinant.is_finite() || determinant.abs() < 1e-12 {
++        return None;
++    }
++    let (x, y) = (sx - e, sy - f);
++    Some([kernel::quantize((d * x - c * y) / determinant), kernel::quantize((a * y - b * x) / determinant)])
++}
++
++impl PenView {
++    /// 🔗️ Drops the draft and unsent steps once they belong to another layer, target or extent.
++    pub fn bind(&mut self, subject: Option<&PenSubject>) {
++        let binding = subject.map(|subject| (subject.layer_id.clone(), subject.target, subject.extent));
++        if self.binding != binding {
++            self.state = subject.map(|subject| tool::initial_state(context(subject))).unwrap_or_default();
++            self.steps.clear();
++            self.binding = binding;
++        }
++    }
++
++    /// 🧹️ Forgets the draft and whatever was not yet published.
++    pub fn reset(&mut self) {
++        self.binding = None;
++        self.state = State::default();
++        self.steps.clear();
++    }
++
++    fn feed(&mut self, subject: &PenSubject, input: &Input, modifiers: Modifiers, locale: Option<PenLocale>) -> (bool, Option<String>) {
++        self.bind(Some(subject));
++        let context = context(subject);
++        let out = tool::reduce(&self.state, context, input);
++        self.state = out.state;
++        if let Some(finish) = out.finish {
++            self.modifiers = modifiers;
++            self.finished += 1;
++            self.merges = finish.intent == tool::Intent::Selection;
++            self.steps = result::steps(&finish, result::Options { zoom: context.zoom, mode: result::Mode::Replace, feather: self.feather, tool: self.stroke_tool.unwrap_or(PenStrokeTool::Brush) }).into();
++        }
++        let spoken = locale.filter(|_| !out.messages.is_empty()).map(|locale| out.messages.iter().map(|message| tool::text(locale, message)).collect::<Vec<_>>().join(". "));
++        (out.handled, spoken)
++    }
++
++    /// 🖱️ One pointer event at surface pixels; the text to announce, if any.
++    pub fn pointer(&mut self, subject: &PenSubject, kind: PenPointer, screen: [f64; 2], modifiers: Modifiers, locale: Option<PenLocale>) -> Option<String> {
++        let at = local(subject, screen)?;
++        let input = match kind {
++            PenPointer::Down => Input::Down { at, modifiers },
++            PenPointer::Move => Input::Move { at, modifiers },
++            PenPointer::Up => Input::Up { at, modifiers },
++        };
++        self.feed(subject, &input, modifiers, locale).1
++    }
++
++    /// ⌨️ One key; whether the draft took it and the text to announce.
++    pub fn key(&mut self, subject: &PenSubject, key: &str, modifiers: Modifiers, locale: Option<PenLocale>) -> (bool, Option<String>) {
++        self.bind(Some(subject));
++        if !self.state.path.subpaths.is_empty() && self.state.drag.is_none() && !modifiers.ctrl && !modifiers.meta {
++            match key.to_lowercase().as_str() {
++                "w" => return (true, self.toggle_feather(locale)),
++                "t" => return (true, self.next_stroke_tool(locale)),
++                _ => {}
++            }
++        }
++        self.feed(subject, &Input::Key { key: key.to_owned(), modifiers }, modifiers, locale)
++    }
++
++    fn toggle_feather(&mut self, locale: Option<PenLocale>) -> Option<String> {
++        self.feather = !self.feather;
++        locale.map(|locale| {
++            match (locale, self.feather) {
++                (PenLocale::En, true) => "Feather on",
++                (PenLocale::En, false) => "Feather off",
++                (PenLocale::De, true) => "Weiche Kante an",
++                (PenLocale::De, false) => "Weiche Kante aus",
++            }
++            .to_owned()
++        })
++    }
++
++    fn next_stroke_tool(&mut self, locale: Option<PenLocale>) -> Option<String> {
++        let next = match self.stroke_tool.unwrap_or(PenStrokeTool::Brush) {
++            PenStrokeTool::Brush => PenStrokeTool::Pencil,
++            PenStrokeTool::Pencil => PenStrokeTool::Eraser,
++            PenStrokeTool::Eraser => PenStrokeTool::Brush,
++        };
++        self.stroke_tool = Some(next);
++        locale.map(|locale| {
++            match (locale, next) {
++                (PenLocale::En, PenStrokeTool::Brush) => "Stroke with the brush",
++                (PenLocale::En, PenStrokeTool::Pencil) => "Stroke with the pencil",
++                (PenLocale::En, PenStrokeTool::Eraser) => "Stroke with the eraser",
++                (PenLocale::De, PenStrokeTool::Brush) => "Kontur mit dem Pinsel",
++                (PenLocale::De, PenStrokeTool::Pencil) => "Kontur mit dem Stift",
++                (PenLocale::De, PenStrokeTool::Eraser) => "Kontur mit dem Radierer",
++            }
++            .to_owned()
++        })
++    }
++
++    /// 🖌️ Remembers the painting tool the person used last; a stroke along the path paints with it.
++    pub fn remember_tool(&mut self, utility: &str) {
++        self.stroke_tool = match utility {
++            "paintBrush" => Some(PenStrokeTool::Brush),
++            "paintPencil" => Some(PenStrokeTool::Pencil),
++            "paintEraser" => Some(PenStrokeTool::Eraser),
++            _ => self.stroke_tool,
++        };
++    }
++
++    /// 🎛️ Feather and stroke tool while a path is open, for the on-canvas controls.
++    pub fn options(&self) -> Option<(bool, PenStrokeTool)> {
++        (!self.state.path.subpaths.is_empty()).then(|| (self.feather, self.stroke_tool.unwrap_or(PenStrokeTool::Brush)))
++    }
++
++    /// ⎋️ Reverts the drag in flight; `true` while one was.
++    pub fn cancel_drag(&mut self, subject: &PenSubject) -> bool {
++        self.state.drag.is_some() && self.key(subject, "Escape", Modifiers::default(), None).0
++    }
++
++    /// 👀️ The step to publish next, kept until [`PenView::advance`].
++    pub fn pending(&self) -> Option<PenPending> {
++        let (layer_id, target, _) = self.binding.as_ref()?;
++        let step = self.steps.front()?.clone();
++        Some(PenPending { layer_id: layer_id.clone(), target: *target, step, merges: self.merges, shift: self.modifiers.shift, subtract: self.modifiers.alt || self.modifiers.ctrl || self.modifiers.meta, stamp: self.finished })
++    }
++
++    /// ⏭️ Drops the published step.
++    pub fn advance(&mut self) {
++        self.steps.pop_front();
++    }
++
++    /// 🪟️ Strokes the overlay data in surface pixels.
++    pub fn draw(&self, scene: &mut Scene, subject: &PenSubject) {
++        let view = overlay::overlay(&self.state, context(subject));
++        let at = |p: [i64; 2]| subject.placement * Point::new(kernel::pixels(p[0]), kernel::pixels(p[1]));
++        let curve = |path: &mut BezPath, c: &kernel::Cubic| {
++            let start = at(c[0]);
++            path.move_to((start.x, start.y));
++            path.curve_to(at(c[1]), at(c[2]), at(c[3]));
++        };
++        let color = |[r, g, b, a]: [u8; 4]| Color::from_rgba8(r, g, b, a);
++        let mut outline = BezPath::new();
++        for cubic in &view.curves {
++            curve(&mut outline, cubic);
++        }
++        for (from, to) in view.lines.iter().map(|line| (at(line[0]), at(line[1]))) {
++            outline.move_to((from.x, from.y));
++            outline.line_to((to.x, to.y));
++        }
++        if let Some([x, y]) = view.cursor.map(|p| at(p)).map(|p| [p.x, p.y]) {
++            let reach = overlay::CURSOR_PIXELS as f64;
++            outline.move_to((x - reach, y));
++            outline.line_to((x + reach, y));
++            outline.move_to((x, y - reach));
++            outline.line_to((x, y + reach));
++        }
++        scene.stroke(&Stroke::new(3.0), Affine::IDENTITY, color(SHADE), None, &outline);
++        scene.stroke(&Stroke::new(1.5), Affine::IDENTITY, color(ACCENT), None, &outline);
++        if let Some(cubic) = &view.preview {
++            let mut preview = BezPath::new();
++            curve(&mut preview, cubic);
++            scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, color(ACCENT), None, &preview);
++        }
++        for handle in &view.handles {
++            let dot = Circle::new(at(handle.at), overlay::HANDLE_PIXELS as f64);
++            scene.fill(FillRule::NonZero, Affine::IDENTITY, color(if handle.grabbed { ACCENT } else { PAPER }), None, &dot);
++            scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, color(SHADE), None, &dot);
++        }
++        for anchor in &view.anchors {
++            let centre = at(anchor.at);
++            let half = overlay::ANCHOR_PIXELS as f64 / 2.0;
++            let fill = color(if anchor.focused { ACCENT } else { PAPER });
++            if anchor.smooth {
++                let dot = Circle::new(centre, half);
++                scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &dot);
++                scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, color(SHADE), None, &dot);
++            } else {
++                let square = Rect::new(centre.x - half, centre.y - half, centre.x + half, centre.y + half);
++                scene.fill(FillRule::NonZero, Affine::IDENTITY, fill, None, &square);
++                scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, color(SHADE), None, &square);
++            }
++            if anchor.focused {
++                scene.stroke(&Stroke::new(2.0), Affine::IDENTITY, color(ACCENT), None, &Circle::new(centre, overlay::FOCUS_PIXELS as f64 / 2.0));
++            }
++        }
++        if view.closing {
++            if let Some(first) = view.anchors.iter().rev().find(|anchor| anchor.first) {
++                scene.stroke(&Stroke::new(1.5), Affine::IDENTITY, color(PAPER), None, &Circle::new(at(first.at), overlay::FOCUS_PIXELS as f64 / 2.0 + 2.0));
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖊️pen-view/🧪️tests/🦀️.rs
+@@ -0,0 +1,28 @@
++//! 🧪️ Surface pixels reach the draft as layer pixels, and Enter queues one selection step.
++
++use super::*;
++
++#[test]
++fn three_clicks_and_enter_queue_a_selection_in_layer_pixels() {
++    let subject = PenSubject { layer_id: "layer".into(), target: "pixels", placement: Affine::new([2.0, 0.0, 0.0, 2.0, 100.0, 50.0]), extent: (64, 64) };
++    let mut view = PenView::default();
++    for [x, y] in [[120.0, 70.0], [220.0, 74.0], [180.0, 150.0]] {
++        view.pointer(&subject, PenPointer::Down, [x, y], PenModifiers::default(), None);
++        view.pointer(&subject, PenPointer::Up, [x, y], PenModifiers::default(), None);
++    }
++    assert!(view.key(&subject, "Enter", PenModifiers::default(), Some(PenLocale::En)).0);
++    let pending = view.pending().expect("a step");
++    let PenStep::Select { path, .. } = pending.step else { panic!("a selection step") };
++    assert_eq!(path, vec![[10.0, 10.0], [60.0, 12.0], [40.0, 50.0]]);
++    view.advance();
++    assert!(view.pending().is_none());
++}
++
++#[test]
++fn another_layer_drops_the_draft() {
++    let subject = PenSubject { layer_id: "one".into(), target: "pixels", placement: Affine::IDENTITY, extent: (64, 64) };
++    let mut view = PenView::default();
++    view.key(&subject, " ", PenModifiers::default(), None);
++    view.bind(Some(&PenSubject { layer_id: "two".into(), ..subject.clone() }));
++    assert!(!view.key(&PenSubject { layer_id: "two".into(), ..subject }, "Backspace", PenModifiers::default(), None).0);
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -77,6 +77,9 @@
+     /// 🔤️ (c) Preview/Effect — the text and shape gesture in flight, see [`content_tool`].
+     pub(super) content: content_tool::ContentToolState,
+     pub(super) navigation: navigation_tool::NavigationTool,
++    /// 🖊️ (c) Preview/Effect — the pen draft and the steps of a finished path, see [`pen_tool`].
++    pub(super) pen: semio_framework_surface_paint_pen::PenView,
++    pub(super) pen_language: Option<semio_framework_surface_paint_pen::PenLocale>,
+ }
+ 
+ impl Default for RasterHost {
+@@ -141,6 +144,8 @@
+             view_aids: ViewAidState::default(),
+             content: Default::default(),
+             navigation: Default::default(),
++            pen: Default::default(),
++            pen_language: None,
+         }
+     }
+ 
+@@ -205,6 +210,7 @@
+                 "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
+                 "zoomCanvas" => self.zoom_pointer_down(sx, sy),
+                 "addText" | "addShape" => self.content_pointer_down(sx, sy),
++                "selectPen" => self.pen_pointer(semio_framework_surface_paint_pen::PenPointer::Down, sx, sy),
+                 _ => {}
+             }
+         }
+@@ -223,6 +229,7 @@
+         }
+         self.transform_pointer_move(sx, sy);
+         self.content_pointer_move(sx, sy);
++        self.pen_pointer(semio_framework_surface_paint_pen::PenPointer::Move, sx, sy);
+         self.zoom_pointer_move(sx, sy);
+         let world = self.screen_to_world(sx, sy);
+         if let Some(gesture) = self.paint_gesture.as_mut() {
+@@ -234,7 +241,7 @@
+     }
+ 
+     pub fn pointer_up_screen(&mut self, sx: f64, sy: f64) {
+-        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); self.zoom_pointer_up(sx, sy); }
++        if !self.panning { self.transform_pointer_up(sx, sy); self.content_pointer_up(sx, sy); self.zoom_pointer_up(sx, sy); self.pen_pointer(semio_framework_surface_paint_pen::PenPointer::Up, sx, sy); }
+         self.panning = false;
+         self.pan_last = None;
+         let world = self.screen_to_world(sx, sy);
+@@ -267,6 +274,7 @@
+         self.transform_pointer_cancel();
+         self.content_cancel();
+         self.zoom_cancel();
++        self.pen_cancel();
+     }
+ 
+     /// 🧯️ Drops the gesture in flight; one that already streamed leaves the abort of its press to publish.
+@@ -325,7 +333,8 @@
+     }
+ 
+     pub fn set_active_utility(&mut self, utility: &str) {
+-        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();self.zoom_cancel();}
++        self.pen.remember_tool(utility);
++        if self.active_utility!=utility {self.abandon_paint_gesture();self.transform_reset();self.content_reset();self.zoom_cancel();self.pen.reset();}
+         self.active_utility = utility.to_string();
+     }
+ 
+@@ -440,6 +449,7 @@
+         let whole = isolated.is_none();
+         if transforming { self.transform_overlay(&mut scene); }
+         if whole { self.append_content_preview(&mut scene, cam); }
++        if whole { self.append_pen_overlay(&mut scene); }
+         self.append_view_aids(&mut scene);
+         self.zoom_overlay(&mut scene);
+         scene
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+@@ -76,6 +76,10 @@
+ mod navigation_tool;
+ pub use semio_framework_surface_paint_auto_pick::PickHit;
+ 
++#[path = "🕹️pen-tool/🦀️.rs"]
++mod pen_tool;
++pub use pen_tool::{PenPending, PenPhase, PenStep, PenStrokeTool};
++
+ #[path = "🎯️picking/🦀️.rs"]
+ mod picking;
+ #[cfg(test)]
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs
+@@ -52,6 +52,8 @@
+             pixel_tools: _,
+             transform: _,
+             navigation: _,
++            pen: _,
++            pen_language: _,
+             pan_last: _,
+             show_selection_chrome: _,
+             theme_clear: _,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! the chip row of `🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx`.
+ 
+ use super::*;
+-use semio_framework_surface::paint::{PixelKeyOutcome, TransformChipState};
++use semio_framework_surface::paint::{PenStrokeTool, PixelKeyOutcome, TransformChipState};
+ 
+ /// 🔘️ One control of the row.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -11,6 +11,12 @@
+     FlipVertical,
+     Apply,
+     Cancel,
++    MakeSelection,
++    Fill,
++    Stroke,
++    Discard,
++    Feather(bool),
++    StrokeWith(PenStrokeTool),
+ }
+ 
+ impl TransformChip {
+@@ -20,7 +26,12 @@
+             Self::FlipHorizontal => "h",
+             Self::FlipVertical => "v",
+             Self::Apply => "Enter",
+-            Self::Cancel => "Escape",
++            Self::Cancel | Self::Discard => "Escape",
++            Self::MakeSelection => "Enter",
++            Self::Fill => "f",
++            Self::Stroke => "k",
++            Self::Feather(_) => "w",
++            Self::StrokeWith(_) => "t",
+         }
+     }
+ 
+@@ -34,6 +45,24 @@
+             (Self::Apply, true) => "Anwenden",
+             (Self::Cancel, false) => "Cancel",
+             (Self::Cancel, true) => "Abbrechen",
++            (Self::MakeSelection, false) => "Make selection",
++            (Self::MakeSelection, true) => "Auswahl erstellen",
++            (Self::Fill, false) => "Fill",
++            (Self::Fill, true) => "Füllen",
++            (Self::Stroke, false) => "Stroke",
++            (Self::Stroke, true) => "Kontur",
++            (Self::Discard, false) => "Discard",
++            (Self::Discard, true) => "Verwerfen",
++            (Self::Feather(true), false) => "Feather: on",
++            (Self::Feather(true), true) => "Weiche Kante: an",
++            (Self::Feather(false), false) => "Feather: off",
++            (Self::Feather(false), true) => "Weiche Kante: aus",
++            (Self::StrokeWith(PenStrokeTool::Brush), false) => "Stroke with: Brush",
++            (Self::StrokeWith(PenStrokeTool::Brush), true) => "Kontur mit: Pinsel",
++            (Self::StrokeWith(PenStrokeTool::Pencil), false) => "Stroke with: Pencil",
++            (Self::StrokeWith(PenStrokeTool::Pencil), true) => "Kontur mit: Stift",
++            (Self::StrokeWith(PenStrokeTool::Eraser), false) => "Stroke with: Eraser",
++            (Self::StrokeWith(PenStrokeTool::Eraser), true) => "Kontur mit: Radierer",
+         }
+     }
+ }
+@@ -44,6 +73,11 @@
+     flips.chain([TransformChip::Apply, TransformChip::Cancel].into_iter().filter(|_| state.confirm)).collect()
+ }
+ 
++/// 🖊️ The controls of an open pen path, in reading order.
++pub fn pen_chips(options: Option<(bool, PenStrokeTool)>) -> Vec<TransformChip> {
++    options.map_or_else(Vec::new, |(feather, tool)| vec![TransformChip::MakeSelection, TransformChip::Fill, TransformChip::Stroke, TransformChip::Discard, TransformChip::Feather(feather), TransformChip::StrokeWith(tool)])
++}
++
+ /// 📐️ A row of `widths` right-aligned at the bottom of `bounds`, `gap` apart and from its edges.
+ pub fn transform_chip_layout(widths: &[f32], bounds: Rect, height: f32, gap: f32) -> Vec<Rect> {
+     let total = widths.iter().sum::<f32>() + gap * widths.len().saturating_sub(1) as f32;
+@@ -86,7 +120,11 @@
+ /// 🎛️ The controls `scene` shows now.
+ pub fn paint2d_transform_chips(scene: &UiComponentSceneNode) -> Vec<TransformChip> {
+     match scene.paint_2d.as_ref() {
+-        Some(paint) if paint.view_mode != "navigator" && paint.view_mode != "viewer" => transform_chips(chip_state(&scene.host_id)),
++        Some(paint) if paint.view_mode != "navigator" && paint.view_mode != "viewer" => {
++            let mut chips = transform_chips(chip_state(&scene.host_id));
++            chips.extend(pen_chips(with_raster_host_mut(&scene.host_id, |host| host.pen_options()).flatten()));
++            chips
++        }
+         _ => Vec::new(),
+     }
+ }
+@@ -118,7 +156,7 @@
+ /// ⌨️ Tab walks the row once the tool lets it through, Enter and Space press the focused control; `None` leaves the key to the tool.
+ pub(super) fn chip_key(scene: &UiComponentSceneNode, key: &PixelKeyInput<'_>, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<Option<bool>, semio_ui_action::BoundedActionFault> {
+     let chips = paint2d_transform_chips(scene);
+-    let current = paint2d_transform_chip_focus(&scene.host_id).and_then(|chip| chips.iter().position(|entry| *entry == chip));
++    let current = paint2d_transform_chip_focus(&scene.host_id).and_then(|chip| chips.iter().position(|entry| std::mem::discriminant(entry) == std::mem::discriminant(&chip)));
+     let focus = |chip: Option<TransformChip>| PAINT2D_CHIPS.with(|cell| cell.borrow_mut().entry(scene.host_id.to_string()).or_default().focus = chip);
+     if chips.is_empty() || key.ctrl || key.meta || key.alt {
+         focus(None);
+@@ -126,7 +164,8 @@
+     }
+     match key.key {
+         "Tab" => {
+-            if current.is_none() && !chip_state(&scene.host_id).tab_passes {
++            let pen = with_raster_host_mut(&scene.host_id, |host| host.pen_options()).flatten().is_some();
++            if current.is_none() && !pen && !chip_state(&scene.host_id).tab_passes {
+                 return Ok(None);
+             }
+             let next = transform_chip_step(current, chips.len(), key.shift).map(|at| chips[at]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+@@ -702,7 +702,7 @@
+  *
+  * @see [`write_paint2d_edit`] */
+ fn flush_paint2d_edit(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+-    let transformed = flush_paint2d_selection(scene, input)? | flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)?;
++    let transformed = flush_paint2d_selection(scene, input)? | flush_paint2d_transform(scene, input)? | flush_paint2d_content(scene, input)? | flush_paint2d_pen(scene, input)?;
+     let Some(edit) = with_raster_host_mut(&scene.host_id, |host| host.paint_edit().cloned()).flatten() else {
+         return Ok(transformed);
+     };
+@@ -753,6 +753,92 @@
+     })?;
+     batch.publish()?;
+     with_raster_host_mut(&scene.host_id, |host| host.take_content_edit());
++    Ok(true)
++}
++
++/** 🖊️ Publishes the next step of a finished pen path, one at a time and never while a selection is still on its way:
++ * the lasso through the pixel-selection pipeline, then `selectPixels` feather, `fillSelection` or `paintStroke`. */
++fn flush_paint2d_pen(scene: &UiComponentSceneNode, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
++    use semio_framework_surface::paint::{PenPhase, PenStep, PenStrokeTool};
++    if PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow().contains_key(&scene.host_id)) {
++        return Ok(false);
++    }
++    let Some(paint) = scene.paint_2d.as_ref() else { return Ok(false) };
++    let Some(pending) = with_raster_host_mut(&scene.host_id, |host| host.pen_step()).flatten() else {
++        return Ok(false);
++    };
++    let surface = scene.surface_id.as_str();
++    let layer = pending.layer_id.as_str();
++    match &pending.step {
++        PenStep::Select { path, .. } => {
++            let mode = if pending.merges { paint2d_pixel_merge_mode(pending.shift, pending.subtract, paint.selection_merge.as_deref()) } else { "replace" };
++            if let Some(intent) = with_raster_host_mut(&scene.host_id, |host| host.pixel_selection_intent_local(path)).flatten() {
++                PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow_mut().insert(scene.host_id.clone(), Paint2dPixelCandidate { utility: paint.active_utility.clone(), intent, method: "lasso".into(), mode: mode.into(), path: String::new(), cursor: 0, submitted: None, progress: (0, 0) }));
++            }
++        }
++        PenStep::Feather => {
++            let fields = [scene.controller_id.as_str(), "selectPixels", "surfaceId", surface, "layerId", layer, "target", pending.target, "method", "feather"];
++            let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
++            let mut batch = input.reserve_actions(1, bytes)?;
++            batch.action(&scene.controller_id, "selectPixels", bytes, |builder| {
++                builder.begin_object(None)?;
++                for (key, value) in [("surfaceId", surface), ("layerId", layer), ("target", pending.target), ("method", "feather")] {
++                    builder.string(Some(key), value)?;
++                }
++                builder.end_container()
++            })?;
++            batch.publish()?;
++        }
++        PenStep::Fill => {
++            let press = format!("pen:{}", pending.stamp);
++            let fields = [scene.controller_id.as_str(), "fillSelection", "surfaceId", surface, "layerId", layer, "press", press.as_str()];
++            let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
++            let mut batch = input.reserve_actions(1, bytes)?;
++            batch.action(&scene.controller_id, "fillSelection", bytes, |builder| {
++                builder.begin_object(None)?;
++                for (key, value) in [("surfaceId", surface), ("layerId", layer), ("press", press.as_str())] {
++                    builder.string(Some(key), value)?;
++                }
++                builder.end_container()
++            })?;
++            batch.publish()?;
++        }
++        PenStep::Paint { run, tool, xs, ys, phase } => {
++            let tool = match tool {
++                PenStrokeTool::Brush => "brush",
++                PenStrokeTool::Pencil => "pencil",
++                PenStrokeTool::Eraser => "eraser",
++            };
++            let phase = phase.map(|phase| match phase {
++                PenPhase::Stream => "stream",
++                PenPhase::Commit => "commit",
++            });
++            let gesture = format!("pen:{}:{run}", pending.stamp);
++            let mut fields = vec![scene.controller_id.as_str(), "paintStroke", "surfaceId", surface, "layerId", layer, "tool", tool, "xs", "ys", "gesture", gesture.as_str()];
++            fields.extend(phase.into_iter().flat_map(|phase| ["phase", phase]));
++            let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
++            let mut batch = input.reserve_actions(1, bytes)?;
++            batch.action(&scene.controller_id, "paintStroke", bytes, |builder| {
++                builder.begin_object(None)?;
++                for (key, value) in [("surfaceId", surface), ("layerId", layer), ("tool", tool), ("gesture", gesture.as_str())] {
++                    builder.string(Some(key), value)?;
++                }
++                for (key, values) in [("xs", xs), ("ys", ys)] {
++                    builder.begin_array(Some(key))?;
++                    for value in values {
++                        builder.number(None, *value)?;
++                    }
++                    builder.end_container()?;
++                }
++                if let Some(phase) = phase {
++                    builder.string(Some("phase"), phase)?;
++                }
++                builder.end_container()
++            })?;
++            batch.publish()?;
++        }
++    }
++    with_raster_host_mut(&scene.host_id, |host| host.advance_pen_step());
+     Ok(true)
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+@@ -787,6 +787,12 @@
+                         semio_ui_wgpu_input::KeyAction::ArrowDown => ("ArrowDown", false),
+                         semio_ui_wgpu_input::KeyAction::Escape => ("Escape", false),
+                         semio_ui_wgpu_input::KeyAction::Tab => ("Tab", false),
++                        semio_ui_wgpu_input::KeyAction::Backspace => ("Backspace", false),
++                        semio_ui_wgpu_input::KeyAction::Delete => ("Delete", false),
++                        semio_ui_wgpu_input::KeyAction::Home => ("Home", false),
++                        semio_ui_wgpu_input::KeyAction::End => ("End", false),
++                        semio_ui_wgpu_input::KeyAction::PageUp => ("PageUp", false),
++                        semio_ui_wgpu_input::KeyAction::PageDown => ("PageDown", false),
+                         _ => ("", false),
+                     };
+                     if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_map_retry_key(&target, key) {
+@@ -826,6 +832,27 @@
+                 return Ok(());
+             }
+         }
++        let plain = !modifiers.ctrl && !modifiers.meta && !modifiers.alt;
++        if idle && plain && action == semio_ui_wgpu_input::KeyAction::Tab {
++            if let Some((surface, _)) = self.as_session().retained_keyboard_focus() {
++                if semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_tab_would_leave(&surface, modifiers.shift) {
++                    self.chrome.chrome_build.focused_retained_surface = None;
++                    self.advance_keyboard_ring(!modifiers.shift, input);
++                    return Ok(());
++                }
++            }
++        }
++        if idle && plain && !modifiers.shift && action == semio_ui_wgpu_input::KeyAction::Enter && self.input.accessibility_focused_control_id.is_none() && self.as_session().retained_keyboard_focus().is_none() && self.docs.match_app_keybinding(&action, modifiers, &self.chrome).is_none() {
++            let enter = self.windows.active_window_id.clone().zip(ui_event_from_key_action(&semio_ui_wgpu_input::KeyAction::Tab, &PointerModifiers::default(), false));
++            if let Some((window, event)) = enter {
++                let commands = semio_renderer_wgpu_ui_engine::retained_ui_engine::dispatch_ui_event(&window, event, input);
++                self.chrome.chrome_build.note_content_focus_commands(&commands);
++                if self.as_session().retained_keyboard_focus().is_some() {
++                    self.settle.owe_settle();
++                    return Ok(());
++                }
++            }
++        }
+         if idle {
+             if let Some((surface, node)) = self.as_session().retained_keyboard_focus() {
+                 debug_log(&format!("[TRACE] wgpu-shell key routing surface={surface} node={node:?} action={action:?}"));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/📕️close-scene-pointer-and-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/📕️close-scene-pointer-and-dispatch/🦀️.rs
+@@ -529,6 +529,11 @@
+     commands
+ }
+ 
++/// 🚪️ Whether Tab from the focused node of `window_id` would wrap around its content.
++pub fn retained_tab_would_leave(window_id: &str, backwards: bool) -> bool {
++    UI_ENGINE.with(|cell| cell.borrow_mut().tab_would_leave(window_id, backwards))
++}
++
+ pub fn dispatch_ui_pointer_event(window_id: &str, pointer_id: ui_render::PointerId, event: semio_ui_wgpu_events::UiEvent, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Vec<semio_ui_wgpu_events::UiCommand> {
+     dispatch_presented_ui_pointer_event(window_id, pointer_id, event, input)
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs
+@@ -47,7 +47,7 @@
+     claim_scene_pointer_at, claim_scene_pointer_owner, close_ui_document_one,
+     dispatch_presented_ui_pointer_event, dispatch_ui_event, dispatch_ui_pointer_event,
+     register_clipped_retained_hit_targets, register_retained_hit_targets, release_scene_pointer,
+-    request_ui_document_close, retained_any_pointer_capture, retained_content_height, retained_map_retry_key, retained_paint2d_composite_utility, retained_paint2d_key, retained_tree_drop_places, retained_tree_drop_preview, retained_window_pointer_capture,
++    request_ui_document_close, retained_any_pointer_capture, retained_content_height, retained_tab_would_leave, retained_map_retry_key, retained_paint2d_composite_utility, retained_paint2d_key, retained_tree_drop_places, retained_tree_drop_preview, retained_window_pointer_capture,
+     retained_pointer_capture_window, retained_scene_target, retained_map_key, retained_scene_target_at, retained_canvas_pan_utility_at, retained_selection_cancellation,
+     scene_pointer_target_is_live, tree_window_measures,
+ };

@@ -767,6 +767,11 @@ export type World3dMarkerInteractionFields = {
 };
 //#endregion 🎯️WorldInteractionDomain
 //#endregion 🔖️World3dHost
+/** 🫥️ Whether edges also show behind faces: only in the see-through modes; every shaded mode hides hidden edges. */
+export function worldShadingShowsHiddenEdgesV1(shading: string | null | undefined): boolean {
+  return shading === "wireframe" || shading === "xray";
+}
+
 /** 🫥️ The factor on every surface's opacity for a selection lane's `shading` word, anything unknown being shaded. */
 export function worldShadingOpacityV1(shading: string | null | undefined): number {
   return shading === "wireframe" ? 0 : shading === "xray" ? 0.35 : 1;

@@ -1,0 +1,655 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:17:24
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:18:27
+@@ -33,7 +33,7 @@
+         artifact_schema: "raster.document",
+         factory: "RasterPngFileJobFactory",
+         factory_type: RasterPngFileJobFactory,
+-        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1) }
++        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1).rebasable() }
+     }
+ }
+ 
+@@ -61,7 +61,7 @@
+         InteractiveJobClassification::Migrated
+     }
+     fn execution_contract(&self) -> ToolExecutionContract {
+-        ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1)
++        ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1).rebasable()
+     }
+     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
+ }
+@@ -223,7 +223,7 @@
+         if self.json {
+             return self.step_json(input, cx);
+         }
+-        if !self.import.advance_candidate(None, input.snapshot.layers.len(), cx)? {
++        if !self.import.advance_candidate(None, u32::MAX as usize, cx)? {
+             let (stage, preview) = self.import.label();
+             return Ok(if self.import.waiting() { ArtifactCommandWorkStep::Pending { stage, preview } } else { ArtifactCommandWorkStep::Progress { stage, preview } });
+         }
+@@ -232,11 +232,18 @@
+         let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+         let notice = self.import.png.notice_with(None, locale);
+         let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+-        let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
++        let place = input.interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).and_then(|selection| selection.ids.last()).and_then(|anchor| placement::mark(&placement::rows(&input.snapshot.layers), anchor.as_str()));
++        let selection_bytes = place.as_ref().map_or(0, String::len) + notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
+         let mut emit = None;
+         admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: selection_bytes, release_bytes: 0, depth: 1 }, 1, |_, actual| {
+             let taken = self.import.mutations.take();
+-            let result = taken.ok_or_else(import_invalid).map(|artifact_mutations| {
++            let result = taken.ok_or_else(import_invalid).map(|mut artifact_mutations| {
++                for mutation in &mut artifact_mutations {
++                    if let RasterMutation::CreateLayer(created) = mutation {
++                        created.parent_id = place;
++                        break;
++                    }
++                }
+                 let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
+                 *actual = Some(selection_bytes);
+                 let effects = notice.map(|message| semio_framework::kernel::Effect::Notify { message }).into_iter().collect();
+@@ -307,5 +314,96 @@
+     }
+     fn terminal_frame_release_bytes(&self) -> Option<usize> {
+         self.terminal_is_empty().then_some(size_of::<Self>())
++    }
++}
++
++/// 📌️ Where a photo lands: directly above the layer that was active when the import began, found again by id.
++pub(crate) mod placement {
++    use semio_s_artifact_raster_raster_model::{RasterLayerNode, layer_clipping, layer_locked, layer_node_id};
++
++    /// 🧾️ One layer with the group that holds it and what decides whether a photo may land beside it.
++    pub(crate) struct Row {
++        pub(crate) id: String,
++        pub(crate) parent: Option<String>,
++        pub(crate) locked: bool,
++        pub(crate) clipping: bool,
++    }
++
++    /// 📚️ Every layer of the tree, siblings bottom to top.
++    pub(crate) fn rows(layers: &[RasterLayerNode]) -> Vec<Row> {
++        fn walk(layers: &[RasterLayerNode], parent: Option<&str>, out: &mut Vec<Row>) {
++            for layer in layers {
++                out.push(Row { id: layer_node_id(layer).to_string(), parent: parent.map(str::to_owned), locked: layer_locked(layer), clipping: layer_clipping(layer) });
++                if let RasterLayerNode::Group { id, children, .. } = layer {
++                    walk(children, Some(id), out);
++                }
++            }
++        }
++        let mut out = Vec::new();
++        walk(layers, None, &mut out);
++        out
++    }
++
++    fn find<'a>(rows: &'a [Row], id: &str) -> Option<&'a Row> {
++        rows.iter().find(|row| row.id == id)
++    }
++
++    /// 🔒️ The outermost locked group among `from` and its ancestors.
++    fn sealed<'a>(rows: &'a [Row], mut from: Option<&'a str>) -> Option<&'a Row> {
++        let mut outermost = None;
++        while let Some(row) = from.and_then(|id| find(rows, id)) {
++            if row.locked {
++                outermost = Some(row);
++            }
++            from = row.parent.as_deref();
++        }
++        outermost
+     }
++
++    /// ⬆️ The place directly above `row` and every layer clipped onto its stack.
++    fn above(rows: &[Row], row: &Row) -> (Option<String>, usize) {
++        let mut siblings = rows.iter().filter(|other| other.parent == row.parent).enumerate().skip_while(|(_, other)| other.id != row.id);
++        let below = siblings.next().map_or(0, |(at, _)| at + 1);
++        (row.parent.clone(), below + siblings.take_while(|(_, other)| other.clipping).count())
++    }
++
++    /// 🔖️ The anchor and its group, held in the pending mutation until publication; `None` without a live anchor.
++    pub(crate) fn mark(rows: &[Row], anchor: &str) -> Option<String> {
++        let row = find(rows, anchor)?;
++        Some(format!("{anchor}\u{1f}{}", row.parent.as_deref().unwrap_or_default()))
++    }
++
++    /// 🎯️ Above the anchor's clipping stack, else the top of its group, else the very top; never inside a locked group.
++    pub(crate) fn resolve(rows: &[Row], mark: &str) -> (Option<String>, usize) {
++        let (anchor, group) = mark.split_once('\u{1f}').unwrap_or((mark, ""));
++        if let Some(row) = find(rows, anchor) {
++            return above(rows, sealed(rows, row.parent.as_deref()).unwrap_or(row));
++        }
++        match find(rows, group) {
++            Some(row) => sealed(rows, Some(&row.id)).map_or_else(|| (Some(row.id.clone()), u32::MAX as usize), |locked| above(rows, locked)),
++            None => (None, u32::MAX as usize),
++        }
++    }
++
++    #[cfg(test)]
++    mod tests {
++        use super::Row;
++
++        #[test]
++        fn a_photo_lands_above_its_anchor_or_at_the_nearest_open_top() {
++            let law: serde_json::Value = serde_json::from_str(include_str!("📌️placement/fixture.json")).unwrap();
++            let rows = |value: &serde_json::Value| {
++                value.as_array().unwrap().iter().map(|row| {
++                    let flags = row[2].as_str().unwrap_or_default();
++                    Row { id: row[0].as_str().unwrap().to_owned(), parent: row[1].as_str().map(str::to_owned), locked: flags.contains("locked"), clipping: flags.contains("clipping") }
++                }).collect::<Vec<_>>()
++            };
++            for case in law["cases"].as_array().unwrap() {
++                let mark = super::mark(&rows(&law["start"]), case["anchor"].as_str().unwrap()).unwrap();
++                let (group, index) = super::resolve(&rows(&case["live"]), &mark);
++                assert_eq!(group.as_deref(), case["group"].as_str(), "{}", case["name"]);
++                assert_eq!(index, case["index"].as_u64().map_or(u32::MAX as usize, |index| index as usize), "{}", case["name"]);
++            }
++        }
++    }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:17:24
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:18:27
+@@ -574,6 +574,35 @@
+     }
+ 
+     /// 🎯️ See `args_bridge` — without this override the trait default refuses every shell action.
++    fn admit_rebased_publication(_snapshot: &RasterSnapshot, mutations: &[RasterMutation], _locale: &str) -> Result<bool, Fault> {
++        let appends = !mutations.is_empty() && mutations.iter().all(|mutation| match mutation {
++            RasterMutation::AddLayerAsset(_) => true,
++            RasterMutation::CreateLayer(created) => created.index == u32::MAX as usize,
++            _ => false,
++        });
++        if !appends || !mutations.iter().any(|mutation| matches!(mutation, RasterMutation::CreateLayer(_))) {
++            return Ok(false);
++        }
++        Ok(true)
++    }
++
++    fn place_publication(snapshot: &RasterSnapshot, mutations: &mut [RasterMutation]) -> Option<String> {
++        mutations.iter_mut().find_map(|mutation| match mutation {
++            RasterMutation::CreateLayer(created) if created.index == u32::MAX as usize && created.parent_id.as_deref().is_some_and(|parent| parent.contains('\u{1f}')) => {
++                let place = created.parent_id.take()?;
++                (created.parent_id, created.index) = file_import::placement::resolve(&file_import::placement::rows(&snapshot.layers), &place);
++                Some(place)
++            }
++            _ => None,
++        })
++    }
++
++    fn unplace_publication(mutations: &mut [RasterMutation], place: String) {
++        if let Some(RasterMutation::CreateLayer(created)) = mutations.iter_mut().find(|mutation| matches!(mutation, RasterMutation::CreateLayer(_))) {
++            (created.parent_id, created.index) = (Some(place), u32::MAX as usize);
++        }
++    }
++
+     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
+         if let Some(fault) = original_fault.take() { return Err(fault); }
+         if action == "importPngFile" {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:18:27
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml	2026-12-24 14:18:27
+@@ -38,6 +38,7 @@
+ semio-s-artifact-raster-raster-examples = { workspace = true }
+ semio-s-artifact-raster-raster-host = { workspace = true }
+ semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
++semio-s-artifact-raster-raster-io-formats = { workspace = true }
+ semio-s-artifact-raster-raster-io-tile-import = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs	2026-12-24 14:18:27
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs	2026-12-24 14:18:27
+@@ -6,5 +6,6 @@
+ include!("../🔬️unit/🧰️prelude/🦀️.rs");
+ include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+ include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/🔁️import-rebase/🦀️.rs");
+ include!("../🔬️unit/🗂️stored-references/🦀️.rs");
+ include!("../🔬️unit/📏️folder-import/🦀️.rs");
+--- a/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs	2026-12-24 14:17:24
+@@ -267,9 +267,28 @@
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum ToolFreshnessPolicy {
+     ValidateImmediatelyBeforeExposure,
++    /// 🔁️ The result depends on the command's own input only: a document that moved before publication began is adopted and the result published on top.
++    RebaseBeforeExposure,
+ }
+ 
+ impl ToolExecutionContract {
++    /// 🔁️ Declares that this operation only adds to the document, so another edit never discards its prepared result.
++    pub const fn rebasable(mut self) -> Self {
++        self.freshness = ToolFreshnessPolicy::RebaseBeforeExposure;
++        self
++    }
++
++    /// 📌️ Withdraws [`Self::rebasable`]: the result belongs to the document it was prepared against.
++    pub const fn strict(mut self) -> Self {
++        self.freshness = ToolFreshnessPolicy::ValidateImmediatelyBeforeExposure;
++        self
++    }
++
++    /// 🔁️ Whether a moved document may be adopted before publication.
++    pub const fn rebases(&self) -> bool {
++        matches!(self.freshness, ToolFreshnessPolicy::RebaseBeforeExposure)
++    }
++
+     pub const INTERACTIVE_MAX_STEP_MICROS: u32 = 8_000;
+ 
+     pub const fn resumable(max_raw_wire_bytes: usize, max_decoded_items: usize, max_work_units_per_step: u64, max_output_bytes: usize, max_step_micros: u32, checkpoint_every_steps: u32, progress_every_steps: u32) -> Self {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-24 14:17:24
+@@ -889,6 +889,14 @@
+     async fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
+         Err(MediaError::NotImplemented)
+     }
++    /// 🔁️ Judges the mutations of a rebasable operation against the document that moved meanwhile: `true` publishes them on it, `false` keeps the operation strict, a fault refuses it.
++    fn admit_rebased_publication(_snapshot: &Self::Snapshot, _mutations: &[Self::Mutation], _locale: &str) -> Result<bool, Fault> { Ok(false) }
++
++    /// 📌️ Turns a relative place in a rebasable operation's mutations into the live document's own, right before they are admitted; the answer undoes it when admission is not funded.
++    fn place_publication(_snapshot: &Self::Snapshot, _mutations: &mut [Self::Mutation]) -> Option<String> { None }
++    /// ↩️ Restores the relative place [`Self::place_publication`] resolved.
++    fn unplace_publication(_mutations: &mut [Self::Mutation], _place: String) {}
++
+     /// 📥️ Declares one exact binary archive input independently of natural-file export.
+     fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-24 14:17:24
+@@ -659,6 +659,14 @@
+     fn decode_natural_file(_bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
+         Err(MediaError::NotImplemented)
+     }
++
++    /// 🔁️ Judges the mutations of a rebasable operation against the document that moved meanwhile: `true` publishes them on it, `false` keeps the operation strict, a fault refuses it.
++    fn admit_rebased_publication(_snapshot: &Self::Snapshot, _mutations: &[Self::Mutation], _locale: &str) -> Result<bool, Fault> { Ok(false) }
++
++    /// 📌️ Turns a relative place in a rebasable operation's mutations into the live document's own, right before they are admitted; the answer undoes it when admission is not funded.
++    fn place_publication(_snapshot: &Self::Snapshot, _mutations: &mut [Self::Mutation]) -> Option<String> { None }
++    /// ↩️ Restores the relative place [`Self::place_publication`] resolved.
++    fn unplace_publication(_mutations: &mut [Self::Mutation], _place: String) {}
+ 
+     /// 📥️ Declares one exact binary archive input independently of natural-file export.
+     fn original_archive_media_type(_port: &str, _format_kind: &str) -> Option<semio_framework::MediaType> { None }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-24 14:17:24
+@@ -481,7 +481,16 @@
+     }
+     async fn decode_natural_file(bytes: &[u8]) -> Result<Self::Snapshot, MediaError> {
+         E::decode_natural_file(bytes)
++    }
++    fn admit_rebased_publication(snapshot: &Self::Snapshot, mutations: &[Self::Mutation], locale: &str) -> Result<bool, Fault> {
++        E::admit_rebased_publication(snapshot, mutations, locale)
+     }
++    fn place_publication(snapshot: &Self::Snapshot, mutations: &mut [Self::Mutation]) -> Option<String> {
++        E::place_publication(snapshot, mutations)
++    }
++    fn unplace_publication(mutations: &mut [Self::Mutation], place: String) {
++        E::unplace_publication(mutations, place)
++    }
+     fn original_archive_media_type(port: &str, format_kind: &str) -> Option<semio_framework::MediaType> {
+         E::original_archive_media_type(port, format_kind)
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 14:17:24
+@@ -94,6 +94,16 @@
+         #[cfg(target_arch="wasm32")]
+         if let Some(now_ms)=semio_framework_job::default_now_ms(){semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get))).pump(now_ms);}
+         match failure{Some(failure)=>Err(failure.into()),None=>Ok(())}
++    }
++
++    /// 📌️ After the document itself was replaced, no pending result may move onto the new one.
++    pub fn pin_typed_operations_to_their_document(&mut self) {
++        for slot in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
++            let Some(id) = self.tool_operations.entries_from(slot).next().map(|(_, (id, _))| *id) else { continue };
++            if let Some(mounted) = self.tool_operations.get_mut(id) {
++                mounted.contract = mounted.contract.map(semio_framework::ToolExecutionContract::strict);
++            }
++        }
+     }
+ 
+     /// 🎯️ The next mounted operation this turn's one publication unit can actually advance, taken from
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 14:17:24
+@@ -26,7 +26,7 @@
+             && contract.max_step_micros != 0
+             && contract.max_step_micros < semio_framework::ToolExecutionContract::INTERACTIVE_MAX_STEP_MICROS
+             && matches!(contract.cancellation, semio_framework::ToolCancellationPolicy::PerOperation)
+-            && matches!(contract.freshness, semio_framework::ToolFreshnessPolicy::ValidateImmediatelyBeforeExposure)
++            && matches!(contract.freshness, semio_framework::ToolFreshnessPolicy::ValidateImmediatelyBeforeExposure | semio_framework::ToolFreshnessPolicy::RebaseBeforeExposure)
+             && matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable | semio_framework::ToolExecutionShape::BoundedFirstStep | semio_framework::ToolExecutionShape::BoundedOneShot);
+         if !exact {
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.incomplete-operation-authority"), format!("typed command '{}' has no complete bounded prepare/reducer/commit authority", admission.verb)));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-24 14:17:24
+@@ -170,7 +170,29 @@
+             self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
+                 .is_none_or(|live| !authority.matches_committed(&live))
+         });
+-        if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {
++        let rebasable = !stale_window_config && mounted.pending_artifact_publication.is_none() && mounted.contract.is_some_and(|contract| contract.rebases());
++        if rebasable && self.stores.store.open_transaction().is_some() {
++            mounted.publication_stall_streak = 0;
++            note_publication_wait(op, "the rebasable publication waits for the open tool transaction to close", [live_generation, 0, 0]);
++            return Ok(());
++        }
++        if rebasable && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
++            let locale = mounted.meta.view_state.as_deref().map_or("en", |view| view.locale.as_str());
++            let verdict = match mounted.publication.as_ref() {
++                Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) => A::admit_rebased_publication(self.stores.store.snapshot_ref(), &emit.artifact_mutations, locale),
++                _ => Ok(false),
++            };
++            match verdict {
++                Ok(true) => {
++                    mounted.artifact_generation = live_generation;
++                    mounted.canonical_revision = live_revision;
++                }
++                Ok(false) => {}
++                Err(fault) => return self.end_publication(mounted, cx, fault.code.as_str(), &fault.message),
++            }
++        }
++        let adopted = mounted.contract.is_some_and(|contract| contract.rebases()) && mounted.canonical_revision == live_revision && mounted.artifact_generation == live_generation;
++        if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config {
+             let message = if stale_window_config {
+                 "typed-operation pending publication rejected a stale window configuration root"
+             } else {
+@@ -508,6 +530,7 @@
+                     }
+                     let streams=emit.transaction_phase==TransactionPhase::Stream;
+                     let outbound=self.stores.store.backbone_ref().is_some();
++                    let mut placed = None;
+                     let admitted = if self.media.original_picker.as_ref().is_some_and(|owner|
+                         owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+                         if !emit.artifact_mutations.is_empty() || emit.transaction.is_some() || streams {
+@@ -519,6 +542,7 @@
+                             self.tools.tool_controller_id(), Some(&mounted.verb), None, retained,
+                         )
+                     } else {
++                        placed = A::place_publication(self.stores.store.snapshot_ref(), &mut emit.artifact_mutations);
+                         self.stores.store.admit_apply_batch_with_pages(mounted.operation.operation,mounted.artifact_generation,mounted.canonical_revision,&mut mounted.actor_capture,&mut emit.artifact_mutations,&mut emit.artifact_mutation_pages,HistoryLane::Document,self.stores.artifact_one_item_factory.as_ref(),&mut emit.transaction,Some(&mounted.verb),None,outbound,retained)
+                     };
+                     let admitted = match admitted {
+@@ -534,7 +558,7 @@
+                         emit.transaction_phase=TransactionPhase::Commit;
+                         mounted.publication_ownership_progress=Some((retained,ownership));
+                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Artifact(publication));
+-                    }else{note_publication_wait(op,"the artifact batch admission was not funded (retained items, copy bytes, capacity bytes)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,retained.maximum_capacity_bytes as u64]);}
++                    }else{if let Some(place)=placed{A::unplace_publication(&mut emit.artifact_mutations,place);}note_publication_wait(op,"the artifact batch admission was not funded (retained items, copy bytes, capacity bytes)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,retained.maximum_capacity_bytes as u64]);}
+                     return Ok(());
+                 }
+                 if !emit.child_emits.is_empty() {
+@@ -658,11 +682,15 @@
+     }
+     /// 🛑️ Cancels one mounted publication whose captured root a newer commit superseded, as a benign `interactive-job.stale` terminal fault.
+     fn cancel_stale_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, message: &'static str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++        self.end_publication(mounted, cx, "interactive-job.stale", message)
++    }
++    /// 🧾️ Cancels one mounted publication under the terminal fault it is refused with.
++    fn end_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, code: &str, message: &str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+             let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of_val(&mounted.terminal_fault), depth: 1, ..Default::default() };
+             cx.with_original_retirement(|cx| {
+                 semio_framework_job::close_original_retained_step(cx, demand, |_| {
+                     mounted.terminal_fault = Some(semio_plugin_decl_app::completion_fault::borrowed_report(
+-                        FaultOrigin::Framework, "interactive-job.stale", semio_framework::Severity::Error,
++                        FaultOrigin::Framework, code, semio_framework::Severity::Error,
+                         message, false,
+                     ));
+                     mounted.cancellation_lease.as_ref().expect("claimed publication lease").cancel();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs	2026-12-24 14:17:24
+@@ -28,6 +28,7 @@
+         let actor = self.stores.store.local_actor_id().clone();
+         let incarnation=&mut self.child_composition.document_incarnation;
+         self.stores.store.reset_with_root_commit(loaded_with_app_dialect::<A>(envelope),||*incarnation=next_incarnation).await.map_err(|error| error.into_fault())?;
++        self.tools.pin_typed_operations_to_their_document();
+         self.pending.commit_document_window_reset(&mut self.stores, &mut self.history, &mut window_reset, self.tools.tool_cancellations.scope_generation(), cx)?;
+         assert_eq!(self.stores.store.local_actor_id(), &actor, "pure head retains its opened actor");
+         self.history.invalidate_cache();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs	2026-12-24 14:17:24
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs	2026-12-24 14:17:24
+@@ -637,6 +637,7 @@
+             Err(_) => unreachable!("prevalidated publication cannot reject inside its non-suspending commit boundary"),
+         };
+         self.child_composition.document_incarnation = next_document_incarnation.expect("incarnation exhaustion was rejected before commit");
++        self.tools.pin_typed_operations_to_their_document();
+         assert_eq!(self.stores.store.local_actor_id(), &local_actor, "document replacement retains its opened actor");
+         self.stores.store.enable_convergence_early_exit();
+         self.stores.store.defer_remote_replays(Some(time_travel::time_travel_replay_turn_budget()));
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:18:27
+@@ -0,0 +1,219 @@
++/// 📥️ Stages a `side`² photo on `app` for `actor` and answers the admitted operation.
++async fn rebase_admit(app: &mut context::RasterAppFixture, actor: &str, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, side: u32) -> (u64, u64) {
++    let png = semio_framework_pixels::encode_png_rgba8(side, side, &vec![200_u8; (side * side * 4) as usize]).expect("png");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&png));
++    let meta = semio_plugin::artifact_app_laws::meta(actor);
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    let mut admitted = None;
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
++        let response = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged PNG command dispatch");
++        if let (Some(operation), Some(generation)) = (response.output.get("operationId").and_then(|value| value.as_str()), response.output.get("generation").and_then(|value| value.as_str())) {
++            admitted = Some((operation.parse::<u64>().expect("operation id"), generation.parse::<u64>().expect("generation")));
++        }
++    }
++    admitted.expect("the final PNG chunk admits an operation")
++}
++
++/// ⏭️ Drives `turns` turns of whatever is mounted.
++async fn rebase_drive(app: &mut context::RasterAppFixture, actor: &str, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, turns: usize) {
++    use semio_plugin::PluginApp;
++    let mut blobs = context::Blobs::new();
++    for _ in 0..turns {
++        if !app.has_pending_typed_operations() {
++            break;
++        }
++        if let Ok((receipt, _, _)) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, semio_plugin::artifact_app_laws::meta(actor).instance_id, raster_mounted_owner_policy(), identity, app.1.cx(), 1).await {
++            let mut effects = receipt.effects;
++            context::answer_blobs(&mut blobs, &mut effects);
++        }
++    }
++}
++
++/// 📤️ Admits `command` without settling it, so it publishes while an import is mounted.
++async fn rebase_edit(app: &mut context::RasterAppFixture, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, command: RasterCommand) {
++    let mut action = semio_plugin::artifact_app_laws::meta("local");
++    action.view_state = Some(context::raster_view_state().into());
++    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, raster_mounted_owner_policy(), identity, app.1.cx()).await.expect("the edit is admitted");
++}
++
++fn rebase_identity() -> semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'static> {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++    let observer: &'static mut Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    EntityIdentityAuthority::new(1usize << 24, observer).expect("host authoring identity admission")
++}
++
++fn rebase_layers(app: &context::RasterAppFixture) -> usize {
++    let snapshot = app.snapshot().expect("the live document");
++    let count = snapshot.layers.len();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    count
++}
++
++/// 🖱️ Adds a layer and applies the selection the add asks its host for, so the next import is anchored on it.
++async fn rebase_add_active(app: &mut context::RasterAppFixture, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> String {
++    use semio_plugin::PluginApp;
++    let added = context::dispatch(app, RasterCommand::AddLayer(semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer { kind: "pixel".into() })).await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    for effect in added.requested_effects {
++        if let semio_framework::kernel::Effect::DispatchAction { action, args, .. } = effect {
++            let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, &action, args, &meta, identity, app.1.cx(), policy.close).await.expect("the selection is admitted");
++            semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("the selection commits");
++            semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, identity, app.1.cx()).await.expect("the selection settles");
++        }
++    }
++    let snapshot = app.snapshot().expect("the live document");
++    let layer = snapshot.layers.last().map(|layer| semio_s_artifact_raster_raster_model::layer_node_id(layer).to_owned()).expect("the added layer");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    let interaction = app.0.interaction_state().await;
++    assert_eq!(interaction.selection.get("layers").map(|selection| selection.ids.as_slice()), Some(&[layer.clone()][..]), "the added layer is the active one");
++    layer
++}
++
++/// 🧪️ One photo import with `edit` landing while it is still preparing: the layers once settled and after one undo.
++async fn import_around(edit: &str, cancel: bool) -> (usize, usize) {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity: EntityIdentityAuthority<'static> = rebase_identity();
++    let mut app = context::app().await;
++    rebase_add_active(&mut app, &mut identity).await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let close = raster_mounted_owner_policy().close;
++    let (operation, generation) = rebase_admit(&mut app, "local", &mut identity, 64).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
++    assert!(app.has_pending_typed_operations(), "the edit must land while the import is preparing");
++    let before = app.0.stores.store.content_revision_now();
++    match edit {
++        "add" => rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await,
++        "stroke" => {
++            let snapshot = app.snapshot().expect("the live document");
++            let layer_id = semio_s_artifact_raster_raster_model::layer_node_id(&snapshot.layers[0]).to_owned();
++            semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++            rebase_edit(&mut app, &mut identity, RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, gesture: None })).await;
++        }
++        _ => {
++            let undo = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: meta.instance_id.to_string() }, command_id: "undo".into() };
++            let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &undo, None, None, &meta, &mut identity, app.1.cx(), close).await.expect("undo admission");
++            semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
++        }
++    }
++    for _ in 0..64 {
++        if app.0.stores.store.content_revision_now() != before {
++            break;
++        }
++        rebase_drive(&mut app, "local", &mut identity, 1).await;
++    }
++    assert!(app.0.stores.store.content_revision_now() != before, "the edit publishes first");
++    assert!(app.has_pending_typed_operations(), "the import is still preparing when the document moves");
++    if cancel {
++        let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
++        semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut identity, app.1.cx(), close).await.expect("exact import cancellation");
++    }
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert!(!app.has_pending_typed_operations(), "the import retires");
++    let snapshot = app.snapshot().expect("the settled document");
++    let photo_at = snapshot.layers.iter().position(|layer| matches!(layer, RasterLayerNode::Pixel { image_key: Some(_), .. }));
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    let expected = match (cancel, edit) {
++        (true, _) => None,
++        (_, "undo") => Some(0),
++        _ => Some(1),
++    };
++    assert_eq!(photo_at, expected, "the photo sits directly above the layer that was active, or on top once that layer is gone");
++    let settled = rebase_layers(&app);
++    context::history(&mut app, "undo").await;
++    (settled, rebase_layers(&app))
++}
++
++/// ➕️ Another edit during an import keeps both; the import is one undo step on top of it.
++#[semio_framework_async_macros::async_test]
++async fn an_edit_during_an_import_keeps_the_photo_on_top_of_it() {
++    assert_eq!(import_around("add", false).await, (3, 2));
++}
++
++/// 🖌️ A brush stroke during an import stays, and undoing once removes only the photo.
++#[semio_framework_async_macros::async_test]
++async fn a_stroke_during_an_import_keeps_the_stroke_and_the_photo() {
++    assert_eq!(import_around("stroke", false).await, (2, 1));
++}
++
++/// ↩️ An undo during an import holds and the photo still arrives as one undo step after it.
++#[semio_framework_async_macros::async_test]
++async fn an_undo_during_an_import_keeps_the_photo() {
++    assert_eq!(import_around("undo", false).await, (1, 0));
++}
++
++/// 🛑️ Cancelling with the admitted generation after the document moved publishes nothing.
++#[semio_framework_async_macros::async_test]
++async fn an_import_cancelled_after_an_edit_publishes_nothing() {
++    assert_eq!(import_around("add", true).await.0, 2);
++}
++
++/// 🛑️ The admitted generation still cancels once the publication has adopted the moved document.
++#[semio_framework_async_macros::async_test]
++async fn an_import_cancelled_while_publishing_on_a_moved_document_publishes_nothing() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let (operation, generation) = rebase_admit(&mut app, "local", &mut identity, 64).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
++    rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    for _ in 0..100_000 {
++        if app.0.typed_operation_diagnostic().contains(" Publishing ") && rebase_layers(&app) == 1 {
++            break;
++        }
++        rebase_drive(&mut app, "local", &mut identity, 1).await;
++    }
++    rebase_drive(&mut app, "local", &mut identity, 1).await;
++    assert!(app.has_pending_typed_operations(), "the publication is still running");
++    let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
++    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("the admitted generation still cancels");
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert_eq!(rebase_layers(&app), 1, "only the edit remains");
++}
++
++/// 🗑️ The anchor deleted during the import: the photo still arrives, on top.
++#[semio_framework_async_macros::async_test]
++async fn a_deleted_anchor_puts_the_photo_on_top() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::delete_layer::DeleteLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    let anchor = rebase_add_active(&mut app, &mut identity).await;
++    rebase_admit(&mut app, "local", &mut identity, 64).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
++    rebase_edit(&mut app, &mut identity, RasterCommand::DeleteLayer(DeleteLayer { layer_id: anchor })).await;
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert_eq!(rebase_layers(&app), 1, "the photo is the only layer");
++}
++
++/// 📄️ A raster JSON import was prepared against the document it read: an edit meanwhile discards it instead of rebasing its ids and expected values.
++#[semio_framework_async_macros::async_test]
++async fn a_json_import_stays_strict_when_the_document_moves() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    for _ in 0..8 {
++        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    }
++    let source = app.snapshot().expect("the source document");
++    let json = semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&source).expect("raster json export");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(source);
++    let payload = format!("data:application/json;base64,{}", semio_framework_io_base64::base64_standard_encode(&json));
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("example.json", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
++    }
++    assert!(app.has_pending_typed_operations(), "the import is admitted");
++    rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++    assert!(!app.has_pending_typed_operations(), "the outdated import retires");
++    assert_eq!(rebase_layers(&app), 9, "the edit holds and no layer of the outdated document arrives");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/📌️placement/fixture.json	2026-12-24 14:18:27
+@@ -0,0 +1,17 @@
++{
++  "start": [["base", null], ["folder", null], ["inner", "folder"], ["upper", "folder"], ["top", null]],
++  "cases": [
++    {"name": "above the anchor", "anchor": "base", "live": [["base", null], ["new", null], ["top", null]], "group": null, "index": 1},
++    {"name": "above the anchor inside its group", "anchor": "inner", "live": [["folder", null], ["below", "folder"], ["inner", "folder"], ["upper", "folder"]], "group": "folder", "index": 2},
++    {"name": "follows an anchor moved out of its group", "anchor": "inner", "live": [["folder", null], ["inner", null]], "group": null, "index": 2},
++    {"name": "anchor gone, top of its group", "anchor": "inner", "live": [["folder", null], ["upper", "folder"]], "group": "folder", "index": null},
++    {"name": "anchor and group gone, the very top", "anchor": "inner", "live": [["base", null], ["top", null]], "group": null, "index": null},
++    {"name": "above the whole clipping stack of the anchor", "anchor": "base", "live": [["base", null], ["shade", null, "clipping"], ["light", null, "clipping"], ["top", null]], "group": null, "index": 3},
++    {"name": "above the stack when the anchor itself is clipped", "anchor": "base", "live": [["under", null], ["base", null, "clipping"], ["shade", null, "clipping"], ["top", null]], "group": null, "index": 3},
++    {"name": "outside a locked group", "anchor": "inner", "live": [["base", null], ["folder", null, "locked"], ["inner", "folder"], ["top", null]], "group": null, "index": 2},
++    {"name": "outside the outermost of nested locked groups and above what is clipped onto it", "anchor": "inner", "live": [["outer", null, "locked"], ["folder", "outer", "locked"], ["inner", "folder"], ["shade", null, "clipping"], ["top", null]], "group": null, "index": 2},
++    {"name": "stays in the open group around a locked one", "anchor": "inner", "live": [["outer", null], ["folder", "outer", "locked"], ["inner", "folder"], ["next", "outer"]], "group": "outer", "index": 1},
++    {"name": "a locked anchor outside a locked group keeps its place below", "anchor": "base", "live": [["base", null, "locked"], ["top", null]], "group": null, "index": 1},
++    {"name": "anchor gone from a locked group", "anchor": "inner", "live": [["folder", null, "locked"], ["upper", "folder"], ["top", null]], "group": null, "index": 1}
++  ]
++}

@@ -1,19 +1,79 @@
-/** 🔔️ An effect pass discarded by the owner check is reported through the notice channel in en and de, never silently. */
-import { describe, expect, it } from "vitest";
+/** 🔔️ The effect executor reports what a person loses when the owner check discards a pass, stays silent for work nobody asked
+ * for, keeps a program's own first follow-up once its document is mounted and ignores an overtaken utility answer. */
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import vocabulary from "../../🧱️elements/🏛️ShellHost/📣️dropped-host-effects/🔣️.json";
-import { DROPPED_HOST_EFFECTS_CODE_V1, droppedHostEffectsNoticeTextV1, reportDroppedHostEffectsV1 } from "../../🧱️elements/🏛️ShellHost/📣️dropped-host-effects/🟦️.ts";
+import { droppedHostEffectsNoticeTextV1, reportDroppedHostEffectsV1 } from "../../🧱️elements/🏛️ShellHost/📣️dropped-host-effects/🟦️.ts";
+import { noteAuthorUtilityV1 } from "../../🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
+import { useApplyHostEffects } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts";
+
+const ORIGIN = { pluginId: "p", appId: "a", controllerId: "c", sessionInstanceId: 1, document: null };
+const MOUNTED = { ...ORIGIN, document: { runtimeKey: "r", clientInstanceId: "i", scope: null } };
+const INPUTS = [{ inputSeq: 1, origin: "user", causedBy: null }, { inputSeq: 2, origin: "guest", causedBy: null }] as const;
+
+function executor(current: (owner: any, call: number) => boolean) {
+  const notices: string[] = [], registers: string[] = [], owners: any[] = [];
+  let calls = 0;
+  const core: any = {
+    applyHostEffectsRef: { current: async () => {} }, contributorInstancesRef: { current: new Map() }, sealedInstancesRef: { current: { sealed: () => false } },
+    dropForSealedInstance: () => false, isCurrentEffectOwner: (owner: any) => (owners.push(owner), current(owner, calls++)), uiLocaleRef: { current: "en" },
+    showTransientNoticeRef: { current: (message: string) => notices.push(message) }, inputLedgerRef: { current: { recent: () => INPUTS } },
+    captureProgramEffectOwner: () => ({ presentation: MOUNTED, source: MOUNTED }), loadedPluginsRef: { current: [] }, loadedPlugins: [],
+    activeWindowIdRef: { current: "w" }, writeUtilityRegister: (windowId: string, utilityId: string | null) => registers.push(`${windowId}:${utilityId}`),
+    dispatch: () => {}, shellStateRef: { current: { pluginRuntime: { session: null } } }, sessionRef: { current: null }, spawnedAppsRef: { current: [] },
+  };
+  renderToString(createElement(() => { useApplyHostEffects(core); return null; }));
+  const session: any = { pluginId: "p", instanceId: 1, viewState: {}, app: { id: "a", controllerId: "c", windowKinds: [] } };
+  const run = (effects: readonly unknown[], inputSeq: number | null, origin: unknown = null) => core.applyHostEffectsRef.current(effects, session, { kind: "none" }, { plugin: {}, presentation: origin, source: origin, inputSeq, browserActor: { refresh: () => true } });
+  return { core, run, notices, registers, owners };
+}
 
 describe("dropped host effects", () => {
-  it("reports a discarded utility switch with its code in en and de", () => {
-    const seen: Array<readonly [string, string, string]> = [];
-    const effects = [{ setActiveUtility: { windowId: "process-workpiece", utilityId: "select" } }];
-    expect(reportDroppedHostEffectsV1(effects, "en", (text, kind, code) => seen.push([text, kind, code]))).toBe(true);
-    expect(reportDroppedHostEffectsV1(effects, "de-DE", (text, kind, code) => seen.push([text, kind, code]))).toBe(true);
-    expect(seen).toEqual([[vocabulary.text.en, "warning", DROPPED_HOST_EFFECTS_CODE_V1], [vocabulary.text.de, "warning", DROPPED_HOST_EFFECTS_CODE_V1]]);
-    expect(droppedHostEffectsNoticeTextV1("fr")).toBe(`${vocabulary.text.en} | ${vocabulary.text.de}`);
+  it("names a discarded change of a person's input, and only that", async () => {
+    const lost = [{ setPanel: { panelJson: "{}" } }];
+    const click = executor(() => false);
+    await click.run(lost, 1);
+    expect(click.notices).toEqual([vocabulary.text.en]);
+    for (const inputSeq of [null, 2]) {
+      const background = executor(() => false);
+      await background.run(lost, inputSeq);
+      expect(background.notices).toEqual([]);
+    }
   });
 
-  it("reports nothing for a pass without effects", () => {
-    expect(reportDroppedHostEffectsV1([], "en", () => { throw new Error("must not notify"); })).toBe(false);
+  it("says nothing when the pass had already applied everything", async () => {
+    const stale = executor((_owner, call) => call === 0);
+    await stale.run([{ notify: { message: "" } }], 1);
+    expect(stale.notices).toEqual([]);
+  });
+
+  it("says nothing when the pass itself replaced the window after its last effect changed the view", async () => {
+    const stale = executor((_owner, call) => call === 0);
+    await stale.run([{ setPanel: { panelJson: "{}" } }], 1);
+    expect(stale.notices).toEqual([vocabulary.text.en]);
+  });
+
+  it("keeps a program's first follow-up once its document is mounted", async () => {
+    const first = executor((owner) => owner.presentation.document !== null && owner.source.document !== null);
+    await first.run([{ dispatchAction: { action: "analyseModel", args: null, delayMs: 0 } }], 1, ORIGIN);
+    expect(first.notices).toEqual([]);
+  });
+
+  it("drops a utility switch that answers an input older than the author's last choice", async () => {
+    const live = executor(() => true);
+    noteAuthorUtilityV1(live.core.activeWindowIdRef, "w", 3);
+    await live.run([{ setActiveUtility: { windowId: "w", utilityId: "select" } }], 1);
+    expect(live.registers).toEqual([]);
+    await live.run([{ setActiveUtility: { windowId: "w", utilityId: "wall" } }], 4);
+    expect(live.registers).toEqual(["w:wall"]);
+  });
+
+  it("words the notice in en and de and reports no empty pass", () => {
+    const seen: string[] = [];
+    expect(reportDroppedHostEffectsV1(["requestSync"], true, "de-DE", (text) => seen.push(text))).toBe(true);
+    expect(seen).toEqual([vocabulary.text.de]);
+    expect(droppedHostEffectsNoticeTextV1("fr")).toBe(`${vocabulary.text.en} | ${vocabulary.text.de}`);
+    expect(reportDroppedHostEffectsV1([], true, "en", vi.fn())).toBe(false);
   });
 });

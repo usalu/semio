@@ -27,8 +27,10 @@ import {
   type SelectionMarqueeMethod,
   type SelectionMarqueePoint,
   type UiLabel,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  EdgesGeometry,
   OrthographicCamera,
   Quaternion,
   Vector3, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
@@ -51,6 +53,28 @@ import { buildVertexPickData, disposeWorldMeshAppearance, type MeshVisuals } fro
 import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 
 //#region 🔖️World3dHost
+/** ⏳️ How long the navigation hint of a running tool stays before it fades. */
+export const WORLD3D_NAVIGATION_HINT_MS = 5000;
+
+/** 🧭️ The camera gestures of a running tool, shown until the first camera move or a few seconds, then faded out; assistive technology keeps reading it. */
+export function World3dNavigationHint({ text, camera, className }: { readonly text: string; readonly camera: unknown; readonly className: string }) {
+  const [elapsed, setElapsed] = React.useState(false);
+  const pose = JSON.stringify(camera);
+  const first = useRef(pose);
+  const moved = useRef(false);
+  moved.current ||= first.current !== pose;
+  useEffect(() => {
+    const timer = setTimeout(() => setElapsed(true), WORLD3D_NAVIGATION_HINT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const faded = elapsed || moved.current;
+  return (
+    <p role="note" data-slot="world-navigation-hint" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
+      {text}
+    </p>
+  );
+}
+
 /** 🧲️ Rubber-band line drawn from the drag-connect source vortex to the currently hovered vortex (or itself, if hovering nothing). */
 export function WorldConnectRubberBand({ from, to, color }: { readonly color: string; readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number] }) {
   const geometry = useMemo(() => {
@@ -185,6 +209,42 @@ export function WorldComputeStatusPane({
   );
 }
 
+const PREVIEW_UNIT_SOLIDS: { box?: BoxGeometry; edges?: EdgesGeometry } = {};
+
+/** 🧊️ The unit box and its twelve real edges that every box preview scales, so a pointer move allocates no geometry. */
+export function world3dPreviewUnitBox(): { readonly box: BoxGeometry; readonly edges: EdgesGeometry } {
+  const box = (PREVIEW_UNIT_SOLIDS.box ??= new BoxGeometry(1, 1, 1));
+  return { box, edges: (PREVIEW_UNIT_SOLIDS.edges ??= new EdgesGeometry(box)) };
+}
+
+/** 📏️ Where a box preview stands: the centre, the size and the turn about z of its two ground corners and height. */
+export function world3dPreviewBoxTransform(item: { readonly cornerA: readonly [number, number, number]; readonly cornerB: readonly [number, number, number]; readonly height?: number; readonly yaw?: number }) {
+  const [ax, ay, az] = item.cornerA;
+  const [bx, by] = item.cornerB;
+  const size: [number, number, number] = [Math.max(Math.abs(bx - ax), 0.05), Math.max(Math.abs(by - ay), 0.05), Math.max(Math.abs(item.height ?? 0.05), 0.05)];
+  const yaw = item.yaw ?? 0;
+  const [halfWidth, halfDepth] = [size[0] * 0.5, size[1] * 0.5];
+  const position: [number, number, number] = [Math.min(ax, bx) + halfWidth * Math.cos(yaw) - halfDepth * Math.sin(yaw), Math.min(ay, by) + halfWidth * Math.sin(yaw) + halfDepth * Math.cos(yaw), az + size[2] * 0.5];
+  return { position, size, rotation: [0, 0, yaw] as [number, number, number] };
+}
+
+/** ➖️ One preview segment; its geometry lives as long as its end points stay. */
+function EngagementPreviewSegment({ from, to, color }: { readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number]; readonly color: string }) {
+  const [x0, y0, z0] = from;
+  const [x1, y1, z1] = to;
+  const geometry = useMemo(() => {
+    const next = new BufferGeometry();
+    next.setAttribute("position", new BufferAttribute(new Float32Array([x0, y0, z0, x1, y1, z1]), 3));
+    return next;
+  }, [x0, y0, z0, x1, y1, z1]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <lineSegments geometry={geometry} raycast={() => null}>
+      <lineBasicMaterial color={color} linewidth={2} />
+    </lineSegments>
+  );
+}
+
 export function EngagementPreviewLayer({ items, color }: { readonly items: readonly WorldEngagementPreviewItem[]; readonly color: string }) {
   if (!items.length) return null;
   return (
@@ -200,30 +260,20 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           );
         }
         if (item.kind === "segment") {
-          const positions = new Float32Array([item.from[0], item.from[1], item.from[2], item.to[0], item.to[1], item.to[2]]);
-          const geometry = new BufferGeometry();
-          geometry.setAttribute("position", new BufferAttribute(positions, 3));
-          return (
-            <lineSegments key={`preview-segment-${index}`} geometry={geometry} raycast={() => null}>
-              <lineBasicMaterial color={paint} linewidth={2} />
-            </lineSegments>
-          );
+          return <EngagementPreviewSegment key={`preview-segment-${index}`} from={item.from} to={item.to} color={paint} />;
         }
         if (item.kind === "box-preview" && item.cornerA && item.cornerB) {
-          const [ax, ay, az] = item.cornerA;
-          const [bx, by] = item.cornerB;
-          const width = Math.max(Math.abs(bx - ax), 0.05);
-          const depth = Math.max(Math.abs(by - ay), 0.05);
-          const height = Math.max(Math.abs(item.height ?? 0.05), 0.05);
-          const yaw = item.yaw ?? 0;
-          const [pivotX, pivotY] = [Math.min(ax, bx), Math.min(ay, by)];
-          const [halfWidth, halfDepth] = [width * 0.5, depth * 0.5];
-          const center: [number, number, number] = [pivotX + halfWidth * Math.cos(yaw) - halfDepth * Math.sin(yaw), pivotY + halfWidth * Math.sin(yaw) + halfDepth * Math.cos(yaw), az + height * 0.5];
+          const { position, size, rotation } = world3dPreviewBoxTransform({ cornerA: item.cornerA, cornerB: item.cornerB, height: item.height, yaw: item.yaw });
+          const unit = world3dPreviewUnitBox();
           return (
-            <mesh key={`preview-box-${index}`} position={center} rotation={[0, 0, yaw]} raycast={() => null}>
-              <boxGeometry args={[width, depth, height]} />
-              <meshBasicMaterial color={paint} transparent opacity={0.35} depthWrite={false} wireframe />
-            </mesh>
+            <group key={`preview-box-${index}`} position={position} rotation={rotation} scale={size}>
+              <mesh geometry={unit.box} dispose={null} raycast={() => null}>
+                <meshBasicMaterial color={paint} transparent opacity={0.18} depthWrite={false} />
+              </mesh>
+              <lineSegments geometry={unit.edges} dispose={null} raycast={() => null}>
+                <lineBasicMaterial color={paint} />
+              </lineSegments>
+            </group>
           );
         }
         if (item.kind === "linear-handle") {

@@ -52,6 +52,7 @@
     "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/mutations.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/snapshot.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/typed-graph-child.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌳️typed/🪆️child/🔣️.json",
-    "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/typed-snapshot.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌳️typed/🔣️.json"
+    "https://json.schemas.assets.semio-tech.com/s/trinity/rewriting/typed-snapshot.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🌳️typed/🔣️.json",
+    "https://semio-tech.com/schema/trinity/port-graph-rewriting.json": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting/🧬️schema/🔣️.json"
   }
 }

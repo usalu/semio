@@ -324,10 +324,28 @@ pub fn settle_natural_file_notice(slot: &NaturalFileNoticeSlot, published: bool)
     }
 }
 
+/// 📐️ What the document archive takes, in bytes: the model the document began with, its history and the owned members with the framing; `maximum` is the largest archive that can be saved and opened again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DocumentExtent {
+    pub model: usize,
+    pub history: usize,
+    pub members: usize,
+    pub maximum: usize,
+}
+
+impl DocumentExtent {
+    /// 🧮️ The bytes in use.
+    pub fn taken(&self) -> usize {
+        self.model.saturating_add(self.history).saturating_add(self.members)
+    }
+}
+
 /// 🌊️ A format parser that takes its file in chunks of any size and keeps only what it has parsed. After the last chunk `finish` is called, one bounded step per call, until it hands out the result.
 pub trait NaturalFileStream<T>: Send {
     fn push(&mut self, chunk: &[u8]) -> Result<(), MediaError>;
     fn finish(&mut self) -> Result<Option<T>, MediaError>;
+    /// 📐️ Hears the extent of the document before the first chunk of a file action. It holds until the mutations are recorded: they are refused when the document changed in between.
+    fn measured(&mut self, _extent: DocumentExtent) {}
     /// 🧾️ The one notice of this file, asked once: of its result after the last `finish`, or of its refusal after an error. A refusal without one is told from the error.
     fn take_notice(&mut self) -> Option<NaturalFileNotice> {
         None
@@ -517,6 +535,24 @@ pub fn natural_file_command_definitions(codec: NaturalFileCodec) -> [CommandDefi
     ])
 }
 
+/// 🗃️ `open` with the further file extensions its file dialog offers beside the codec's own, as the hidden argument `openExtensions`; unchanged without any.
+pub fn with_natural_open_extensions(mut open: CommandDefinition, extensions: &[&str]) -> CommandDefinition {
+    if !extensions.is_empty() {
+        open.args.push(natural_file_action_arg("openExtensions", "Further file extensions", "Weitere Dateiendungen", &extensions.join(",")));
+    }
+    open
+}
+
+/// 🗃️ Mounts the natural file commands of an editor whose decoder also reads files of `extensions`; the later mount of its registration keeps these commands.
+pub fn declare_natural_open_extensions(definition: &mut AppDefinition, codec: NaturalFileCodec, extensions: &[&str]) {
+    mount_natural_file_commands(definition, codec);
+    for command in &mut definition.commands {
+        if command.id == semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID && command.args.iter().all(|argument| argument.id != "openExtensions") {
+            *command = with_natural_open_extensions(command.clone(), extensions);
+        }
+    }
+}
+
 pub fn mount_natural_file_commands(definition: &mut AppDefinition, codec: NaturalFileCodec) {
     if !definition.io.export_formats.iter().any(|format| format == codec.format_kind) {
         definition.io.export_formats.push(codec.format_kind.to_string());
@@ -677,3 +713,7 @@ pub fn media_artifact_fault(error: MediaArtifactError) -> Fault {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️streamed-decode/🦀️.rs"]
 mod streamed_decode_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️open-extensions/🦀️.rs"]
+mod open_extensions_tests;

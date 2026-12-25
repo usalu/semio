@@ -48,7 +48,7 @@ fn grant() -> RetainedCloneGrant {
 fn source() -> Fem3dSnapshotValue {
     let mut value = Fem3dSnapshotValue::default();
     value.nodes = vec![FemNodeValue { id: "a".into(), x: 0., y: 0., z: 0. }, FemNodeValue { id: "b".into(), x: 1., y: 0., z: 0. }];
-    value.materials = vec![FemMaterialValue { id: "m".into(), name: "Material".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. }];
+    value.materials = vec![FemMaterialValue { id: "m".into(), name: "Material".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. , alpha: 0.0}];
     value.sections = vec![FemSection { id: "s".into(), name: "Section".into(), area: 0.01, iy: 1e-5, iz: 2e-5, j: 3e-5 }];
     value.elements = vec![FemElement::Bar { id: "e".into(), start: "a".into(), end: "b".into(), material_id: "m".into(), section_id: "s".into() }];
     value

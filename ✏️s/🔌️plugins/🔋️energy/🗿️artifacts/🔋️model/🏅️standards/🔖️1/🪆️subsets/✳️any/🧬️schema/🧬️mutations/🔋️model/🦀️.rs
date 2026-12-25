@@ -1,4 +1,4 @@
-//! 🔋️ Energy model mutation domain `model`: `disconnect-referenced-model`, `unbind-weather-file`, `bind-weather-file`, `rename-model`, `change-model-version`, `connect-referenced-model`
+//! 🔋️ Energy model mutation domain `model`: `disconnect-referenced-model`, `rename-model`, `change-model-version`, `connect-referenced-model`
 
 #![allow(async_fn_in_trait)]
 #![allow(clippy::too_many_arguments)]
@@ -15,8 +15,6 @@ use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
 use crate::snapshot::reference::EnergyModelSnapshot;
 
 //#region 🔖️LinkRoles
-/// 🌦️ The `weather_link` slot's role name — one constant shared by the bind/unbind pair.
-pub const WEATHER_LINK_ROLE: &str = "weather";
 /// 🪢️ The `referenced_model` slot's role name — one constant shared by the connect/disconnect pair.
 pub const REFERENCED_MODEL_LINK_ROLE: &str = "model";
 //#endregion 🔖️LinkRoles
@@ -31,32 +29,6 @@ pub mod disconnect_referenced_model {
     #[path = "✂️disconnect-referenced-model/🔺️diff/🦀️.rs"]
     pub mod diff;
     #[path = "✂️disconnect-referenced-model/↩️inverse/🦀️.rs"]
-    pub mod inverse;
-}
-
-#[path = "."]
-pub mod unbind_weather_file {
-    #[path = "🌤️unbind-weather-file/🦀️.rs"]
-    mod component;
-    pub use component::*;
-    #[path = "🌤️unbind-weather-file/🧊️reference/🦀️.rs"]
-    mod reference;
-    #[path = "🌤️unbind-weather-file/🔺️diff/🦀️.rs"]
-    pub mod diff;
-    #[path = "🌤️unbind-weather-file/↩️inverse/🦀️.rs"]
-    pub mod inverse;
-}
-
-#[path = "."]
-pub mod bind_weather_file {
-    #[path = "🌦️bind-weather-file/🦀️.rs"]
-    mod component;
-    pub use component::*;
-    #[path = "🌦️bind-weather-file/🧊️reference/🦀️.rs"]
-    mod reference;
-    #[path = "🌦️bind-weather-file/🔺️diff/🦀️.rs"]
-    pub mod diff;
-    #[path = "🌦️bind-weather-file/↩️inverse/🦀️.rs"]
     pub mod inverse;
 }
 
@@ -100,12 +72,11 @@ pub mod connect_referenced_model {
 }
 
 pub use disconnect_referenced_model::{disconnect_referenced_model, DisconnectReferencedModel};
-pub use unbind_weather_file::{unbind_weather_file, UnbindWeatherFile};
-pub use bind_weather_file::{bind_weather_file, BindWeatherFile};
 pub use rename_model::{rename_model, RenameModel};
 pub use change_model_version::{change_model_version, ChangeModelVersion};
 pub use connect_referenced_model::{connect_referenced_model, ConnectReferencedModel};
 
 #[path="🧳️retained/🦀️.rs"]pub mod retained;
 
+#[cfg(test)]#[path="🔗️root/🧪️tests/🪢️connect/🦀️.rs"]mod link_operation;
 #[cfg(test)]use semio_framework_value_testing_allocator as _;

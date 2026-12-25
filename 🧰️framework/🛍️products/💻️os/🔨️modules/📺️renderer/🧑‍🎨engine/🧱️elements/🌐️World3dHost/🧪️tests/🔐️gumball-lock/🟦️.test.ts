@@ -40,6 +40,7 @@ test("readouts in English and German", () => {
     const lock = typed(keys);
     expect(worldGumballReadoutV1(lock, motion as unknown as WorldGumballMotionV1, [0, 0, 0, 1], "en")).toBe(en);
     expect(worldGumballReadoutV1(lock, motion as unknown as WorldGumballMotionV1, [0, 0, 0, 1], "de")).toBe(de);
+    expect(worldGumballReadoutV1(lock, motion as unknown as WorldGumballMotionV1, [0, 0, 0, 1], "")).toBe(`${en} | ${de}`);
   }
 });
 

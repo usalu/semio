@@ -63,6 +63,7 @@ pub struct ExtensionRef<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFact
     pub child_composition: &'v ChildComposition<M>,
     pub tool_runs: &'v ToolRunLedger<A>,
     pub time_travel: &'v TimeTravelLedger<A>,
+    pub provisional_revisions: [u64; 3],
     pub extension: PhantomData<fn() -> X>,
 }
 

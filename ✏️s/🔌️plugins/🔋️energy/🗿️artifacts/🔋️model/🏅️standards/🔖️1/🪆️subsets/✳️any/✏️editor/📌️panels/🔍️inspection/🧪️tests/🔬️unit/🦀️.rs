@@ -1,8 +1,7 @@
 use super::*;
-use crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA;
 
 fn snapshot_of(model: &Model) -> EnergyModelSnapshot {
-    crate::snapshot::energy_snapshot_with_state(ENERGY_MODEL_DOCUMENT_SCHEMA, model, None)
+    EnergyModelSnapshot::from_model(model).expect("admissible fixture model")
 }
 
 /// 🧫️ ANSI/ASHRAE 140 case 600 — zone 1, surfaces 40..45, windows 50/51, materials 10..21, glazing
@@ -561,3 +560,28 @@ async fn a_problem_row_selects_the_offending_entity() {
     assert!(target.contains("interactionSelect") && target.contains("surface") && target.contains("40"), "{target}");
 }
 //#endregion 🗂️SchemaDrivenForms
+
+/// 🏷️ Choice labels are words of the reader's language, never the stored ids.
+#[semio_framework_async_macros::async_test]
+async fn closed_vocabularies_are_labelled_in_both_languages() {
+    for (locale, class, roughness, gas) in [(Locale::En, "Exterior wall", "Medium rough", "Air"), (Locale::De, "Außenwand", "Mittelrau", "Luft")] {
+        assert!(panel(&demo(), &["40"], locale).contains(class), "{class}");
+        assert!(panel(&demo(), &["10"], locale).contains(roughness), "{roughness}");
+        assert!(panel(&demo(), &["23"], locale).contains(gas), "{gas}");
+    }
+}
+
+/// 🧩️ A member without a catalogue family is picked, never typed: known components and one new one.
+#[semio_framework_async_macros::async_test]
+async fn plant_equipment_is_picked_from_a_list_in_both_languages() {
+    let mut model = crate::examples::demo::model();
+    for (id, equipment) in [(900, 901), (902, 903)] {
+        model.plant_loops.push(crate::model::PlantLoopConfig { id: crate::model::EntityId(id), name: format!("Loop {id}"), loop_type: crate::model::PlantLoopType::Heating, supply_temperature_c: 55.0, return_temperature_c: 45.0, design_flow_kg_s: 2.0, equipment_ids: vec![crate::model::EntityId(equipment)] });
+    }
+    let snapshot = snapshot_of(&model);
+    for (locale, known, new) in [(Locale::En, "Component 903", "New: Component 904"), (Locale::De, "Komponente 903", "Neu: Komponente 904")] {
+        let json = panel(&snapshot, &["900"], locale);
+        assert_eq!(component_at(&json, "energy-model-inspection.entity.equipment_ids.add.select"), "select");
+        assert!(json.contains(known) && json.contains(new), "{json}");
+    }
+}

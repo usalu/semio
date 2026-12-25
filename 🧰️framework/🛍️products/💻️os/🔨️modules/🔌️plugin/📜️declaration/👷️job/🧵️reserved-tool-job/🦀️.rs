@@ -130,6 +130,8 @@ pub struct ArtifactReservedToolJobRequest<A: ArtifactApp> {
     /// (`Option<Arc<ChildContentRoot>>`); a job releases it as soon as it has decoded.
     pub children: ChildContentView,
     pub raw_wire: Vec<u8>,
+    /// 📐️ What the document takes at `canonical_base_revision`, measured for a file action only.
+    pub extent: Option<crate::DocumentExtent>,
     pub input: Option<ArtifactReservedToolInput>,
     pub completion: ArtifactToolCompletion<A>,
 }

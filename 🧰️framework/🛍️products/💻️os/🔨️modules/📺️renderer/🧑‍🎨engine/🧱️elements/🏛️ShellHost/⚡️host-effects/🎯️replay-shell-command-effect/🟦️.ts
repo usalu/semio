@@ -17,6 +17,8 @@ import { replayRefusalCodeV1, replayRefusalNoticeTextV1, type ReplayRefusalReaso
 import { captureSpaceArtifactCreationCatalogAuthorityV1, directoryCommandFromAction, mintDirectoryCommandRequestId, SPACE_INDEX_DOCUMENT_ID, type SpaceArtifactCreationOwnerV1, spaceArtifactCreationRequestFromAction, spaceIndexOpeningArgsV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
 import { readWorkflowArtifactCreationCatalogV1, workflowArtifactCreationRequestV1, workflowArtifactDropV1 } from "../../🧾️space-artifact-creation/🔁️workflow/🟦️.ts";
 import { replayOpenArtifactV1 } from "./🚪️open-artifact/🟦️.ts";
+import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { DOCUMENT_RESTORED_ACTION_ID, offeredVisibleExampleIdV1, restoredExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { shellSpaceAdministrationOpening } from "../../🏠️space-administration/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 
@@ -35,7 +37,14 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
     console.warn(`[os-shell] replayShellCommand: ${line}`, ...rest);
     showTransientNoticeRef.current(replayRefusalNoticeTextV1(reason, uiLocaleRef.current), "warning", replayRefusalCodeV1(reason));
   };
-  if (actionId === "os.directory.open-administration") {
+  if (actionId === DOCUMENT_RESTORED_ACTION_ID) {
+    const key = programHistoryKeyV1(baseSession);
+    const shown = core.committedExamplesByProgramRef.current.get(key)?.exampleId ?? "";
+    const restored = restoredExampleV1(core.committedExamplesByProgramRef, key, argsRecord?.redo === true, shown);
+    if (restored === undefined) return;
+    core.committedExamplesByProgramRef.current.set(key, { exampleId: restored, inputSeq: core.committedExamplesByProgramRef.current.get(key)?.inputSeq ?? 0 });
+    if (core.focusedExampleProgramRef.current === key) core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: offeredVisibleExampleIdV1(restored, core.exampleOptionsRef.current) });
+  } else if (actionId === "os.directory.open-administration") {
     const opening = shellSpaceAdministrationOpening(actionId, argsRecord, spaceAdministrationEpochRef.current + 1);
     if (opening === null) {
       refuseReplay("space-required", "administration requires an exact space id");

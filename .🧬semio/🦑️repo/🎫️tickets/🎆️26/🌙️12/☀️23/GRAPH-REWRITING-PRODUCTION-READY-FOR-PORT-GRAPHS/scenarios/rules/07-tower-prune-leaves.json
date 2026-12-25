@@ -1,0 +1,43 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "role": "delete",
+   "ensure": false,
+   "ports": []
+  },
+  {
+   "var": "p",
+   "role": "preserve",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [
+  {
+   "var": "e",
+   "role": "delete",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "p"
+   },
+   "target": {
+    "node": "c"
+   }
+  }
+ ],
+ "condition": "degree(c) = 1",
+ "assignments": [],
+ "parameters": [],
+ "strategy": {
+  "mode": "all",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

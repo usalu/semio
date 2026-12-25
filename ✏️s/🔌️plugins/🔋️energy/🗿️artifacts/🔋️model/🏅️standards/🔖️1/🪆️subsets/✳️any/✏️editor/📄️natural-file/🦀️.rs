@@ -7,8 +7,8 @@ use semio_ui_locale::LocalizedLabel;
 
 /// 🪪️ The natural file declaration: IDF is what Save writes and the format the shell routes `.idf` files by.
 pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.idf@25.2", extension: ".idf", media_type: "text/plain", binary: true };
-/// 🗃️ The further files Open File takes: epJSON and gbXML.
-pub const OPEN_EXTENSIONS: &[&str] = &[".epjson", ".gbxml", ".xml"];
+/// 🗃️ The further files Open File takes: epJSON, gbXML and the native JSON, text and ZIP documents.
+pub const OPEN_EXTENSIONS: &[&str] = &[".epjson", ".gbxml", ".xml", ".json", ".txt", ".energy", ".zip"];
 /// 📏️ The largest file taken through the paged route.
 pub const PAGED_MAXIMUM_BYTES: u32 = 64 * 1024 * 1024;
 /// 🔑️ The fault-notice code of an import that skipped or approximated something.
@@ -22,6 +22,11 @@ pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         vec![
             (REPORT_CODE, LocalizedLabel::native("Opened with {count} skipped or approximated entries: {objects}", "Geöffnet mit {count} übersprungenen oder angenäherten Einträgen: {objects}")),
             (NOT_GBXML_CODE, LocalizedLabel::native("Nothing was imported: this XML file is not a gbXML building model.", "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell.")),
+            ("energy.export.not-utf8", LocalizedLabel::native("Nothing was exported: the written text is not UTF-8.", "Nichts wurde exportiert: Der geschriebene Text ist kein UTF-8.")),
+            ("energy.export.model", LocalizedLabel::native("Nothing was exported: the model cannot be read.", "Nichts wurde exportiert: Das Modell kann nicht gelesen werden.")),
+            ("energy.export.refused", LocalizedLabel::native("Nothing was exported: the file cannot be written as {format}.", "Nichts wurde exportiert: Die Datei kann nicht als {format} geschrieben werden.")),
+            ("energy.export.no-run", LocalizedLabel::native("There are no simulation results yet. Run the simulation first.", "Es gibt noch keine Simulationsergebnisse. Zuerst die Simulation ausführen.")),
+            ("energy.export.format", LocalizedLabel::native("Unknown file format: {format}.", "Unbekanntes Dateiformat: {format}.")),
         ]
     });
     NOTICES.as_slice()
@@ -39,12 +44,14 @@ pub fn decode(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNo
         }
     }
     let imported = semio_s_artifact_energy_model_import::any::deserialize_bytes(bytes).map_err(refused)?;
-    let notice = (!imported.notices.is_empty()).then(|| {
-        NaturalFileNotice::new(REPORT_CODE, Severity::Warning)
-            .with("count", &imported.notices.len().to_string())
-            .with("objects", &semio_s_artifact_energy_model_export::report::summary(&imported.notices))
-    });
+    let notice = report_notice(&imported.notices);
     Ok((imported.value, notice))
+}
+
+/// 📣️ The notice of what an import lost: how many entries, and each with its reason in both languages for the shell to pick from.
+pub fn report_notice(notices: &[semio_framework_diagnostic::notice::Notice]) -> Option<NaturalFileNotice> {
+    use semio_s_artifact_energy_model_export::report::summary;
+    (!notices.is_empty()).then(|| NaturalFileNotice::new(REPORT_CODE, Severity::Warning).with("count", &notices.len().to_string()).with("objects.en", &summary(notices, false)).with("objects.de", &summary(notices, true)))
 }
 
 /// 🌊️ The natural decoder: it takes the file in chunks and decodes it after the last one.

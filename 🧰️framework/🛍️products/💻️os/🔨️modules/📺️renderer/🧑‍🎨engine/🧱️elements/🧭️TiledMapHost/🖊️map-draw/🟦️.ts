@@ -1,6 +1,7 @@
 /** 🖊️ TiledMapHost draw and measure state machine: clicked vertices, finish, step back and cancel. */
 import type { MapLonLat, MapTool } from "../📐️map-parsing/🟦️.ts";
 import { MAP_SNAP_RADIUS_PX } from "../🧲️map-snap/🟦️.ts";
+import { MAP_COARSE_CLOSE_PX, MAP_DOUBLE_TAP_PX } from "../🫵️map-input/🟦️.ts";
 import type { MapScreenPoint } from "../🔭️map-view/🟦️.ts";
 
 /** 🔁️ A second click this soon and this close to the previous one finishes, so a double click or double tap does. */
@@ -20,7 +21,7 @@ export const MAP_PATH_TOOLS = {
 export type MapPathTool = keyof typeof MAP_PATH_TOOLS;
 export const isMapPathTool = (tool: MapTool): tool is MapPathTool => tool in MAP_PATH_TOOLS;
 
-export type MapDraftClick = { readonly screen: MapScreenPoint; readonly time: number };
+export type MapDraftClick = { readonly screen: MapScreenPoint; readonly time: number; readonly coarse?: boolean };
 export type MapDraft = { readonly vertices: readonly MapLonLat[]; readonly finished: boolean; readonly lastClick?: MapDraftClick };
 export const EMPTY_MAP_DRAFT: MapDraft = { vertices: [], finished: false };
 
@@ -30,11 +31,14 @@ export type MapDraftAction =
   | { readonly type: "finish" | "back" | "cancel" };
 export type MapDraftStep = { readonly draft: MapDraft; readonly commit?: { readonly collection: string; readonly coordinates: readonly MapLonLat[] } };
 
+/** 🔢️ Whether the draft holds enough distinct vertices to finish. */
+export const canFinishMapDraft = (tool: MapPathTool, vertices: readonly MapLonLat[]): boolean => new Set(vertices.map((vertex) => vertex.join(","))).size >= MAP_PATH_TOOLS[tool].minimum;
+
 function finish(tool: MapPathTool, draft: MapDraft): MapDraftStep {
   const { vertices, lastClick } = draft;
-  const { collection, minimum } = MAP_PATH_TOOLS[tool];
+  const { collection } = MAP_PATH_TOOLS[tool];
   if (collection === null) return { draft: { vertices, finished: vertices.length > 0, lastClick } };
-  if (new Set(vertices.map((vertex) => vertex.join(","))).size < minimum) return { draft };
+  if (!canFinishMapDraft(tool, vertices)) return { draft };
   return { draft: { ...EMPTY_MAP_DRAFT, lastClick }, commit: { collection, coordinates: vertices } };
 }
 
@@ -53,10 +57,10 @@ export function stepMapDraft(tool: MapPathTool, draft: MapDraft, action: MapDraf
   if (action.type === "back") return { draft: { vertices: draft.vertices.slice(0, -1), finished: false, lastClick } };
   if (action.type === "finish") return draft.finished ? { draft } : finish(tool, draft);
   if (action.type === "place") return append(tool, draft, action.at);
-  const { screen, time } = action;
+  const { screen, time, coarse } = action;
   const near = (other: MapScreenPoint, radius: number): boolean => Math.hypot(other.x - screen.x, other.y - screen.y) <= radius;
-  const clicked: MapDraft = { ...draft, lastClick: { screen, time } };
-  if (tool !== "drawPoint" && lastClick && time - lastClick.time <= MAP_DOUBLE_CLICK_MS && near(lastClick.screen, MAP_DOUBLE_CLICK_PX)) return finish(tool, { ...draft, lastClick: undefined });
-  if (tool === "drawPolygon" && draft.vertices.length >= 3 && near(project(draft.vertices[0]), MAP_SNAP_RADIUS_PX)) return finish(tool, clicked);
+  const clicked: MapDraft = { ...draft, lastClick: { screen, time, coarse } };
+  if (tool !== "drawPoint" && lastClick && time - lastClick.time <= MAP_DOUBLE_CLICK_MS && near(lastClick.screen, coarse ? MAP_DOUBLE_TAP_PX : MAP_DOUBLE_CLICK_PX)) return finish(tool, { ...draft, lastClick: undefined });
+  if (tool === "drawPolygon" && draft.vertices.length >= 3 && near(project(draft.vertices[0]), coarse ? MAP_COARSE_CLOSE_PX : MAP_SNAP_RADIUS_PX)) return finish(tool, clicked);
   return append(tool, clicked, action.at);
 }

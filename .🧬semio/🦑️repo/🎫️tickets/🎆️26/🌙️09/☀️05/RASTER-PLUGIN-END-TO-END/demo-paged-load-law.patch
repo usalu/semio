@@ -1,0 +1,56 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -110,3 +110,25 @@
+     }
+     (completed, total, shown)
+ }
++
++/// 🪟️ A host reopens a document through the paged receiver, which the load above never enters: the Demo must come back
++/// that way too, under the fixture's grants and under the grants a browser host issues to Raster.
++#[semio_framework_async_macros::async_test]
++async fn demo_document_reopens_through_the_paged_receiver() {
++    use semio_plugin::artifact_app_laws::{self, OriginalFixtureScope};
++    use semio_plugin::{EditorApp, PluginApp};
++    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
++
++    let policy = raster_mounted_owner_policy();
++    let files = demo_archive_files().await;
++    for host in [None, Some(policy.maintenance), Some(policy.preparation)] {
++        let mut scope = OriginalFixtureScope::admit();
++        let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++        app.bind_instance_id(1).await;
++        {
++            let _host = host.map(artifact_app_laws::arm_host_turn_grant);
++            artifact_app_laws::load_paged_document(&mut app, &files, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("host {host:?}: the paged Demo load failed: {failure:?}"));
++        }
++        artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("close the reopened Demo");
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+@@ -99,6 +99,11 @@
+     }
+ 
+     pub fn has_receiver(&self) -> bool { self.receiver.is_some() }
++    /// 🔭️ Where the receiving of the paged Pack stands, for the live stall report; reads no document.
++    pub fn diagnostic(&self) -> String {
++        let pending = self.pending.map(|(issued, body, work, demand, _, confirmed)| (issued, body, work, demand, confirmed));
++        format!("parent[command={} hashed={}/{} receiver={} ready={} idle={} pending={pending:?}]", self.command_backing, self.hashed, self.pages.as_ref().map_or(0, |pages| pages.pack.byte_len()), self.receiver.is_some(), self.receiver_ready(), self.idle)
++    }
+     pub fn pending_demand(&self)->Option<RetirementDemand>{self.pending.map(|(grant,_,_,_,action,confirmed)|if confirmed&&matches!(action,PagedSnapshotAction::Local{..}){RetirementDemand{copy_bytes:std::mem::size_of_val(&self.pending),depth:1,..Default::default()}}else{RetirementDemand{copy_bytes:grant.maximum_copy_bytes,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}})}
+     pub fn recover_pending(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneProgress,semio_framework_job::OriginalTurnFailure>{
+         use semio_framework_job::{OriginalTurnFailure,OriginalTurnPrimary};
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+@@ -1072,7 +1072,7 @@
+             if let Some((operation, load)) = self.ingest.document_archive_loads.entry(index) {
+                 let demand = self.ingest.document_archive_load_demands(load, false, grant.maximum_copy_bytes);
+                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
+-                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {} {}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes)), load.hydration.as_ref().map_or_else(String::new, |hydration| hydration.diagnostic())));
++                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {} {}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes)), load.hydration.as_ref().map_or_else(|| load.paged_parent.as_ref().map_or_else(String::new, |parent| parent.diagnostic()), |hydration| hydration.diagnostic())));
+             }
+             if let Some((operation, replacement)) = self.ingest.store_replacement_jobs.entry(index) {
+                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);

@@ -31,3 +31,13 @@ Nothing was compiled or run in Rust or TypeScript. Short names as in `brief.md`.
 - The TypeScript engine below `✏️editor/⚙️engine` has no layer behaviour, only the schema parsers.
 - No material choice carries into OBJ, STL, PLY, DXF, DWG; import does not read colours or DWG layers back.
 - Locked layers, like locked objects, block picking and the gumball, not commands addressed by id.
+
+## Follow-up (2026-12-24, after the first build)
+
+Nothing below was compiled.
+
+1. **`📐️mutate-cad-1` covers the eight layer mutations.** 8 applied, 6 no-op and 8 rejected vectors (`layers-vectors.py` wrote them), oracle catalog and manifest rows, feature examples, Rust adapter lists, Python second implementation. `tests_layers` also replays the applied vectors through `CadMutation`; `outcome-vectors` picks up the others.
+   - **Run** with the repository Python: `layers-oracle-run.py` (loads the test host as `semio_repo_test`, expands the feature): 120 of 120 scenarios pass. The layers and appearance oracles pass with the real `jsonschema` and Pillow, so the "stand-ins" note above no longer holds.
+   - Not run: `repo` test/parity for the case (the Rust adapter needs a build).
+2. **Crate split** (`split-layer-crate.py`): new `semio-s-artifact-cad-cad-mut-layers` (`🧬️mutations/📚️layers`), leaf files unmoved. Consumers (aggregate, commands, transform tool, unit test) import it directly; no re-export from the node crate. CAD workspace `Cargo.toml`, the CAD, aec-building, bridge and hub `Cargo.lock`, `📋️build-owners.json` updated. `repo limits` (run): both crates fine. `check-seams.py`: no finding in it (the remaining ones are IFC import and two arity lines).
+3. **Annotation colour:** `World3dDimension/Angle/Marker/Leader` have an optional `color` (`#rrggbb`, replaces the tone): JSON schema, Rust record, codecs and validation, TypeScript codec, React overlay, wgpu painter; existing literals (cad, norm, wfc) got `color: None`. CAD annotations, their handles and the active-plane mark take their layer's colour (else its material's); a selected one keeps the selection tone. The framework's world3d-modelling fixture has a valid and an invalid coloured case (read by the Rust and TypeScript suites, not run; checked here against the JSON schema with Python `jsonschema`).

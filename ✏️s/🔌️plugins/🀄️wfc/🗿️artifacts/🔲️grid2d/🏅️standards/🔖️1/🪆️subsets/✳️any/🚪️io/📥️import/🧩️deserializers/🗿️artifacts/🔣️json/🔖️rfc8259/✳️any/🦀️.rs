@@ -2,6 +2,7 @@
 //! `IoFidelity::Exact`.
 
 use crate::Grid2dSnapshot;
+use crate::standards::v1::subsets::any::io::exchange::{refusal, refusal_data};
 use semio_framework_value::FromValue;
 use semio_os_kernel::io::io_mechanism::Deserializer;
 use {semio_framework_artifact_reference::Dialect,semio_framework::io_schema::IoError,semio_framework::io_schema::IoFidelity,semio_framework::io_schema::IoOutcome,semio_framework::io_schema::IoPayload,semio_framework::io_schema::IoResult};
@@ -22,17 +23,16 @@ impl Deserializer<Grid2dSnapshot> for JsonIntoGrid2d {
     const FIDELITY: IoFidelity = IoFidelity::Exact;
     async fn deserialize(payload: &IoPayload, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<Grid2dSnapshot> {
         let IoPayload::Binary(bytes) = payload else {
-            return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "JsonIntoGrid2d: expected a binary json payload / JsonIntoGrid2d: binäre JSON-Nutzlast erwartet")));
+            return Err(refused("not binary".to_string()));
         };
-        let json = <JsonSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| match error { store::PackError::Refusal(store::PackRefusal::TextRefusal(error)) => text_refusal(error), error => IoError::from_value_error(match error.into_value_error() { Ok(error) => error.under("JsonIntoGrid2d: json decode"), Err(error) => semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated, format!("JsonIntoGrid2d: json decode: in-memory decode reported a transport failure: {error} / JsonIntoGrid2d: JSON-Dekodierung: das Dekodieren im Speicher meldete einen Übertragungsfehler: {error}")) }) })?;
-        let snapshot = deserialize(&json).map_err(text_refusal)?;
+        let json = <JsonSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| refused(error.to_string()))?;
+        let snapshot = deserialize(&json).map_err(|error| refused(error.message))?;
         Ok(IoOutcome::clean(snapshot))
     }
 }
 
-/// 📍️ Retains the complete canonical text refusal and source diagnostic.
-fn text_refusal(error: semio_framework_diagnostic::TextError) -> IoError {
-    let mut callback = |_| true;
-    let mut control = semio_framework_value::NativeEncodeControl::new(isize::MAX as usize, &mut callback);
-    IoError::from_text_error_controlled(error, &mut control).unwrap_or_else(IoError::from_value_error)
+/// 🚫️ The shared grid refusal for JSON, with the parser's finding as its technical detail.
+fn refused(detail: String) -> IoError {
+    let reason = refusal("wfc.grid2d.import.json", &[("detail", detail)]);
+    IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, refusal_data(&reason)))
 }

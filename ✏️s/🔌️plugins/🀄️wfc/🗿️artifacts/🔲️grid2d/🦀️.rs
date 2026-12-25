@@ -208,7 +208,7 @@ pub mod text {
                             #[path = "."]
                             pub mod artifacts {
                                 pub use semio_s_artifact_wfc_grid2d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
-                                pub use semio_s_artifact_wfc_grid2d_diff::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_wfc_grid2d_tests_cuts_pinned_corner::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
                         }
                     }

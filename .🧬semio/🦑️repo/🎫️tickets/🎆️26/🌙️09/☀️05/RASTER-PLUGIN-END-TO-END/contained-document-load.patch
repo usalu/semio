@@ -1,0 +1,106 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs
+@@ -763,9 +763,9 @@
+         }
+         let step=self.ingest.advance_document_archive_load(&mut *self.stores, &mut *self.child_composition, &mut *active, grant, cx);
+         let step=match step{
+-            Err(failure) if active.terminal_target.is_none()&&failure.receipt_refusal.is_none()&&failure.context_refusal.is_none()&&failure.work_refusal.is_none() => match &failure.primary{
+-                semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault)=>{active.request_fault(fault);Ok(PluginLifecycleStep::Progress(failure.effects))}
+-                _=>Err(failure),
++            Err(failure) if active.terminal_target.is_none() => match failure.contained_fault(){
++                Some(fault)=>{active.request_fault(&fault);Ok(PluginLifecycleStep::Progress(failure.effects))}
++                None=>Err(failure),
+             },
+             step=>step,
+         };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
+@@ -6,16 +6,21 @@
+ }>;
+ 
+ /** 💥️ One plugin whose app instance trapped. */
+-export type TrappedPluginV1 = Readonly<{ pluginId: string; actorId: string; message: string; live: boolean }>;
++export type TrappedPluginV1 = Readonly<{ pluginId: string; actorId: string; message: string; live: boolean; automatic: boolean }>;
++
++/** 🔁️ Automatic restarts of one plugin in a row before the person is asked, and the quiet time that starts a new row. */
++export const AUTOMATIC_RESTART_LIMIT_V1 = 3;
++export const AUTOMATIC_RESTART_QUIET_MS_V1 = 60_000;
+ 
+ /** 🚑️ Trap intake, subscription and the restart that loses the trapped worker on purpose, so the ordinary shard-loss recovery reactivates every instance on it. `restart` answers whether that recovery has a live instance to bring back; an instance that trapped while being created has none and needs a reload. */
+ export function createActorTrapRegistryV1(ports: ActorTrapPortsV1) {
+   const trapped = new Map<string, TrappedPluginV1>(), listeners = new Set<(plugin: TrappedPluginV1) => void>();
++  const rows = new Map<string, { count: number; at: number }>();
+   return Object.freeze({
+-    trapped(actorId: string, message: string): void {
++    trapped(actorId: string, message: string, automatic = false): void {
+       const hosted = ports.pluginOfActor(actorId), pluginId = hosted ?? /^(.+)#\d+$/.exec(actorId)?.[1];
+       if (pluginId === undefined || trapped.has(actorId)) return;
+-      const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined });
++      const plugin = Object.freeze({ pluginId, actorId, message, live: hosted !== undefined, automatic });
+       trapped.set(actorId, plugin);
+       console.error(`PluginRuntime: plugin.actor-trapped — ${pluginId} (${actorId}): ${message}`);
+       for (const listener of listeners) listener(plugin);
+@@ -23,6 +28,12 @@
+     subscribe(listener: (plugin: TrappedPluginV1) => void): () => void {
+       listeners.add(listener);
+       return () => { listeners.delete(listener); };
++    },
++    admitsAutomaticRestart(pluginId: string, now: number): boolean {
++      const row = rows.get(pluginId), count = row !== undefined && now - row.at < AUTOMATIC_RESTART_QUIET_MS_V1 ? row.count : 0;
++      if (count >= AUTOMATIC_RESTART_LIMIT_V1) return false;
++      rows.set(pluginId, { count: count + 1, at: now });
++      return true;
+     },
+     restart(pluginId: string): boolean {
+       const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts
+@@ -40,3 +40,13 @@
+   expect(registry.restart("remodel")).toBe(false);
+   expect(calls).toEqual(["rebuild", "lost"]);
+ });
++
++test("a dead instance restarts by itself three times in a row, then the person is asked", () => {
++  const { registry } = fixture(), seen: boolean[] = [];
++  registry.subscribe((plugin) => seen.push(plugin.automatic));
++  registry.trapped("remodel#1", "actor-poll.terminal", true);
++  expect(seen).toEqual([true]);
++  expect([0, 1000, 2000, 3000].map((now) => registry.admitsAutomaticRestart("remodel", now))).toEqual([true, true, true, false]);
++  expect(registry.admitsAutomaticRestart("other", 3000)).toBe(true);
++  expect(registry.admitsAutomaticRestart("remodel", 62_000)).toBe(true);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -14,6 +14,7 @@
+ import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
+ import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
+ import { isGuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
++import { pluginActorTraps } from "../🛰️runtime-singletons/🟦️.ts";
+ import {
+   coerceWireBytes,
+   commandIngressFaultDisplay,
+@@ -700,6 +701,7 @@
+         publishOperationFault(instanceId, new SemioFaultError({
+           origin: "plugin", code: "actor.poll.failed", severity: "error", message: error.message, scope: {}, retryable: false,
+         }));
++        pluginActorTraps.trapped(pollActivation.actorId, error.message, true);
+       }
+       turnOutcomes.push({ instanceId, error });
+     } finally {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
+@@ -173,7 +173,13 @@
+     [establishPrimarySession],
+   );
+ 
+-  useEffect(() => pluginActorTraps.subscribe(({ pluginId }) => dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" })), [dispatch]);
++  useEffect(() => pluginActorTraps.subscribe(({ pluginId, automatic }) => {
++    dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" });
++    if (!automatic) return;
++    queueMicrotask(() => {
++      if (pluginActorTraps.admitsAutomaticRestart(pluginId, Date.now()) && pluginActorTraps.restart(pluginId)) dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "running" });
++    });
++  }), [dispatch]);
+ 
+   useEffect(() => {
+     return onPluginInstancesLost((_shardIndex, lost) => {

@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/dev/site/schema.json",
+  "title": "PlaygroundSiteV1",
+  "description": "A plugin's static site: one build of its playground serves a start page and one address per editor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "title", "purpose", "icon", "budgetBytes", "editors"],
+  "properties": {
+    "version": { "const": 1 },
+    "title": { "$ref": "#/$defs/SiteTextsV1" },
+    "purpose": { "$ref": "#/$defs/SiteTextsV1" },
+    "icon": { "$ref": "#/$defs/SitePictureV1" },
+    "budgetBytes": { "type": "integer", "minimum": 1, "maximum": 1000000000 },
+    "engines": { "type": "array", "description": "The engines the plugin's documents load; a build leaves every other optional engine out.", "uniqueItems": true, "items": { "enum": ["surface", "editor", "graph", "puzzle", "flow"] } },
+    "editors": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["variant", "name", "purpose", "picture"],
+        "properties": {
+          "variant": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "name": { "$ref": "#/$defs/SiteTextsV1" },
+          "purpose": { "$ref": "#/$defs/SiteTextsV1" },
+          "picture": { "$ref": "#/$defs/SitePictureV1" },
+          "example": { "type": "string", "description": "The example the picture shows; its card opens it.", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "SiteTextsV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": { "en": { "type": "string", "minLength": 1, "maxLength": 512 }, "de": { "type": "string", "minLength": 1, "maxLength": 512 } }
+    },
+    "SitePictureV1": { "type": "string", "description": "An SVG file beside the site declaration.", "pattern": "^[^/\\\\]+\\.svg$" },
+    "SiteManifestV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "files"],
+      "properties": {
+        "version": { "const": 1 },
+        "files": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "bytes", "sha256"],
+            "properties": { "path": { "type": "string", "minLength": 1 }, "bytes": { "type": "integer", "minimum": 0 }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+          }
+        }
+      }
+    }
+  },
+  "x-semio-host-limits": { "maxFileBytes": 100000000, "maxTotalBytes": 1000000000 }
+}

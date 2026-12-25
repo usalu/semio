@@ -468,6 +468,10 @@ impl Fem2dVisualJob {
             FemLoad::Nodal { id, dof, value, .. } => (id, if *dof == FemDof::Tx { [value.signum() * 18.0, 0.0] } else { [0.0, value.signum() * 18.0] }),
             FemLoad::MemberUdl { id, wx, wy, .. } => (id, [wx.signum() * 18.0, wy.signum() * 18.0]),
             FemLoad::Area { id, pressure, .. } => (id, [0.0, -pressure.signum() * 18.0]),
+            FemLoad::Edge { id, fx0, fy0, fx1, fy1, .. } => (id, [(fx0 + fx1).clamp(-1.0, 1.0) * 18.0, (fy0 + fy1).clamp(-1.0, 1.0) * 18.0]),
+            FemLoad::Point { id, fx, fy, .. } => (id, [fx.clamp(-1.0, 1.0) * 18.0, fy.clamp(-1.0, 1.0) * 18.0]),
+            FemLoad::Thermal { id, .. } | FemLoad::MemberThermal { id, .. } => (id, [0.0, -12.0]),
+            FemLoad::Prescribed { id, dof, value, .. } => (id, if *dof == FemDof::Tx { [value.signum() * 18.0, 0.0] } else { [0.0, value.signum() * 18.0] }),
         };
         self.layer_prefix()?;
         write!(self.output, "{{\"kind\":\"line\",\"id\":\"load-{id}\",\"x0\":20,\"y0\":52,\"x1\":{},\"y1\":{}}}", 20.0 + vector[0], 52.0 - vector[1]).map_err(|_| b"fem2d.visual-output-capacity".to_vec())?;

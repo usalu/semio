@@ -100,3 +100,34 @@ fn isolation_hides_in_one_window_without_editing_the_document() {
     assert!(all.contains(&first) && !isolated.contains(&first));
     assert_eq!(untouched, objects, "the document keeps every object");
 }
+
+/// ⚖️ LAW: an inspection panel edit reaches every selected object in one undo step, an entry that shows what is already
+/// there is no step at all, and a locked object refuses a change of where it stands.
+#[semio_framework_async_macros::async_test]
+async fn an_inspection_edit_is_one_step_none_when_unchanged_and_refused_when_locked() {
+    let mut app = new_app().await;
+    let ids = walls(&mut app).await;
+    let built = pane_objects(&app, CadPaneId::Building).await;
+    let of = |objects: &[CadObject], id: &str| objects.iter().find(|object| object.id == id).expect("wall").clone();
+
+    let shown = format!("{:.3} m", of(&built, &ids[0]).origin[2]);
+    let steps = member_rows(&mut app).await.len();
+    act(&mut app, "patchSelection", json!({ "objectIds": [ids[0].clone()], "field": "origin.z", "value": shown })).await;
+    assert_eq!(member_rows(&mut app).await.len(), steps, "an unchanged entry is no step");
+    assert_eq!(pane_objects(&app, CadPaneId::Building).await, built);
+
+    act(&mut app, "patchSelection", json!({ "objectIds": ids, "field": "origin.z", "value": "2,5 m" })).await;
+    let moved = pane_objects(&app, CadPaneId::Building).await;
+    assert!(ids.iter().all(|id| (of(&moved, id).origin[2] - 2.5).abs() < 1e-12), "both walls take the entry");
+    undo(&mut app).await;
+    assert_eq!(pane_objects(&app, CadPaneId::Building).await, built, "one undo takes it back from both");
+
+    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    let locked = pane_objects(&app, CadPaneId::Building).await;
+    let command = command_from_action("patchSelection", Some(&json!({ "objectIds": ids, "field": "origin.z", "value": "4" })));
+    let refused = dispatch_original_fixture_command(&mut app.0, &command, &window_meta(WINDOW, building::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    settle(&mut app).await;
+    assert!(format!("{:?}", refused.err()).contains("cad.object.locked"));
+    assert_eq!(pane_objects(&app, CadPaneId::Building).await, locked, "the unlocked wall stays too: one edit, all or nothing");
+    close(&mut app);
+}

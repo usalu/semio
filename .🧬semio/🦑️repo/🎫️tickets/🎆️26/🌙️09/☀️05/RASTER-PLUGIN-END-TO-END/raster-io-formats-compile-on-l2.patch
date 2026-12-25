@@ -1,0 +1,44 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 📤️ raster → pdf: one page of the canvas size (one pixel per point) painting the composite as an image XObject, its transparency as a soft mask, written by stdio's pdf encoder.
+ use crate::raster_composite_image;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+-use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::encode_pdf;
++use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::io::export::encode_pdf;
+ use semio_s_artifact_stdio_pdf::standards::v1_7::subsets::base::schema::snapshot::{PdfImage, PdfOp, PdfPage, PdfSnapshot};
+ pub fn register() {}
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
+@@ -31,6 +31,10 @@
+ #[path = "../🧿️image-hub/🦀️.rs"]
+ pub mod image_hub;
+ 
++#[path = "🧾️losses/🦀️.rs"]
++mod losses;
++pub use losses::{raster_export_losses, RASTER_EXPORT_LOSSES};
++
+ //#region 🧪️Tests
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ semio-framework-pixels = { workspace = true }
+ semio-framework-schema = { workspace = true }
+ semio-framework-value = { workspace = true }
++semio-framework-value-native-owned = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-os-host-media-raster = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🖥️host/🖼️media-export-raster/📦️packages/🦀️rust" }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -75386,6 +75386,7 @@
+  "semio-framework-pixels",
+  "semio-framework-schema",
+  "semio-framework-value",
++ "semio-framework-value-native-owned",
+  "semio-os-host-media-raster",
+  "semio-os-kernel",
+  "semio-plugin",

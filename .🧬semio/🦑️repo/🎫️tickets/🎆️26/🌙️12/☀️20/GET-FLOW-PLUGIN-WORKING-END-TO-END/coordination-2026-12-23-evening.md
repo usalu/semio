@@ -24,3 +24,6 @@ Binding for every agent and child session. Read this, then `flow-extension-contr
 
 ## Sharing the machine (21:40)
 A separate Forms effort with four sessions now runs on this Mac. Its sessions, servers and runs are not ours: never stop them. To save memory, the `semio` MCP servers of the Flow sessions were ended on purpose; do not start them again.
+
+## Site build first (24 Dec, 08:10)
+The user wants a deployable build of flow.semio-tech.com. Until the coordinator says otherwise, no Flow session or agent starts a Rust build or test: even waiting runs slip in with small requests and hold the memory it needs.

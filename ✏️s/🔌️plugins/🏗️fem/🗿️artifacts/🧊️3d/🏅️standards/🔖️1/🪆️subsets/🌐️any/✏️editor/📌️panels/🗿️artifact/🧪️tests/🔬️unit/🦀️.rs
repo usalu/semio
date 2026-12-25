@@ -186,7 +186,7 @@ fn house() -> crate::context::Retiring<Fem3dSnapshot> {
     document.elements.clear();
     document.combinations.clear();
     document.nodes = (0..63).map(|index| FemNodeValue { id: format!("h{index}"), x: index as f64, y: 0.0, z: 0.0 }).collect();
-    document.supports = (0..63).map(|index| semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport { id: format!("hs{index}"), node_id: format!("h{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect();
+    document.supports = (0..63).map(|index| semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport { id: format!("hs{index}"), node_id: format!("h{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz], spring: Default::default(), face: Default::default() }).collect();
     document.solids = (0..8)
         .map(|index| FemSolid {
             id: format!("hsol{index}"),

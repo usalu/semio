@@ -46,9 +46,15 @@ export function runtimeBasePath(documentBaseUri?: string, moduleUrl?: string, pr
 
 let lastBaseUri: string | undefined, lastBasePath = "/";
 
-/** 📍️ The runtime base route of the running page or worker. */
+/** 🏷️ The `<meta>` name by which a page states its bundle's directory, for a page that does not lie in it (a route page of a static site). */
+export const RUNTIME_BASE_META = "semio-runtime-base";
+
+/** 📍️ The runtime base route of the running page or worker: what the page states, else what its URL implies. */
 export function readRuntimeBasePath(): string {
-  const baseUri = (globalThis as { document?: { baseURI?: string } }).document?.baseURI;
+  const page = (globalThis as { document?: { baseURI?: string; querySelector?: (selector: string) => { getAttribute(name: string): string | null } | null } }).document;
+  const stated = page?.querySelector?.(`meta[name="${RUNTIME_BASE_META}"]`)?.getAttribute("content");
+  if (stated) return runtimeBasePath(new URL(stated, page!.baseURI).href);
+  const baseUri = page?.baseURI;
   if (baseUri !== undefined) {
     if (baseUri !== lastBaseUri) { lastBasePath = runtimeBasePath(baseUri); lastBaseUri = baseUri; }
     return lastBasePath;

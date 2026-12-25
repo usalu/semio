@@ -1,6 +1,5 @@
 //! 🎚️ Persisted local configuration for one exact WFC Bitmap Output window — whether the pinned
-//! cells are marked over the inferred image, where the canvas looks, and which pixels the last
-//! "collapse selected" run addressed. One instance PER PANE.
+//! cells are marked over the inferred image and where the canvas looks. One instance PER PANE.
 
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -14,13 +13,11 @@ pub struct BitmapOutputWindowConfig {
     /// 🎥️ The world point at the centre of the pane; `None` centres the bitmap.
     pub camera_x: Option<f64>,
     pub camera_y: Option<f64>,
-    /// 🎯️ The `cell` ids the collapse tool solves.
-    pub collapse_cells: Vec<String>,
 }
 
 impl Default for BitmapOutputWindowConfig {
     fn default() -> Self {
-        Self { show_pins: true, zoom: 8.0, camera_x: None, camera_y: None, collapse_cells: Vec::new() }
+        Self { show_pins: true, zoom: 8.0, camera_x: None, camera_y: None }
     }
 }
 
@@ -32,12 +29,11 @@ pub struct BitmapOutputWindowConfigDiff {
     pub zoom: Option<f64>,
     pub camera_x: Option<Option<f64>>,
     pub camera_y: Option<Option<f64>>,
-    pub collapse_cells: Option<Vec<String>>,
 }
 
 impl protocol::DiffAlgebra<BitmapOutputWindowConfig> for BitmapOutputWindowConfigDiff {
     fn is_empty(&self) -> bool {
-        self.show_pins.is_none() && self.zoom.is_none() && self.camera_x.is_none() && self.camera_y.is_none() && self.collapse_cells.is_none()
+        self.show_pins.is_none() && self.zoom.is_none() && self.camera_x.is_none() && self.camera_y.is_none()
     }
 }
 
@@ -48,7 +44,6 @@ impl protocol::ColdDiffAlgebra<BitmapOutputWindowConfig> for BitmapOutputWindowC
             zoom: self.zoom.as_ref().map(|_| base.zoom),
             camera_x: self.camera_x.as_ref().map(|_| base.camera_x),
             camera_y: self.camera_y.as_ref().map(|_| base.camera_y),
-            collapse_cells: self.collapse_cells.as_ref().map(|_| base.collapse_cells.clone()),
         }
     }
 }
@@ -69,9 +64,6 @@ impl protocol::ColdMutationDiff<BitmapOutputWindowConfig> for BitmapOutputWindow
         if later.camera_y.is_some() {
             self.camera_y = later.camera_y;
         }
-        if later.collapse_cells.is_some() {
-            self.collapse_cells = later.collapse_cells;
-        }
     }
 
     fn apply(&self, unpublished: &mut BitmapOutputWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -89,9 +81,6 @@ impl protocol::ColdMutationDiff<BitmapOutputWindowConfig> for BitmapOutputWindow
         if let Some(value) = &self.camera_y {
             next.camera_y.clone_from(value);
         }
-        if let Some(value) = &self.collapse_cells {
-            next.collapse_cells.clone_from(value);
-        }
         *unpublished = next;
         Ok(())
     }
@@ -104,7 +93,6 @@ impl protocol::ColdMutationDiff<BitmapOutputWindowConfig> for BitmapOutputWindow
 pub enum BitmapOutputWindowConfigMutation {
     SetShowPins { show_pins: bool },
     SetCamera { x: Option<f64>, y: Option<f64>, zoom: f64 },
-    SetCollapseCells { cells: Vec<String> },
 }
 semio_os_kernel::original_pack_value_operation_receiving!(BitmapOutputWindowConfigMutation);
 
@@ -143,28 +131,11 @@ impl protocol::Mutation<BitmapOutputWindowConfig> for BitmapOutputWindowConfigMu
             composition: protocol::MutationComposition::Atomic,
             required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
         },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
-            owner: "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧩️output/🎚️config",
-            semantic_kind: "set-collapse-cells",
-            display_name: "Set Collapse Cells",
-            emoji: "🪟️",
-            aggregate_variant: "SetCollapseCells",
-            payload_schema: "wfcbitmap.outputwindowconfig",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
     ];
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             Self::SetShowPins { .. } => &Self::DESCRIPTORS[0],
             Self::SetCamera { .. } => &Self::DESCRIPTORS[1],
-            Self::SetCollapseCells { .. } => &Self::DESCRIPTORS[2],
         }
     }
 }
@@ -175,10 +146,9 @@ impl protocol::ColdMutation<BitmapOutputWindowConfig> for BitmapOutputWindowConf
         let diff = match self {
             Self::SetShowPins { show_pins } => BitmapOutputWindowConfigDiff { show_pins: (base.show_pins != *show_pins).then(|| show_pins.clone()), ..Default::default() },
             Self::SetCamera { x, y, zoom } => BitmapOutputWindowConfigDiff { camera_x: (base.camera_x != *x).then_some(*x), camera_y: (base.camera_y != *y).then_some(*y), zoom: (base.zoom != *zoom).then_some(*zoom), ..Default::default() },
-            Self::SetCollapseCells { cells } => BitmapOutputWindowConfigDiff { collapse_cells: (base.collapse_cells != *cells).then(|| cells.clone()), ..Default::default() },
         };
         if protocol::DiffAlgebra::<BitmapOutputWindowConfig>::is_empty(&diff) {
-            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The window configuration already holds that value.");
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::WINDOW_HELD.with(&[]).to_string());
         }
         protocol::MutationOutcome::new(diff)
     }
@@ -186,7 +156,6 @@ impl protocol::ColdMutation<BitmapOutputWindowConfig> for BitmapOutputWindowConf
         Ok(vec![match self {
             Self::SetShowPins { .. } => Self::SetShowPins { show_pins: base.show_pins },
             Self::SetCamera { .. } => Self::SetCamera { x: base.camera_x, y: base.camera_y, zoom: base.zoom },
-            Self::SetCollapseCells { .. } => Self::SetCollapseCells { cells: base.collapse_cells.clone() },
         }])
     }
 }
@@ -272,10 +241,6 @@ impl semio_plugin::WindowConfigApplyMutation<BitmapOutputWindowConfig> for Bitma
                 std::mem::swap(&mut y, &mut post.camera_y);
                 std::mem::swap(&mut zoom, &mut post.zoom);
                 Self::SetCamera { x, y, zoom }
-            }
-            Self::SetCollapseCells { mut cells } => {
-                std::mem::swap(&mut cells, &mut post.collapse_cells);
-                Self::SetCollapseCells { cells }
             }
         })
     }

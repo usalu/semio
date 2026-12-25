@@ -2,11 +2,11 @@
  *  rows for the durable chunk store, per-facet params and per-slot results. Every row names exactly the entity and fields it
  *  changes; `applyRemodelingDiff` is the twin of the Rust `MutationDiff::apply` and the only writer of a snapshot.
  *
- *  `RemodelingDiff` carries `#[value(rename_all = "camelCase", default)]` and none of its optional fields is skipped on the
- *  wire, so an untouched lane is written as an explicit `null` — the encoder here does the same.
+ *  `RemodelingDiff` carries `#[value(rename_all = "camelCase", default)]`. An untouched lane is written as an explicit `null`,
+ *  except `framePriors`, `placement` and `region`, which are skipped while untouched — the encoder here does the same.
  */
 
-import {ARTIFACT_CHILD_SPEC, CAMERA_CALIBRATION_SPEC, CAMERA_TRAJECTORY_SPEC, DENSE_CLOUD_SPEC, DENSE_PARAMS_SPEC, FEATURE_PARAMS_SPEC, FRAME_REF_SPEC, GCP_OBSERVATION_SPEC, GEO_PARAMS_SPEC, GEO_PRODUCTS_SPEC, GROUND_CONTROL_POINT_SPEC, INGEST_PARAMS_SPEC, MATCH_PARAMS_SPEC, MEDIA_STREAM_SPEC, MESH_PARAMS_SPEC, MOTION_PARAMS_SPEC, MOTION_TRACK_SUMMARY_SPEC, QC_REPORT_SPEC, REMODELING_MESH_SPEC, RIG_EXTRINSIC_SPEC, SFM_PARAMS_SPEC, SPARSE_CLOUD_SPEC, VIDEO_SOURCE_SPEC, defaultsOf, type ByteBuffer, type CameraCalibration, type CameraTrajectory, type DenseCloud, type DenseParams, type FeatureParams, type FrameRef, type GcpObservation, type GeoParams, type GeoProducts, type GroundControlPoint, type IngestParams, type MatchParams, type MediaStream, type MeshParams, type MotionParams, type MotionTrackSummary, type QcReportSnapshot, type RecordSpec, type RemodelingAssetChild, type RemodelingDurableArtifact, type RemodelingMesh, type RemodelingSnapshot, type RigExtrinsic, type SfmParams, type SparseCloud, type ValueSpec, type VideoSource} from "../📸️snapshot/🟦️.ts";
+import {ARTIFACT_CHILD_SPEC, CAMERA_CALIBRATION_SPEC, CAMERA_TRAJECTORY_SPEC, DENSE_CLOUD_SPEC, DENSE_PARAMS_SPEC, FEATURE_PARAMS_SPEC, FRAME_PRIOR_SPEC, FRAME_REF_SPEC, GCP_OBSERVATION_SPEC, GEO_PARAMS_SPEC, GEO_PRODUCTS_SPEC, GROUND_CONTROL_POINT_SPEC, INGEST_PARAMS_SPEC, MATCH_PARAMS_SPEC, MEDIA_STREAM_SPEC, MESH_PARAMS_SPEC, MOTION_PARAMS_SPEC, MOTION_TRACK_SUMMARY_SPEC, PLACEMENT_SPEC, QC_REPORT_SPEC, REGION_BOX_SPEC, REMODELING_MESH_SPEC, RIG_EXTRINSIC_SPEC, SFM_PARAMS_SPEC, SPARSE_CLOUD_SPEC, VIDEO_SOURCE_SPEC, defaultsOf, type ByteBuffer, type CameraCalibration, type CameraTrajectory, type DenseCloud, type DenseParams, type FeatureParams, type FramePrior, type FrameRef, type GcpObservation, type GeoParams, type GeoProducts, type GroundControlPoint, type IngestParams, type MatchParams, type MediaStream, type MeshParams, type MotionParams, type MotionTrackSummary, type Placement, type QcReportSnapshot, type RegionBox, type RecordSpec, type RemodelingAssetChild, type RemodelingDurableArtifact, type RemodelingMesh, type RemodelingSnapshot, type RigExtrinsic, type SfmParams, type SparseCloud, type ValueSpec, type VideoSource} from "../📸️snapshot/🟦️.ts";
 import {binary32Value, binary64Value, type Binary32, type Binary64} from "@semio-tech/framework/value/ieee754";
 
 //#region 🔖️Types
@@ -47,6 +47,7 @@ export type RemodelingStreamsDelta = RemodelingRows<MediaStream, MediaStreamPatc
 export type RemodelingGcpsDelta = RemodelingRows<GroundControlPoint, GroundControlPointPatch>;
 export type RemodelingCamerasDelta = RemodelingRows<CameraCalibration, RemodelingNoPatch>;
 export type RemodelingRigDelta = RemodelingRows<RigExtrinsic, RemodelingNoPatch>;
+export type RemodelingFramePriorsDelta = RemodelingRows<FramePrior, RemodelingNoPatch>;
 export type RemodelingAssetsDelta = RemodelingRows<RemodelingAssetEntry, RemodelingNoPatch>;
 
 export interface RemodelingCalibrationDelta {
@@ -98,6 +99,9 @@ export interface RemodelingDiff {
   params: RemodelingParamsDiff | null;
   gcps: RemodelingGcpsDelta | null;
   results: RemodelingResultsDiff | null;
+  framePriors: RemodelingFramePriorsDelta | null;
+  placement: Placement | null;
+  region: RemodelingAssigned<RegionBox | null> | null;
 }
 //#endregion 🔖️Types
 
@@ -142,6 +146,7 @@ export const REMODELING_STREAMS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingStr
 export const REMODELING_GCPS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingGcpsDelta", () => GROUND_CONTROL_POINT_SPEC, () => GCP_PATCH_SPEC);
 export const REMODELING_CAMERAS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingCamerasDelta", () => CAMERA_CALIBRATION_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_RIG_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingRigDelta", () => RIG_EXTRINSIC_SPEC, () => REMODELING_NO_PATCH_SPEC);
+export const REMODELING_FRAME_PRIORS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingFramePriorsDelta", () => FRAME_PRIOR_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_ASSETS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingAssetsDelta", () => REMODELING_ASSET_ENTRY_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_CALIBRATION_DELTA_SPEC: RecordSpec = record("RemodelingCalibrationDelta", [f("cameras", rec(() => REMODELING_CAMERAS_DELTA_SPEC), () => ({ rows: [] })), f("rig", rec(() => REMODELING_RIG_DELTA_SPEC), () => ({ rows: [] }))], true);
 export const REMODELING_CONTENT_HEADER_SPEC: RecordSpec = record("RemodelingContentHeader", [f("kind", text, required), f("mime", opt(text), nothing), f("width", uint, required), f("height", uint, required)]);
@@ -205,6 +210,9 @@ export const REMODELING_DIFF_SPEC: RecordSpec = {
     f("params", opt(rec(() => REMODELING_PARAMS_DIFF_SPEC)), nothing),
     f("gcps", opt(rec(() => REMODELING_GCPS_DELTA_SPEC)), nothing),
     f("results", opt(rec(() => REMODELING_RESULTS_DIFF_SPEC)), nothing),
+    { ...f("frame_priors", opt(rec(() => REMODELING_FRAME_PRIORS_DELTA_SPEC)), nothing), omittedWhenNone: true },
+    { ...f("placement", opt(rec(() => PLACEMENT_SPEC)), nothing), omittedWhenNone: true },
+    { ...f("region", assignedOf("RemodelingAssignedRegionBox", () => REGION_BOX_SPEC), nothing), omittedWhenNone: true },
   ],
 };
 //#endregion 🔖️Spec
@@ -373,6 +381,9 @@ export function applyRemodelingDiff(diff: RemodelingDiff, snapshot: RemodelingSn
   }
   if (diff.params !== null) for (const facet of ["ingest", "feature", "matching", "sfm", "dense", "mesh", "motion", "geo"] as const) if (diff.params[facet] !== null) (next.params as unknown as Record<string, unknown>)[facet] = structuredClone(diff.params[facet]);
   if (diff.gcps !== null) next.gcps = writeRows(snapshot.gcps, diff.gcps, (gcp) => gcp.id, writeGcpPatch, "gcps");
+  if (diff.framePriors !== null) next.framePriors = writeRows(snapshot.framePriors, diff.framePriors, (prior) => prior.assetId, keepWhole, "framePriors");
+  if (diff.placement !== null) next.placement = structuredClone(diff.placement);
+  if (diff.region !== null) next.region = structuredClone(diff.region.value);
   if (diff.results !== null) {
     const results = diff.results;
     if (results.sparse !== null) next.results.sparse = structuredClone(results.sparse.value);

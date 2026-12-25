@@ -349,3 +349,23 @@ async fn declared_shortcuts_collide_with_nothing() {
     }
     assert!(seen.len() >= 39, "the CAD shortcuts are declared: {}", seen.len());
 }
+
+/// 🗂️ The Actions panel of a CAD window is the published catalogue: the manifest opts in, and every chord a row shows is
+/// the chord the app binds.
+#[semio_framework_async_macros::async_test]
+async fn the_catalogue_shows_only_chords_the_app_binds() {
+    let definition = create_cad_app();
+    assert!(definition.scopes.window_catalogue, "the windows' Actions panels show the catalogue");
+    let bound: Vec<String> = definition.keybindings.iter().flat_map(|binding| binding.keys.split(',').map(|chord| chord.trim().to_string())).collect();
+    for pane in CadPaneId::all() {
+        let semio_plugin::WindowMeasure::Group { children, .. } = edit::catalogue::cad_window_catalogue(pane, &Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En) else { panic!("a catalogue is a group") };
+        for category in children {
+            let semio_plugin::WindowMeasure::Group { children, .. } = category else { panic!("a category is a group") };
+            for row in children {
+                if let semio_plugin::WindowMeasure::Toggle { id, text: Some(chord), .. } = row {
+                    assert!(bound.contains(&chord), "{id}: {chord} is not bound");
+                }
+            }
+        }
+    }
+}

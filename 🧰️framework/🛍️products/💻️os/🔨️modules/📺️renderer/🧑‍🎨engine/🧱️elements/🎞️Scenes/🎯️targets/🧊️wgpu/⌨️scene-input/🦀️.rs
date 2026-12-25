@@ -1166,11 +1166,54 @@ pub fn scene_double_click_action(scene: &UiComponentSceneNode, inner: Rect, x: f
 
 //#region 🎯️KeyboardCursor
 /// 👣️ The keyboard cursor's small and large step in logical pixels, React's `CANVAS_KEYBOARD_STEP_PX` pair.
-pub const CANVAS_KEYBOARD_STEPS_PX: [f32; 2] = [8.0, 40.0];
+pub const CANVAS_KEYBOARD_STEPS_PX: [f64; 2] = [8.0, 40.0];
 const CANVAS_KEYBOARD_POINTER_ID: ui_render::PointerId = ui_render::PointerId(u64::MAX - 1);
 
-/// 🎯️ Position relative to the canvas and whether its button is held.
-pub type CanvasKeyboardCursor = (f32, f32, bool);
+/// 🎯️ A point Tab visits, in world units.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CanvasKeyboardTarget {
+    pub id: String,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// 📨️ The `keyboardCursor` declaration of a meta layer with the layer's gesture flags.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CanvasKeyboardMeta {
+    pub drags: bool,
+    pub finish: Option<String>,
+    pub drafting: bool,
+    pub cycles: bool,
+    pub step_minimum: Option<f64>,
+    pub space_app: bool,
+    pub escape_app: bool,
+    pub targets: Vec<CanvasKeyboardTarget>,
+}
+
+/// 🎯️ The cursor in world units: whether its button is held, the point Enter last clicked and the Tab list it walks.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CanvasKeyboardCursor {
+    pub x: f64,
+    pub y: f64,
+    pub down: bool,
+    pub clicked: Option<(f64, f64)>,
+    pub cycle: Option<(Vec<CanvasKeyboardTarget>, usize)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CanvasKeyboardKey {
+    pub key: semio_ui_wgpu_input::KeyAction,
+    pub shift: bool,
+    pub alt: bool,
+    pub repeat: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CanvasKeyboardView {
+    pub camera: (f64, f64),
+    pub zoom: f64,
+    pub size: (f64, f64),
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CanvasKeyboardPhase {
@@ -1179,51 +1222,186 @@ pub enum CanvasKeyboardPhase {
     Up,
 }
 
+/// 👣️ What one key does: calls carry canvas pixels under the returned camera and whether they extend a selection.
 #[derive(Debug, PartialEq)]
 pub struct CanvasKeyboardStep {
     pub cursor: Option<CanvasKeyboardCursor>,
-    pub calls: Vec<(CanvasKeyboardPhase, f32, f32)>,
-    pub finish: bool,
+    pub calls: Vec<(CanvasKeyboardPhase, f64, f64, bool)>,
+    pub finish: Option<String>,
+    pub camera: Option<(f64, f64)>,
 }
 
 thread_local! {
     static CANVAS_KEYBOARD_CURSOR: std::cell::RefCell<Option<(String, String, CanvasKeyboardCursor)>> = const { std::cell::RefCell::new(None) };
 }
 
-/// ⌨️ One key over a canvas of `size`, `None` for keys the cursor leaves to the app; the React twin is `canvasKeyboardCursorStepV1`.
-pub fn canvas_keyboard_step(drags: bool, finishes: bool, cursor: Option<CanvasKeyboardCursor>, key: &semio_ui_wgpu_input::KeyAction, shift: bool, size: (f32, f32)) -> Option<CanvasKeyboardStep> {
+/// 🔎️ Reads the declaration of a meta record, `None` when it asks for no keyboard cursor.
+pub fn canvas_keyboard_meta(record: &serde_json::Value) -> Option<CanvasKeyboardMeta> {
+    let declared = &record["keyboardCursor"];
+    let drags = match declared["mode"].as_str()? {
+        "click" => false,
+        "drag" => true,
+        _ => return None,
+    };
+    let targets = declared["targets"].as_array().map(|targets| targets.iter().filter_map(|target| Some(CanvasKeyboardTarget { id: target["id"].as_str().unwrap_or_default().to_string(), x: target["x"].as_f64()?, y: target["y"].as_f64()? })).collect()).unwrap_or_default();
+    Some(CanvasKeyboardMeta {
+        drags,
+        finish: declared["finish"].as_str().map(str::to_string),
+        drafting: record["gesture"] == true,
+        cycles: record["gestureCycle"] == true,
+        step_minimum: declared["step"]["minimum"].as_f64().filter(|minimum| *minimum > 0.0),
+        space_app: declared["space"] == "app",
+        escape_app: declared["escape"] == "app",
+        targets,
+    })
+}
+
+fn keyboard_decimal(digits: f64, power: i32) -> f64 {
+    let scale = 10f64.powi(power.abs());
+    if power < 0 { digits / scale } else { digits * scale }
+}
+
+/// 📐️ The smallest 1, 2 or 5 × 10ⁿ that is at least `value`.
+fn keyboard_stride_at_least(value: f64) -> (f64, i32) {
+    let power = value.log10().floor() as i32;
+    match [1.0, 2.0, 5.0].into_iter().find(|digit| keyboard_decimal(*digit, power) >= value * (1.0 - 1e-9)) {
+        Some(digit) => (digit, power),
+        None => (1.0, power + 1),
+    }
+}
+
+/// 🪜️ The world step of one arrow: at least 8 px, never below `minimum`; Shift takes ten of them, Alt a tenth.
+fn keyboard_lattice_stride(zoom: f64, minimum: f64, shift: bool, alt: bool) -> (f64, i32) {
+    let (digit, power) = keyboard_stride_at_least((CANVAS_KEYBOARD_STEPS_PX[0] / zoom).max(minimum));
+    if shift {
+        (digit, power + 1)
+    } else if !alt {
+        (digit, power)
+    } else if keyboard_decimal(digit, power - 1) >= minimum * (1.0 - 1e-9) {
+        (digit, power - 1)
+    } else {
+        keyboard_stride_at_least(minimum)
+    }
+}
+
+/// 🧮️ The next multiple of the stride from the world origin in the direction of `sign`.
+fn keyboard_next_line(value: f64, sign: f64, (digit, power): (f64, i32)) -> f64 {
+    let index = value / keyboard_decimal(digit, power);
+    let line = if sign > 0.0 { (index + 1e-6).floor() + 1.0 } else { (index - 1e-6).ceil() - 1.0 };
+    keyboard_decimal(line * digit, power) + 0.0
+}
+
+/// 🎥️ The camera that keeps a world coordinate inside `length` pixels, unchanged when it already is.
+fn keyboard_panned(value: f64, camera: f64, zoom: f64, length: f64) -> f64 {
+    let screen = (value - camera) * zoom + length / 2.0;
+    let outside = if screen < -1e-6 { screen } else if screen > length + 1e-6 { screen - length } else { 0.0 };
+    if outside == 0.0 { camera } else { camera + outside / zoom }
+}
+
+fn keyboard_answer(mut cursor: CanvasKeyboardCursor, phases: &[CanvasKeyboardPhase], pan: bool, extend: bool, view: &CanvasKeyboardView) -> CanvasKeyboardStep {
+    let CanvasKeyboardView { camera, zoom, size } = *view;
+    let zoom = if zoom > 0.0 { zoom } else { 1.0 };
+    if !pan {
+        let (half_w, half_h) = (size.0.max(0.0) / 2.0 / zoom, size.1.max(0.0) / 2.0 / zoom);
+        cursor.x = cursor.x.clamp(camera.0 - half_w, camera.0 + half_w);
+        cursor.y = cursor.y.clamp(camera.1 - half_h, camera.1 + half_h);
+    }
+    let next = (keyboard_panned(cursor.x, camera.0, zoom, size.0), keyboard_panned(cursor.y, camera.1, zoom, size.1));
+    let (px, py) = ((cursor.x - next.0) * zoom + size.0 / 2.0, (cursor.y - next.1) * zoom + size.1 / 2.0);
+    CanvasKeyboardStep { calls: phases.iter().map(|phase| (*phase, px, py, extend)).collect(), cursor: Some(cursor), finish: None, camera: (next != camera).then_some(next) }
+}
+
+/// ⌨️ One key over a canvas, `None` for keys the cursor leaves to the app; the React twin is `canvasKeyboardCursorStepV1`.
+pub fn canvas_keyboard_step(meta: &CanvasKeyboardMeta, state: Option<&CanvasKeyboardCursor>, key: &CanvasKeyboardKey, view: &CanvasKeyboardView) -> Option<CanvasKeyboardStep> {
     use semio_ui_wgpu_input::KeyAction as Key;
     use CanvasKeyboardPhase::{Down, Move, Up};
-    let direction = match key {
+    let zoom = if view.zoom > 0.0 { view.zoom } else { 1.0 };
+    let pan = meta.step_minimum.is_some();
+    let direction: Option<(f64, f64)> = match key.key {
         Key::ArrowLeft => Some((-1.0, 0.0)),
         Key::ArrowRight => Some((1.0, 0.0)),
         Key::ArrowUp => Some((0.0, -1.0)),
         Key::ArrowDown => Some((0.0, 1.0)),
         _ => None,
     };
-    if let Some((dx, dy)) = direction {
-        let from = cursor.unwrap_or((size.0 / 2.0, size.1 / 2.0, false));
-        let stride = match cursor { None => 0.0, Some(_) => CANVAS_KEYBOARD_STEPS_PX[usize::from(shift)] };
-        let (x, y) = ((from.0 + dx * stride).clamp(0.0, size.0.max(0.0)), (from.1 + dy * stride).clamp(0.0, size.1.max(0.0)));
-        return Some(CanvasKeyboardStep { cursor: Some((x, y, from.2)), calls: vec![(Move, x, y)], finish: false });
-    }
-    let (x, y, down) = cursor?;
-    let lifted = || CanvasKeyboardStep { cursor: Some((x, y, false)), calls: vec![(Up, x, y)], finish: false };
-    let pressed = || CanvasKeyboardStep { cursor: Some((x, y, true)), calls: vec![(Down, x, y)], finish: false };
-    match key {
-        Key::Enter if down => Some(lifted()),
-        Key::Enter if drags => Some(pressed()),
-        Key::Enter => Some(CanvasKeyboardStep { cursor, calls: vec![(Down, x, y), (Up, x, y)], finish: false }),
-        Key::Space(_) => Some(if down { lifted() } else { pressed() }),
-        Key::Escape if down => Some(lifted()),
-        Key::Escape => Some(CanvasKeyboardStep { cursor: if finishes { cursor } else { None }, calls: Vec::new(), finish: finishes }),
-        _ => None,
-    }
+    let step = if let Some((dx, dy)) = direction {
+        if key.alt && (state.is_none() || !pan) {
+            return None;
+        }
+        let cursor = match state {
+            None => CanvasKeyboardCursor { x: view.camera.0, y: view.camera.1, ..Default::default() },
+            Some(state) => {
+                let mut cursor = CanvasKeyboardCursor { cycle: None, ..state.clone() };
+                if let Some(minimum) = meta.step_minimum {
+                    let stride = keyboard_lattice_stride(zoom, minimum, key.shift, key.alt);
+                    if dx != 0.0 {
+                        cursor.x = keyboard_next_line(cursor.x, dx, stride);
+                    }
+                    if dy != 0.0 {
+                        cursor.y = keyboard_next_line(cursor.y, dy, stride);
+                    }
+                } else {
+                    let stride = CANVAS_KEYBOARD_STEPS_PX[usize::from(key.shift)] / zoom;
+                    cursor.x += dx * stride;
+                    cursor.y += dy * stride;
+                }
+                cursor
+            }
+        };
+        keyboard_answer(cursor, &[Move], pan, key.shift, view)
+    } else {
+        let state = state.filter(|_| !key.alt)?;
+        let answer = |cursor: CanvasKeyboardCursor, phases: &[CanvasKeyboardPhase]| keyboard_answer(cursor, phases, pan, key.shift, view);
+        let finishing = |finish: &str| CanvasKeyboardStep { finish: Some(finish.to_string()), ..answer(CanvasKeyboardCursor { clicked: None, ..state.clone() }, &[]) };
+        let pressed = |down: bool| answer(CanvasKeyboardCursor { down, ..state.clone() }, &[if down { Down } else { Up }]);
+        let same = |left: f64, right: f64| (left - right).abs() <= 1e-9 * left.abs().max(1.0);
+        match key.key {
+            Key::Enter if state.down => pressed(false),
+            Key::Enter if meta.drags => pressed(true),
+            Key::Enter => match meta.finish.as_deref().filter(|_| meta.drafting && state.clicked.is_some_and(|(x, y)| same(x, state.x) && same(y, state.y))) {
+                Some(finish) => finishing(finish),
+                None => answer(CanvasKeyboardCursor { clicked: Some((state.x, state.y)), ..state.clone() }, &[Down, Up]),
+            },
+            Key::Space(_) if !meta.space_app => pressed(!state.down),
+            Key::Escape if meta.drafting && meta.escape_app => return None,
+            Key::Escape if state.down => pressed(false),
+            Key::Escape => match meta.finish.as_deref().filter(|_| meta.drafting) {
+                Some(finish) => finishing(finish),
+                None => CanvasKeyboardStep { cursor: None, calls: Vec::new(), finish: None, camera: None },
+            },
+            Key::Tab if !key.shift && !meta.cycles => {
+                let targets = state.cycle.as_ref().map_or(&meta.targets, |(targets, _)| targets);
+                if targets.is_empty() {
+                    return None;
+                }
+                let index = state.cycle.as_ref().map_or(0, |(_, index)| (index + 1) % targets.len());
+                keyboard_answer(CanvasKeyboardCursor { x: targets[index].x, y: targets[index].y, cycle: Some((targets.clone(), index)), ..state.clone() }, &[Move], true, key.shift, view)
+            }
+            _ => return None,
+        }
+    };
+    Some(if key.repeat && direction.is_none() { CanvasKeyboardStep { cursor: state.cloned(), calls: Vec::new(), finish: None, camera: None } } else { step })
 }
 
-/// 🔎️ The keyboard cursor shown over `host_id`.
+/// 🔎️ The keyboard cursor held over `host_id`.
 pub fn canvas_keyboard_cursor(host_id: &str) -> Option<CanvasKeyboardCursor> {
-    CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, _, _)| host == host_id).map(|(_, _, cursor)| *cursor))
+    CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, _, _)| host == host_id).map(|(_, _, cursor)| cursor.clone()))
+}
+
+fn canvas_keyboard_viewport(host_id: &str, camera_x: f64, camera_y: f64, zoom: f64) -> Viewport {
+    let (live, _) = canvas_state_snapshot(host_id);
+    if live.zoom > 0.0 { live } else { Viewport { x: camera_x as f32, y: camera_y as f32, zoom: zoom as f32 } }
+}
+
+/// ✛️ Where the crosshair paints inside `bounds` under the live camera and whether its button is held.
+pub fn canvas_keyboard_crosshair(scene: &UiComponentSceneNode, bounds: Rect) -> Option<(f32, f32, bool)> {
+    let cursor = canvas_keyboard_cursor(&scene.host_id)?;
+    let canvas = scene.canvas_2d.as_ref()?;
+    semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas).iter().find_map(canvas_keyboard_meta)?;
+    let viewport = canvas_keyboard_viewport(&scene.host_id, canvas.camera_x, canvas.camera_y, canvas.zoom);
+    let x = bounds.x + ((cursor.x - f64::from(viewport.x)) * f64::from(viewport.zoom)) as f32 + bounds.w * 0.5;
+    let y = bounds.y + ((cursor.y - f64::from(viewport.y)) * f64::from(viewport.zoom)) as f32 + bounds.h * 0.5;
+    bounds.contains(x, y).then_some((x, y, cursor.down))
 }
 
 thread_local! {
@@ -1247,28 +1425,48 @@ pub fn canvas_keyboard_key(
     window_id: &str,
     document_generation: u64,
     key: &semio_ui_wgpu_input::KeyAction,
-    shift: bool,
+    modifiers: &semio_ui_wgpu_input::PointerModifiers,
     input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>,
 ) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let Some(canvas) = scene.canvas_2d.as_ref() else { return Ok(false) };
     let layers = semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas);
-    let Some(meta) = layers.iter().find(|layer| layer["keyboardCursor"].is_object()) else { return Ok(false) };
-    let utility = meta["utility"].as_str().unwrap_or_default().to_string();
-    let held = CANVAS_KEYBOARD_CURSOR.with(|cell| cell.borrow().as_ref().filter(|(host, held, _)| *host == scene.host_id && *held == utility).map(|(_, _, cursor)| *cursor));
-    let finish = meta["keyboardCursor"]["finish"].as_str().filter(|_| meta["gesture"] == true);
-    let Some(step) = canvas_keyboard_step(meta["keyboardCursor"]["mode"] == "drag", finish.is_some(), held, key, shift, (inner.w, inner.h)) else { return Ok(false) };
+    let Some((record, meta)) = layers.iter().find_map(|record| canvas_keyboard_meta(record).map(|meta| (record, meta))) else { return Ok(false) };
+    let utility = record["utility"].as_str().unwrap_or_default().to_string();
+    let held = CANVAS_KEYBOARD_CURSOR.with(|cell| {
+        cell.borrow().as_ref().filter(|(host, _, _)| *host == scene.host_id).map(|(_, used, cursor)| if *used == utility { cursor.clone() } else { CanvasKeyboardCursor { down: false, clicked: None, cycle: None, ..cursor.clone() } })
+    });
+    let viewport = canvas_keyboard_viewport(&scene.host_id, canvas.camera_x, canvas.camera_y, canvas.zoom);
+    let view = CanvasKeyboardView { camera: (f64::from(viewport.x), f64::from(viewport.y)), zoom: f64::from(viewport.zoom), size: (f64::from(inner.w), f64::from(inner.h)) };
+    let pressed = CanvasKeyboardKey { key: key.clone(), shift: modifiers.shift, alt: modifiers.alt, repeat: modifiers.repeat };
+    let Some(step) = canvas_keyboard_step(&meta, held.as_ref(), &pressed, &view) else {
+        if *key == semio_ui_wgpu_input::KeyAction::Escape {
+            CANVAS_KEYBOARD_CURSOR.with(|cell| {
+                if let Some((_, _, cursor)) = cell.borrow_mut().as_mut().filter(|(host, _, _)| *host == scene.host_id) {
+                    cursor.down = false;
+                }
+            });
+        }
+        return Ok(false);
+    };
     CANVAS_KEYBOARD_CURSOR.with(|cell| *cell.borrow_mut() = step.cursor.map(|cursor| (scene.host_id.clone(), utility, cursor)));
-    for (phase, x, y) in step.calls {
-        let (x, y) = (inner.x + x, inner.y + y);
-        let modifiers = SceneModifiers::default();
+    if let Some((x, y)) = step.camera {
+        mutate_scene_state(&scene.host_id, |state| {
+            state.viewport = Viewport { x: x as f32, y: y as f32, zoom: viewport.zoom };
+            state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
+        });
+        schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
+    }
+    for (phase, x, y, extend) in step.calls {
+        let (x, y) = (inner.x + x as f32, inner.y + y as f32);
+        let modifiers = SceneModifiers { shift: extend, ..SceneModifiers::default() };
         match phase {
             CanvasKeyboardPhase::Move => canvas_pointer_move_into(scene, inner, CANVAS_KEYBOARD_POINTER_ID, window_id, document_generation, x, y, modifiers, input)?,
             phase => canvas_pointer_button_into(scene, inner, CANVAS_KEYBOARD_POINTER_ID, window_id, document_generation, x, y, phase == CanvasKeyboardPhase::Down, 0, modifiers, input)?,
         };
     }
-    if let Some(action) = finish.filter(|_| step.finish) {
+    if let Some(action) = step.finish {
         let args = semio_framework::dsl_value!({ "surfaceId": scene.surface_id.clone() });
-        semio_renderer_wgpu_scene_state::write_scene_action(input, &ActionDescriptor { controller_id: scene.controller_id.clone(), action: action.to_string(), args: Some(args) })?;
+        semio_renderer_wgpu_scene_state::write_scene_action(input, &ActionDescriptor { controller_id: scene.controller_id.clone(), action, args: Some(args) })?;
     }
     Ok(true)
 }

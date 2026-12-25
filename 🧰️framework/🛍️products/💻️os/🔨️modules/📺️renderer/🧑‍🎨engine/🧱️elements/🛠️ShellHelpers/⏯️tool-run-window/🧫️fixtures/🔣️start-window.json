@@ -1,0 +1,532 @@
+[
+  {
+    "name": "another window in focus",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "preview",
+    "toolId": "fill"
+  },
+  {
+    "name": "another declared window in focus",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "grid",
+    "held": {},
+    "expected": "preview",
+    "toolId": "fill"
+  },
+  {
+    "name": "a keyboard chord names no tool",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "grid",
+    "held": {},
+    "expected": "preview"
+  },
+  {
+    "name": "two of the kind, the second asks first",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      },
+      {
+        "id": "preview#2",
+        "windowKindId": "preview"
+      }
+    ],
+    "requested": "preview#2",
+    "held": {},
+    "expected": "preview#2"
+  },
+  {
+    "name": "two of the kind, another window asks",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      },
+      {
+        "id": "preview#2",
+        "windowKindId": "preview"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "preview"
+  },
+  {
+    "name": "the window of the last start stays",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      },
+      {
+        "id": "preview#2",
+        "windowKindId": "preview"
+      }
+    ],
+    "requested": "preview",
+    "held": {
+      "fill": "preview#2"
+    },
+    "expected": "preview#2"
+  },
+  {
+    "name": "a closed remembered window is left",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {
+      "fill": "preview#2"
+    },
+    "expected": "preview"
+  },
+  {
+    "name": "no preview open, the next declared kind",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "grid"
+  },
+  {
+    "name": "no declared kind open",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "input"
+  },
+  {
+    "name": "a mutating run keeps the window",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": true,
+            "windows": [
+              "preview"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "input"
+  },
+  {
+    "name": "a tool without a declared window",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "input"
+  },
+  {
+    "name": "an unknown tool",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "input",
+    "toolId": "paint"
+  },
+  {
+    "name": "the active tool of two",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview"
+            ]
+          }
+        },
+        {
+          "id": "trace",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "input",
+    "held": {},
+    "expected": "preview",
+    "activeToolId": "fill"
+  },
+  {
+    "name": "a program's own preview is taken",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      },
+      {
+        "id": "preview#2",
+        "windowKindId": "preview"
+      }
+    ],
+    "requested": "preview",
+    "held": {
+      "fill": "preview#2"
+    },
+    "expected": "preview",
+    "chosen": true
+  },
+  {
+    "name": "a program naming a later declared kind goes home",
+    "app": {
+      "tools": [
+        {
+          "id": "fill",
+          "run": {
+            "mutating": false,
+            "windows": [
+              "preview",
+              "grid"
+            ]
+          }
+        }
+      ]
+    },
+    "windows": [
+      {
+        "id": "grid",
+        "windowKindId": "grid"
+      },
+      {
+        "id": "preview",
+        "windowKindId": "preview"
+      },
+      {
+        "id": "input",
+        "windowKindId": "input"
+      }
+    ],
+    "requested": "grid",
+    "held": {},
+    "expected": "preview",
+    "toolId": "fill",
+    "chosen": true
+  }
+]

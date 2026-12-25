@@ -229,3 +229,9 @@ fn details_palette_gestures_raise_typed_palette_mutations() {
     assert_eq!(special(editing::SnapshotEditEvent::RemoveValue { path: "/image/palette/3".into() }), vec![BmpMutation::RemovePaletteEntry(RemovePaletteEntry { index: 3, colors_used: (length - 1) as u32 })]);
     assert!(<BmpEditor as editing::SnapshotEditingEditor>::snapshot_edit_special(&editing::SnapshotEditEvent::SetValue { path: "/image/palette/0/g".into(), value: DslValue::String("x".into()) }, &snapshot).is_err());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<BmpEditor>>(create_bmp_editor).await;
+}

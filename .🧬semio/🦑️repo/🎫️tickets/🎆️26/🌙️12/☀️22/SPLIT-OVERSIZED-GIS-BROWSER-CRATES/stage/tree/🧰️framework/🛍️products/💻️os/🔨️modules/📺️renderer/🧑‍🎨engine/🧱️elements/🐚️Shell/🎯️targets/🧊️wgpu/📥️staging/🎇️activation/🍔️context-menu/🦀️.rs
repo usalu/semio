@@ -1,0 +1,262 @@
+//! 🍔️ The context menu: opening it at a point and keeping its suggestion submenu and popup in step. See [`super`].
+
+use super::*;
+
+/// 🌳️ The context-menu hit domain a tree row answers under, the domain React's Tree adapts its rows to.
+const CONTEXT_MENU_TREE_HIT_DOMAIN: &str = "tree";
+
+//#region ShellInput
+impl<'ctx> ActivationCtx<'ctx> {
+    pub async fn open_context_menu(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>) {
+        let unpointed = std::mem::take(&mut self.input.context_menu_unpointed);
+        if !unpointed && self.input.canvas_gesture_takes_secondary(x, y) {
+            return;
+        }
+        if let Some(has_selection) = self.input.text_selection_menu_at(x, y) {
+            let items = text_selection_menu_items((x, y), true, has_selection, self.prefs.locale_id == "de", |keys| format_keybinding_shortcut(keys));
+            self.release_suggestion_search().await;
+            self.input.context_menu = Some(ContextMenuState { x, y, items, active: Vec::new(), submenu_collapsed_at: None, scroll_offset: 0.0 });
+            self.input.overlay_state = OverlayState::None;
+            return;
+        }
+        let node_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(|id| id.rsplit_once(".node.").map(|(_, node_id)| node_id.to_string())));
+        let edge_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(|id| id.rsplit_once(".edge.").map(|(_, edge_id)| edge_id.to_string())));
+        let tree_item_id = hit.as_ref().and_then(|hit| hit.control_id.as_deref().and_then(tree_hit_item_id).map(str::to_string));
+        if let Some(press) = (!unpointed && tree_item_id.is_none()).then(|| self.input.canvas_context_press(x, y)).flatten() {
+            if let Err(error) = self.as_actions().dispatch_action(press).await {
+                self.chrome.error = Some(error.to_string());
+            }
+        }
+        let picked = if unpointed && tree_item_id.is_none() { None } else { self.input.context_menu_pick(x, y, tree_item_id.as_deref()) };
+        if let (Some((domain_id, granularity, id)), Some(controller_id)) = (&picked, self.docs.session.as_ref().map(|session| session.app.controller_id.clone())) {
+            let targets = serde_json::json!([{ "granularity": granularity, "id": id }]).to_string();
+            let args = semio_renderer_wgpu_host_base::action_args_json!({ "domainId": domain_id, "targets": targets, "merge": "replace", "method": "pick" });
+            if let Err(error) = self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: "interactionSelect".into(), args }).await {
+                self.chrome.error = Some(error.to_string());
+            }
+        }
+        let ContextMenuSurfaceResolution { surface_id, kind, mut hits, selection: mut selection_groups, text: text_context } = self.input.resolve_context_menu_surface(x, y, node_id.as_deref(), edge_id.as_deref(), &self.surfaces);
+        if let Some(id) = tree_item_id.filter(|_| !hits.iter().any(|hit| hit.domain == CONTEXT_MENU_TREE_HIT_DOMAIN)) {
+            hits.insert(0, semio_ui_declaration::ui::ContextMenuHit { domain: CONTEXT_MENU_TREE_HIT_DOMAIN.into(), id, label: None });
+        }
+        if kind == "canvas2d" {
+            if unpointed {
+                hits.clear();
+            } else if let Some((_, _, id)) = picked {
+                selection_groups = vec![semio_ui_declaration::ui::ContextMenuSelectionGroup { domain: "object".into(), ids: vec![id] }];
+            }
+        }
+        let has_selection = !selection_groups.is_empty();
+        let selection_count: usize = selection_groups.iter().map(|group| group.ids.len()).sum();
+        let window_instance_id = self.input.context_window_instance_id(x, y).map(str::to_string);
+        let is_de = self.prefs.locale_id == "de";
+        let mut items = Vec::new();
+        if let Some(session) = self.docs.session.clone() {
+            let bindings = keybindings_in_force(&session.app.keybindings, &self.chrome.chrome_build.preferences.keybinding_overrides);
+            let view_state = self.as_session().live_view_state(&session);
+            let selection = selection_groups.clone();
+            let text: Option<Value> = text_context.as_ref().and_then(|text| serde_json::to_value(text).ok());
+            let request = serde_json::json!({
+                "menu": { "id": kind.clone() },
+                "viewState": view_state,
+                "windowInstanceId": window_instance_id,
+                "surface": {
+                    "surfaceId": surface_id,
+                    "kind": kind.clone(),
+                    "hits": hits,
+                    "selection": selection,
+                    "text": text,
+                },
+                "point": { "x": x as f64, "y": y as f64 },
+            });
+            if let Some(program) = self.plugins.plugins.iter().find(|plugin| plugin.plugin_id == session.plugin_id) {
+                match program.context_menu(session.instance_id, request).await {
+                    Ok(specs) => {
+                        items = specs.into_iter().map(|spec| shell_context_menu_item_from_spec(spec, &session.app.controller_id, is_de)).collect();
+                        fill_context_menu_shortcuts(&mut items, &bindings);
+                    }
+                    Err(error) => {
+                        self.chrome.error = Some(error.to_string());
+                    }
+                }
+            }
+        }
+        if items.is_empty() {
+            if let Some(session) = &self.docs.session {
+                let window_kind = window_instance_id.as_deref().and_then(|window_id| self.dock.live_window_kind_id(session, window_id)).and_then(|window_kind_id| session.app.window_kinds.iter().find(|kind| kind.id == window_kind_id));
+                let actions: Vec<semio_ui_declaration::layout::ShellMenuAction> = window_kind
+                    .map(|kind| semio_framework::resolve_window_actions(&session.app, kind))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|action| semio_ui_declaration::layout::ShellMenuAction {
+                        id: action.id.clone(),
+                        label: action.label.resolve(self.prefs.active_terminology(), self.prefs.active_locale()).to_string(),
+                        icon: Some(action.icon_id.as_str().to_string()),
+                        keys: action.keys.clone(),
+                        kind: context_menu_action_kind_str(action.kind),
+                        category: action.category.clone(),
+                        in_palette: action.in_palette,
+                        arg_carrying: semio_framework::args_require_staged_form(&action.args),
+                    })
+                    .collect();
+                let controller_id = session.app.controller_id.clone();
+                items = semio_ui_declaration::layout::build_shell_context_menu_specs(&actions, true).into_iter().map(|spec| shell_context_menu_item_from_spec(spec, &controller_id, is_de)).collect();
+            }
+        }
+        if let Some(window_id) = window_instance_id.as_deref() {
+            scope_context_menu_items(&mut items, window_id);
+        }
+        if kind == "canvas2d" {
+            for (id, label, fit) in [("canvas.view.fit", if is_de { "Auf Inhalt zoomen" } else { "Zoom to fit" }, "fitAll"), ("canvas.view.fit-selection", if is_de { "Auf Auswahl zoomen" } else { "Zoom to selection" }, "fitSelection")] {
+                items.push(ContextMenuItem {
+                    id: id.into(),
+                    label: label.into(),
+                    shortcut: Some(format_keybinding_shortcut(if fit == "fitAll" { "shift+1" } else { "shift+2" })),
+                    separator: false,
+                    disabled: fit == "fitSelection" && !has_selection,
+                    action: Some(ActionDescriptor { controller_id: CANVAS_VIEW_CONTROLLER.into(), action: fit.into(), args: Some(semio_framework::DslValue::from(serde_json::json!({ "x": x, "y": y }))) }),
+                    ..Default::default()
+                });
+            }
+        }
+        if kind == "nodeGraph" {
+            if let Some(window_id) = window_instance_id.as_deref() {
+                items.push(node_graph_tidy_menu_item(window_id, selection_count, is_de));
+            }
+        }
+        if let Some(controller_id) = self.plugins.host_controller_id() {
+            items.push(ContextMenuItem {
+                id: "shell.context.home".into(),
+                label: shell_chrome_string("contextMenu.goHome", is_de).to_string(),
+                icon: None,
+                destructive: false,
+                action: Some(ActionDescriptor { controller_id, action: "goHome".into(), args: None }),
+                ..Default::default()
+            });
+        }
+        self.release_suggestion_search().await;
+        let mut search_open = None;
+        if let Some(window_id) = window_instance_id.as_deref() {
+            if let (Some((target, controller_id)), Some(source)) = (suggestion_submenu_target(&items), self.input.suggestion_source(&self.surfaces, window_id)) {
+                let rows = suggestion_rows(source.menu.as_ref(), window_id, &source, is_de);
+                let mut children: Vec<ContextMenuItem> = rows.iter().map(|row| row.item.clone()).collect();
+                scope_context_menu_items(&mut children, window_id);
+                if let Some(row_id) = with_suggestion_submenu(&mut items, &children) {
+                    let args = semio_framework::DslValue::from(serde_json::json!({ "fullId": target, "x": x, "y": y, "windowId": window_id, "submenu": true }));
+                    search_open = Some(ActionDescriptor { controller_id: controller_id.clone(), action: SUGGESTION_SUBMENU_OPEN_ACTION.into(), args: Some(args) });
+                    let hovers = rows.into_iter().filter_map(|row| row.hover).collect();
+                    self.input.suggestion_search = Some(SuggestionSearch { target, controller_id, window_id: window_id.to_owned(), row_id, kind: source.kind, popup: false, hovers, hovered: None });
+                }
+            }
+        }
+        let active = semio_renderer_wgpu_shell_input::context_menu_checked_path(&items, &[]).unwrap_or_default();
+        self.input.context_menu = Some(ContextMenuState { x, y, items, active, submenu_collapsed_at: None, scroll_offset: 0.0 });
+        self.input.overlay_state = OverlayState::None;
+        if let Some(open) = search_open {
+            if let Err(error) = self.as_actions().dispatch_action(open).await {
+                debug_log(&format!("[TRACE] wgpu-shell suggestion search failed: {error}"));
+            }
+        }
+    }
+
+    /// 🎣️ Releases the search or popup the closed (or retargeted) context menu stood for — React's `useSuggestionSubmenuSearch` cleanup and the popup's `onOpenChange(false)`: the hover focus is dropped and the close verb dispatched.
+    pub async fn release_suggestion_search(&mut self) {
+        let Some(search) = self.input.suggestion_search.take() else { return };
+        self.focus_suggestion_trace(&search, None);
+        let (action, args) = match (search.popup, search.kind) {
+            (false, _) => (SUGGESTION_SUBMENU_CLOSE_ACTION, serde_json::json!({ "fullId": search.target })),
+            (true, SuggestionKind::World) => (SUGGESTION_SUBMENU_CLOSE_ACTION, serde_json::json!({ "windowId": search.window_id })),
+            (true, SuggestionKind::Board) => ("closeHandleSuggestions", serde_json::json!({ "windowId": search.window_id })),
+        };
+        if search.popup {
+            self.input.suggestion_popup_suppressed = true;
+        }
+        if let Err(error) = self.as_actions().dispatch_action(ActionDescriptor { controller_id: search.controller_id, action: action.into(), args: Some(semio_framework::DslValue::from(args)) }).await {
+            debug_log(&format!("[TRACE] wgpu-shell suggestion release failed: {error}"));
+        }
+        self.settle.owe_settle();
+    }
+
+    /// 🔦️ Points the viewport's trace at the ONE candidate a hovered row stands for, or back at the whole search with `None` — React's `suggestionFocus`.
+    fn focus_suggestion_trace(&mut self, search: &SuggestionSearch, key: Option<u64>) {
+        match search.kind {
+            SuggestionKind::World => {
+                if let Some(state) = self.surfaces.world3d_state_for_window_mut(&search.window_id) {
+                    state.trace.tool_run_trace.focus = key;
+                }
+            }
+            SuggestionKind::Board => {
+                if let Some(host_key) = self.surfaces.board2d_states.iter().find(|(_, board)| board.window_id == search.window_id).map(|(host_key, _)| host_key.clone()) {
+                    semio_renderer_wgpu_engine_board::board2d::board2d_set_suggestion_focus(&host_key, key);
+                }
+            }
+        }
+    }
+
+    /// 🎣️ One frame of the suggestion menus: opens the floating popup an owned non-submenu record asks for, releases a search or popup once its menu is gone, lists the candidates the guest has published since, and answers the hovered row with its preview.
+    pub async fn sync_suggestion_submenu(&mut self) {
+        if self.input.suggestion_search.is_none() {
+            let request = self.input.suggestion_popup_request(&self.surfaces);
+            if request.is_none() {
+                self.input.suggestion_popup_suppressed = false;
+            }
+            let (Some((window_id, source, x, y)), false) = (request, self.input.suggestion_popup_suppressed) else { return };
+            if self.input.context_menu.is_some() {
+                return;
+            }
+            let rows = suggestion_rows(source.menu.as_ref(), &window_id, &source, self.prefs.locale_id == "de");
+            let mut items: Vec<ContextMenuItem> = rows.iter().map(|row| row.item.clone()).collect();
+            scope_context_menu_items(&mut items, &window_id);
+            items.insert(0, suggestion_popup_title(self.prefs.locale_id == "de"));
+            let hovers = rows.into_iter().filter_map(|row| row.hover).collect();
+            self.input.suggestion_search = Some(SuggestionSearch { target: String::new(), controller_id: source.controller_id.clone(), window_id, row_id: String::new(), kind: source.kind, popup: true, hovers, hovered: None });
+            self.input.context_menu = Some(ContextMenuState { x, y, items, active: Vec::new(), submenu_collapsed_at: None, scroll_offset: 0.0 });
+            self.input.overlay_state = OverlayState::None;
+            return;
+        }
+        let Some(search) = self.input.suggestion_search.clone() else { return };
+        if self.input.context_menu.is_none() {
+            return self.release_suggestion_search().await;
+        }
+        let Some(source) = self.input.suggestion_source(&self.surfaces, &search.window_id) else { return };
+        let rows = suggestion_rows(source.menu.as_ref(), &search.window_id, &source, self.prefs.locale_id == "de");
+        let mut children: Vec<ContextMenuItem> = rows.iter().map(|row| row.item.clone()).collect();
+        scope_context_menu_items(&mut children, &search.window_id);
+        let hovers: Vec<SuggestionHover> = rows.into_iter().filter_map(|row| row.hover).collect();
+        if search.popup {
+            if !source.menu.as_ref().is_some_and(|menu| suggestion_popup_owns_window(menu, &search.window_id)) {
+                self.input.context_menu = None;
+                return self.release_suggestion_search().await;
+            }
+            children.insert(0, suggestion_popup_title(self.prefs.locale_id == "de"));
+        }
+        let Some(open) = self.input.context_menu.as_mut() else { return };
+        if search.popup {
+            if open.items.len() != children.len() || open.items.iter().zip(&children).any(|(a, b)| (&a.id, &a.label, a.checked, a.disabled) != (&b.id, &b.label, b.checked, b.disabled)) {
+                open.items = children;
+            }
+        } else {
+            set_submenu_children(&mut open.items, &search.row_id, &children);
+        }
+        let hovered = semio_renderer_wgpu_shell_input::context_menu_item_at_path(&open.items, &open.active).map(|item| item.id.clone()).filter(|id| hovers.iter().any(|hover| hover.row_id == *id));
+        if hovered == search.hovered {
+            if let Some(live) = self.input.suggestion_search.as_mut() {
+                live.hovers = hovers;
+            }
+            return;
+        }
+        let hover = hovered.as_ref().and_then(|id| hovers.iter().find(|hover| hover.row_id == *id)).cloned();
+        if let Some(live) = self.input.suggestion_search.as_mut() {
+            live.hovers = hovers;
+            live.hovered = hovered;
+        }
+        self.focus_suggestion_trace(&search, hover.as_ref().and_then(|hover| hover.focus));
+        if let Some(hover) = hover {
+            if let Err(error) = self.as_actions().dispatch_action(hover.action).await {
+                debug_log(&format!("[TRACE] wgpu-shell suggestion hover failed: {error}"));
+            }
+        }
+        self.settle.owe_settle();
+    }
+}
+//#endregion ShellInput

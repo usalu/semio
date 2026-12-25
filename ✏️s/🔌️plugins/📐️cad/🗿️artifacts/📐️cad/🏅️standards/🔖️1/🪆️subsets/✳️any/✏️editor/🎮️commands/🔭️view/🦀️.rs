@@ -143,7 +143,7 @@ fn zoom(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ct
         return Err(if selected { refusal("cad.view.selection-required", "nothing is selected in this window") } else { refusal("cad.view.nothing-to-frame", "this window shows no object") });
     };
     config.camera = cad_aimed_camera(&config.camera, centre(bounds));
-    request_framing(&mut config.view, world_fit_revision(&view.document, pane, &objects), bounds);
+    request_framing(&mut config.view, world_fit_revision(&view.document, pane), bounds);
     window_emit(ctx, config)
 }
 
@@ -169,7 +169,7 @@ view_command!(set_standard_view, SetStandardView, "standard-view", { pub view: S
     let bounds = cad_object_bounds(&objects, view.panes.pane(pane).geometry(pane), |id| config.view.shows(id));
     config.camera = cad_standard_camera(&config.camera, &payload.view, bounds.map_or(config.camera.target, centre))?;
     if let Some(bounds) = bounds {
-        request_framing(&mut config.view, world_fit_revision(&view.document, pane, &objects), bounds);
+        request_framing(&mut config.view, world_fit_revision(&view.document, pane), bounds);
     }
     window_emit(ctx, config)
 });

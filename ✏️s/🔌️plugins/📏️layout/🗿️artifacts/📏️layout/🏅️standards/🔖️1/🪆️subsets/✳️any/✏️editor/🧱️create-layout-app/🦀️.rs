@@ -43,7 +43,7 @@ fn choice<'a>(id: &str, en: &str, de: &str, rows: impl IntoIterator<Item = (&'a 
 }
 
 /// 🧺️ The palette commands on the selection and on pages, with their labels, arguments, descriptions and chords.
-fn with_arrangements(editor: semio_plugin::EditorBuilder) -> semio_plugin::EditorBuilder {
+fn with_arrangements(editor: semio_plugin::plugin_app_close_prelude::EditorBuilder) -> semio_plugin::plugin_app_close_prelude::EditorBuilder {
     let commands = [
         ("nudgeSelection", "Nudge Selection", "Auswahl anstossen", "selection", "Moves the selected frames by one page unit, or ten, in one direction.", "Verschiebt die ausgewählten Rahmen um eine oder zehn Seiteneinheiten in eine Richtung.", vec![choice("direction", "Direction", "Richtung", nudge_selection::DIRECTIONS.map(|row| (row.0, row.1, row.2))), ActionArgDef::toggle("large", LocalizedLabel::native("Ten units", "Zehn Einheiten")).default_value(&false)]),
         ("duplicateSelection", "Duplicate Selection", "Auswahl duplizieren", "selection", "Copies the selected frames beside themselves and selects the copies.", "Kopiert die ausgewählten Rahmen neben sich und wählt die Kopien aus.", vec![]),
@@ -69,7 +69,7 @@ fn with_arrangements(editor: semio_plugin::EditorBuilder) -> semio_plugin::Edito
 }
 
 /// 🔤️ On-canvas text editing: what the canvas and its text field send, the Enter chord and the style of the selected text.
-fn with_text_editing(editor: semio_plugin::EditorBuilder) -> semio_plugin::EditorBuilder {
+fn with_text_editing(editor: semio_plugin::plugin_app_close_prelude::EditorBuilder) -> semio_plugin::plugin_app_close_prelude::EditorBuilder {
     let inputs = [("canvasDoubleClick", "Canvas Double Click", "Leinwand-Doppelklick", ActionKind::View), ("textEditInput", "Type Text", "Text tippen", ActionKind::Mutation), ("textEditCommit", "Finish Text Editing", "Textbearbeitung beenden", ActionKind::Mutation), ("textEditCancel", "Cancel Text Editing", "Textbearbeitung abbrechen", ActionKind::View)];
     let editor = inputs.into_iter().fold(editor, |editor, (id, en, de, kind)| {
         editor.action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new(id, LocalizedLabel::native(en, de), kind, "text-cursor") }).action_audience(id, semio_plugin::CapabilityAudience::Input).action_interactive_job(id, InteractiveJobClassification::Migrated)

@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx
+@@ -3,12 +3,13 @@
+ import { TRANSIENT_NOTICE_TONE_CLASS } from "../🎚️shell-model/🟦️.tsx";
+ import type { Severity } from "@semio-tech/framework";
+ 
+-export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void }> | undefined }>;
++export type TransientNoticeViewV1 = Readonly<{ id: number; message: string; kind: Severity; code?: string | undefined; action?: Readonly<{ label: string; run(): void; available?(): boolean }> | undefined }>;
+ 
+-/** 🍞️ One transient notice: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. */
+-export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement {
++/** 🍞️ One transient notice: errors and warnings interrupt as assertive alerts, everything else is polite status, and the close button is named with its notice. A notice whose action is not available is withdrawn until it is again. */
++export function TransientNotice(props: Readonly<{ notice: TransientNoticeViewV1; closeLabel: string; onClose(): void }>): React.ReactElement | null {
+   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
+   const urgent = props.notice.kind !== "info";
++  if (props.notice.action?.available?.() === false) return null;
+   return (
+     <div
+       key={props.notice.id}

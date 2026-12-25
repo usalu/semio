@@ -35,20 +35,12 @@ fn trim_number(fixed: &str) -> &str {
     }
 }
 
-fn cell_text(cell: &ScheduleCell) -> String {
-    match cell {
-        ScheduleCell::Empty => String::new(),
-        ScheduleCell::Text { value } => value.clone(),
-        ScheduleCell::Number { value } => number_text(*value),
-    }
-}
-
 /// 🧾️ The records of one schedule table: the header, then a record per row; the label `total` fills the first empty cell of the grand total row.
 pub fn schedule_records(schedule: &Schedule, table: &ScheduleTable) -> Vec<Vec<String>> {
     let header: Vec<String> = schedule.columns.iter().map(|column| column.heading.clone().unwrap_or_else(|| column.key.token())).collect();
     let mut records = vec![header];
     for row in &table.rows {
-        let mut cells: Vec<String> = row.cells.iter().map(cell_text).collect();
+        let mut cells: Vec<String> = row.cells.iter().map(ScheduleCell::printed).collect();
         if row.kind == RowKind::Total {
             if let Some(first) = cells.iter_mut().find(|cell| cell.is_empty()) {
                 *first = "total".to_string();

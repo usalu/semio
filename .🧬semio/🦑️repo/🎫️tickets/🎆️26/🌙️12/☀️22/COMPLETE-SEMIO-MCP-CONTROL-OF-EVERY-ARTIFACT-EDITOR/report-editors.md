@@ -55,7 +55,7 @@ Harness changes from this run: `undo`, `redo` and the document change of `action
 
 ## The wave: link memory and stops
 - **Heavy links peak above their reservation on this machine.** note's link peaked at 5.4 GB, the governor can grant about 2.6 GB at best (16 GB host, 3276 MB floor), so the peak is never booked and the memory guard can still stop such a link.
-- What the wave does instead (`link-plan.mjs`): reserve min(peak, 3072, spare), never under 1536; a heavy link runs alone (`.cache/native-mcp/heavy-link.lock`, waited for by `native-cargo.sh` and the harness), starts at 6144 MB available or after 10 minutes anyway, with 2 link threads. A stopped build is repeated once, then once at the end.
+- What the wave does instead (`link-plan.mjs`): reserve min(peak, 3072, spare), never under 1536; a heavy link runs alone (`.cache/native-mcp/heavy-link.lock`, waited for by `native-cargo.sh` and the harness), starts at 6144 MB available or after 10 minutes anyway, with 6 link threads (2 threads gave no lower peak and 2.6 times the time: 668 s and 6053 MB footprint against 257 s with 6). A stopped build is repeated once, then once at the end. Before the heavy block the wave waits up to 10 minutes while more than 6 GB of swap are in use.
 - Every link is measured (`time-link.sh`): peak and seconds with the thread count go to `wave-status.txt`.
 - Why 26 packages are heavy: the prototype profile links with thin LTO by default; the lean ones (no LTO) are an opt-in list in the profile schema. It is no requirement of a component: release builds link every component lean by default. What a lean build of a heavy package costs in size and speed is not measured (the two cannot be compared across different packages: note thin 129 MB, draw lean 179 MB).
 - Tested without building (`test-wave.mjs`); reservation, lock and measurement not yet seen live.
@@ -72,6 +72,13 @@ Harness changes from this run: `undo`, `redo` and the document change of `action
 - Otherwise, or with no verdict when the last lean package is finished: the lean component units (by profile hash, never host units) are removed at the boundary, free space before and after in `wave-status.txt`. Lean repeats come before the boundary.
 - No package starts under 15 GiB free.
 - **Open point for the final merge:** `-Z threads=0` reaches host units of builds without `--target` twice, because the build copy sits below the repository and Cargo merges both `.cargo/config.toml`.
+
+## The wave: gateway turns and the disk before the start
+- A file `🗑️generated/editors/gateway-request/<name>` with the path of a source clone makes the wave build that gateway between two packages into `.cache/native-mcp/gateway-<name>` (live profile, b/live), at most one after every third package; the result and the link's peak memory go to `wave-status.txt`, a failure does not stop the wave. The copy and its stamp are not touched. Tested with a made-up build.
+- Disk before the start (21:20, measured): 16.6 GiB free, b/debug 8.5 GiB, so about 25 GiB at the start. Estimated course: thin verdict, lean block ends at 16.1 (lowest 13.6 at `norm-eurocode-structural`), the boundary frees 11.6, end 21.9; lean verdict, lowest 13.5 at `energy`, end 14.5. The wave starts no package under 15 GiB, so from 25 GiB it would stand still near the end of the lean block. From 27 GiB every package stays above 15.
+
+## The wave: check requests
+- `🗑️generated/editors/check-request/<number>-<name>.json`: `{"source": "<clone>", "action": "check"|"test", "packages": ["…"], "manifest": "aggregate-without-bim/Cargo.toml", "filter": "<test name>", "minutes": 10}` (`manifest`, `filter`, `minutes` optional). Between two packages the wave runs at most one request, alternating with the gateway turns, in the order of the number. It builds in `b/night` and `t/night` (stopped at 5 GiB together, or 10 minutes after Cargo's first line, or after an hour without a turn), writes `check-<name>.log` and one line in `wave-status.txt`, and goes on in any case. Processed files move to `done/`. Tested with made-up runs. A check starts only after the boundary has removed units or while more than 20 GiB are free, and a package that lacks room removes `b/night` first.
 
 ## Framework verbs in the harness (dry run only, live with set 2)
 - The 23 note actions reported as "not published" are published as `framework.<id>`; a search for one owner drops them. `capabilities` now asks the plugin and `framework`, and counts plugin, framework and missing.
@@ -270,6 +277,24 @@ The durability checks and the long checks wait for the next gateway.
 
 **Open:**
 
-- a check, not a build: nothing was linked, run or clicked through
-- no test ran (the FEM test build is red, see `report-live-tree.md`); the derive's payload law test of the draft aggregate has no `🦠️mutation` fixtures and was not run
-- the stand-alone locks of the fem 3d workspace and of ✏️s fail `--locked --offline` with and without this change (stale; a crate missing from the registry)
+- a check, not a build: nothing was linked, run or clicked through in a shell
+- tests: the 8 `draw_solid` lib tests pass on a worker (new law over four fixture cases included); the other tests of the crate were not run
+- the stand-alone fem 3d lock is corrected in live; the ✏️s lock fails `--offline` only for a crate missing from the local registry
+- details and file list: `report-fem-draw-solid.md`
+
+## Cold opens of the note, Dec 24 (gateway-final-trace-2, measured)
+
+| Note build | 0 edits | 1 edit | 7 edits | 32 edits |
+|---|---|---|---|---|
+| digest (64 bytes a step), 06:49, load 6–8 | 15.0 s, 1 697 units | 30.4 s, 5 302 | 146 s, 36 610 | stopped at 21 min, 340 967 units, unfinished |
+| batch (+ displaced, replay batching, longer turns), 11:12, load 2–4 | 8.5 s, 1 110 | 10.2 s, 1 911 | 39.0 s, 9 007 | 355 s, 76 257 |
+
+- Replacement before the members (batch): 427, 1 051, 7 100, 69 600 units — fits 427 + 615·n + 48·n², so still quadratic in the edits.
+- Answers on the 7-edit note (digest and batch builds): the opened state equals the old note's (document, revision, rows, checkpoints, alternatives, stamp); undo, redo and a new edit are right; after reopen the rows are the same and the cursor goes 11 → 9 (session counter; preexisting).
+- `replay-batch` has no green law: the batch build is for measuring only.
+
+## Open from the revision and window work
+
+- `window-history-refusal/apply.py` is in `store-b`; its law is a row of the shared batch, not yet run.
+- `stable-revision/`: `host.py` is applied only inside the held turn `try.sh` (not yet run); `guest.py` waits for the store's `history_facts()`; `law.mjs` needs a note build with both.
+- Harness: no third-party packages needed any more (`mcp-stdio.mjs`, `published-schema.mjs` with the repository's schema validator as second choice).

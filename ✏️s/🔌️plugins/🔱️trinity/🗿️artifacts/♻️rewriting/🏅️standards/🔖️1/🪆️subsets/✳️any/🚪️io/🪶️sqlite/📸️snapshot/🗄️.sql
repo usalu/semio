@@ -50,14 +50,12 @@ CREATE TABLE rewriting_object_member (
  map_key TEXT NOT NULL,
  value_id INTEGER NOT NULL REFERENCES rewriting_value(id)
 );
-CREATE TABLE rewriting_lhs (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES rewriting_document(id), pattern_id INTEGER NOT NULL REFERENCES rewriting_pattern(id), where_clause TEXT);
-CREATE TABLE rewriting_rhs (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES rewriting_document(id));
-CREATE TABLE rewriting_pattern (id INTEGER PRIMARY KEY, left_var TEXT NOT NULL, left_kind TEXT NOT NULL, edge_var TEXT, edge_kind TEXT, right_var TEXT, right_kind TEXT);
-CREATE TABLE rewriting_create (id INTEGER PRIMARY KEY, rhs_id INTEGER NOT NULL REFERENCES rewriting_rhs(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), pattern_id INTEGER NOT NULL REFERENCES rewriting_pattern(id));
-CREATE TABLE rewriting_merge (id INTEGER PRIMARY KEY, rhs_id INTEGER NOT NULL REFERENCES rewriting_rhs(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), pattern_id INTEGER NOT NULL REFERENCES rewriting_pattern(id));
-CREATE TABLE rewriting_delete (id INTEGER PRIMARY KEY, rhs_id INTEGER NOT NULL REFERENCES rewriting_rhs(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), var TEXT NOT NULL);
-CREATE TABLE rewriting_assignment (id INTEGER PRIMARY KEY, rhs_id INTEGER NOT NULL REFERENCES rewriting_rhs(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), var TEXT NOT NULL, prop TEXT NOT NULL, value_id INTEGER NOT NULL REFERENCES rewriting_value(id));
-CREATE TABLE rewriting_parameter (id INTEGER PRIMARY KEY, rhs_id INTEGER NOT NULL REFERENCES rewriting_rhs(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('string','number','boolean')), value_id INTEGER NOT NULL REFERENCES rewriting_value(id));
+CREATE TABLE rewriting_rule (id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES rewriting_document(id), condition TEXT, mode TEXT NOT NULL CHECK (mode IN ('once','all','exhaustive')), dangling TEXT NOT NULL CHECK (dangling IN ('delete','refuse')), injective INTEGER NOT NULL CHECK (injective IN (0,1)), steps INTEGER NOT NULL, elements INTEGER NOT NULL, matches INTEGER NOT NULL);
+CREATE TABLE rewriting_node (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES rewriting_rule(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), var TEXT NOT NULL, kind TEXT, role TEXT NOT NULL CHECK (role IN ('preserve','delete','create','forbid')), forbidden_group TEXT, ensure INTEGER NOT NULL CHECK (ensure IN (0,1)));
+CREATE TABLE rewriting_port (id INTEGER PRIMARY KEY, node_id INTEGER NOT NULL REFERENCES rewriting_node(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), port TEXT NOT NULL, kind TEXT, direction TEXT CHECK (direction IN ('in','out','undirected')));
+CREATE TABLE rewriting_edge (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES rewriting_rule(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), var TEXT NOT NULL, kind TEXT, role TEXT NOT NULL CHECK (role IN ('preserve','delete','create','forbid')), forbidden_group TEXT, ensure INTEGER NOT NULL CHECK (ensure IN (0,1)), directed INTEGER NOT NULL CHECK (directed IN (0,1)), source_node TEXT NOT NULL, source_port TEXT, target_node TEXT NOT NULL, target_port TEXT);
+CREATE TABLE rewriting_assignment (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES rewriting_rule(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), var TEXT NOT NULL, property TEXT NOT NULL, expression TEXT NOT NULL);
+CREATE TABLE rewriting_parameter (id INTEGER PRIMARY KEY, rule_id INTEGER NOT NULL REFERENCES rewriting_rule(id), ordinal INTEGER NOT NULL CHECK (ordinal >= 0), name TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('string','number','boolean')), value_id INTEGER NOT NULL REFERENCES rewriting_value(id));
 CREATE TABLE jack_document (
  id INTEGER PRIMARY KEY,
  schema TEXT NOT NULL,

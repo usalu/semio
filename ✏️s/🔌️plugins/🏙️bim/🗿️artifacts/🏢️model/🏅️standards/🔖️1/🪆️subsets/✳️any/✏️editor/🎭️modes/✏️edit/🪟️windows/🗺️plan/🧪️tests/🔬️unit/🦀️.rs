@@ -163,7 +163,7 @@ async fn an_area_picks_the_smallest_element_first_a_hole_is_outside_and_a_wall_e
         ring.closed = true;
         let mut corner = ring.vertices[0].clone();
         corner.bulge = 0.0;
-        ring.vertices = [(low, low), (high, low), (high, high), (low, high)].iter().map(|(x, y)| { let (mut vertex, at) = (corner.clone(), semio_s_artifact_bim_model_plan_linework::render::plan::canvas_point([*x, *y])); (vertex.x, vertex.y) = (at[0], at[1]); vertex }).collect();
+        ring.vertices = [(low, low), (high, low), (high, high), (low, high)].iter().map(|(x, y)| { let (mut vertex, at) = (corner.clone(), semio_s_artifact_bim_model_plan_linework::render::plan::canvas_point(*x, *y)); (vertex.x, vertex.y) = (at[0], at[1]); vertex }).collect();
         ring
     };
     plan.polylines = vec![square("slab-1", 1.0, 9.0), square("slab-1", 6.0, 8.0), square("r-1", 2.0, 5.0)];

@@ -29,7 +29,7 @@ pub(super) fn wire(capability_id: &str, direction: &str, mut shape: serde_json::
 pub fn nullable_revision_stamp_shape() -> serde_json::Value {
     serde_json::json!({
         "type": ["object", "null"],
-        "properties": { "artifactId": { "type": "string" }, "headEditId": { "type": "string" }, "cursor": { "type": "string" } },
+        "properties": { "artifactId": { "type": "string" }, "headEditId": { "type": "string" }, "cursor": { "type": "string" }, "line": { "type": "string" } },
     })
 }
 

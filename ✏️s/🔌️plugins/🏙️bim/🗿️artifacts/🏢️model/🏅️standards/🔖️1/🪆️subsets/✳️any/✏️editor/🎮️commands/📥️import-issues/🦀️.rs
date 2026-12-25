@@ -1,5 +1,6 @@
 //! 📥️ `importIssues`: asks the host for a BCF file, which is read through the paged file route and taken over as one history row. The command only opens the file choice; the bytes reach
-//! [`IssueStream`], never an argument or an event. Issues and comments the model already holds are skipped, selected components that name no element of the model are dropped.
+//! [`IssueStream`], never an argument or an event. Issues and comments the model already holds are skipped. BCF topics stand on their own, so an
+//! issue whose components name no element of the model is taken over without those links, and the notice counts the missing elements.
 
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{guid_of, Document};
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf::{issues_of, resolver_of, BcfCursor};
@@ -43,7 +44,6 @@ pub fn handle(_payload: &ImportIssues, _doc: &ArtifactView<'_, ModelSnapshot>, _
 pub enum Refusal {
     Unreadable,
     NoIssues,
-    NoElements,
     NothingNew,
     TooLarge,
     Unsyncable,
@@ -55,7 +55,6 @@ impl Refusal {
         match self {
             Self::Unreadable => "bim.bcf.unreadable",
             Self::NoIssues => "bim.bcf.no-issues",
-            Self::NoElements => "bim.bcf.no-elements",
             Self::NothingNew => "bim.bcf.nothing-new",
             Self::TooLarge => "bim.bcf.too-large",
             Self::Unsyncable => "bim.bcf.edit-too-large",
@@ -69,6 +68,8 @@ impl Refusal {
 
 /// ✅️ The fault-notice code of a finished import, with the placeholders `imported` and `skipped` counting issues.
 pub const IMPORTED: &str = "bim.bcf.imported";
+/// 🔗️ The fault-notice code of a finished import whose new issues name elements the model does not hold, counted by the placeholder `missing`.
+pub const IMPORTED_UNLINKED: &str = "bim.bcf.imported-unlinked";
 
 /// 🌊️ Reads one BCF file in bounded steps and ends in the mutations that take it over into the model it was opened for.
 pub struct IssueStream {
@@ -96,10 +97,6 @@ impl IssueStream {
             return Err(Refusal::NoIssues.error());
         }
         let imported = issues_of(document, &*self.resolve);
-        let referenced = document.topics.iter().flat_map(|topic| &topic.viewpoints).any(|viewpoint| !viewpoint.selection.is_empty());
-        if referenced && imported.issues.values().all(|issue| issue.elements.is_empty()) {
-            return Err(Refusal::NoElements.error());
-        }
         let mut mutations = Vec::new();
         for (id, issue) in imported.issues.iter() {
             if !self.known.contains_key(id.as_str()) {
@@ -124,7 +121,17 @@ impl IssueStream {
         }
         let created = mutations.iter().filter(|mutation| matches!(mutation, ModelMutation::CreateIssue(_))).count();
         let skipped = imported.issues.iter().count() - created;
-        self.notice = Some(NaturalFileNotice::new(IMPORTED, Severity::Info).with("imported", &created.to_string()).with("skipped", &skipped.to_string()));
+        let missing: BTreeSet<&str> = document
+            .topics
+            .iter()
+            .filter(|topic| !self.known.contains_key(topic.guid.as_str()))
+            .flat_map(|topic| &topic.viewpoints)
+            .flat_map(|viewpoint| viewpoint.selection.iter().chain(viewpoint.exceptions.iter().filter(move |_| !viewpoint.default_visibility)))
+            .filter(|guid| (self.resolve)(guid.as_str()).is_none())
+            .map(String::as_str)
+            .collect();
+        let notice = if missing.is_empty() { NaturalFileNotice::new(IMPORTED, Severity::Info) } else { NaturalFileNotice::new(IMPORTED_UNLINKED, Severity::Warning).with("missing", &missing.len().to_string()) };
+        self.notice = Some(notice.with("imported", &created.to_string()).with("skipped", &skipped.to_string()));
         Ok(mutations)
     }
 }

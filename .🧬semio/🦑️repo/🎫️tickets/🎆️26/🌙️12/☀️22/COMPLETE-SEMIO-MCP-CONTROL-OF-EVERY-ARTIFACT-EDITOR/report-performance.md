@@ -130,3 +130,161 @@ Files (merge as one unit):
 - 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust/Cargo.toml
 - 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/🦀️.rs
 - 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/📨️payload.json
+
+## State at 2026-12-23 23:30 (handover)
+
+### Set 2 against set 1, note
+| row | set 1 | set 2 |
+|---|---|---|
+| load, 0 edits | load 10.4 s, 1,931 units, 1.42e9 instr, 47 turns | 15.4 s (load avg 10), 1,557 units, 912 Mfuel, 51 turns (note-set2-v2, gateway 21:48) |
+| load, 1 edit | 42.1 s, 10,650 units, 2.96e9, 185 turns | 35.3 s, 8,161 units, 2,137 Mfuel, 191 turns, largest input 6,189 calls |
+| load, 7 edits | no answer in 9 min | gateway 21:48: BUDGET_EXCEEDED after 302 s at 51,175 of 51,184 units (load wall budget); not repeated with the 23:20 gateway |
+| history_get after 2 edits | 1.4 s | 1.3 to 1.5 s with gateway 23:20 (was 80 to 100 s: full reload) |
+| action_prepare / action_invoke | - / 3.4 s | 5.9 to 10.9 s / 1.4 to 1.9 s (target prepare 3 s: missed) |
+| filter / checkpoint / undo | 31.3 / 11.6 / 11.2 s | filter 79.1 s and its job FAILED; checkpoint and undo not measured to their end |
+
+Every "20.0 s ok" reported earlier tonight for filter, checkpoint and undo was a job handle, not a result (`DEFERRABLE_CALL_WAIT`); `measure-verbs-answers.mjs` now follows the job with `job_get`.
+
+Note written by set 2 (6 edits, gateway 21:48): reopen 63.4 s, 25,715 units; it holds a head record (store agent, by reading the file).
+
+Where the time goes (two samples of the 7-edit load, gateway 21:48): 58 % host receiving the turn output, 34 % guest interpreter, 3 % acknowledge; self time 27 % memmove, 27 % interpreter burst.
+
+### .cache/native-mcp/perf-src (host change, not in live, not in the copy)
+- `value/decode/outcome/receiving`: `OriginalReceivingPrimary` = progress + one pointer to `OriginalReceivingCauses` (40 B, size assertion); `into_causes()`; move sites adapted in several crates.
+- `plugin/host/poll`: while decoding a turn's output one drive step takes receiving steps until value, no change, yield/cancel or 8 ms.
+- `actor-input decode-turns`: law `a_receiving_owner_holds_its_causes_behind_one_pointer`.
+- Worker check of semio-os-mcp and semio-plugin-actor-input: GREEN. No test or law has run. No measured effect.
+- Open laws: check-request `21-perf.json` (actor-input, value). When green: write `🗑️generated/editors/gateway-request/receiving` with the perf-src path; then apply the changed files to the live tree.
+
+### Guest input loop (not in any build)
+Live tree holds the corrected `advance_in_turn` and its laws in `plugin/reactor/context/call/input`; the copy holds the old body. Last law run (an earlier version): 15 of 17; red `every_item_grant_...` ("actor input changed its original Source or borrowed wire") and `first_note_input` (1,476 against 2,180 work units, red before the loop too). The newest version (three end cases, step bound) is uncompiled. State for the copy: `loop-slice-apply.py` / `loop-slice-remove.py`. It must pass all actor-input laws before it goes into a plugin build; otherwise take it out of the live tree again.
+
+### Commands
+- Loads alone: `sh $T/measure-loads.sh <model manifest> <out name> 0 1 7`
+- Whole table: `MEASURE_MODELS=<manifest> sh $T/measure-set.sh built <out name>`
+- Verbs to their end: `SCRIPT=measure-verbs-answers.mjs sh $T/jobs-live.sh <out folder> <manifest> <catalog> <gateway> 2`
+- Laws of perf-src on a worker: `sh $T/law-perf.sh semio-plugin-actor-input`; check: `sh $T/check-perf.sh`
+- Lean comparison: running detached (`lean-verdict.py`, waits for `note-lean ok`, writes `🗑️generated/editors/wave-link-profile`, table in `🗑️generated/measure/lean-verdict/table.txt`). Restart if the process is gone and the file is missing: `nohup python3 $T/lean-verdict.py &`
+
+## Lean against thin LTO, decision of 2026-12-24 00:58 (coordinator)
+
+note, set 2 gateway, guest fuel in M: load 0 edits 908.3 → 969.6 (+6.7 %), 1 edit 2130.6 → 2248.3 (+5.5 %); 7 edits fail with both. The agreed limit was 5 %, so lean misses it. Decided for lean all the same, for tonight's build only: the guest is about a third of the load time (about 2 % in total), the links take 35 s and 2.3 GB instead of 257 to 668 s and 4.5 to 6 GB, and one set of shared units suffices. To be decided again for the release. action_prepare and undo were not compared (the run was ended).
+
+## 2026-12-24 02:40: why norm-eurocode cannot print an empty document
+
+- Sweep (`🗑️generated/G/live-only`, gateway set2-succession): en1990 and en1991 `artifact_state` / `validate` end in BUDGET_EXCEEDED after 150 s (codec budget); the binary snapshot of the same document takes 0.8 to 1 s. note's `document-json` of an empty document takes 9.5 s.
+- Two 10 s samples of the gateway during the en1990 print: the codec runs on the step interpreter `CoreInstance::execute_machine` (35 to 39 % self), which re-reads every instruction's immediates from the module bytes each time it executes it (`Decoder::u64` 11 to 13 %, `signed` 2 %), allocates and frees while executing (about 9 %) and checks value types (2 to 3 %). The actor's turns run on the pre-decoded `original_invocation::burst` core instead.
+- Path: `interpreter/runtime/owned-runtime` `codec_call` / `codec_call_authored` -> `begin_owned_operation` / `resume_owned_operation_*` -> `CoreInstance::step`. It is HOST code: every codec operation of every plugin takes it (print-mirror, genesis, apply-ops, replay, pack-schema-hash).
+- Root correction: run codec operations on the pre-decoded core (one interpreter for both). Not written: it changes the interpreter's operation resume and budget observation, needs its laws (same outputs, same fuel, cancellation), and is a gateway turn, not a second plugin build. The speed ratio is not measured; do not quote one.
+- Not answered: whether the norm guests also do more work than they need (standards tables per print). `SEMIO_GUEST_PROFILE` does not sample the step interpreter (the four histograms of the run are the actor's create turns), and no fuel figure of the codec call is printed. Next measurement: print the codec call's fuel for note and en1990.
+- Commands: `node $T/profile-state.mjs <out> <gateway> <catalog> <manifest> 's.norm-eurocode.en1990@1/*#editor'`, then `sample <gateway pid> 10` during `artifact_state`.
+
+## 2026-12-24 02:45: codec operations on the burst (`.cache/native-mcp/codec-src`)
+
+- Change: `step_bursting` (interpreter-instance) runs `burst::run` in front of `CoreInstance::step`, one single instruction for what the burst leaves; `OwnedSemioInstance::core_mut`; the codec resume loop (`interpreter/runtime/owned-runtime`, print, genesis, apply-ops, replay, describe) calls it. Cancellation is checked per resume call as before.
+- Law: `step_bursting_matches_single_steps_exactly` (burst fixtures; values, fuel, memory at 1, 2, 3, 7, 64, unlimited fuel per call).
+- Script: `codec-burst-apply.py --check [--to <root>]` (anchors hold on live and gateway-src; not applied there).
+- State: not yet compiled or run. Fleet worker refused (content store full). Running locally: log `🗑️generated/measure/codec-laws.log`; queued too as `check-later/00b-codec-burst.json`.
+- Next: both interpreter crates green, then the combined gateway build; measure `artifact_state` of an empty note (9.5 s before) and en1990 (> 150 s before).
+
+## 2026-12-24 04:45: codec-burst verification
+
+- Green with the change: interpreter-instance 15/15 (incl. `step_bursting_matches_single_steps_exactly`); interpreter-runtime 21 green, 3 red that are red without the change too.
+- NOT RUN (open, not waived): `a_call_waiting_for_another_calls_assembly_relays_its_fuel_…`, `a_trapped_owned_instance_refuses_every_later_turn`, `codec_calls_answer_from_the_assembled_origin_…`, `descriptor_codec_probe_reuses_private_assembled_actor`. Reason: the memory warden cancelled the rustc of their test component (`semio-plugin-host-test-component`, wasm32-wasip2) while the machine was at 15.7 of 16 GB. Turn: `NATIVE_MEMORY=3700`, nothing else running; then `sh $T/codec-open-tests.sh` (direct test program).
+- Instead, on gateway `final-trace` (from final-src, holds codec-burst): old/new gateway comparison of codec answers, good and bad cases, then times.
+
+## 2026-12-24 07:00: what the drive steps of one turn are (note, load of 1 edit, `measure/final/open1/server.log`, `stage-profile` lines; 196 turns, 4,482 steps each)
+
+| steps per turn | what | guest fuel |
+|---|---|---|
+| 2,402 (54 %) | stage 0: acknowledge the previous step (two per advance) | none |
+| 818 (18 %) | stage 4, phase Poll: a slice of the guest's poll, about 9,400 instructions each | 1,515 M in total |
+| 705 (16 %) | stage 10: applying the bootstrap history (guest relay currencies) | none |
+| 228 (5 %) | stage 4, phase Encode | none |
+| 80 (2 %) | stage 4, phase Input: a slice of the guest decoding the input | 428 M |
+| ~250 | stage 29, closing phases (RetireCapture, CloseDecoder, Deliver) and others | 190 M (CloseOutput) |
+
+Per poll the data is small (input about 490 bytes; output without patches). About three quarters of the steps run no guest instruction. Not yet known: why a guest slice ends after about 9,400 instructions (policy `turnExecutionFuel` is 1,000,000), and the host time per kind of step.
+
+## 2026-12-24 07:20: 7-edit load on gateway-final-trace-2 (digest note), two 10 s samples
+
+142.7 s, 36,210 units, 1,286 turns (110 ms each), 4,377 drive steps per turn. The serving thread computes all the time (no waiting).
+
+| share | what | per turn |
+|---|---|---|
+| 53 % | guest VM: 9.2 M instructions (poll 7.5 M in 827 slices, close of the output 1.0 M, input 0.67 M) | about 58 ms |
+| 35 % | host receiving the turn's output, a few KB, into values | about 39 ms |
+| 3.5 % | ledger / issued history commits | |
+| 2.3 % | acknowledgments (2,343 of the 4,377 steps) | |
+| 2 % | wake driver dispatch; bootstrap apply and other: under 1 % each | |
+
+- memmove fell from 27 % to 2 to 3 % (the small refusal type).
+- Step counts are not time: acknowledgments and bootstrap apply are 70 % of the steps and about 3 % of the time.
+- Inside receiving: the recursive demand quotes (`SharedFrame::demands`, `binding_demand`, `NativeReceiver::demands`) are 37 % inclusive, `has_no_retained_custody`, `validate_work`, `OriginalReceivingPrimary::is_empty` 3.5 to 5 % each.
+- Commands: `sh $T/sample-load.sh 7 <gateway> <models> <catalog> <name> 30 40`, then `cat.py` (session scratchpad).
+
+## 2026-12-24 07:45: turn length of a load, and the receiver left as it is
+
+- A load turn ends by the count `LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN` = 32 (guest, reactor entry); measured 28 units per turn. `turn-length/apply.py` (step in `final-source.sh`): a loading turn pumps until 250 ms of a fresh clock, yield, cancel or 512 pumps; others keep 32. Host limits: lifecycle ceiling 5 s, turn wall budget 2 s; 250 ms plus one pump stays inside both on a machine 5 times slower. Expected on 7 edits: per-turn share (about 45 %) under 10 %. Laws in `quiet-slice-turn` (rows `cleanupPumps`, `loadSlice`); compile and run queued: `🗑️generated/measure/turn-laws.log` (clone `turn-src`).
+- Not done on purpose: quoting once per level in the receiver (10 to 13 % of a load today). It needs state or a trait change across some fifteen receiver kinds under exact accounting, and receiving is paid per turn: with longer turns it is a few percent of a load. Decide after measuring with the longer turns.
+
+## Live list (coordinator 2026-12-24: nothing into the live source tree until the final merge)
+
+- `codec-burst-apply.py` (default root is the live tree): apply to `gateway-src` only for now (`--to`), once `check-later/02-codec-deadline.json` is green.
+- `turn-length/apply.py --root <live>`: at the final merge.
+- Already in the live tree from before the rule, to decide at the merge: the guest input loop (`plugin/reactor/context/call/input/🦀️.rs` and its laws in `decode-turns`), not law-green as a whole and in no build.
+
+2026-12-24: turn-length laws green (7 of 7 `quiet_slice`, `measure/turn-laws.log`), applied to `final-src`, step in `final-source.sh`; goes with the next note build. Effect unmeasured until then (measure: 7-edit load, units per turn, against 28).
+
+## 2026-12-24: the 23-node / 321-byte event (by reading `.cache/native-mcp/live-next`, no build, no run)
+
+- Event: `Event::Message { source: Shell }` carrying `DocumentBackboneBindingCommandV1::Bind`. The gateway sends it from `ensure_document_backbone`, called right after `load_session_document` in `🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed`. Its turn ends `Idle` with one effect (the binding receipt), as logged.
+- Cost (trace2/open0): 377 M instructions in the Input phase in 6,500 host steps, 3.0 s between the turn records (seq 29 to 30). A command input of 907 bytes costs 0.5 M.
+- Why: the input owner has linear receivers for empty, wake, command-page, ordinary-open and lifecycle-ack Polls, none for a message Poll. A message goes to the generic retained JSON receiving (`OriginalJsonOutputSource<ActorInput>`). This happens at admission because the event is the input itself, not because anything is computed eagerly. The binding handling runs later, in the Poll phase.
+- Document: independent for the bind (instance and actor label). The same path carries every inbound backbone batch (`receive_document_backbone`), so its cost there grows with the size of the remote edits. Whether it is linear or worse in bytes is not established.
+- Correction: `message-poll/apply.py` (`--root`, `--check`; dry run passes on live-next, not applied, not compiled, no law run). A receiver for the canonical one-message Poll that validates and decodes the base64 text in bounded spans. Every other shape stays with the generic decoder. Laws: an independently encoded fixture (Python base64), and admission of a 16 KB wire in work linear in its bytes with the generic decoder unused, plus cancellation half way with balanced receipts.
+- Expected: the bind turn from about 3 s to the normal few-step turn, once per document open. Not measured.
+- Not covered: other events on the generic path (`UiIntent`, `PatchAck`, completions) keep the same per-byte cost. Its cause inside the generic receiving is not identified.
+
+## 2026-12-24 11:21: the two heavy turns with names (note `batch`, 0 edits, gateway-final-trace-2, one run)
+
+history_get 11.1 s; 14 turns; 757.8 M guest instructions (load average 4 to 5). Data: `🗑️generated/measure/batch-heavy` (server.log, names.txt from `load-series/names.py`).
+
+| turn | guest instructions | phase | where |
+| --- | --- | --- | --- |
+| the 23-node / 321-byte bind | 372.7 M (49 % of the open) | input 369.6 M, 6,170 host steps | generic typed receiving: record machine 84 % inclusive, enum machine 74 %, field planning (`plan_field_stage`) 44 %; self `memcmp` 8.6 %, `NativeReceivingEffect::has_no_retained_custody` 8.4 % |
+| the turn where the load turns Ready | 157.4 M | poll 155.9 M | `drive_turn_retirement` → `inst_cleanup_turns` → live cleanup pumps → the editor's close-maintenance ladder (76 % of the window that covers this turn); self `retained_grant_at`, `fuel_remaining`, ladder rungs |
+
+The histogram windows are 200 M intervals, not turns: the per-turn split above is read from the turn's phase counters, and the windows only name the functions.
+
+## 2026-12-24 11:23: agent calls on an open note (`batch`, 7 edits, gateway-final-trace-2, one run, load average about 5)
+
+`node measure-interactions.mjs`; data in `🗑️generated/measure/interactions/run`.
+
+| call | wall | guest turns | host drive steps | guest instructions |
+| --- | --- | --- | --- | --- |
+| open (first history_get) | 49.0 s | 121 | 3,175,341 | 5,212 M |
+| history_get again | 0.38 s | 4 | 11,191 | 34 M |
+| artifact_state (3 calls) | 5.3 / 1.65 / 2.3 s | 11 | 31,200 | 66 M |
+| artifact_state after an action | 2.1 / 2.6 s | 11 | 35,100 to 40,300 | 119 / 205 M |
+| action_prepare | 2.7 / 2.8 s | 43, of which 41 wake polls | 111,000 | 250 M |
+| action_invoke | 1.0 / 0.6 s | 6 | 57,000 | 97 / 41 M |
+| ui_state | 0.04 s | 0 | 0 | 0 |
+
+- Against the targets (reads and actions well under 1 s): only history_get, action_invoke 2 and ui_state meet them.
+- The generic receiving is not in these calls: their inputs are wake and command-page polls, which have linear receivers (input phase 2 to 22 M per call).
+- action_prepare: 41 turns that each answer one wake and do about 6 M instructions. A turn ends long before its time slice; turn-length lets only a loading turn run on.
+- artifact_state: 11 turns, about 2,800 host drive steps per turn for 6 M guest instructions, nearly all of them acknowledgement and bootstrap stages (s0, s4, s10). Guest execution is by estimate 0.4 to 0.6 s of the 1.65 s; the split of the rest is not sampled.
+
+## The plugin build's gain, measured in one run
+
+`sh measure-gain.sh <model manifest of the note built from live-next> <gateway> <catalog>` writes `🗑️generated/measure/gain/table.md`. Before (note `batch`, gateway-final-trace-2, 2026-12-24 11:12, load 2 to 4):
+
+| edits | load units | seconds in the load | history_get |
+| --- | --- | --- | --- |
+| 0 | 1,110 | 3.5 | 8.5 s |
+| 1 | 1,911 | 5.4 | 10.2 s |
+| 7 | 9,007 | 34.2 | 39.0 s |
+| 32 | 76,257 | 349.6 | 355 s |
+
+To compare the plugin alone, run it with the same gateway if that one still speaks the new note's protocol; if the gateway has to be the one built from `live-next`, the difference is of both builds and the table says so.

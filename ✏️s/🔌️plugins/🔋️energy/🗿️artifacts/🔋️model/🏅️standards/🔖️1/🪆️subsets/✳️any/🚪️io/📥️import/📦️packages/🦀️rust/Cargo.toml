@@ -23,10 +23,13 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-s-artifact-energy-model-export = { workspace = true }
-semio-s-artifact-energy-model-mut-model = { workspace = true }
+semio-s-artifact-energy-model-mut-model-weather = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-artifact-stdio-epw = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-model-snapshot = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-plugin-energy-engine-air-exchange = { workspace = true }
 semio-s-plugin-energy-engine-calendar = { workspace = true }

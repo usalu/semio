@@ -3,15 +3,9 @@
  "crate": "semio-framework-pixels-gif-encoding",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "stage-speed-20261223T231436-a432a1",
- "origin": "g1-m16",
- "atMs": 1798070369062,
- "digest": "70dd8dfcaa27f1fe",
- "firstError": {
-  "target": "lib:semio_framework_pixels_gif_encoding",
-  "message": "couldn't find file `🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/🧪️tests/🔬️unit/🦀️.rs`",
-  "file": "🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/🦀️.rs",
-  "line": 324
- }
+ "status": "ok",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-m07",
+ "atMs": 1798104906473,
+ "digest": ""
 }

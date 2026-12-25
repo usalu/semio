@@ -1,0 +1,97 @@
+/** 🗃️ What a shell without a server tells about the documents it keeps in the browser: the one state of the open document and its en + de copy. */
+import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
+import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+
+export type BrowserDocumentStateV1 = "unavailable" | "fresh" | "starting" | "saving" | "saved" | "follower" | "full" | "failed" | "elsewhere" | "diverged" | "unreadable" | "unopened";
+
+/** 🚦️ One state from the acknowledged save, whether this tab writes the document and whether the program really holds it. */
+export function browserDocumentStateV1(input: Readonly<{ available: boolean; attached: boolean; status: ArtifactSyncStatus | null; writer: boolean | null; unopened: boolean }>): BrowserDocumentStateV1 {
+  const { available, attached, status, writer, unopened } = input;
+  if (!available) return "unavailable";
+  if (!attached) return "fresh";
+  const code = status?.writeFailure?.code;
+  if (code === "folder-unreadable") return "unreadable";
+  if (unopened) return "unopened";
+  if (code === "quota-exceeded") return "full";
+  if (code === "open-elsewhere") return "elsewhere";
+  if (code === "external-divergence") return "diverged";
+  if (code !== undefined) return "failed";
+  if (status === null) return "starting";
+  if (writer === false) return "follower";
+  return status.persisted && status.pendingMutations === 0 ? "saved" : "saving";
+}
+
+/** 📥️ Whether the backup must be taken from the program, because the browser does not hold what is on screen. */
+export function browserBackupIsLiveV1(state: BrowserDocumentStateV1): boolean {
+  return state === "saving" || state === "full" || state === "failed" || state === "elsewhere" || state === "diverged";
+}
+
+/** ✏️ Calls `edited` once, at the first change of the document's edit log after the person touched the page: what loaded before that is the program's own start, not an edit. */
+export function watchFirstDocumentEditV1(port: Readonly<{ input: Pick<EventTarget, "addEventListener" | "removeEventListener">; editCount: () => number; subscribe: (listener: () => void) => () => void; edited: () => void }>): () => void {
+  let baseline: number | null = null, done = false;
+  const arm = (): void => {
+    baseline ??= port.editCount();
+  };
+  const unsubscribe = port.subscribe(() => {
+    if (done || baseline === null || port.editCount() === baseline) return;
+    done = true;
+    port.edited();
+  });
+  const events = ["pointerdown", "keydown", "drop"] as const;
+  for (const event of events) port.input.addEventListener(event, arm, true);
+  return () => {
+    for (const event of events) port.input.removeEventListener(event, arm, true);
+    unsubscribe();
+  };
+}
+
+/** 🚪️ Whether leaving the page now would lose something: a change that is pending, failed or cannot be saved. `edited` says whether the person changed the document at all. */
+export function browserWouldLoseV1(state: BrowserDocumentStateV1, edited: boolean): boolean {
+  if (state === "saved" || state === "follower") return false;
+  if (state === "saving" || state === "full" || state === "failed" || state === "elsewhere" || state === "diverged") return true;
+  return edited;
+}
+
+/** 🏝️ Whether this shell has nowhere but the browser to keep a document: no hub, no host shell, and the browser data folder or no browser storage at all. */
+export function browserOnlyShellV1(input: Readonly<{ hostMode: boolean; hubConfigured: boolean; dataDir: string | undefined; storage: boolean }>): boolean {
+  if (input.hostMode || input.hubConfigured) return false;
+  return input.dataDir === undefined ? !input.storage : isBrowserFolderPathV1(input.dataDir);
+}
+
+type Copy = Readonly<Record<"en" | "de", string>>;
+
+export const BROWSER_DOCUMENT_STATE_TEXT_V1: Readonly<Record<BrowserDocumentStateV1, Copy>> = {
+  unavailable: { en: "This browser window cannot save documents, for example a private window. Changes are lost when you close it. Download a backup.", de: "Dieses Browserfenster kann keine Dokumente speichern, zum Beispiel ein privates Fenster. Änderungen gehen beim Schließen verloren. Laden Sie eine Sicherung herunter." },
+  fresh: { en: "Not saved yet: saving starts with your first change.", de: "Noch nicht gespeichert: Gespeichert wird ab Ihrer ersten Änderung." },
+  starting: { en: "Preparing browser storage…", de: "Browserspeicher wird vorbereitet…" },
+  saving: { en: "Saving in this browser…", de: "Wird in diesem Browser gespeichert…" },
+  saved: { en: "Saved in this browser.", de: "In diesem Browser gespeichert." },
+  follower: { en: "Also open in another tab, which saves it. This tab follows.", de: "Auch in einem anderen Tab geöffnet, der speichert. Dieser Tab folgt." },
+  full: { en: "Browser storage is full. Your latest changes are not saved. Download a backup, then delete documents you no longer need.", de: "Der Browserspeicher ist voll. Ihre letzten Änderungen sind nicht gespeichert. Laden Sie eine Sicherung herunter und löschen Sie nicht mehr benötigte Dokumente." },
+  failed: { en: "Saving in this browser failed. Your latest changes are not saved. Download a backup.", de: "Das Speichern in diesem Browser ist fehlgeschlagen. Ihre letzten Änderungen sind nicht gespeichert. Laden Sie eine Sicherung herunter." },
+  elsewhere: { en: "Another tab saves this document. Changes made here are not saved. Close the other tab, or download a backup.", de: "Ein anderer Tab speichert dieses Dokument. Hier vorgenommene Änderungen werden nicht gespeichert. Schließen Sie den anderen Tab oder laden Sie eine Sicherung herunter." },
+  diverged: { en: "The saved copy changed in another tab. Changes made here are not saved. Download a backup, then reload.", de: "Die gespeicherte Fassung wurde in einem anderen Tab geändert. Hier vorgenommene Änderungen werden nicht gespeichert. Laden Sie eine Sicherung herunter und laden Sie die Seite neu." },
+  unreadable: { en: "The saved copy cannot be read, perhaps because a newer version of the program saved it. It stays unchanged; download it.", de: "Die gespeicherte Fassung kann nicht gelesen werden, vielleicht weil eine neuere Programmversion sie gespeichert hat. Sie bleibt unverändert; laden Sie sie herunter." },
+  unopened: { en: "The saved document could not be opened. It stays unchanged; download it or start a new document. What you see now is not saved.", de: "Das gespeicherte Dokument konnte nicht geöffnet werden. Es bleibt unverändert; laden Sie es herunter oder beginnen Sie ein neues Dokument. Was Sie jetzt sehen, wird nicht gespeichert." },
+};
+
+export const BROWSER_DOCUMENT_LABELS_V1 = {
+  region: { en: "Documents in this browser", de: "Dokumente in diesem Browser" },
+  list: { en: "Saved documents ({count})", de: "Gespeicherte Dokumente ({count})" },
+  create: { en: "New document", de: "Neues Dokument" },
+  backup: { en: "Download backup", de: "Sicherung herunterladen" },
+  open: { en: "Open", de: "Öffnen" },
+  current: { en: "open", de: "geöffnet" },
+  rename: { en: "Rename", de: "Umbenennen" },
+  name: { en: "Name", de: "Name" },
+  keep: { en: "Save name", de: "Namen speichern" },
+  cancel: { en: "Cancel", de: "Abbrechen" },
+  remove: { en: "Delete", de: "Löschen" },
+  confirm: { en: "Delete “{name}” from this browser? This cannot be undone.", de: "„{name}“ aus diesem Browser löschen? Das lässt sich nicht rückgängig machen." },
+  unnamed: { en: "Document of {date}", de: "Dokument vom {date}" },
+  held: { en: "“{name}” is open in another tab and was not deleted.", de: "„{name}“ ist in einem anderen Tab geöffnet und wurde nicht gelöscht." },
+  evictable: { en: "The browser may delete saved documents when storage runs low; a private window deletes them when it closes. Keep backups of important work.", de: "Der Browser kann gespeicherte Dokumente löschen, wenn der Speicher knapp wird; ein privates Fenster löscht sie beim Schließen. Sichern Sie wichtige Arbeit zusätzlich." },
+  discard: { en: "Changes that are not saved will be lost.", de: "Nicht gespeicherte Änderungen gehen verloren." },
+  proceed: { en: "Continue", de: "Fortfahren" },
+  unavailable: { en: "The list of saved documents cannot be read.", de: "Die Liste der gespeicherten Dokumente kann nicht gelesen werden." },
+} as const satisfies Readonly<Record<string, Copy>>;

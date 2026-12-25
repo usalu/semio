@@ -24,8 +24,6 @@ use std::sync::Arc;
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
-/// 🎯️ The run that collapses only the pixels the output window's configuration names.
-pub const COLLAPSE_TOOL_ID: &str = "collapse";
 /// 🧮️ Outputs up to this size publish per-pixel candidates with every tick.
 pub const BOARD_MAXIMUM_CELLS: usize = 16_384;
 const WAVE_MAXIMUM: usize = 1_024;
@@ -351,10 +349,11 @@ enum FillReason {
     Fault,
     BacktrackBudgetExhausted,
     AttemptsExhausted,
+    KeptContradiction,
 }
 
 impl FillReason {
-    const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted];
+    const ALL: [Self; 7] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted, Self::KeptContradiction];
 
     /// 🧯️ The reason one engine failure kind is reported under.
     fn of_failure(kind: engine::job::WfcFailureKind) -> Self {
@@ -377,13 +376,14 @@ impl FillReason {
             Self::Fault => "fault",
             Self::BacktrackBudgetExhausted => "backtrack-budget-exhausted",
             Self::AttemptsExhausted => "attempts-exhausted",
+            Self::KeptContradiction => "kept-contradiction",
         }
     }
 
     fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled => ToolRunVerdict::Warning,
+            Self::Cancelled | Self::KeptContradiction => ToolRunVerdict::Warning,
             Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
     }
@@ -393,6 +393,7 @@ impl FillReason {
             Self::Collapsed => LocalizedLabel::native("Collapsed", "Kollabiert"),
             Self::Contradiction => LocalizedLabel::native("No solution fits these rules. Relax a rule or remove a pin, then solve again.", "Keine Lösung erfüllt diese Regeln. Eine Regel lockern oder eine angeheftete Zelle lösen und erneut starten."),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
+            Self::KeptContradiction => LocalizedLabel::native("No solution: keeping the shown pixels may be the reason. Solve again to start without them.", "Keine Lösung: Die beibehaltenen Pixel können der Grund sein. Erneut lösen, um ohne sie zu beginnen."),
             Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
             Self::BacktrackBudgetExhausted => LocalizedLabel::native("The search gave up after too many backtracks. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen. Rücksprunggrenze erhöhen oder Regeln lockern."),
             Self::AttemptsExhausted => LocalizedLabel::native("Every attempt ran into a contradiction. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch. Mehr Versuche erlauben oder Regeln lockern."),
@@ -403,11 +404,6 @@ impl FillReason {
 /// 🛠️ Stitched into the editor manifest by `crate::editor::bitmap::create_bitmap_editor`.
 pub fn definition(output_window: &str) -> ToolDefinition {
     ToolDefinition { run: Some(run_definition(output_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
-}
-
-/// 🎯️ The tool that collapses the selected pixels only; the rest stays open and consistent.
-pub fn collapse_definition(output_window: &str) -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition(output_window)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(COLLAPSE_TOOL_ID, LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "target")) }
 }
 
 /// ⏯️ Read-only collapse: restart on base or settings change, no provisional document ops.
@@ -438,6 +434,10 @@ pub fn start_effect(tool_id: &str, window_id: Option<&str>) -> Effect {
         args: Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::object(args.collect::<Vec<_>>()))),
         delay_ms: 0,
     }
+}
+/// ⏯️ Host effect that resumes the primary run, which then takes what was left for it.
+pub fn resume_effect() -> Effect {
+    Effect::DispatchAction { req: RequestId(COMMIT_SOLVE_REQUEST ^ 2), action: semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID.into(), args: None, delay_ms: 0 }
 }
 //#endregion 🔖️Definition
 
@@ -485,6 +485,9 @@ pub struct BitmapFillRunJob {
     outbox: std::collections::VecDeque<BitmapFillPayload>,
     outbox_tick: Option<(FillStage, FillReason, ToolRunState)>,
     commit_due: bool,
+    asked: u64,
+    held: Vec<(u32, u8)>,
+    retired: Vec<engine::job::WfcJob<engine::grid2d::Grid2dTopology>>,
 }
 
 impl BitmapFillRunJob {
@@ -501,6 +504,7 @@ impl BitmapFillRunJob {
 
     /// 🏗 Build a fresh run over `snapshot`.
     pub fn new(identity: ToolRunIdentity, port: semio_plugin::ToolRunJobPort, snapshot: BitmapSnapshot, operation: semio_framework_job::Operation) -> Self {
+        let ask = BitmapFillAsks::open(identity.id, identity.generation);
         Self {
             operation,
             snapshot: Arc::new(snapshot),
@@ -518,7 +522,7 @@ impl BitmapFillRunJob {
             closing: false,
             trace: Vec::new(),
             visible_turns: 0,
-            scope: None,
+            scope: ask.scope,
             board: BitmapFillBoard::default(),
             changed: Vec::new(),
             fresh: Default::default(),
@@ -528,7 +532,42 @@ impl BitmapFillRunJob {
             outbox: Default::default(),
             outbox_tick: None,
             commit_due: false,
+            asked: ask.serial,
+            held: Vec::new(),
+            retired: Vec::new(),
         }
+    }
+
+    /// 🙋️ Takes a request left during the run: every pixel of a full run just goes on; another selection searches anew with
+    /// every pixel decided so far held.
+    fn take_ask(&mut self, ask: BitmapFillAsk) {
+        self.asked = ask.serial;
+        if ask.scope.is_none() && self.scope.is_none() {
+            return;
+        }
+        self.held = self.board.cells.iter().zip(0..).filter(|(cell, _)| cell.decided).map(|(cell, index): (&BitmapFillCell, u32)| (index, cell.color)).collect();
+        self.scope = ask.scope;
+        if let Some(mut child) = self.child.take() {
+            InteractiveJob::begin_close(&mut child);
+            self.retired.push(child);
+        }
+        self.parts = None;
+        self.prep = PrepStage::Compile;
+        self.pending_finish = None;
+        self.pending_tick = false;
+        self.trace.clear();
+    }
+
+    /// 📌️ The document the search compiles: held pixels count as pinned.
+    fn searched(&self) -> std::borrow::Cow<'_, BitmapSnapshot> {
+        if self.held.is_empty() {
+            return std::borrow::Cow::Borrowed(self.snapshot.as_ref());
+        }
+        let mut document = self.snapshot.as_ref().clone();
+        let width = document.output.width.max(1);
+        let pinned: std::collections::BTreeSet<u32> = document.pinned.iter().map(|pin| pin.y * width + pin.x).collect();
+        document.pinned.extend(self.held.iter().filter(|(index, _)| !pinned.contains(index)).map(|&(index, color)| crate::schema::snapshot::BitmapPinnedPixel { x: index % width, y: index / width, color: u32::from(color) }));
+        std::borrow::Cow::Owned(document)
     }
 
     fn remember(&mut self, event: BitmapFillTraceEvent) {
@@ -657,6 +696,7 @@ impl BitmapFillRunJob {
         let Ok(bytes) = tick.encode() else {
             return self.fault("wfc.bitmap.solve.internal-error");
         };
+        BitmapFillFolds::bind(self.identity.id, self.identity.base_revision);
         BitmapFillFolds::take(self.identity.id, &payload);
         if last {
             BitmapFillFolds::paint(self.identity.id, std::mem::take(&mut self.fresh_colors));
@@ -684,8 +724,10 @@ impl BitmapFillRunJob {
         let contradiction = contradiction && !stopped;
         let head = BitmapFillPayload { width, height, contradiction, done: true, trace: self.trace.clone(), ..Default::default() };
         self.prep = PrepStage::Done;
+        BitmapFillAsks::close(self.identity.id, self.identity.generation);
         self.commit_due = true;
         let reason = if contradiction || stopped { self.child.as_ref().and_then(|job| job.failure()).map_or(FillReason::Contradiction, |failure| FillReason::of_failure(failure.kind)) } else { FillReason::Collapsed };
+        let reason = if reason == FillReason::Contradiction && !self.held.is_empty() { FillReason::KeptContradiction } else { reason };
         self.publish_tick(context, head, FillStage::Complete, reason, ToolRunState::Complete)
     }
 
@@ -806,6 +848,11 @@ impl BitmapFillRunJob {
         if !self.outbox.is_empty() {
             return self.publish_next();
         }
+        if !matches!(self.prep, PrepStage::Done) {
+            if let Some(ask) = BitmapFillAsks::since(self.identity.id, self.asked) {
+                self.take_ask(ask);
+            }
+        }
         if let Some(contradiction) = self.pending_finish.take() {
             return self.finish_child(context, contradiction);
         }
@@ -816,22 +863,25 @@ impl BitmapFillRunJob {
             return self.publish_tick(context, payload, stage, FillReason::Collapsed, ToolRunState::Running);
         }
         match self.prep {
-            PrepStage::Compile => match crate::inferences::compile_bitmap_collapse(self.snapshot.as_ref()) {
-                Ok(mut parts) => {
-                    let model = parts.model.clone();
-                    let topology = parts.topology.clone();
-                    let domains = parts.domains.take();
-                    let scope = self.scope.as_ref().map(|cells| cells.iter().map(|cell| engine::ids::NodeId::from_index(*cell as usize)).collect());
-                    self.parts = Some(parts);
-                    self.scoped = self.scope.as_ref().map(|cells| cells.iter().copied().collect());
-                    let operation = semio_framework_job::Operation::new(context.operation(), semio_framework_job::RevisionId(0), context.generation(), self.snapshot.seed);
-                    self.operation = operation;
-                    self.child = Some(engine::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), domains, Vec::new()).with_scope(scope));
-                    self.prep = PrepStage::Child;
-                    FillRun::Yield
+            PrepStage::Compile => {
+                let compiled = crate::inferences::compile_bitmap_collapse(self.searched().as_ref());
+                match compiled {
+                    Ok(mut parts) => {
+                        let model = parts.model.clone();
+                        let topology = parts.topology.clone();
+                        let domains = parts.domains.take();
+                        let scope = self.scope.as_ref().map(|cells| cells.iter().map(|cell| engine::ids::NodeId::from_index(*cell as usize)).collect());
+                        self.parts = Some(parts);
+                        self.scoped = self.scope.as_ref().map(|cells| cells.iter().copied().chain(self.held.iter().map(|(index, _)| *index)).collect());
+                        let operation = semio_framework_job::Operation::new(context.operation(), semio_framework_job::RevisionId(0), context.generation(), self.snapshot.seed);
+                        self.operation = operation;
+                        self.child = Some(engine::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), domains, Vec::new()).with_scope(scope));
+                        self.prep = PrepStage::Child;
+                        FillRun::Yield
+                    }
+                    Err(error) => self.fault(&error),
                 }
-                Err(error) => self.fault(&error),
-            },
+            }
             PrepStage::Child => self.drain_child(context),
             PrepStage::Done => FillRun::Complete,
         }
@@ -891,6 +941,10 @@ impl InteractiveJob for BitmapFillRunJob {
     }
 
     fn begin_close(&mut self) {
+        if !matches!(self.prep, PrepStage::Done) {
+            BitmapFillFolds::retire(self.identity.id);
+        }
+        BitmapFillAsks::close(self.identity.id, self.identity.generation);
         self.closing = true;
         self.outbox.clear();
         self.commit_due = false;
@@ -930,6 +984,11 @@ impl InteractiveJob for BitmapFillRunJob {
                     step => step,
                 });
             }
+            if let Some(retired) = self.retired.pop() {
+                cx.consume_fuel(1);
+                self.child = Some(retired);
+                return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: 1, ..Default::default() } });
+            }
             Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() })
         })
     }
@@ -951,7 +1010,7 @@ impl InteractiveJob for BitmapFillRunJob {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.publication.is_none() && self.child.as_ref().map_or(true, InteractiveJob::terminal_is_empty)
+        self.publication.is_none() && self.retired.is_empty() && self.child.as_ref().map_or(true, InteractiveJob::terminal_is_empty)
     }
 }
 //#endregion 🧵️Job

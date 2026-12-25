@@ -15,7 +15,7 @@ impl protocol::MutationKind<GisTerrainViewerWindowConfig, GisTerrainViewerWindow
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "camera", kind: "set-camera", record: "SetCamera" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Set camera", "Kamera setzen")
+        semio_ui_locale::LocalizedLabel::native("Set Camera", "Kamera festlegen")
     }
 
     fn target(&self) -> Vec<String> {

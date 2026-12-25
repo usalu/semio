@@ -112,11 +112,11 @@ fn footprint(layout: &WallLayout, segment: &BulgeSeg) -> Option<Vec<([f64; 2], f
 pub fn wall(x: &mut Export<'_>, id: &str, wall: &Wall, hosts: &mut BTreeMap<String, Host>) {
     let inferred = x.inferred;
     let (Some(storey), Some(layout)) = (x.storeys.get(&wall.storey).copied(), inferred.wall_layout.get(id)) else {
-        x.skip("wall", id, "its storey or layout is missing");
+        x.skip("wall", id, "storey-layout-missing");
         return;
     };
     if layout.thickness <= 0.0 || layout.height <= 0.0 || layout.length <= 0.0 {
-        x.skip("wall", id, "it has no thickness, height or length");
+        x.skip("wall", id, "no-thickness-height-length");
         return;
     }
     let (left, right) = (layout.offset_left, layout.offset_right);
@@ -135,7 +135,7 @@ pub fn wall(x: &mut Export<'_>, id: &str, wall: &Wall, hosts: &mut BTreeMap<Stri
         }
         (axis, _, true) => {
             let Some(item) = mesh_item(&mut x.ifc, &envelope(wall, layout, storey.elevation)) else {
-                x.skip("wall", id, "its attached body is empty");
+                x.skip("wall", id, "attached-body-empty");
                 return;
             };
             let origin = x.ifc.axis3([0.0, 0.0, 0.0], None, None);
@@ -144,7 +144,7 @@ pub fn wall(x: &mut Export<'_>, id: &str, wall: &Wall, hosts: &mut BTreeMap<Stri
         }
         (axis, _, false) => {
             let Some(ring) = footprint(&layout, &segment) else {
-                x.skip("wall", id, "its footprint collapses");
+                x.skip("wall", id, "footprint-collapses");
                 return;
             };
             let outline = x.ifc.loop_curve(&ring);
@@ -230,7 +230,7 @@ fn opening(x: &mut Export<'_>, id: &str, row: &Opening, host: &Host, storey: &st
     let model = x.model;
     let size = resolve_size(model, row);
     if !size.type_found || size.width <= 0.0 || size.height <= 0.0 {
-        x.skip("opening", id, "its type is missing or its size is not positive");
+        x.skip("opening", id, "type-or-size");
         return;
     }
     let inferred = x.inferred;
@@ -297,7 +297,7 @@ fn opening(x: &mut Export<'_>, id: &str, row: &Opening, host: &Host, storey: &st
 pub fn connect(x: &mut Export<'_>) {
     for (wall, target, role) in std::mem::take(&mut x.links.connections) {
         let (Some(from), Some(to)) = (x.links.elements.get(&wall).copied(), x.links.elements.get(&target).copied()) else {
-            x.skip("attach", &wall, "its target is not part of the export");
+            x.skip("attach", &wall, "target-not-exported");
             continue;
         };
         x.ifc.rooted("IFCRELCONNECTSELEMENTS", &format!("{wall}:{target}:{role}"), "", role, vec![unset(), rf(from), rf(to)]);
@@ -318,7 +318,7 @@ pub fn emit(x: &mut Export<'_>) {
         if let (Some(host), Some(wall)) = (hosts.get(&row.host), model.walls.get(&row.host)) {
             opening(x, id, row, host, &wall.storey);
         } else {
-            x.skip("opening", id, "its host is not a written wall");
+            x.skip("opening", id, "host-not-written");
         }
     }
 }
@@ -331,18 +331,18 @@ pub fn emit_curtain_openings(x: &mut Export<'_>, id: &str, placement: u64) {
     let Some(curtain) = model.curtain_walls.get(id) else { return };
     let (Some(storey), Some(layout)) = (x.storeys.get(&curtain.storey).copied(), x.inferred.curtain_layout.get(id)) else {
         for (opening_id, _) in model.openings.iter().filter(|(_, row)| row.host == id) {
-            x.skip("opening", opening_id, "its curtain host layout is not inferred");
+            x.skip("opening", opening_id, "curtain-host-layout-missing");
         }
         return;
     };
     for (opening_id, row) in model.openings.iter().filter(|(_, row)| row.host == id) {
         let Some(frame) = x.inferred.opening_frames.get(opening_id) else {
-            x.skip("opening", opening_id, "its host frame is not inferred");
+            x.skip("opening", opening_id, "host-frame-missing");
             continue;
         };
         let thickness = frame.face_front + frame.face_back;
         if !thickness.is_finite() || thickness <= 0.0 {
-            x.skip("opening", opening_id, "its host thickness is not positive");
+            x.skip("opening", opening_id, "host-thickness");
             continue;
         }
         let host = Host { placement, segment: segment_of(&curtain.axis), standard: false, base_z: layout.base_z - storey.elevation, centre_y: 0.0, thickness, elevation: storey.elevation, lifted: true };

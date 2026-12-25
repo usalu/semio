@@ -8,12 +8,10 @@ use super::store_replacement_vocabulary::StoreInitializerOutcome;
 #[doc(hidden)]
 pub const STORE_INITIALIZER_WORKER_IDLE_CEILING_US: u64 = 30_000_000;
 
-/// 🪦️ Whether an unbroken run of `Idle` worker polls has outlasted [`STORE_INITIALIZER_WORKER_IDLE_CEILING_US`]. A running worker is an external wait the live pump must not count as a stall, so this is the bound that still faults a dead one; a lost clock never faults.
+/// 🪦️ Whether an unbroken run of `Idle` worker polls has outlasted [`STORE_INITIALIZER_WORKER_IDLE_CEILING_US`]. A running worker is an external wait the live pump must not count as a stall, so this is the bound that still faults a dead one; a lost clock never faults and one pause of the process counts at most [`super::STALL_WAIT_CREDIT_US`].
 #[doc(hidden)]
-pub fn store_initializer_worker_idle_is_dead(idle_since_us: &mut Option<u64>, now_us: Option<u64>) -> bool {
-    let Some(now_us) = now_us else { return false };
-    let since_us = *idle_since_us.get_or_insert(now_us);
-    now_us.saturating_sub(since_us) >= STORE_INITIALIZER_WORKER_IDLE_CEILING_US
+pub fn store_initializer_worker_idle_is_dead(idle: &mut super::StallWait<()>, now_us: Option<u64>) -> bool {
+    now_us.is_some_and(|now_us| idle.observe(Some(now_us), ()) >= STORE_INITIALIZER_WORKER_IDLE_CEILING_US)
 }
 
 /// 🔭️ Whether the pending admission entered a retained phase it was not in at the previous poll. Only a phase change counts as admission progress: the retirement-slot scan posts one metadata item per turn while it finds no free slot, which must not restart the idle clock.
@@ -185,9 +183,9 @@ where
                 let admitted_delta=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
                 let phases=rejected.admission_phases();
                 let moved=store_initializer_admission_phase_moved(&mut self.worker_admission_phase,phases);
-                if moved{self.worker_idle_since_us=None;}
+                if moved{self.worker_idle.clear();}
                 if rejected.admission_pending()&&(!moved||admitted_delta==RetainedCloneProgress::default()){
-                    if store_initializer_worker_idle_is_dead(&mut self.worker_idle_since_us, cx.now_us()) {
+                    if store_initializer_worker_idle_is_dead(&mut self.worker_idle, cx.now_us()) {
                         return Err(plugin_sdk_fault(format!("store initializer worker admission made no progress within its idle ceiling; mounted phase {}, batch phase {}",phases.0,phases.1)).into());
                     }
                     if admitted_delta==RetainedCloneProgress::default(){
@@ -195,7 +193,7 @@ where
                     }
                     return Ok(PluginLifecycleStep::Progress(admitted_delta));
                 }
-                self.worker_idle_since_us=None;
+                self.worker_idle.clear();
                 self.worker_admission_phase=None;
                 return Ok(PluginLifecycleStep::Progress(admitted_delta));
             }
@@ -303,7 +301,7 @@ where
         let current = self.replacement_identity();
         let session = self.session.as_mut().ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-session-missing"), "store initializer lost its retained session before terminal recovery"))?;
         let polled = cx.with_replacement_current(current, |cx| session.pump_one_for_interactive_turn(cx));
-        if !matches!(polled, Ok(semio_framework_job_worker::WorkerJobPoll::Idle)) { self.worker_idle_since_us = None; }
+        if !matches!(polled, Ok(semio_framework_job_worker::WorkerJobPoll::Idle)) { self.worker_idle.clear(); }
         match polled {
             Ok(semio_framework_job_worker::WorkerJobPoll::Outcome | semio_framework_job_worker::WorkerJobPoll::Terminal) => {
                 let Some((issued, progress)) = session.checked_out_retained_step_receipt() else { return Ok(PluginLifecycleStep::Blocked { reason: "store initializer original receipt awaits its sole recipient" }) };
@@ -328,7 +326,7 @@ where
             }
             Ok(semio_framework_job_worker::WorkerJobPoll::Submitted) => Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?)),
             Ok(semio_framework_job_worker::WorkerJobPoll::Idle) => {
-                if store_initializer_worker_idle_is_dead(&mut self.worker_idle_since_us, cx.now_us()) {
+                if store_initializer_worker_idle_is_dead(&mut self.worker_idle, cx.now_us()) {
                     return Err(plugin_sdk_fault("store initializer worker produced no outcome within its idle ceiling").into());
                 }
                 Ok(PluginLifecycleStep::AwaitingInput { reason: "store initializer step runs on its worker" })

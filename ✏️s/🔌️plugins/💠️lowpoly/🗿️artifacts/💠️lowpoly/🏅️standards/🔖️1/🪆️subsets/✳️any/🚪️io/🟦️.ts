@@ -1,8 +1,9 @@
 /** 🔺️ Lowpoly IO facet — curated stdio matrix, mirrors `import_stdio_kinds()` / `export_stdio_kinds()` in `🦀️.rs`. */
-export const LOWPOLY_IO_FORMATS = ["dwg", "gltf", "json", "las", "obj", "ply", "png", "stl", "txt"] as const;
+export const LOWPOLY_IMPORT_FORMATS = ["dwg", "dxf", "gltf", "json", "obj", "ply", "stl", "txt"] as const;
+export const LOWPOLY_IO_FORMATS = ["dwg", "dxf", "gltf", "json", "las", "obj", "ply", "png", "stl", "txt"] as const;
 export type LowpolyIoFormat = (typeof LOWPOLY_IO_FORMATS)[number];
 
-export function lowpolyIoAcceptFilter(formats: readonly LowpolyIoFormat[] = LOWPOLY_IO_FORMATS): string {
+export function lowpolyIoAcceptFilter(formats: readonly LowpolyIoFormat[] = LOWPOLY_IMPORT_FORMATS): string {
   return formats.map((format) => `.${format}`).join(",");
 }
 

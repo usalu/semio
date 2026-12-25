@@ -53,7 +53,7 @@ fn with_mesh(edit: impl FnOnce(&mut FemMeshSettings)) -> Fem3dSnapshot {
 
 fn json_of(snapshot: Fem3dSnapshot, reports: Vec<MeshReportView>, labels: &FemMeshLabels) -> String {
     let doc = Boot::new(snapshot);
-    let node = render(&doc, reports, labels).expect("mesh panel admission");
+    let node = render(&doc, reports, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), BODY_KEY)).expect("mesh panel admission");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
 }
 
@@ -384,7 +384,7 @@ fn history() -> semio_s_fem_app_surface::AdaptiveHistoryView {
 
 fn json_with_history(snapshot: Fem3dSnapshot, reports: Vec<MeshReportView>, adaptive: Option<semio_s_fem_app_surface::AdaptiveHistoryView>, labels: &FemMeshLabels) -> String {
     let doc = Boot::new(snapshot);
-    let node = render_with_adaptive(&doc, reports, adaptive, labels).expect("mesh panel admission");
+    let node = render_with_adaptive(&doc, reports, adaptive, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), BODY_KEY)).expect("mesh panel admission");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
 }
 

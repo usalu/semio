@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-layer-order/schema.json",
+  "title": "SetLayerOrder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "order"
+  ],
+  "properties": {
+    "kind": {
+      "const": "set-layer-order"
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  }
+}

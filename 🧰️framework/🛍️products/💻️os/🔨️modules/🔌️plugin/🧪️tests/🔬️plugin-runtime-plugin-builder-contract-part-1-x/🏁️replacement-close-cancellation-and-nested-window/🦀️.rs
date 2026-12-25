@@ -95,6 +95,15 @@ async fn retained_composed_replacement_cancellation_during_open_closure_and_view
     let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).expect("original composition caller paid retirement");
 }
 
+/// ⏳️ A worker wait that already counted its whole ceiling of awake time, one credit per interval.
+fn waited_to_the_ceiling() -> semio_plugin_document_media::StallWait<()> {
+    let mut wait = semio_plugin_document_media::StallWait::default();
+    for tick in 0..=semio_plugin_document_media::STORE_INITIALIZER_WORKER_IDLE_CEILING_US / semio_plugin_document_media::STALL_WAIT_CREDIT_US {
+        wait.observe(Some(tick * semio_plugin_document_media::STALL_WAIT_CREDIT_US), ());
+    }
+    wait
+}
+
 /// ⏳️ LAW: a store replacement whose decode job waits on its worker session admission is an external wait, never a stall. Many starved polls answer `AwaitingInput` and never fault the live pump, and only an unbroken wait past the 30 s ceiling faults. Reproduced with a context whose deadline has already run out, so the admission refuses to step exactly as it does while the host has not yet admitted the worker.
 #[semio_framework_async_macros::async_test]
 async fn pending_worker_admission_waits_without_faulting_until_the_ceiling() {
@@ -111,11 +120,11 @@ async fn pending_worker_admission_waits_without_faulting_until_the_ceiling() {
         let step = starved_poll(&mut app, &mut scope).unwrap_or_else(|failure| panic!("a pending admission is waited for: {failure:?}"));
         assert!(matches!(step, PluginLifecycleStep::AwaitingInput { .. }), "{step:?}");
     }
-    assert!(app.ingest.store_replacement_jobs.get(pending.operation.0).and_then(|active| active.worker_idle_since_us).is_some(), "the unbroken wait is clocked");
-    app.ingest.store_replacement_jobs.get_mut(pending.operation.0).expect("replacement").worker_idle_since_us = Some(1_000);
+    assert!(app.ingest.store_replacement_jobs.get(pending.operation.0).is_some_and(|active| active.worker_idle != Default::default()), "the unbroken wait is clocked");
+    app.ingest.store_replacement_jobs.get_mut(pending.operation.0).expect("replacement").worker_idle = waited_to_the_ceiling();
     let dead = starved_poll(&mut app, &mut scope).expect_err("a wait past its ceiling faults");
     close_composition_refusal(dead, scope.cx());
-    app.ingest.store_replacement_jobs.get_mut(pending.operation.0).expect("replacement").worker_idle_since_us = None;
+    app.ingest.store_replacement_jobs.get_mut(pending.operation.0).expect("replacement").worker_idle.clear();
     app.cancel_artifact_store_replacement(pending).expect("cancel the pending candidate");
     let mut terminal = false;
     for _ in 0..100_000 {
@@ -149,15 +158,15 @@ async fn idle_worker_waits_without_faulting_until_the_ceiling_then_the_replaceme
     }
     let active = app.ingest.store_replacement_jobs.get(ready.operation.0).expect("replacement");
     assert!(active.session.is_some() && active.session_rejected.is_none(), "the admission completed: state={:?} session={} rejected={}", active.state, active.session.is_some(), active.session_rejected.is_some());
-    assert_eq!(active.worker_idle_since_us, None, "a completed admission leaves no wait clock");
+    assert_eq!(active.worker_idle, Default::default(), "a completed admission leaves no wait clock");
     for _ in 0..1_000 {
         let step = starved_poll(&mut app, &mut scope).unwrap_or_else(|failure| panic!("an idle worker is waited for: {failure:?}"));
         assert!(matches!(step, PluginLifecycleStep::AwaitingInput { .. }), "{step:?}");
     }
-    app.ingest.store_replacement_jobs.get_mut(ready.operation.0).expect("replacement").worker_idle_since_us = Some(1_000);
+    app.ingest.store_replacement_jobs.get_mut(ready.operation.0).expect("replacement").worker_idle = waited_to_the_ceiling();
     let dead = starved_poll(&mut app, &mut scope).expect_err("an idle worker past its ceiling faults");
     close_composition_refusal(dead, scope.cx());
-    app.ingest.store_replacement_jobs.get_mut(ready.operation.0).expect("replacement").worker_idle_since_us = None;
+    app.ingest.store_replacement_jobs.get_mut(ready.operation.0).expect("replacement").worker_idle.clear();
     drive_composed_replacement_to(&mut app, ready, semio_plugin_document_media::ActiveArtifactStoreReplacementState::AwaitingMembers, scope.cx()).await;
 }
 

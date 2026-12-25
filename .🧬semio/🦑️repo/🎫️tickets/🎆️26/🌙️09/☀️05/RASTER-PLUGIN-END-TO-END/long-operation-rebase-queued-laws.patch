@@ -1,0 +1,95 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:38:10
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:38:10
+@@ -74,14 +74,19 @@
+             semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
+         }
+     }
+-    for _ in 0..64 {
+-        if app.0.stores.store.content_revision_now() != before {
+-            break;
++    if edit == "undo" {
++        for _ in 0..64 {
++            if app.0.stores.store.content_revision_now() != before {
++                break;
++            }
++            rebase_drive(&mut app, "local", &mut identity, 1).await;
+         }
+-        rebase_drive(&mut app, "local", &mut identity, 1).await;
++        assert!(app.0.stores.store.content_revision_now() != before, "the undo does not wait for the import");
++    } else {
++        rebase_drive(&mut app, "local", &mut identity, 2).await;
++        assert!(app.0.stores.store.content_revision_now() == before, "an ordinary command waits behind the import");
+     }
+-    assert!(app.0.stores.store.content_revision_now() != before, "the edit publishes first");
+-    assert!(app.has_pending_typed_operations(), "the import is still preparing when the document moves");
++    assert!(app.has_pending_typed_operations(), "the import is still preparing");
+     if cancel {
+         let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+         semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut identity, app.1.cx(), close).await.expect("exact import cancellation");
+@@ -91,22 +96,22 @@
+     let snapshot = app.snapshot().expect("the settled document");
+     let photo_on_top = matches!(snapshot.layers.last(), Some(RasterLayerNode::Pixel { image_key: Some(_), .. }));
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+-    assert_eq!(photo_on_top, !cancel, "the photo lands on top of whatever was added meanwhile");
++    assert_eq!(photo_on_top, !cancel && edit != "add", "a queued layer lands on the photo");
+     let settled = rebase_layers(&app);
+     context::history(&mut app, "undo").await;
+     (settled, rebase_layers(&app))
+ }
+ 
+-/// ➕️ Another edit during an import keeps both; the import is one undo step on top of it.
++/// ➕️ A layer added during an import waits for it, then lands on the photo as its own undo step.
+ #[semio_framework_async_macros::async_test]
+-async fn an_edit_during_an_import_keeps_the_photo_on_top_of_it() {
++async fn a_layer_added_during_an_import_lands_on_the_photo() {
+     assert_eq!(import_around("add", false).await, (3, 2));
+ }
+ 
+-/// 🖌️ A brush stroke during an import stays, and undoing once removes only the photo.
++/// 🖌️ A brush stroke during an import waits for it and is applied afterwards: undoing once takes back the stroke, not the photo.
+ #[semio_framework_async_macros::async_test]
+-async fn a_stroke_during_an_import_keeps_the_stroke_and_the_photo() {
+-    assert_eq!(import_around("stroke", false).await, (2, 1));
++async fn a_stroke_during_an_import_waits_and_keeps_the_photo() {
++    assert_eq!(import_around("stroke", false).await, (2, 2));
+ }
+ 
+ /// ↩️ An undo during an import holds and the photo still arrives as one undo step after it.
+@@ -115,9 +120,9 @@
+     assert_eq!(import_around("undo", false).await, (1, 0));
+ }
+ 
+-/// 🛑️ Cancelling after the document moved publishes nothing.
++/// 🛑️ Cancelling the import publishes no photo and lets the queued edit run.
+ #[semio_framework_async_macros::async_test]
+-async fn an_import_cancelled_after_an_edit_publishes_nothing() {
++async fn a_cancelled_import_releases_the_queued_edit() {
+     assert_eq!(import_around("add", true).await.0, 2);
+ }
+ 
+@@ -178,7 +183,7 @@
+     store::os_store::text_format::print_document_pack(app.0.stores.store.envelope()).await.expect("the document can be saved");
+ }
+ 
+-/// 📄️ A raster JSON import was prepared against the document it read: an edit meanwhile discards it instead of rebasing its ids and expected values.
++/// 📄️ A raster JSON import was prepared against the document it read: an undo meanwhile discards it instead of rebasing its ids and expected values.
+ #[semio_framework_async_macros::async_test]
+ async fn a_json_import_stays_strict_when_the_document_moves() {
+     use semio_plugin::PluginApp;
+@@ -198,11 +203,14 @@
+         let args = semio_framework::kernel::import_chunk_arguments("example.json", &chunk, None);
+         semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
+     }
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
+     assert!(app.has_pending_typed_operations(), "the import is admitted");
+-    rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    let undo = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: meta.instance_id.to_string() }, command_id: "undo".into() };
++    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &undo, None, None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("undo admission");
++    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit");
+     rebase_drive(&mut app, "local", &mut identity, 100_000).await;
+     assert!(!app.has_pending_typed_operations(), "the outdated import retires");
+-    assert_eq!(rebase_layers(&app), 9, "the edit holds and no layer of the outdated document arrives");
++    assert_eq!(rebase_layers(&app), 7, "the undo holds and no layer of the outdated document arrives");
+ }
+ 
+ /// 📚️ A JSON import adds to the document, so its images are judged together with the ones already there.

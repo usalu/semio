@@ -548,6 +548,7 @@ fn the_running_search_lists_the_colours_each_pixel_has_left() {
         };
         let Some(view) = view.filter(|view| !view.done) else { continue };
         let counts = decode_base64(&view.counts).expect("counts");
+        BitmapFillFolds::view(id, u64::MAX);
         let search = BitmapFillFolds::inspect(id, &pixels).expect("the run has ticked");
         assert_eq!((search.total, search.decided), (pixels.len(), view.decided_count()));
         for (index, cell) in search.cells.iter().enumerate() {

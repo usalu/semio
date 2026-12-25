@@ -141,7 +141,7 @@ pub(crate) fn cut_range_mutations(snapshot: &Mp4Snapshot, value: &str) -> Result
 }
 /// ✂️ The localized `cut-frames` command: a revision-guarded range cut dispatched by the transport trim.
 pub(crate) fn cut_frames_command() -> semio_plugin::CommandDefinition {
-    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), "document", ActionKind::Mutation).with_args([
+    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut range", "Bereich ausschneiden"), "document", ActionKind::Mutation).destructive().describe(semio_ui_locale::LocalizedLabel::native("Removes the given range of samples from the first track, written as start-end; needs the current document revision.", "Entfernt den angegebenen Samplebereich, als Start-Ende notiert, aus der ersten Spur; benötigt die aktuelle Dokumentrevision.")).with_args([
         ActionArgDef::document_revision("revision", semio_ui_locale::LocalizedLabel::native("Document revision", "Dokumentrevision")),
         ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Range (start-end)", "Bereich (Start-Ende)")).required(),
     ]);

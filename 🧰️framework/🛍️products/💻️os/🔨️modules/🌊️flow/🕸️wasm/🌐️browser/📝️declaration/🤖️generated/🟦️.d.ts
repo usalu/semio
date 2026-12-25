@@ -74,6 +74,8 @@ export declare class FlowSession {
   setHoverChannel(args: { readonly widgetId?: string | null; readonly port?: string | null; readonly direction?: "in" | "out" | null; readonly portsJson?: string | null }): FlowTask<unknown>;
   setSelectedChannels(json: string): FlowTask<unknown>;
   setSelectedChannels(args: { readonly json: string }): FlowTask<unknown>;
+  setMarksJson(json: string): FlowTask<unknown>;
+  setMarksJson(args: { readonly json: string }): FlowTask<unknown>;
   setPreviewOff(json: string): FlowTask<unknown>;
   setPreviewOff(args: { readonly json: string }): FlowTask<unknown>;
   togglePreview(widgetId: string): FlowTask<unknown>;

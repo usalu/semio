@@ -1,0 +1,80 @@
+{
+  "description": "EN: a committed file without a base while the newest tree of its folder is missing: `restore` puts the tree back before the look, `atMs` counts from the first look. DE: Eine festgeschriebene Datei ohne Basis, solange der neueste Baum ihres Ordners fehlt.",
+  "committed": {
+    "area/kept.ts": "committed and unchanged\n"
+  },
+  "later": {
+    "area/later.ts": "a later commit\n"
+  },
+  "lost": "area",
+  "path": "area/kept.ts",
+  "fresh": "area/fresh.ts",
+  "cases": [
+    {
+      "name": "git is asked again only after the pause, although the tree is back",
+      "looks": [
+        {
+          "atMs": 0,
+          "restore": false,
+          "sent": false,
+          "held": true,
+          "reported": false
+        },
+        {
+          "atMs": 5000,
+          "restore": true,
+          "sent": false,
+          "held": true,
+          "reported": false
+        },
+        {
+          "atMs": 10000,
+          "restore": false,
+          "sent": true,
+          "held": false,
+          "reported": false
+        }
+      ]
+    },
+    {
+      "name": "the third failure is reported and the answer ends the report",
+      "looks": [
+        {
+          "atMs": 0,
+          "restore": false,
+          "sent": false,
+          "held": true,
+          "reported": false
+        },
+        {
+          "atMs": 10000,
+          "restore": false,
+          "sent": false,
+          "held": true,
+          "reported": false
+        },
+        {
+          "atMs": 30000,
+          "restore": false,
+          "sent": false,
+          "held": true,
+          "reported": true
+        },
+        {
+          "atMs": 60000,
+          "restore": true,
+          "sent": false,
+          "held": true,
+          "reported": true
+        },
+        {
+          "atMs": 70000,
+          "restore": false,
+          "sent": true,
+          "held": false,
+          "reported": false
+        }
+      ]
+    }
+  ]
+}

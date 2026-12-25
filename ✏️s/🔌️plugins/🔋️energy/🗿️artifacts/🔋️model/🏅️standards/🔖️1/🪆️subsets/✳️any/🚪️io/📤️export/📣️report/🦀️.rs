@@ -3,6 +3,7 @@
 //! @see ../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
 
 use semio_framework_diagnostic::notice::Notice;
+use semio_framework_diagnostic::{Diagnostic, Severity, TextSpan};
 use semio_framework_pack_json::{Object, Value};
 
 /// 🏗️ One notice about the object `name` of type `kind`.
@@ -19,15 +20,41 @@ pub fn object_of(notice: &Notice) -> (&str, &str) {
     (param(notice, "kind"), param(notice, "name"))
 }
 
-/// 🔤️ One notice as a line of a refusal, in every language.
-pub fn line(notice: &Notice) -> String {
+/// 🏷️ The object a notice is about with its code, the same in every language.
+pub fn object(notice: &Notice) -> String {
     let (kind, name) = object_of(notice);
-    format!("{kind} \"{name}\": {} / {}", notice.text.en, notice.text.de)
+    format!("{kind} \"{name}\" ({})", notice.code.as_str())
 }
 
-/// 🧾️ Every notice as one line.
-pub fn summary(notices: &[Notice]) -> String {
-    notices.iter().map(line).collect::<Vec<_>>().join("; ")
+/// 🔤️ One notice as a line in the reader's language.
+pub fn line(notice: &Notice, german: bool) -> String {
+    let (kind, name) = object_of(notice);
+    format!("{kind} \"{name}\": {}", if german { &notice.text.de } else { &notice.text.en })
+}
+
+/// 📏️ The most objects a one-line summary spells out; the rest is counted.
+pub const SUMMARY_OBJECTS: usize = 8;
+
+/// 🧾️ The notices as one line in the reader's language, the first [`SUMMARY_OBJECTS`] spelled out with their reasons and the rest counted.
+pub fn summary(notices: &[Notice], german: bool) -> String {
+    let mut line = notices.iter().take(SUMMARY_OBJECTS).map(|notice| self::line(notice, german)).collect::<Vec<_>>().join("; ");
+    if notices.len() > SUMMARY_OBJECTS {
+        line.push_str(&format!("; +{}", notices.len() - SUMMARY_OBJECTS));
+    }
+    line
+}
+
+/// ⚠️ Every notice as a warning of an exchange hop, under its own code.
+pub fn warnings(notices: &[Notice]) -> Vec<Diagnostic> {
+    notices
+        .iter()
+        .map(|notice| {
+            let mut warning = Diagnostic::error("energy.exchange.notice", TextSpan::at(1, 1), object(notice));
+            warning.code = notice.code.clone();
+            warning.severity = Severity::Warning;
+            warning
+        })
+        .collect()
 }
 
 /// 🌉️ One notice as the JSON object the out-of-crate test adapters read.

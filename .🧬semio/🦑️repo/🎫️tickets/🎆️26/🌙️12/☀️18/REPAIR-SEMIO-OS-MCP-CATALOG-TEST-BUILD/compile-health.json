@@ -3,16 +3,9 @@
  "crate": "semio-os-mcp-catalog",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T1200",
- "origin": "g1-m14",
- "atMs": 1797692191441,
- "digest": "57a0f1be0ae3e1aa",
- "firstError": {
-  "code": "E0433",
-  "target": "lib:semio_os_mcp_catalog",
-  "message": "cannot find type `Path` in this scope",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📚️catalog-compiler/../🏠️workspace/🧭️plugin-paths-and-descriptor/🦀️.rs",
-  "line": 288
- }
+ "status": "ok",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m07",
+ "atMs": 1798125377119,
+ "digest": ""
 }

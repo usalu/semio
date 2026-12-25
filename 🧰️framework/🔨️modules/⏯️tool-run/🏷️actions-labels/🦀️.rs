@@ -144,12 +144,13 @@ pub enum ToolRunLabel {
     TraceTruncatedStep,
     ProvisionalCapStep,
     TurnRefusedStep,
+    AcceptStalledStep,
     ProgressValueText,
     SavingValueText,
 }
 
 impl ToolRunLabel {
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::StateStarting,
         Self::StateRunning,
         Self::StatePaused,
@@ -173,6 +174,7 @@ impl ToolRunLabel {
         Self::TraceTruncatedStep,
         Self::ProvisionalCapStep,
         Self::TurnRefusedStep,
+        Self::AcceptStalledStep,
         Self::ProgressValueText,
         Self::SavingValueText,
     ];
@@ -203,6 +205,7 @@ impl ToolRunLabel {
             Self::TraceTruncatedStep => ("traceTruncatedStep", "Oldest {0} rejected attempts are no longer shown", "Die ältesten {0} verworfenen Versuche werden nicht mehr angezeigt"),
             Self::ProvisionalCapStep => ("provisionalCapStep", "Provisional change limit of {0} reached, run completed", "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen"),
             Self::TurnRefusedStep => ("turnRefusedStep", "Stopped: a step needs more than the program can do at once", "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann"),
+            Self::AcceptStalledStep => ("acceptStalledStep", "Not accepted: the run did not catch up with your latest edit", "Nicht übernommen: Der Lauf hat deine letzte Änderung nicht eingeholt"),
             Self::ProgressValueText => ("progressValueText", "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)"),
             Self::SavingValueText => ("savingValueText", "Saving … {pct} %", "Wird gespeichert … {pct} %"),
         }
@@ -238,6 +241,7 @@ impl ToolRunLabel {
             TOOL_RUN_REASON_TRACE_TRUNCATED => Some(Self::TraceTruncatedStep),
             TOOL_RUN_REASON_PROVISIONAL_CAP => Some(Self::ProvisionalCapStep),
             TOOL_RUN_REASON_TURN_REFUSED => Some(Self::TurnRefusedStep),
+            TOOL_RUN_REASON_ACCEPT_STALLED => Some(Self::AcceptStalledStep),
             _ => None,
         }
     }

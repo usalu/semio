@@ -22,6 +22,7 @@ export type TerrainTilePorts<Geometry, Mesh> = {
   readonly createSession: () => Promise<TerrainWasmSession>;
   readonly geometry: (mesh: Mesh) => Geometry;
   readonly publish: (status: TerrainLoadStatus) => void;
+  readonly shade?: (geometry: Geometry, exaggeration: number, sun: NonNullable<TerrainTileSource["sun"]>) => boolean;
 };
 
 type TerrainTileRow = { readonly z: number; readonly x: number; readonly y: number; readonly key: string };
@@ -32,6 +33,7 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
   private starting = false;
   private stopped = false;
   private pickFailed = false;
+  private strokeLimited = false;
   private session: TerrainWasmSession | null = null;
   private cameraJson: string | null = null;
   private sun: TerrainTileSource["sun"];
@@ -41,7 +43,7 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly geometries = new Map<string, Geometry>();
-  private readonly source: TerrainTileSource;
+  private source: TerrainTileSource;
   private readonly onGeometriesChanged: (geometries: Map<string, Geometry>) => void;
   private readonly ports: TerrainTilePorts<Geometry, Mesh>;
 
@@ -54,14 +56,14 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
 
   async init(): Promise<void> {
     if (this.disposed || this.starting || this.session) return;
-    const { elevationGridJson, tileUrlTemplate, projectOriginLon, projectOriginLat, exaggeration } = this.source;
-    if (!elevationGridJson && !tileUrlTemplate.trim()) return this.fail("source");
+    if (!this.source.elevationGridJson && !this.source.tileUrlTemplate.trim()) return this.fail("source");
     this.starting = true;
     this.ports.publish({ kind: "engine" });
     let session: TerrainWasmSession | null = null;
     try {
       session = await this.ports.createSession();
       if (this.disposed) return session.free();
+      const { elevationGridJson, projectOriginLon, projectOriginLat, exaggeration } = this.source;
       session.set_project_origin(projectOriginLon, projectOriginLat);
       session.set_exaggeration(exaggeration);
       if (this.sun) session.set_sun(this.sun.azimuthDegrees, this.sun.altitudeDegrees);
@@ -88,17 +90,48 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
     else this.pump();
   }
 
-  /** ☀️ Re-lights the loaded tiles from their cached elevation; nothing is fetched again. */
+  /** 🔄️ Takes an edited grid, origin or exaggeration into the running session; each mounted tile stays until its new mesh replaces it. */
+  update(source: TerrainTileSource): void {
+    const previous = this.source;
+    const { elevationGridJson, projectOriginLon, projectOriginLat, exaggeration } = source;
+    if (this.disposed || (elevationGridJson === previous.elevationGridJson && projectOriginLon === previous.projectOriginLon && projectOriginLat === previous.projectOriginLat && exaggeration === previous.exaggeration)) return;
+    this.source = source;
+    const session = this.session;
+    if (!session) return void this.init();
+    try {
+      session.set_project_origin(projectOriginLon, projectOriginLat);
+      session.set_exaggeration(exaggeration);
+      if (elevationGridJson && elevationGridJson !== previous.elevationGridJson && !session.set_elevation_grid_json(elevationGridJson)) return this.fail("grid");
+    } catch {
+      return this.fail("engine");
+    }
+    this.retries.clear();
+    this.pickFailed = false;
+    for (const row of this.visible.values()) this.remesh(session, row);
+    this.refresh();
+  }
+
+  /** ☀️ Re-lights the loaded tiles, in place where the `shade` port can; nothing is fetched again. */
   relight(sun: NonNullable<TerrainTileSource["sun"]>): void {
     if (this.disposed || (this.sun?.azimuthDegrees === sun.azimuthDegrees && this.sun.altitudeDegrees === sun.altitudeDegrees)) return;
     this.sun = sun;
     const session = this.session;
     if (!session) return;
     session.set_sun(sun.azimuthDegrees, sun.altitudeDegrees);
+    let shaded = false;
     for (const row of this.visible.values()) {
-      const previous = this.geometries.get(row.key);
-      if (previous && this.publishMesh(session, row)) previous.dispose();
+      const geometry = this.geometries.get(row.key);
+      if (geometry && this.ports.shade?.(geometry, this.source.exaggeration, sun)) shaded = true;
+      else this.remesh(session, row);
     }
+    if (shaded) this.onGeometriesChanged(new Map(this.geometries));
+  }
+
+  /** 🚧️ Shows or clears the notice that the brush stroke was cut at the sample limit. */
+  limitStroke(limited: boolean): void {
+    if (this.strokeLimited === limited) return;
+    this.strokeLimited = limited;
+    this.report();
   }
 
   cancel(): void {
@@ -186,7 +219,7 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
       else if (this.retries.get(key)?.readyAt === Infinity) failed++;
       else if (this.retries.has(key)) retrying++;
     }
-    this.ports.publish({ kind: "tiles", total: this.visible.size, loaded, failed, retrying, stopped: this.stopped, pick: this.pickFailed });
+    this.ports.publish({ kind: "tiles", total: this.visible.size, loaded, failed, retrying, stopped: this.stopped, pick: this.pickFailed, ...(this.strokeLimited ? { strokeLimited: true } : {}) });
   }
 
   private refresh(): void {
@@ -250,6 +283,16 @@ export class TerrainTileRenderer<Geometry extends { dispose(): void }, Mesh = un
   private deferTile(key: string, retry: boolean): void {
     const delay = Math.min(TERRAIN_TILE_MAX_RETRY_MS, (this.retries.get(key)?.delay ?? TERRAIN_TILE_RETRY_MS / 2) * 2);
     this.retries.set(key, { delay, readyAt: retry ? performance.now() + delay : Infinity });
+  }
+
+  private remesh(session: TerrainWasmSession, row: TerrainTileRow): void {
+    const previous = this.geometries.get(row.key);
+    if (!previous) return;
+    if (!this.publishMesh(session, row)) {
+      this.geometries.delete(row.key);
+      this.onGeometriesChanged(new Map(this.geometries));
+    }
+    previous.dispose();
   }
 
   private publishMesh(session: TerrainWasmSession, { z, x, y, key }: TerrainTileRow): boolean {

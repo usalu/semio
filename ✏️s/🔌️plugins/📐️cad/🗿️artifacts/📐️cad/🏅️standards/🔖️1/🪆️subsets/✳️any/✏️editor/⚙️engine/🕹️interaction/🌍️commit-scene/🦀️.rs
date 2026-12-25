@@ -39,7 +39,7 @@ pub mod hosts;
 
 pub use measures::{Measurement, Quantity};
 pub use refusal::{CommitRefusal, RefusalReason};
-pub use results::{CreatedObject, Replacement};
+pub use results::{Copied, CreatedObject, Replacement};
 pub use scene::CommitScene;
 
 /// 📍️ A point as its `[x, y, z]` value.

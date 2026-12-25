@@ -321,7 +321,10 @@ function nodeTwin(): readonly TwinRow[] {
     ts.isFunctionDeclaration(node) ? wanted.has(node.name?.text ?? "") : ts.isVariableStatement(node) && node.declarationList.declarations.some((declaration: any) => wanted.has(declaration.name?.text ?? "")),
   );
   assert.equal(statements.length, wanted.size, "the twin must find every shipped law by name");
-  const runtime = ts.transpileModule(statements.map((node: any) => node.getText(source)).join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+  const speaker = resolve(dirname(unit), "../📣️replay-refusal/🟦️.ts");
+  const spoken = ts.createSourceFile(speaker, readFileSync(speaker, "utf8"), ts.ScriptTarget.Latest, true).statements.filter((node: any) => ts.isFunctionDeclaration(node) && node.name?.text === "localizedLabelTextV1");
+  assert.equal(spoken.length, 1, "the twin speaks through the shipped language choice");
+  const runtime = ts.transpileModule([...spoken.map((node: any) => node.getText(node.getSourceFile())), ...statements.map((node: any) => node.getText(source))].join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   const program = `function dialectCoordinate(dialect) { return \`\${dialect.artifactKind}@\${dialect.standard}/\${dialect.subset}\`; }
 ${runtime}
 const fixture = ${JSON.stringify(fixture)};

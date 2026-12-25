@@ -32,6 +32,7 @@ pub const RUN_JOB_KIND: &str = "s.wfc.wfc2d.fill.run";
 pub const COMMIT_FILL_ACTION_ID: &str = "commit-fill";
 pub const FILL_TICK_PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 const FILL_HOP_REQUEST: u64 = 0x0077_fc2d_f111;
+const RESUME_HOP_REQUEST: u64 = 0x0077_fc2d_f112;
 const MAX_ID_BYTES: usize = 1_024;
 /// 🔑 Published ticks between two keyframes; every other tick carries only what changed since the previous one.
 pub const KEYFRAME_INTERVAL: u32 = u32::MAX;
@@ -239,10 +240,11 @@ pub enum FillRunReason {
     Fault,
     BacktrackBudgetExhausted,
     AttemptsExhausted,
+    KeptContradiction,
 }
 
 impl FillRunReason {
-    pub const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted];
+    pub const ALL: [Self; 7] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudgetExhausted, Self::AttemptsExhausted, Self::KeptContradiction];
 
     /// 🧯️ The reason of a solve failure the engine reports; `Unsatisfiable` is the proven contradiction.
     pub fn from_failure(kind: WfcFailureKind) -> Self {
@@ -265,12 +267,13 @@ impl FillRunReason {
             Self::Fault => "fault",
             Self::BacktrackBudgetExhausted => WfcFailureKind::BacktrackBudgetExhausted.code(),
             Self::AttemptsExhausted => WfcFailureKind::AttemptsExhausted.code(),
+            Self::KeptContradiction => "kept-contradiction",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
+            Self::Collapsed | Self::Contradiction | Self::KeptContradiction => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
             Self::Fault | Self::BacktrackBudgetExhausted | Self::AttemptsExhausted => ToolRunVerdict::Danger,
         }
@@ -284,6 +287,7 @@ impl FillRunReason {
             Self::Fault => Wfc2dRefusal::of("wfc-internal-error").label(),
             Self::BacktrackBudgetExhausted => Wfc2dRefusal::of(WfcFailureKind::BacktrackBudgetExhausted.code()).label(),
             Self::AttemptsExhausted => Wfc2dRefusal::of(WfcFailureKind::AttemptsExhausted.code()).label(),
+            Self::KeptContradiction => LocalizedLabel::native("No solution exists, possibly because the shown slots were kept. Solve again to start over.", "Es gibt keine Lösung, möglicherweise weil die angezeigten Slots behalten wurden. Erneut lösen, um neu zu beginnen."),
         }
     }
 }
@@ -702,6 +706,13 @@ impl Wfc2dFillLedger {
         self.touched.len().saturating_sub(before)
     }
 
+    /// 🔁️ Forgets the search while the run and its revisions go on, so the next live tick is a keyframe of the new one.
+    pub fn restart(&mut self) {
+        let (revision, run, interval) = (self.revision, self.run, self.interval);
+        let (slots, tiles) = (std::mem::take(&mut self.slots), std::mem::take(&mut self.tiles));
+        *self = Self { revision, since_key: interval, ..Self::new(slots, tiles, run, interval) };
+    }
+
     fn tile_of(&self, pattern: u32) -> Option<String> {
         self.tiles.get(pattern as usize).cloned()
     }
@@ -749,22 +760,51 @@ impl Wfc2dFillLedger {
     }
 }
 
-static FOLDS: Mutex<BTreeMap<(u32, u64), Wfc2dFillFold>> = Mutex::new(BTreeMap::new());
+static FOLDS: Mutex<BTreeMap<(u32, u64), Wfc2dRunFold>> = Mutex::new(BTreeMap::new());
 
-/// 🧮 Ephemeral local-only store of each live run's fold: the job folds every tick it publishes (O(changed)), the preview reads it because the framework payload keeps only the latest tick. Never persisted, never shared; one run per app instance, dropped when the job closes.
+/// 🧾️ A run's fold up to what its readers hold, and the newest tick the job published past them.
+#[derive(Default)]
+struct Wfc2dRunFold {
+    fold: Wfc2dFillFold,
+    next: Option<Wfc2dFillTickPayload>,
+}
+
+impl Wfc2dRunFold {
+    /// ⏩️ Folds the waiting tick if it is one of those `reader` holds (run and revision); every tick without a reader.
+    fn advance(&mut self, reader: Option<(u64, u64)>) {
+        if let Some(tick) = self.next.take_if(|tick| reader.is_none_or(|(run, revision)| tick.run == run && tick.revision <= revision)) {
+            self.fold.admit(&tick);
+        }
+    }
+}
+
+/// 🧮 Ephemeral local-only store of each live run's fold. The framework receives a tick a turn after the job published it, and
+/// not at all while the run is paused, so the newest tick waits until a reader holds it or the job publishes past it: what is
+/// read is what was delivered. Never persisted, never shared; one run per app instance, dropped when the job closes.
 pub struct Wfc2dFillFolds;
 
 impl Wfc2dFillFolds {
-    /// 📥 Folds one published tick of `id`'s run; a new run of the same instance evicts the previous one.
-    pub fn publish(id: ToolRunId, tick: &Wfc2dFillTickPayload) {
+    /// 📥 Takes one published tick of `id`'s run; a new run of the same instance evicts the previous one.
+    pub fn publish(id: ToolRunId, part: &Wfc2dFillTickPayload) {
         let Ok(mut folds) = FOLDS.lock() else { return };
         folds.retain(|(instance, run), _| *instance != id.app_instance_id || *run == id.run);
-        folds.entry((id.app_instance_id, id.run)).or_default().apply(tick);
+        let held = folds.entry((id.app_instance_id, id.run)).or_default();
+        if let Some(tick) = held.fold.join.take(part.clone()) {
+            held.advance(None);
+            held.next = Some(tick);
+        }
     }
 
-    /// 🔎 The fold of `id`'s run, when it still lives.
+    fn read(id: ToolRunId, reader: Option<(u64, u64)>) -> Option<Wfc2dFillFold> {
+        let mut folds = FOLDS.lock().ok()?;
+        let held = folds.get_mut(&(id.app_instance_id, id.run))?;
+        held.advance(reader);
+        Some(held.fold.clone())
+    }
+
+    /// 🔎 The fold of every tick `id`'s run published, when it still lives.
     pub fn get(id: ToolRunId) -> Option<Wfc2dFillFold> {
-        FOLDS.lock().ok()?.get(&(id.app_instance_id, id.run)).cloned()
+        Self::read(id, None)
     }
 
     /// 🗑️ Drops `id`'s fold.
@@ -774,40 +814,58 @@ impl Wfc2dFillFolds {
         }
     }
 
-    /// 🏁️ A delta tick resolved into the keyframe-shaped payload its run's fold stands for; a keyframe is its own resolution.
+    /// 🏁️ The state at the tick a reader holds: a delta resolves into the fold its run holds up to that tick, a keyframe is its
+    /// own resolution, and a part before the last resolves to the fold before its tick.
     pub fn resolve(id: ToolRunId, tick: Wfc2dFillTickPayload) -> Option<Wfc2dFillTickPayload> {
-        if tick.parts > 1 {
-            return Self::get(id).filter(|fold| fold.run == tick.run && fold.revision > 0).map(|fold| fold.as_payload());
-        }
-        if !tick.delta {
+        let whole = tick.parts <= 1 || tick.part + 1 == tick.parts;
+        let reached = if whole { tick.revision } else { tick.revision.saturating_sub(1) };
+        let fold = Self::read(id, Some((tick.run, reached))).filter(|fold| fold.run == tick.run && fold.revision >= reached.max(1));
+        if tick.parts <= 1 && !tick.delta {
             return Some(tick);
         }
-        Self::get(id).filter(|fold| fold.run == tick.run && fold.revision >= tick.revision).map(|fold| fold.as_payload())
+        fold.map(|fold| fold.as_payload())
     }
 }
 
 static SCOPES: Mutex<BTreeMap<u32, Vec<String>>> = Mutex::new(BTreeMap::new());
-static SHOWN: Mutex<BTreeMap<u32, (Vec<u8>, BTreeMap<String, String>)>> = Mutex::new(BTreeMap::new());
+static REQUESTS: Mutex<BTreeMap<u32, u64>> = Mutex::new(BTreeMap::new());
+static HELD: Mutex<BTreeMap<u32, ([u8; 32], BTreeMap<String, String>)>> = Mutex::new(BTreeMap::new());
 
-/// 🪟️ Ephemeral local-only memory of one app instance's solve session: which slots the next runs are limited to and the last committed assignment, so `keep-preview` can turn what is shown into pins.
+/// 🪟️ Ephemeral local-only memory of one app instance's solve session: which slots the next runs are limited to.
 pub struct Wfc2dSolveSession;
 
 impl Wfc2dSolveSession {
     /// 🗄️ Whether anything is still remembered for `instance`.
     pub fn holds(instance: u32) -> bool {
-        SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance))
+        SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance))
     }
 
-    /// 🚪️ Forgets everything about `instance`, which is closing or replacing its document.
+    /// 🚪️ Forgets the scope of `instance`, which is closing or replacing its document.
     pub fn release(instance: u32) {
-        Self::set_scope(instance, None);
-        if let Ok(mut shown) = SHOWN.lock() {
-            shown.remove(&instance);
+        if let Ok(mut scopes) = SCOPES.lock() {
+            scopes.remove(&instance);
+        }
+        if let Ok(mut held) = HELD.lock() {
+            held.remove(&instance);
         }
     }
 
-    /// 🎯️ Limits the runs of `instance` to `scope`; `None` solves every slot.
+    /// 🎯️ Asks `instance` for a run over `scope`; `None` solves every slot. A live run takes it over.
     pub fn set_scope(instance: u32, scope: Option<Vec<String>>) {
+        Self::ask(instance, scope, None);
+    }
+
+    /// 📌️ [`Self::set_scope`] keeping `held`: the slot tiles shown on the named document revision, which the next search fixes.
+    pub fn ask(instance: u32, scope: Option<Vec<String>>, held: Option<([u8; 32], BTreeMap<String, String>)>) {
+        if let Ok(mut kept) = HELD.lock() {
+            match held {
+                Some(held) => kept.insert(instance, held),
+                None => kept.remove(&instance),
+            };
+        }
+        if let Ok(mut requests) = REQUESTS.lock() {
+            *requests.entry(instance).or_default() += 1;
+        }
         let Ok(mut scopes) = SCOPES.lock() else { return };
         match scope {
             Some(scope) => scopes.insert(instance, scope),
@@ -819,23 +877,14 @@ impl Wfc2dSolveSession {
         SCOPES.lock().ok()?.get(&instance).cloned()
     }
 
-    /// 📌️ Remembers what a committed solve of `revision` shows.
-    pub fn commit(instance: u32, revision: Vec<u8>, assignments: BTreeMap<String, String>) {
-        if let Ok(mut shown) = SHOWN.lock() {
-            shown.insert(instance, (revision, assignments));
-        }
+    /// 🤲️ Hands the kept slots of `instance` to the one search of `revision` that fixes them.
+    pub fn take_held(instance: u32, revision: &[u8; 32]) -> BTreeMap<String, String> {
+        HELD.lock().ok().and_then(|mut held| held.remove(&instance)).filter(|(base, _)| base == revision).map(|(_, held)| held).unwrap_or_default()
     }
 
-    /// 🕰️ Whether `instance` shows a committed assignment of another revision.
-    pub fn is_stale(instance: u32, revision: &[u8; 32]) -> bool {
-        SHOWN.lock().is_ok_and(|shown| shown.get(&instance).is_some_and(|(source, cells)| !cells.is_empty() && !crate::editor::wfc2d::transient::source_matches(source, Some(revision))))
-    }
-
-    /// 👁️ Slot id → tile id of what `instance` shows for `revision`: the live run when one has decided slots, else the last committed solve.
-    pub fn shown(instance: u32, revision: &[u8; 32]) -> BTreeMap<String, String> {
-        let matches = |source: &[u8]| crate::editor::wfc2d::transient::source_matches(source, Some(revision));
-        let live = FOLDS.lock().ok().and_then(|folds| folds.iter().filter(|((owner, _), fold)| *owner == instance && matches(&fold.source_revision)).next_back().map(|(_, fold)| fold.cells.clone()));
-        live.filter(|cells| !cells.is_empty()).or_else(|| SHOWN.lock().ok()?.get(&instance).filter(|(source, _)| matches(source)).map(|(_, cells)| cells.clone())).unwrap_or_default()
+    /// 🔔️ How often a run was asked of `instance`; a live run that sees it grow searches anew.
+    pub fn request(instance: u32) -> u64 {
+        REQUESTS.lock().ok().and_then(|requests| requests.get(&instance).copied()).unwrap_or_default()
     }
 }
 
@@ -933,7 +982,8 @@ pub fn run_definition() -> ToolRunDefinition {
     }
 }
 
-/// ▶️ Effects that start a fill run from the existing `solve` action.
+/// ▶️ Effects of `solve` and of collapsing selected slots: a start, then a resume. The start is refused while a run is live and
+/// that run then takes the newer request, so the resume wakes a paused one; after a fresh start the resume is refused.
 pub fn start_fill_effects(window_id: Option<&str>) -> Vec<Effect> {
     let mut args = vec![(TOOL_RUN_ARG_TOOL_ID.to_string(), semio_framework_value::DslValue::String(TOOL_ID.into()))];
     args.extend(window_id.map(|window| (TOOL_RUN_ARG_WINDOW_ID.to_string(), semio_framework_value::DslValue::String(window.into()))));
@@ -945,6 +995,7 @@ pub fn start_fill_effects(window_id: Option<&str>) -> Vec<Effect> {
             args: Some(semio_framework_value::DslValue::object(args)),
             delay_ms: 0,
         },
+        Effect::DispatchAction { req: RequestId(RESUME_HOP_REQUEST), action: semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID.into(), args: None, delay_ms: 0 },
     ]
 }
 
@@ -981,6 +1032,7 @@ struct FillPreparation {
     topology: Option<semio_s_plugin_wfc_engine::topology::GraphTopology>,
     node_of: BTreeMap<String, NodeId>,
     fixed: Vec<(NodeId, PatternId)>,
+    kept: BTreeMap<String, String>,
 }
 
 impl FillPreparation {
@@ -999,6 +1051,7 @@ impl FillPreparation {
             topology: None,
             node_of: BTreeMap::new(),
             fixed: Vec::new(),
+            kept: BTreeMap::new(),
         }
     }
 
@@ -1082,7 +1135,7 @@ impl FillPreparation {
 
     fn apply_pins(&mut self, operation: Operation) -> Result<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>, String> {
         for slot in &self.snapshot.slots {
-            if let Some(pinned) = &slot.pinned_tile_id {
+            if let Some(pinned) = slot.pinned_tile_id.as_ref().or_else(|| self.kept.get(&slot.id)) {
                 if let (Some(&node), Some(&pattern)) = (self.node_of.get(&slot.id), self.pattern_of.get(pinned)) {
                     self.fixed.push((node, pattern));
                 }
@@ -1149,6 +1202,9 @@ pub struct Wfc2dFillRunJob {
     backtracks_seen: u64,
     visible_turns: u64,
     scope: Option<Vec<String>>,
+    request: u64,
+    kept: BTreeMap<String, String>,
+    retired: Vec<Box<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>>,
 }
 
 impl Wfc2dFillRunJob {
@@ -1156,12 +1212,15 @@ impl Wfc2dFillRunJob {
         let run = ((identity.id.run & 0xFFFF_FFFF) << 20) | (u64::from(identity.generation) & 0xF_FFFF);
         let ledger = Wfc2dFillLedger::new(snapshot.slots.iter().map(|slot| slot.id.clone()).collect(), snapshot.tiles.iter().map(|tile| tile.id.clone()).collect(), run, KEYFRAME_INTERVAL);
         let total_slots = snapshot.slots.len() as u64;
+        let kept = Wfc2dSolveSession::take_held(identity.id.app_instance_id, &identity.base_revision);
+        let mut preparation = Box::new(FillPreparation::new(snapshot));
+        preparation.kept.clone_from(&kept);
         Self {
             identity,
             writer: ToolRunTickWriter::new(identity),
             port,
             operation: None,
-            phase: FillPhase::Prepare(Box::new(FillPreparation::new(snapshot))),
+            phase: FillPhase::Prepare(preparation),
             set_solve: None,
             pending_tick: None,
             pending_finish: None,
@@ -1178,7 +1237,37 @@ impl Wfc2dFillRunJob {
             backtracks_seen: 0,
             visible_turns: 0,
             scope: Wfc2dSolveSession::scope(identity.id.app_instance_id),
+            request: Wfc2dSolveSession::request(identity.id.app_instance_id),
+            kept,
+            retired: Vec::new(),
         }
+    }
+
+    /// 🔁️ Searches anew for the newer request of this instance under the same run; a settled run stays settled.
+    fn restart(&mut self, request: u64) {
+        let snapshot = match std::mem::replace(&mut self.phase, FillPhase::Closed) {
+            FillPhase::Prepare(preparation) => preparation.snapshot.clone(),
+            FillPhase::Run { snapshot, child, .. } => {
+                if let Some(mut child) = child {
+                    InteractiveJob::begin_close(child.as_mut());
+                    self.retired.push(child);
+                }
+                snapshot
+            }
+            other => {
+                self.phase = other;
+                return;
+            }
+        };
+        self.kept = Wfc2dSolveSession::take_held(self.identity.id.app_instance_id, &self.identity.base_revision);
+        let mut preparation = Box::new(FillPreparation::new(snapshot));
+        preparation.kept.clone_from(&self.kept);
+        self.phase = FillPhase::Prepare(preparation);
+        self.ledger.restart();
+        (self.pending_tick, self.pending_finish, self.pending_failure) = (None, None, None);
+        self.backtracks_seen = 0;
+        self.scope = Wfc2dSolveSession::scope(self.identity.id.app_instance_id);
+        self.request = request;
     }
 
 
@@ -1308,7 +1397,11 @@ impl Wfc2dFillRunJob {
     }
 
     pub fn finish_success(&mut self, payload: Wfc2dFillTickPayload) -> FillRun {
-        let reason = if payload.contradiction { FillRunReason::Contradiction } else { FillRunReason::Collapsed };
+        let reason = match (payload.contradiction, self.kept.is_empty()) {
+            (false, _) => FillRunReason::Collapsed,
+            (true, true) => FillRunReason::Contradiction,
+            (true, false) => FillRunReason::KeptContradiction,
+        };
         self.complete(payload, reason, true)
     }
 
@@ -1398,7 +1491,7 @@ impl Wfc2dFillRunJob {
             }
             let payload = if solved {
                 let assignments = snapshot.slots.iter().enumerate().filter_map(|(index, slot)| {
-                    let tile = assigned.get(index).copied().flatten().and_then(|pattern| tile_ids.get(pattern as usize).cloned())?;
+                    let tile = assigned.get(index).copied().flatten().and_then(|pattern| tile_ids.get(pattern as usize).cloned()).or_else(|| self.kept.get(&slot.id).cloned())?;
                     Some((slot.id.clone(), Some(tile)))
                 }).collect();
                 Wfc2dFillTickPayload { assignments, done: true, ..Default::default() }
@@ -1427,6 +1520,10 @@ impl Wfc2dFillRunJob {
         if !self.queued.is_empty() {
             self.steps = self.steps.saturating_add(1);
             return self.publish_part();
+        }
+        let request = Wfc2dSolveSession::request(self.identity.id.app_instance_id);
+        if request != self.request {
+            self.restart(request);
         }
         if let Some(payload) = self.pending_finish.take() {
             return self.finish_success(payload);
@@ -1501,7 +1598,11 @@ impl Wfc2dFillRunJob {
     /// 📏️ Quotes the next close turn: the staged publication, then the child's own frontier.
     fn close_demands(&self) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         if self.publication.is_some() { return semio_s_plugin_wfc_engine::job::publication_retirement_demands(&self.publication); }
-        if let FillPhase::Run { child: Some(child), .. } = &self.phase {
+        let running = match &self.phase {
+            FillPhase::Run { child, .. } => child.as_ref(),
+            _ => None,
+        };
+        if let Some(child) = self.retired.last().or(running) {
             if child.terminal_is_empty() { return Ok(semio_framework_value::RetirementDemand { release_bytes: std::mem::size_of::<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>(), depth: 1, ..Default::default() }); }
             return Ok(semio_framework_value::RetirementDemand { copy_bytes: child.next_close_copy_byte_demand()?, capacity_bytes: child.next_close_capacity_byte_demand(0)?, release_bytes: child.next_close_release_byte_demand()?, depth: child.next_close_depth_demand()?.saturating_add(1) });
         }
@@ -1578,6 +1679,19 @@ impl InteractiveJob for Wfc2dFillRunJob {
                 cx.consume_fuel(1);
                 return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: 1, ..Default::default() } });
             }
+            if let Some(old) = self.retired.last_mut() {
+                if old.terminal_is_empty() {
+                    cx.consume_fuel(1);
+                    self.retired.pop();
+                    return Ok(InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: 1, released_bytes: std::mem::size_of::<WfcJob<semio_s_plugin_wfc_engine::topology::GraphTopology>>(), ..Default::default() } });
+                }
+                let child_grant = RetainedCloneGrant { maximum_depth: grant.maximum_depth.saturating_sub(1), ..grant };
+                let step = cx.with_retained_loan(child_grant, |same| InteractiveJob::close_step(old.as_mut(), same))?;
+                return Ok(match step {
+                    InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress },
+                    step => step,
+                });
+            }
             if let FillPhase::Run { child, .. } = &mut self.phase {
                 if let Some(child_job) = child.as_mut() {
                     let child_grant = RetainedCloneGrant { maximum_depth: grant.maximum_depth.saturating_sub(1), ..grant };
@@ -1618,7 +1732,7 @@ impl InteractiveJob for Wfc2dFillRunJob {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        !self.settled && self.publication.is_none() && matches!(self.phase, FillPhase::Closed)
+        !self.settled && self.publication.is_none() && self.retired.is_empty() && matches!(self.phase, FillPhase::Closed)
     }
 }
 //#endregion 🎲️Job

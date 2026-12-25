@@ -4,7 +4,7 @@
   "factory": "RemodelingRetainedCommandJobFactory",
   "limits": {
     "bounded": {
-      "maxRawBytes": 16842752,
+      "maxRawBytes": 58785792,
       "maxDecodedItems": 4096,
       "maxWorkUnitsPerStep": 1,
       "maxOutputBytes": 262144,

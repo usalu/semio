@@ -1,11 +1,12 @@
 import type { BrowserDocumentQueryMailbox } from "@semio-tech/framework/browser-bundle/document-query";
 /** 🧰️ The shared identity and document port types: the open document session, background index session and retained browser actor records. */
+import type { GuestUnwrittenEditsV1 } from "../../🚑️guest-recovery/🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { type ArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
 import { type AppRole, type ArtifactDialect } from "@semio-tech/framework";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
 import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
-import { type BrowserActorUiMountedV1, type PersistenceBinding } from "@semio-tech/framework/backbone";
+import { type ArtifactSyncStatus, type BrowserActorUiMountedV1, type PersistenceBinding } from "@semio-tech/framework/backbone";
 import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
 import { type InstalledServiceHistoryStatusV1 } from "@semio-tech/framework/inference/service";
 import { UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
@@ -36,6 +37,12 @@ export type PreparedArtifactOpeningTarget = OpenDocumentSessionTarget & Readonly
 export type OpenDocumentSession = {
   /** 🪪️ The actor the hub assigned this principal for this document's space, once its socket reported it. */
   hubActor?: string;
+  /** 🗄️ The last archive the host holds of this document: what its folder held when it opened, or was last written. */
+  heldArchive?: Uint8Array;
+  /** ✍️ Edits of this document its journal does not hold yet, as the store worker last reported. */
+  pendingMutations?: number;
+  /** ✍️ The edits the program sent that the journal may not hold yet. */
+  unwritten?: GuestUnwrittenEditsV1;
   readonly openingReference: DocumentOpeningReference;
   readonly persistenceBindings: readonly PersistenceBinding[];
   session: ActiveSession;
@@ -50,6 +57,9 @@ export type OpenDocumentSession = {
   persistence: FolderArchivePersistenceV1;
   readBack: FolderReadBackRouteV1<DocumentArchivePack>;
   creationMount: ArtifactCreationCatalogMountV1 | null;
+  /** 🚦️ What the store reported last, and whether the document has become too large to save. */
+  status?: ArtifactSyncStatus;
+  tooLarge?: boolean;
   ready: Promise<void>;
   resolveReady(): void;
   rejectReady(error: Error): void;

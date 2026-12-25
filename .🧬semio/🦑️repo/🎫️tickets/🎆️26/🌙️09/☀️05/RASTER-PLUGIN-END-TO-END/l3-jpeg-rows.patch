@@ -1,0 +1,993 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-24 15:48:50
++++ b/Cargo.toml	2026-12-24 15:49:24
+@@ -84,6 +84,7 @@
+     "🧰️framework/🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/📦️packages/🦀️rust",
+diff -ruN a/📋️build-owners.json b/📋️build-owners.json
+--- a/📋️build-owners.json	2026-12-24 15:48:50
++++ b/📋️build-owners.json	2026-12-24 15:49:24
+@@ -11508,6 +11508,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-framework-pixels-jpeg-rows",
++      "root": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
+       "name": "semio-framework-pixels-psd",
+       "root": "🧰️framework/🔨️modules/🔲️pixels/🗃️psd/📥️decode/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🔲️pixels/🗃️psd/📥️decode/📦️packages/🦀️rust/Cargo.toml",
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:49:24
+@@ -0,0 +1,25 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-framework-pixels-jpeg-rows"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Baseline JPEG read one MCU row at a time, handed out as rows of RGBA8"
++
++[package.metadata.semio]
++role = "framework"
++id = "pixels-jpeg-rows"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🟦️.ts b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🟦️.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🟦️.ts	2026-12-24 15:57:52
+@@ -0,0 +1,317 @@
++/** 🚰️ Baseline JPEG read one MCU row at a time: the TypeScript twin of the row decoder. */
++
++const ZIGZAG = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63] as const;
++const COSINES = Array.from({ length: 8 }, (_, x) => Array.from({ length: 8 }, (_, u) => Math.cos(((2 * x + 1) * u * Math.PI) / 16)));
++
++interface Huffman {
++  symbols: Uint8Array;
++  minimum: Int32Array;
++  maximum: Int32Array;
++  offset: Int32Array;
++}
++
++interface Component {
++  id: number;
++  across: number;
++  down: number;
++  quant: number;
++  dc: number;
++  ac: number;
++  predictor: number;
++  stride: number;
++  band: Uint8Array;
++}
++
++/** 🚧️ Why a file is not read. */
++export class JpegRowsError extends Error {
++  readonly kind: "invalid" | "unsupported";
++
++  constructor(kind: "invalid" | "unsupported", message: string) {
++    super(message);
++    this.kind = kind;
++  }
++}
++
++const invalid = (message: string) => new JpegRowsError("invalid", message);
++const unsupported = (message: string) => new JpegRowsError("unsupported", message);
++
++function inverse(line: ArrayLike<number>, cosines: readonly number[]): number {
++  let value = 0;
++  for (let u = 0; u < 8; u++) value += (u === 0 ? Math.SQRT1_2 : 1) * line[u]! * cosines[u]!;
++  return value / 2;
++}
++
++/** 🚰️ One baseline JPEG on its way out as rows: `step` answers `"pending"`, a row, or `"done"`. */
++export class JpegRows {
++  width = 0;
++  height = 0;
++  private at = 2;
++  private components: Component[] = [];
++  private quant: (Uint16Array | undefined)[] = [];
++  private huffman: (Huffman | undefined)[] = [];
++  private acrossMax = 1;
++  private downMax = 1;
++  private unitsAcross = 0;
++  private unitsDown = 0;
++  private unit = 0;
++  private band = 0;
++  private line = 0;
++  private restartInterval = 0;
++  private unitsDone = 0;
++  private bits = 0;
++  private bitCount = 0;
++  private jfif = false;
++  private adobe: number | undefined;
++
++  private readonly data: Uint8Array;
++
++  constructor(data: Uint8Array, maxPixels: number) {
++    this.data = data;
++    if (data[0] !== 0xff || data[1] !== 0xd8) throw invalid("JPEG signature missing");
++    this.headers(maxPixels);
++  }
++
++  step(units: number): "pending" | "done" | Uint8Array {
++    const lines = this.downMax * 8;
++    if (this.unit === this.unitsAcross) {
++      if (this.band * lines + this.line < this.height && this.line < lines) {
++        const row = this.row();
++        this.line++;
++        return row;
++      }
++      this.band++;
++      this.line = 0;
++      this.unit = 0;
++    }
++    if (this.band >= this.unitsDown) {
++      this.trailer();
++      return "done";
++    }
++    for (let left = Math.min(Math.max(1, units), this.unitsAcross - this.unit); left > 0; left--) this.decodeUnit();
++    return "pending";
++  }
++
++  private byte(): number {
++    const value = this.data[this.at];
++    if (value === undefined) throw invalid("Truncated JPEG source");
++    this.at++;
++    return value;
++  }
++
++  private word(): number {
++    return this.byte() * 256 + this.byte();
++  }
++
++  private marker(): number {
++    if (this.byte() !== 0xff) throw invalid("JPEG marker prefix missing");
++    for (;;) {
++      const marker = this.byte();
++      if (marker !== 0xff) return marker;
++    }
++  }
++
++  private starts(end: number, text: string): boolean {
++    return end - this.at >= text.length && [...text].every((letter, at) => this.data[this.at + at] === letter.charCodeAt(0));
++  }
++
++  private headers(maxPixels: number): void {
++    for (;;) {
++      const marker = this.marker();
++      const length = this.word();
++      const end = this.at + length - 2;
++      if (length < 2 || end > this.data.length) throw invalid("Invalid JPEG segment length");
++      if (marker === 0xc0 || marker === 0xc1) this.frame(end, maxPixels);
++      else if (marker === 0xc2) throw unsupported("Progressive JPEG");
++      else if (marker === 0xc4) this.huffmanTables(end);
++      else if (marker >= 0xc3 && marker <= 0xcf && marker !== 0xc8 && marker !== 0xcc) throw unsupported("Unsupported JPEG frame");
++      else if (marker === 0xdb) this.quantTables(end);
++      else if (marker === 0xdd) this.restartInterval = this.word();
++      else if (marker === 0xda) return this.scan(end);
++      else if (marker === 0xe0) this.jfif ||= this.starts(end, "JFIF\0");
++      else if (marker === 0xee && end - this.at >= 12 && this.starts(end, "Adobe")) this.adobe = this.data[this.at + 11];
++      else if (marker === 0xd8 || marker === 0xd9) throw invalid("JPEG image data is missing");
++      this.at = end;
++    }
++  }
++
++  private frame(end: number, maxPixels: number): void {
++    if (this.components.length || end - this.at < 6) throw invalid("Duplicate or truncated JPEG frame");
++    const precision = this.byte();
++    this.height = this.word();
++    this.width = this.word();
++    const count = this.byte();
++    if (precision !== 8 || !this.width || !this.height || (count !== 1 && count !== 3) || end - this.at !== count * 3) throw unsupported("Unsupported JPEG frame");
++    if (this.width * this.height > maxPixels) throw invalid("JPEG pixel limit exceeded");
++    for (let index = 0; index < count; index++) {
++      const id = this.byte(), sampling = this.byte(), quant = this.byte();
++      const across = sampling >> 4, down = sampling & 15;
++      if (across < 1 || across > 4 || down < 1 || down > 4 || quant > 3 || this.components.some((other) => other.id === id)) throw invalid("Invalid JPEG frame component");
++      this.components.push({ id, across, down, quant, dc: 0, ac: 0, predictor: 0, stride: 0, band: new Uint8Array(0) });
++    }
++    this.acrossMax = Math.max(...this.components.map((component) => component.across));
++    this.downMax = Math.max(...this.components.map((component) => component.down));
++    if (this.components.some((component) => this.acrossMax % component.across || this.downMax % component.down)) throw unsupported("Unsupported JPEG sampling ratio");
++    if (count === 1) {
++      this.components[0]!.across = this.components[0]!.down = this.acrossMax = this.downMax = 1;
++    }
++    this.unitsAcross = Math.ceil(this.width / (this.acrossMax * 8));
++    this.unitsDown = Math.ceil(this.height / (this.downMax * 8));
++  }
++
++  private quantTables(end: number): void {
++    while (this.at < end) {
++      const info = this.byte(), wide = info >> 4, slot = info & 15;
++      if (wide > 1 || slot > 3) throw invalid("Invalid JPEG quantization table");
++      const table = new Uint16Array(64);
++      for (let index = 0; index < 64; index++) {
++        table[index] = wide ? this.word() : this.byte();
++        if (!table[index]) throw invalid("Invalid JPEG quantization table");
++      }
++      this.quant[slot] = table;
++    }
++  }
++
++  private huffmanTables(end: number): void {
++    while (this.at < end) {
++      const info = this.byte(), kind = info >> 4, slot = info & 15;
++      if (kind > 1 || slot > 3) throw invalid("Invalid JPEG Huffman table");
++      const counts = Array.from({ length: 16 }, () => this.byte());
++      const total = counts.reduce((sum, count) => sum + count, 0);
++      if (total > 256 || this.at + total > end) throw invalid("Invalid JPEG Huffman table");
++      const table: Huffman = { symbols: this.data.slice(this.at, this.at + total), minimum: new Int32Array(17), maximum: new Int32Array(17).fill(-1), offset: new Int32Array(17) };
++      let code = 0, index = 0;
++      for (let length = 1; length <= 16; length++) {
++        const count = counts[length - 1]!;
++        table.minimum[length] = code;
++        table.offset[length] = index;
++        table.maximum[length] = count ? code + count - 1 : -1;
++        index += count;
++        code += count;
++        if (code > 1 << length) throw invalid("Oversubscribed JPEG Huffman table");
++        code <<= 1;
++      }
++      this.at += total;
++      this.huffman[kind * 4 + slot] = table;
++    }
++  }
++
++  private scan(end: number): void {
++    if (!this.components.length) throw invalid("JPEG scan before its frame");
++    if (this.byte() !== this.components.length) throw unsupported("JPEG of several scans");
++    for (const component of this.components) {
++      const id = this.byte(), tables = this.byte();
++      const dc = tables >> 4, ac = tables & 15;
++      if (component.id !== id || dc > 3 || ac > 3) throw invalid("Invalid JPEG scan component");
++      component.dc = dc;
++      component.ac = 4 + ac;
++      if (!this.huffman[dc] || !this.huffman[4 + ac] || !this.quant[component.quant]) throw invalid("Missing JPEG table");
++    }
++    if (this.byte() !== 0 || this.byte() !== 63 || this.byte() !== 0 || this.at !== end) throw unsupported("JPEG of several scans");
++    for (const component of this.components) {
++      component.stride = this.unitsAcross * component.across * 8;
++    }
++  }
++
++  private bit(): number {
++    if (!this.bitCount) {
++      this.bits = this.byte();
++      if (this.bits === 0xff && this.byte() !== 0) throw invalid("Truncated JPEG scan");
++      this.bitCount = 8;
++    }
++    this.bitCount--;
++    return (this.bits >> this.bitCount) & 1;
++  }
++
++  private symbol(slot: number): number {
++    const table = this.huffman[slot]!;
++    let code = 0;
++    for (let length = 1; length <= 16; length++) {
++      code = (code << 1) | this.bit();
++      if (code <= table.maximum[length]!) return table.symbols[table.offset[length]! + code - table.minimum[length]!]!;
++    }
++    throw invalid("Invalid JPEG Huffman code");
++  }
++
++  private magnitude(count: number): number {
++    if (!count) return 0;
++    if (count > 16) throw invalid("Invalid JPEG coefficient magnitude");
++    let value = 0;
++    for (let left = count; left > 0; left--) value = (value << 1) | this.bit();
++    return value < 1 << (count - 1) ? value - ((1 << count) - 1) : value;
++  }
++
++  private decodeUnit(): void {
++    if (!this.unitsDone) for (const component of this.components) component.band = new Uint8Array(component.stride * component.down * 8);
++    if (this.restartInterval && this.unitsDone && this.unitsDone % this.restartInterval === 0) {
++      const expected = 0xd0 + ((this.unitsDone / this.restartInterval - 1) % 8);
++      this.bitCount = 0;
++      if (this.marker() !== expected) throw invalid("JPEG restart marker out of order");
++      for (const component of this.components) component.predictor = 0;
++    }
++    for (const component of this.components)
++      for (let row = 0; row < component.down; row++)
++        for (let column = 0; column < component.across; column++) this.transform(component, this.block(component), (this.unit * component.across + column) * 8, row * 8);
++    this.unit++;
++    this.unitsDone++;
++  }
++
++  private block(component: Component): Int32Array {
++    const block = new Int32Array(64);
++    component.predictor += this.magnitude(this.symbol(component.dc));
++    block[0] = component.predictor;
++    for (let at = 1; at < 64; ) {
++      const symbol = this.symbol(component.ac);
++      const run = symbol >> 4, size = symbol & 15;
++      if (!size) {
++        if (run !== 15) break;
++        at += 16;
++        continue;
++      }
++      at += run;
++      if (at > 63) throw invalid("JPEG coefficient run leaves its block");
++      block[ZIGZAG[at]!] = this.magnitude(size);
++      at++;
++    }
++    return block;
++  }
++
++  private transform(component: Component, block: Int32Array, left: number, top: number): void {
++    const quant = this.quant[component.quant]!;
++    const natural = new Float64Array(64), temporary = new Float64Array(64), column = new Float64Array(8);
++    ZIGZAG.forEach((at, order) => (natural[at] = block[at]! * quant[order]!));
++    for (let y = 0; y < 8; y++) {
++      const line = natural.subarray(y * 8, y * 8 + 8);
++      for (let x = 0; x < 8; x++) temporary[y * 8 + x] = inverse(line, COSINES[x]!);
++    }
++    for (let y = 0; y < 8; y++)
++      for (let x = 0; x < 8; x++) {
++        for (let u = 0; u < 8; u++) column[u] = temporary[u * 8 + x]!;
++        component.band[(top + y) * component.stride + left + x] = Math.max(0, Math.min(255, Math.round(inverse(column, COSINES[y]!) + 128)));
++      }
++  }
++
++  private row(): Uint8Array {
++    const [first, second, third] = this.components;
++    const colour = this.components.length > 1 && (this.adobe === 1 || (this.adobe !== 0 && (this.jfif || first!.id !== 82 || second!.id !== 71 || third!.id !== 66)));
++    const sample = (component: Component, x: number) => component.band[Math.floor((this.line * component.down) / this.downMax) * component.stride + Math.floor(x / (this.acrossMax / component.across))]!;
++    const output = new Uint8ClampedArray(this.width * 4);
++    for (let x = 0; x < this.width; x++) {
++      let red = sample(first!, x);
++      let green = second ? sample(second, x) : red;
++      let blue = third ? sample(third, x) : red;
++      if (colour) {
++        const cb = green - 128, cr = blue - 128;
++        green = red - 0.344136 * cb - 0.714136 * cr;
++        blue = red + 1.772 * cb;
++        red += 1.402 * cr;
++      }
++      output.set([Math.round(red), Math.round(green), Math.round(blue), 255], x * 4);
++    }
++    return new Uint8Array(output.buffer);
++  }
++
++  private trailer(): void {
++    if (this.marker() !== 0xd9 || this.at !== this.data.length) throw invalid("Invalid JPEG end marker");
++    this.at -= 2;
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🦀️.rs	2026-12-24 15:57:52
+@@ -0,0 +1,461 @@
++//! 🚰️ Baseline JPEG read one MCU row at a time: beside the file it holds one band of each component and hands out rows
++//! of RGBA8. The pixel arithmetic is that of `📥️decode` (separable float inverse DCT, nearest upsampling, BT.601), so
++//! both give the same bytes. Progressive files and files of several scans are refused and belong to `📥️decode`.
++
++/// 🚧️ Why a file is not read.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum JpegRowsError {
++    Invalid(&'static str),
++    Unsupported(&'static str),
++}
++
++/// 👣️ What one step produced.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum JpegRow {
++    Pending,
++    Row(Vec<u8>),
++    Done,
++}
++
++const ZIGZAG: [usize; 64] = [
++    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
++    35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47,
++    55, 62, 63,
++];
++
++#[derive(Clone)]
++struct Huffman {
++    symbols: Vec<u8>,
++    minimum: [i32; 17],
++    maximum: [i32; 17],
++    offset: [usize; 17],
++}
++
++struct Component {
++    id: u8,
++    across: usize,
++    down: usize,
++    quant: usize,
++    dc: usize,
++    ac: usize,
++    predictor: i32,
++    stride: usize,
++    band: Vec<u8>,
++}
++
++/// 🚰️ One baseline JPEG on its way out as rows, over a file it owns or borrows.
++pub struct JpegRows<D: AsRef<[u8]> = Vec<u8>> {
++    data: D,
++    at: usize,
++    width: usize,
++    height: usize,
++    components: Vec<Component>,
++    quant: [Option<[u16; 64]>; 4],
++    huffman: [Option<Huffman>; 8],
++    cosines: [[f64; 8]; 8],
++    across_max: usize,
++    down_max: usize,
++    units_across: usize,
++    units_down: usize,
++    unit: usize,
++    band: usize,
++    line: usize,
++    restart_interval: usize,
++    units_done: usize,
++    bits: u8,
++    bit_count: u8,
++    jfif: bool,
++    adobe: Option<u8>,
++}
++
++fn invalid(message: &'static str) -> JpegRowsError {
++    JpegRowsError::Invalid(message)
++}
++
++impl<D: AsRef<[u8]>> JpegRows<D> {
++    /// 🌱️ Reads the headers up to the scan; no sample is decoded yet.
++    pub fn new(data: D, max_pixels: u64) -> Result<Self, JpegRowsError> {
++        if !data.as_ref().starts_with(&[0xff, 0xd8]) {
++            return Err(invalid("JPEG signature missing"));
++        }
++        let mut rows = Self {
++            data,
++            at: 2,
++            width: 0,
++            height: 0,
++            components: Vec::new(),
++            quant: [None; 4],
++            huffman: std::array::from_fn(|_| None),
++            cosines: std::array::from_fn(|x| std::array::from_fn(|u| ((2 * x + 1) as f64 * u as f64 * std::f64::consts::PI / 16.0).cos())),
++            across_max: 1,
++            down_max: 1,
++            units_across: 0,
++            units_down: 0,
++            unit: 0,
++            band: 0,
++            line: 0,
++            restart_interval: 0,
++            units_done: 0,
++            bits: 0,
++            bit_count: 0,
++            jfif: false,
++            adobe: None,
++        };
++        rows.headers(max_pixels)?;
++        Ok(rows)
++    }
++
++    /// 🤲️ Gives the file back.
++    pub fn into_data(self) -> D {
++        self.data
++    }
++
++    /// 📐️ Width and height of the stored picture.
++    pub fn extent(&self) -> (u32, u32) {
++        (self.width as u32, self.height as u32)
++    }
++
++    /// 👣️ Hands out the next row of the decoded band, or decodes up to `units` more MCUs of the next band.
++    pub fn step(&mut self, units: usize) -> Result<JpegRow, JpegRowsError> {
++        let lines = self.down_max * 8;
++        if self.unit == self.units_across {
++            let y = self.band * lines + self.line;
++            if y < self.height && self.line < lines {
++                let row = self.row();
++                self.line += 1;
++                return Ok(JpegRow::Row(row));
++            }
++            self.band += 1;
++            self.line = 0;
++            self.unit = 0;
++        }
++        if self.band >= self.units_down {
++            self.trailer()?;
++            return Ok(JpegRow::Done);
++        }
++        for _ in 0..units.max(1).min(self.units_across - self.unit) {
++            self.decode_unit()?;
++        }
++        Ok(JpegRow::Pending)
++    }
++
++    fn byte(&mut self) -> Result<u8, JpegRowsError> {
++        let value = *self.data.as_ref().get(self.at).ok_or_else(|| invalid("Truncated JPEG source"))?;
++        self.at += 1;
++        Ok(value)
++    }
++
++    fn word(&mut self) -> Result<usize, JpegRowsError> {
++        Ok(usize::from(self.byte()?) * 256 + usize::from(self.byte()?))
++    }
++
++    fn marker(&mut self) -> Result<u8, JpegRowsError> {
++        if self.byte()? != 0xff {
++            return Err(invalid("JPEG marker prefix missing"));
++        }
++        loop {
++            let marker = self.byte()?;
++            if marker != 0xff {
++                return Ok(marker);
++            }
++        }
++    }
++
++    fn headers(&mut self, max_pixels: u64) -> Result<(), JpegRowsError> {
++        loop {
++            let marker = self.marker()?;
++            let length = self.word()?;
++            let end = (self.at + length).checked_sub(2).filter(|end| length >= 2 && *end <= self.data.as_ref().len()).ok_or_else(|| invalid("Invalid JPEG segment length"))?;
++            match marker {
++                0xc0 | 0xc1 => self.frame(end, max_pixels)?,
++                0xc2 => return Err(JpegRowsError::Unsupported("Progressive JPEG")),
++                0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf => return Err(JpegRowsError::Unsupported("Unsupported JPEG frame")),
++                0xc4 => self.huffman_tables(end)?,
++                0xdb => self.quant_tables(end)?,
++                0xdd => self.restart_interval = self.word()?,
++                0xda => return self.scan(end),
++                0xe0 => self.jfif |= self.data.as_ref()[self.at..end].starts_with(b"JFIF\0"),
++                0xee if end - self.at >= 12 && self.data.as_ref()[self.at..end].starts_with(b"Adobe") => self.adobe = Some(self.data.as_ref()[self.at + 11]),
++                0xd8 | 0xd9 => return Err(invalid("JPEG image data is missing")),
++                _ => {}
++            }
++            self.at = end;
++        }
++    }
++
++    fn frame(&mut self, end: usize, max_pixels: u64) -> Result<(), JpegRowsError> {
++        if !self.components.is_empty() || end - self.at < 6 {
++            return Err(invalid("Duplicate or truncated JPEG frame"));
++        }
++        let precision = self.byte()?;
++        self.height = self.word()?;
++        self.width = self.word()?;
++        let count = usize::from(self.byte()?);
++        if precision != 8 || self.width == 0 || self.height == 0 || !matches!(count, 1 | 3) || end - self.at != count * 3 {
++            return Err(JpegRowsError::Unsupported("Unsupported JPEG frame"));
++        }
++        if self.width as u64 * self.height as u64 > max_pixels {
++            return Err(invalid("JPEG pixel limit exceeded"));
++        }
++        for _ in 0..count {
++            let (id, sampling, quant) = (self.byte()?, self.byte()?, usize::from(self.byte()?));
++            let (across, down) = (usize::from(sampling >> 4), usize::from(sampling & 15));
++            if !(1..=4).contains(&across) || !(1..=4).contains(&down) || quant > 3 || self.components.iter().any(|other| other.id == id) {
++                return Err(invalid("Invalid JPEG frame component"));
++            }
++            self.components.push(Component { id, across, down, quant, dc: 0, ac: 0, predictor: 0, stride: 0, band: Vec::new() });
++        }
++        self.across_max = self.components.iter().map(|c| c.across).max().unwrap_or(1);
++        self.down_max = self.components.iter().map(|c| c.down).max().unwrap_or(1);
++        if self.components.iter().any(|c| self.across_max % c.across != 0 || self.down_max % c.down != 0) {
++            return Err(JpegRowsError::Unsupported("Unsupported JPEG sampling ratio"));
++        }
++        if count == 1 {
++            (self.components[0].across, self.components[0].down, self.across_max, self.down_max) = (1, 1, 1, 1);
++        }
++        self.units_across = self.width.div_ceil(self.across_max * 8);
++        self.units_down = self.height.div_ceil(self.down_max * 8);
++        Ok(())
++    }
++
++    fn quant_tables(&mut self, end: usize) -> Result<(), JpegRowsError> {
++        while self.at < end {
++            let info = self.byte()?;
++            let (wide, slot) = (info >> 4, usize::from(info & 15));
++            if wide > 1 || slot > 3 {
++                return Err(invalid("Invalid JPEG quantization table"));
++            }
++            let mut table = [0; 64];
++            for value in &mut table {
++                *value = if wide == 1 { self.word()? as u16 } else { u16::from(self.byte()?) };
++                if *value == 0 {
++                    return Err(invalid("Invalid JPEG quantization table"));
++                }
++            }
++            self.quant[slot] = Some(table);
++        }
++        Ok(())
++    }
++
++    fn huffman_tables(&mut self, end: usize) -> Result<(), JpegRowsError> {
++        while self.at < end {
++            let info = self.byte()?;
++            let (class, slot) = (usize::from(info >> 4), usize::from(info & 15));
++            if class > 1 || slot > 3 {
++                return Err(invalid("Invalid JPEG Huffman table"));
++            }
++            let mut counts = [0usize; 16];
++            for count in &mut counts {
++                *count = usize::from(self.byte()?);
++            }
++            let total: usize = counts.iter().sum();
++            if total > 256 || self.at + total > end {
++                return Err(invalid("Invalid JPEG Huffman table"));
++            }
++            let mut table = Huffman { symbols: self.data.as_ref()[self.at..self.at + total].to_vec(), minimum: [0; 17], maximum: [-1; 17], offset: [0; 17] };
++            let (mut code, mut index) = (0i32, 0usize);
++            for length in 1..=16 {
++                let count = counts[length - 1];
++                (table.minimum[length], table.offset[length]) = (code, index);
++                table.maximum[length] = if count == 0 { -1 } else { code + count as i32 - 1 };
++                index += count;
++                code += count as i32;
++                if code > 1 << length {
++                    return Err(invalid("Oversubscribed JPEG Huffman table"));
++                }
++                code <<= 1;
++            }
++            self.at += total;
++            self.huffman[class * 4 + slot] = Some(table);
++        }
++        Ok(())
++    }
++
++    fn scan(&mut self, end: usize) -> Result<(), JpegRowsError> {
++        if self.components.is_empty() {
++            return Err(invalid("JPEG scan before its frame"));
++        }
++        let count = usize::from(self.byte()?);
++        if count != self.components.len() {
++            return Err(JpegRowsError::Unsupported("JPEG of several scans"));
++        }
++        for index in 0..count {
++            let (id, tables) = (self.byte()?, self.byte()?);
++            let (dc, ac) = (usize::from(tables >> 4), usize::from(tables & 15));
++            let component = &mut self.components[index];
++            if component.id != id || dc > 3 || ac > 3 {
++                return Err(invalid("Invalid JPEG scan component"));
++            }
++            (component.dc, component.ac) = (dc, 4 + ac);
++            if self.huffman[dc].is_none() || self.huffman[4 + ac].is_none() || self.quant[component.quant].is_none() {
++                return Err(invalid("Missing JPEG table"));
++            }
++        }
++        if (self.byte()?, self.byte()?, self.byte()?) != (0, 63, 0) || self.at != end {
++            return Err(JpegRowsError::Unsupported("JPEG of several scans"));
++        }
++        for component in &mut self.components {
++            component.stride = self.units_across * component.across * 8;
++        }
++        Ok(())
++    }
++
++    fn bit(&mut self) -> Result<i32, JpegRowsError> {
++        if self.bit_count == 0 {
++            self.bits = self.byte()?;
++            if self.bits == 0xff && self.byte()? != 0 {
++                return Err(invalid("Truncated JPEG scan"));
++            }
++            self.bit_count = 8;
++        }
++        self.bit_count -= 1;
++        Ok(i32::from(self.bits >> self.bit_count & 1))
++    }
++
++    fn symbol(&mut self, table: usize) -> Result<u8, JpegRowsError> {
++        let mut code = 0;
++        for length in 1..=16 {
++            code = code << 1 | self.bit()?;
++            let table = self.huffman[table].as_ref().ok_or_else(|| invalid("Missing JPEG table"))?;
++            if code <= table.maximum[length] {
++                return Ok(table.symbols[table.offset[length] + (code - table.minimum[length]) as usize]);
++            }
++        }
++        Err(invalid("Invalid JPEG Huffman code"))
++    }
++
++    fn magnitude(&mut self, count: u8) -> Result<i32, JpegRowsError> {
++        if count == 0 {
++            return Ok(0);
++        }
++        if count > 16 {
++            return Err(invalid("Invalid JPEG coefficient magnitude"));
++        }
++        let mut value = 0;
++        for _ in 0..count {
++            value = value << 1 | self.bit()?;
++        }
++        Ok(if value < 1 << (count - 1) { value - ((1 << count) - 1) } else { value })
++    }
++
++    fn restart(&mut self) -> Result<(), JpegRowsError> {
++        let expected = 0xd0 + (self.units_done / self.restart_interval - 1) as u8 % 8;
++        self.bit_count = 0;
++        if self.marker()? != expected {
++            return Err(invalid("JPEG restart marker out of order"));
++        }
++        self.components.iter_mut().for_each(|component| component.predictor = 0);
++        Ok(())
++    }
++
++    fn decode_unit(&mut self) -> Result<(), JpegRowsError> {
++        if self.units_done == 0 {
++            self.components.iter_mut().for_each(|component| component.band = vec![0; component.stride * component.down * 8]);
++        }
++        if self.restart_interval > 0 && self.units_done > 0 && self.units_done % self.restart_interval == 0 {
++            self.restart()?;
++        }
++        for index in 0..self.components.len() {
++            let (across, down) = (self.components[index].across, self.components[index].down);
++            for row in 0..down {
++                for column in 0..across {
++                    let block = self.block(index)?;
++                    self.transform(index, &block, (self.unit * across + column) * 8, row * 8);
++                }
++            }
++        }
++        self.unit += 1;
++        self.units_done += 1;
++        Ok(())
++    }
++
++    fn block(&mut self, index: usize) -> Result<[i32; 64], JpegRowsError> {
++        let (dc, ac) = (self.components[index].dc, self.components[index].ac);
++        let mut block = [0; 64];
++        let size = self.symbol(dc)?;
++        let difference = self.magnitude(size)?;
++        self.components[index].predictor = self.components[index].predictor.saturating_add(difference);
++        block[0] = self.components[index].predictor;
++        let mut at = 1;
++        while at < 64 {
++            let symbol = self.symbol(ac)?;
++            let (run, size) = (usize::from(symbol >> 4), symbol & 15);
++            if size == 0 {
++                if run != 15 {
++                    break;
++                }
++                at += 16;
++                continue;
++            }
++            at += run;
++            if at > 63 {
++                return Err(invalid("JPEG coefficient run leaves its block"));
++            }
++            block[ZIGZAG[at]] = self.magnitude(size)?;
++            at += 1;
++        }
++        Ok(block)
++    }
++
++    fn transform(&mut self, index: usize, block: &[i32; 64], left: usize, top: usize) {
++        let component = &mut self.components[index];
++        let Some(quant) = self.quant[component.quant].as_ref() else { return };
++        let mut natural = [0.0; 64];
++        for (order, &at) in ZIGZAG.iter().enumerate() {
++            natural[at] = f64::from(block[at]) * f64::from(quant[order]);
++        }
++        let mut temporary = [0.0; 64];
++        for y in 0..8 {
++            let line: [f64; 8] = std::array::from_fn(|u| natural[y * 8 + u]);
++            for x in 0..8 {
++                temporary[y * 8 + x] = inverse(&line, &self.cosines[x]);
++            }
++        }
++        for y in 0..8 {
++            for x in 0..8 {
++                let line: [f64; 8] = std::array::from_fn(|u| temporary[u * 8 + x]);
++                component.band[(top + y) * component.stride + left + x] = (inverse(&line, &self.cosines[y]) + 128.0).round().clamp(0.0, 255.0) as u8;
++            }
++        }
++    }
++
++    fn row(&self) -> Vec<u8> {
++        let colour = self.components.len() > 1
++            && (self.adobe == Some(1) || self.adobe != Some(0) && (self.jfif || self.components[0].id != b'R' || self.components[1].id != b'G' || self.components[2].id != b'B'));
++        let sample = |component: &Component, x: usize| f64::from(component.band[self.line * component.down / self.down_max * component.stride + x / (self.across_max / component.across)]);
++        let mut output = Vec::with_capacity(self.width * 4);
++        for x in 0..self.width {
++            let mut red = sample(&self.components[0], x);
++            let (mut green, mut blue) = if self.components.len() == 1 { (red, red) } else { (sample(&self.components[1], x), sample(&self.components[2], x)) };
++            if colour {
++                let (cb, cr) = (green - 128.0, blue - 128.0);
++                green = red - 0.344136 * cb - 0.714136 * cr;
++                blue = red + 1.772 * cb;
++                red += 1.402 * cr;
++            }
++            output.extend_from_slice(&[red.round().clamp(0.0, 255.0) as u8, green.round().clamp(0.0, 255.0) as u8, blue.round().clamp(0.0, 255.0) as u8, 255]);
++        }
++        output
++    }
++
++    fn trailer(&mut self) -> Result<(), JpegRowsError> {
++        if self.marker()? != 0xd9 || self.at != self.data.as_ref().len() {
++            return Err(invalid("Invalid JPEG end marker"));
++        }
++        self.at -= 2;
++        Ok(())
++    }
++}
++
++/// ➕️ One output of the eight-point inverse transform.
++fn inverse(line: &[f64; 8], cosines: &[f64; 8]) -> f64 {
++    let mut value = 0.0;
++    for (u, (&coefficient, &cosine)) in line.iter().zip(cosines).enumerate() {
++        value += if u == 0 { std::f64::consts::FRAC_1_SQRT_2 } else { 1.0 } * coefficient * cosine;
++    }
++    value / 2.0
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/fixture.json b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/fixture.json
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/fixture.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/fixture.json	2026-12-24 15:49:24
+@@ -0,0 +1,53 @@
++{
++ "cases": [
++  {
++   "name": "4:2:0",
++   "jpeg": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffdb0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828ffc0001108000b001303012200021101031101ffc4001800000203000000000000000000000000000006030405ffc400281000010303030206030000000000000000010203040005110621311271132441425391b1c1d2ffc400160101010100000000000000000000000000020305ffc4002111000201030305000000000000000000000102110003044172a114326271e2ffda000c03010002110311003f00a36fb300121cd0e001be52efec46a6045b5b660bceb3a5d2c2c2494a9d782900fa6416139df1ee1dc734990ee3326c631e6ca7a4475e3a9a756569560e4641d8ee01ada8763b5cc2d97e0b04a78284f47e319a696972c8331ec198dcaea78a38d7105b3121b4ee2397e22a37edda95e754e220594215c0e85a703b25f03e8514c0d690b1f869f2478f9dcfea8ad0e8f2f46006e6a83611725998127c7eabffd9",
++   "width": 19,
++   "height": 11,
++   "rgba": "071b3cff0a1e3fff2a1649ff301c4fff431c31ff441d32ff483203ff533d0eff59490dff524206ff633d34ff6d473eff784566ff885576ff683c5fff83577aff74578dff7e6197ff6973a4ff647899ff697d9eff8d79acff937fb2ffa0798eff987186ff907a4bff937d4eff918145ff9a8a4effa9837affb38d84ffae7b9cffc18eafffcca0c3ffbc90b3ffccafe5ffae91c7ff6c76a7ff2f9160ff339564ff28a28bff2fa992ff34a5abff35a6acff569fa5ff5da6acff76ae95ff659d84ff6da75bff659f53ff86a82dff88aa2fffaa9f07ffc5ba22ffb29d8affb49f8cffa5af94ff7adcabff7cdeadff6ce6cfff6fe9d2ff76e7edff7cedf3ffa1eaf0ffa8f1f7ffbcf4dbffbef6ddffc0faaeffd6ffc4ffecff93ffd7f97effeee34bff615600ff56412eff3a2512ff0a1400ff360004ff3d040bff470b17ff4d111dff541132ff591637ff641252ff661454ff7e1c6fff761467ff80267eff7b2179ff783ca0ff75399dff6247baff7055c8ff666797ff585989ff43577cff844b52ff884f56ff8e525eff915561ff995677ffa15e7fffaf5d9dffb260a0ffb856a9ffc664b7ffc369c1ffcc72caffad71d5ffb175d9ffa98effff5a3fb2ff575888ff5f6090ff5a6e93ff4a74beff4a74beff507681ff496f7aff4a7a40ff4f7f45ff578928ff588a29ff7b9415ff768f10ff8d9607ff8e9708ff80ae32ff90be42ff4db75fff64ce76ff60c8adff61c9aeff5fcfa9ff88b2fcff90baffffa1c7d2ffa4cad5ffa9d99fffaddda3ffaee07fffaadc7bffb6cf50ffbed758ffd3dc4dffdbe455ffb8e66affbcea6eff5fc971ff4ab45cff4eb69bff5bc3a8ff5ecea8ff94b5aaff8fb0a5ff9ac1beff9ac1beffc4b1f1ffc9b6f6ff77009bff76009affa000a7ffa400abff8f0a89ff880382ff551468ff551468ff48267dff523087ff5c3f2fff634636ff684c36ff3d5e53ff4a6b60ff4a716eff486f6cff6f5c9cff8572b2ffa229c6ffc84fecffe639edffef42f6ffda55d4ffc641c0ff7e3d91ff6d2c80ff5b3990ff66449bff523525ff583b2bff5d412bff36511aff4b662fff3a6d2bff427533ff3e7d44ff3c7b42ff517e61ff5c896cff687b77ff6f827eff818497ff85889bff8585b9ff8888bcff8e89e3ff948fe9ffa491e0ffaa97e6ffb29bebff"
++  },
++  {
++   "name": "4:4:4",
++   "jpeg": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffdb0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828ffc00011080011000903011100021101031101ffc400160000030000000000000000000000000000040506ffc4002910000102020709010000000000000000000102030011040507131721550635415174a2a3b1d2b2ffc400190100020301000000000000000000000000010405060703ffc40032110001010308060b010000000000000000010200031104052131415471a21214162261d2061323323335517291b2c1d1ffda000c03010002110311003f002a8366884a941ba8496c1c9c9c8cb9c88ca383d9c83b4292000008e9a5140b4f7d7558629feb26897a74b724d11645503c22024fc44e2cd30e5bd23bd1f311fb4325bde573cccd6baab9e73c8d1ad59d871fbc554ef28190bc75402959719cfdc4fae7743976953cec055421001278ad67d0d50b6b671f4e7d73e52c3853c8c2952b78d16d070acd10c199e1cb7a47911f3036864b7bcae7998ebaab9e73c8d7db53be68fd3a7f4a8cfe62f04e3f81b3be9d798a3d83eca61e2c8d4f6fffd9",
++   "width": 9,
++   "height": 17,
++   "rgba": "003006ff132d00ff0c3030ff013c3aff1b380aff1d2f33ff1c385dff384444ff373f56ff374b63ff4f4057ff5d346eff623d82ff605196ff526796ff5d6190ff7f3dc1ff775dc0ff8b4bddff776bb3ff8266f7ffa065e5ffab5cffffb05ef0ffb67c11ffb2710bffb17417ffb18e16ffbb823bffcd8038ffc29339ffbe945afff0747cfffc7579ffc2a653fffd8f80ffe77d7fff489398ff00989cff099d87ff15a5a5ff16a4d6ff26aad1ff2fbdbfff2ab1e9ff3dccffff45a2ffff59ab25ff5fbb00ff51c617ff5ac000ff70ab57ff75be52ff73c74bff51d04fff7abf80ff94c979ff9ad778ffa2d58affa1d692ff9bdc9cffa3e488ffb2e1aaffb9eca1ffceeaadffc0f0caffb9f0d1ffd6f1d2ffdcf6ffffdaf8defff5f90cfff3fe0effff0025ffe80009ff01222bff02072fff1a093dff19164bff3d0686ff0c1f63ff30166dff251870ff3a2695ff5a1884ff3e24b9ff6b1ea2ff5e19d8ff5630bbff6d28a7ff7033d6ff6c35d8ff863cffff8c34ffff7740daffa24d00ff8e4908ff9b521bffaf532cffab4c2effc4501fffdc4965ffb35a4cffbb6449ffc26c6dffd55699ffc9688bffea578dfff8689bfffc689cffeb54b1ff0584cbff1764d6ff2e68ccff2071e7ff5966ffff2a8ce5ff2286feff299100ff438a2eff438904ff3b9b1eff628f4aff3a9d4aff3eaa21ff43a250ff6d9f62ff62a270ff84a963ff73ab6cff79b486ffab9eb0ff84b387ffa5b2a9ffa6b8dcffacbbc2ffacbdd1ffd8bad4ffb4bbffffcfc8cfffd1bffbffd2d404ffd5d700fff3c518ffead323fff4d62afff5dd47fffce03eff05e052ff0ae35eff17e567ff15eb6fff21ee78ff27f088ff"
++  },
++  {
++   "name": "grey",
++   "jpeg": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffc0000b080009001101011100ffc4001800000203000000000000000000000000000102030507ffc400281000010204030803000000000000000000010203000411310506411221344251567294a3b1e4ffda0008010100003f0033586e5f0d2558265b53ced28513259974dc7302e1b574d075dc70f0916c92814d53395afc116bb69ecb57b3f9e34c96b3713cdf12df80fb30f1ffd9",
++   "width": 17,
++   "height": 9,
++   "rgba": "1e1e1eff2d2d2dff202020ff2d2d2dff252525ff3a3a3aff3c3c3cff3a3a3aff434343ff444444ff474747ff4c4c4cff535353ff5a5a5aff606060ff636363ff676767ff6a6a6aff737373ff7d7d7dff7a7a7aff7e7e7eff848484ff858585ff808080ff7e7e7eff838383ff888888ff8c8c8cff8f8f8fff929292ff979797ff9b9b9bffa3a3a3ffadadadffa6a6a6ffa8a8a8ff939393ff878787ff959595ff8c8c8cff979797ff989898ff9e9e9effa4a4a4ffa6a6a6ffa4a4a4ffa3a3a3ffa6a6a6ffaaaaaaffa9a9a9ffb2b2b2ffa7a7a7ffc5c5c5ffaaaaaaffb5b5b5ffbebebeffbebebeffcbcbcbffc9c9c9ffcdcdcdffd2d2d2ffd6d6d6ffd7d7d7ffd9d9d9ffddddddffdfdfdfffeaeaeaffe4e4e4fffcfcfcffdfdfdffffafafaff808080ff8c8c8cff0a0a0aff0c0c0cff1f1f1fff1e1e1eff202020ff272727ff303030ff373737ff3b3b3bff3c3c3cff404040ff4c4c4cff484848ff565656ff515151ff525252ff616161ff5e5e5eff6e6e6eff636363ff5f5f5fff5d5d5dff616161ff696969ff6f6f6fff707070ff6f6f6fff787878ff7e7e7eff7d7d7dff8d8d8dff888888ff999999ff959595ffa0a0a0ffa1a1a1ff787878ff767676ff757575ff777777ff7b7b7bff7e7e7eff7e7e7eff7d7d7dff7b7b7bff7c7c7cff828282ff7d7d7dff8b8b8bff8a8a8aff8e8e8eff939393ff939393ff989898ff9c9c9cffa2a2a2ffa8a8a8ffadadadffb1b1b1ffb4b4b4ffb6b6b6ffbbbbbbffc0c0c0ffc6c6c6ffcbcbcbffccccccffcacacaffcacacaffcececeffd3d3d3ffd6d6d6ffdadadaffe0e0e0ffc2c2c2ffc7c7c7ffc9c9c9ffcbcbcbffd0d0d0ffd2d2d2ff"
++  },
++  {
++   "name": "decode fixture 0",
++   "jpeg": "ffd8ffdb0043000503040404030504040405050506070c08070707070f0b0b090c110f1212110f111113161c1713141a1511111821181a1d1d1f1f1f13172224221e241c1e1f1effdb0043010505050706070e08080e1e1411141e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1effc00011080008000803011100021101031101ffc40014000100000000000000000000000000000000ffc40014100100000000000000000000000000000000ffc40014010100000000000000000000000000000000ffc40014110100000000000000000000000000000000ffda000c03010002110311003f0003ffd9",
++   "width": 8,
++   "height": 8,
++   "rgba": "808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff"
++  },
++  {
++   "name": "decode fixture 2",
++   "jpeg": "ffd8ffdb0043000503040404030504040405050506070c08070707070f0b0b090c110f1212110f111113161c1713141a1511111821181a1d1d1f1f1f13172224221e241c1e1f1effdb0043010505050706070e08080e1e1411141e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1effc0001108000b001103011100021101031101ffc40017000003010000000000000000000000000002040507ffc4001e10000201040301000000000000000000000004020121226112145262ffc400190100020301000000000000000000000000020501030406ffc4001c1100030002030100000000000000000000000103020411121314ffda000c03010002110311003f00c9d74743674154360a0ba3f20ba0e21b035d0d03e86efa035e11b634286d9c1c326515e11b63401b639864c6b847cd08e4ddd99fffd9",
++   "width": 17,
++   "height": 11,
++   "rgba": "2a3d5bff2c3d5bff2e3d5cff343d5cff393e5eff3d3d5fff413d5eff433d5fff483c62ff4b3c63ff4d3d62ff523c63ff573c65ff5b3c65ff603d67ff613c67ff673c69ff2b405dff2c405bff30415dff35405eff3a4060ff3d405fff414060ff444061ff4a4063ff4c4064ff4f4165ff543f66ff594067ff5c4068ff61416aff63406aff69406aff2b455eff2d455dff30465eff35455fff3a4561ff3f4662ff424663ff444563ff4b4666ff4c4566ff504668ff554569ff5a4669ff5e466aff61456bff64466cff69456bff2a4b5eff2c4b5fff304b60ff354b62ff394b61ff3f4b63ff414b64ff444b65ff4a4b67ff4b4b67ff4f4a68ff544b68ff594c6aff5e4b6bff604b6aff634b6bff694b6dff29505fff2b5060ff2f5061ff345161ff395062ff3e5064ff415063ff445164ff485067ff4a5068ff4e5067ff525068ff584f6aff5d506aff60506bff624f6bff68516eff2a5661ff2b5561ff2f5560ff345662ff395664ff3c5663ff405664ff435665ff485566ff4a5567ff4e5568ff525469ff57556aff5a556bff5f556dff61556dff68566eff2a5b62ff2c5b63ff305b62ff345a63ff395b65ff3d5b65ff415c67ff435b67ff495b69ff4a5a69ff4f5b6bff535a6cff585b6cff5c5b6dff5f5a6eff625a6fff695c70ff2b5e62ff2d5e63ff315e64ff355e64ff395e66ff3e5f68ff425e69ff435e67ff4b5e6cff4c5e6cff515e6eff555e6dff595f6fff5d5e70ff615e6fff635f70ff6a5e72ff276363ff2a6465ff2e6464ff336566ff366366ff3a6365ff3e6467ff426569ff48636aff49646bff4e656dff52656cff57646dff5b636eff60646fff626470ff676570ff2a6865ff2c6866ff316968ff356967ff386868ff3e6769ff416969ff446a6bff4a676bff4d696dff516a6fff556a6fff5a6970ff5e6871ff626971ff656972ff6a6a74ff2b6c66ff2c6d67ff316e67ff356e68ff3a6c69ff3e6c69ff436d6bff456d6cff4a6c6dff4e6d6fff526e71ff566e70ff596c70ff5f6c72ff626d71ff656e73ff6a6d76ff"
++  },
++  {
++   "name": "decode fixture 4",
++   "jpeg": "ffd8ffdb0043000503040404030504040405050506070c08070707070f0b0b090c110f1212110f111113161c1713141a1511111821181a1d1d1f1f1f13172224221e241c1e1f1effdb0043010505050706070e08080e1e1411141e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1effc00011080013001f03012200021101031101ffc400160001010100000000000000000000000000050007ffc4001e10000201040301000000000000000000000004020121315203326261ffc4001801000301010000000000000000000000000304060507ffc4001a110003000301000000000000000000000000010405213161ffda000c03010002110311003f00c9d747e082e8f9165d1c5845747c8eba0c88721cd84ae8e2c22ba36ea2cba38b08f0236c03741630e43d0a5e11d6822bc23ad088419caa16c4578475a08af08eb42206cb185bd1ffd9",
++   "width": 31,
++   "height": 19,
++   "rgba": "293f57ff293f57ff313c58ff333e5aff3c3d5cff3d3e5dff433c5dff443d5eff483d5fff493e60ff4e3d61ff4f3e62ff583c62ff593d63ff623c65ff623c65ff6a3b65ff6c3d67ff713e69ff723f6aff773e6bff783f6cff813d6eff823e6fff8a3c6eff8b3d6fff923b70ff943d72ff9a3d74ff9b3e75ff9f3d76ff2b4159ff2b4159ff343f5bff35405cff3e3f5eff3f405fff453e5fff463f60ff4b4062ff4c4163ff514064ff524165ff5b3f65ff5c4066ff653f68ff653f68ff6d3e68ff6e3f69ff73406bff74416cff79406dff7a416eff833f70ff844071ff8d3f71ff8e4072ff953e73ff974075ff9d4077ff9e4178ffa24079ff28475bff29485cff30465dff31475eff3a465eff3c4860ff424661ff424661ff484864ff484864ff4e4766ff4f4867ff5a4767ff5b4868ff614669ff62476aff694569ff6a466aff6f476cff70486dff76466eff77476fff7f4671ff814873ff894672ff8a4773ff924675ff944877ff9a4678ff9c487aff9f477aff2b4a5eff2c4b5fff334960ff354b62ff3d4961ff3f4b63ff454964ff464a65ff4b4b67ff4b4b67ff504968ff524b6aff5d4a6aff5e4b6bff64496cff654a6dff6c486cff6e4a6eff734b70ff744c71ff794971ff7b4b73ff824974ff844b76ff8c4975ff8d4a76ff954978ff974b7aff9d497bff9f4b7dffa24a7dff26525dff27535eff2d515fff2f5361ff395062ff3b5264ff405163ff415264ff455265ff465366ff4c5167ff4d5268ff565168ff58536aff5f516bff5f516bff684f6cff6a516eff6d5370ff6e5471ff755272ff765373ff7e5275ff7f5376ff875175ff885276ff904f77ff925179ff98517bff99527cff9d527dff2a5661ff2a5661ff305462ff325664ff3d5466ff3e5567ff435466ff445567ff485568ff495669ff4f546aff50556bff59546bff5a556cff62546eff62546eff6c5370ff6d5471ff705673ff715774ff785575ff795676ff815578ff825679ff8a5478ff8b5579ff93527aff95547cff9b547eff9c557fffa05580ff275d5fff285e60ff2f5c61ff305d62ff3a5b64ff3b5c65ff415c67ff415c67ff465c67ff465c67ff4c5c69ff4d5d6aff585b6cff595c6dff5f5a6eff605b6fff685b6fff695c70ff6e5c72ff6f5d73ff755c72ff765d73ff7e5c75ff805e77ff885b78ff885b78ff915a7aff935c7cff995c7dff9a5d7eff9e5d7fff295f61ff2a6062ff315e63ff325f64ff3c5d66ff3e5f68ff435e69ff435e69ff495f6aff495f6aff4f5f6cff50606dff5b5e6fff5c5f70ff625d71ff635e72ff6a5d71ff6c5f73ff705e74ff726076ff775e74ff785f75ff805e77ff826079ff8a5d7aff8b5e7bff945d7dff965f7fff9b5e7fff9d6081ffa05f81ff286560ff296661ff316561ff326662ff3b6363ff3c6464ff426466ff436567ff476468ff486569ff4f6469ff51666bff59636cff5b656eff61636fff626470ff6b6370ff6c6471ff716573ff726674ff776575ff786676ff806576ff826778ff8a6479ff8b657aff93637bff95657dff9b657fff9c6680ff9f657eff2a6762ff2b6863ff336763ff346864ff3d6565ff3e6666ff446668ff46686aff4a676bff4b686cff52676cff54696eff5c666fff5e6871ff646672ff656773ff6d6572ff6f6774ff736775ff756977ff796777ff7a6878ff826778ff84697aff8c667bff8d677cff96667eff97677fff9d6781ff9e6882ffa16780ff276e60ff297062ff306e63ff327065ff3a6b65ff3b6c66ff426d66ff446f68ff486f6aff49706bff506e6cff516f6dff5a6e6dff5c706fff636e70ff636e70ff6b6c71ff6d6e73ff716f74ff727075ff786e76ff796f77ff806f79ff81707aff8a6e7cff8b6f7dff936d7cff956f7eff9a6e7fff9b6f80ff9f6e81ff2a7163ff2c7365ff347267ff357368ff3e6f69ff3f706aff46716aff47726bff4b726dff4c736eff53716fff547270ff5d7170ff5f7372ff667173ff667173ff6f7075ff707176ff747277ff757378ff7b7179ff7c727aff83727cff84737dff8d717fff8e7280ff96707fff987281ff9d7182ff9e7283ffa27184ff257962ff277b64ff307966ff317a67ff397768ff3a7869ff40796aff417a6bff45796cff467a6dff4d786eff4f7a70ff577871ff597a73ff617872ff627973ff697875ff6a7976ff6f7a76ff707b77ff757978ff767a79ff7f797bff807a7cff88797eff897a7fff91787eff937a80ff987981ff997a82ff9d7983ff297d66ff2a7e67ff337c69ff347d6aff3c7a6bff3d7b6cff437c6dff447d6eff487c6fff497d70ff507b71ff527d73ff5a7b74ff5c7d76ff647b75ff657c76ff6c7b78ff6d7c79ff727d79ff737e7aff787c7bff797d7cff827c7eff847e80ff8b7c81ff8c7d82ff957c82ff967d83ff9c7d85ff9d7e86ffa07c86ff268368ff278469ff2f836bff31856dff38816dff39826eff41826eff438470ff468371ff478472ff4d8373ff4f8575ff588274ff5a8476ff618277ff618277ff688279ff6a847bff6f847bff70857cff74837cff76857eff7e837fff808581ff898383ff898383ff918383ff928484ff998386ff9a8487ff9d8488ff28856aff2a876cff32866eff33876fff3a836fff3c8571ff438470ff458672ff498674ff4a8775ff508676ff518777ff5b8577ff5d8779ff64857aff64857aff6a847bff6c867dff71867dff72877eff77867fff788780ff818682ff828783ff8b8585ff8c8686ff938585ff958787ff9b8588ff9c8689ff9f868aff288d65ff298e66ff2d8d67ff2e8e68ff348e6aff36906cff3e8e6bff3e8e6bff488d6eff488d6eff508c70ff518d71ff578d73ff588e74ff5c8e73ff5d8f74ff668e76ff678f77ff6d8d76ff6f8f78ff778c79ff798e7bff808d7cff818e7dff868e7fff878f80ff8c8e80ff8d8f81ff978d83ff998f85ffa08d86ff2c9169ff2d926aff31916bff32926cff38926eff39936fff42926fff42926fff4c9172ff4c9172ff538f73ff559175ff5b9177ff5c9278ff609277ff619378ff6a927aff6b937bff71917aff73937cff7b907dff7d927fff849180ff859281ff8a9283ff8a9283ff909284ff919385ff9b9187ff9c9288ffa39089ff2e946cff2e946cff33956eff34966fff3a9671ff3b9772ff439571ff449672ff4d9474ff4e9575ff549376ff569578ff5d9379ff5f957bff61967aff62977bff6b957dff6c967eff73957dff74967eff7e9380ff7f9481ff869483ff869483ff8b9686ff8b9686ff919586ff939788ff9d958aff9e968bffa5948cff"
++  },
++  {
++   "name": "decode fixture 6 with restart markers",
++   "jpeg": "ffd8ffdb00430001010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101ffc0000b080008001001011100ffc40026000100000000000000000000000000000000100100000000000000000000000000000000ffdd00040001ffda0008010100003f003fffd03fffd9",
++   "width": 16,
++   "height": 8,
++   "rgba": "808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff808080ff"
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/rows.test.ts b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/rows.test.ts
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/rows.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/rows.test.ts	2026-12-24 15:49:24
+@@ -0,0 +1,40 @@
++import { describe, expect, test } from "bun:test";
++import sharp from "sharp";
++import { JpegRows, JpegRowsError } from "../🟦️.ts";
++import law from "./fixture.json";
++
++function read(data: Uint8Array, units: number): { width: number; height: number; pixels: Buffer } {
++  const rows = new JpegRows(data, 1 << 26);
++  const read: Uint8Array[] = [];
++  for (let step = rows.step(units); step !== "done"; step = rows.step(units)) if (step !== "pending") read.push(step);
++  return { width: rows.width, height: rows.height, pixels: Buffer.concat(read) };
++}
++
++describe("JPEG rows", () => {
++  test("rows are the bytes of the whole decode at any step size", () => {
++    for (const row of law.cases)
++      for (const units of [1, 2, 1000]) {
++        const mine = read(new Uint8Array(Buffer.from(row.jpeg, "hex")), units);
++        expect([mine.width, mine.height, mine.pixels.toString("hex")], row.name).toEqual([row.width, row.height, row.rgba]);
++      }
++  });
++  test("full-resolution colour and grey agree with sharp", async () => {
++    const source = Buffer.from(Array.from({ length: 130 * 70 * 3 }, (_, at) => (at * 13 + (at >> 9)) % 256));
++    for (const grey of [false, true]) {
++      const picture = sharp(source, { raw: { width: 130, height: 70, channels: 3 } });
++      const file = await (grey ? picture.toColourspace("b-w") : picture).jpeg({ chromaSubsampling: "4:4:4" }).toBuffer();
++      const theirs = await sharp(file).ensureAlpha().toColourspace("srgb").raw().toBuffer();
++      const mine = read(new Uint8Array(file), 5).pixels;
++      expect(mine.length).toBe(theirs.length);
++      expect(theirs.reduce((worst, value, at) => Math.max(worst, Math.abs(value - mine[at]!)), 0)).toBeLessThanOrEqual(3);
++    }
++  });
++  test("a progressive file is left to the whole decoder", async () => {
++    const file = await sharp({ create: { width: 16, height: 16, channels: 3, background: { r: 1, g: 2, b: 3 } } }).jpeg({ progressive: true }).toBuffer();
++    expect(() => new JpegRows(new Uint8Array(file), 1 << 26)).toThrow(new JpegRowsError("unsupported", "Progressive JPEG"));
++  });
++  test("every truncation is refused", () => {
++    const file = Buffer.from(law.cases[0]!.jpeg, "hex");
++    for (let length = 0; length < file.length; length++) expect(() => read(new Uint8Array(file.subarray(0, length)), 4)).toThrow();
++  });
++});
+diff -ruN a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/🧪️tests/🦀️.rs	2026-12-24 15:49:24
+@@ -0,0 +1,46 @@
++use super::*;
++
++fn bytes(row: &serde_json::Value, key: &str) -> Vec<u8> {
++    let hex = row[key].as_str().unwrap();
++    (0..hex.len() / 2).map(|at| u8::from_str_radix(&hex[2 * at..2 * at + 2], 16).unwrap()).collect()
++}
++
++fn read(data: Vec<u8>, units: usize) -> Result<((u32, u32), Vec<u8>), JpegRowsError> {
++    let mut rows = JpegRows::new(data, 1 << 26)?;
++    let mut pixels = Vec::new();
++    loop {
++        match rows.step(units)? {
++            JpegRow::Pending => {}
++            JpegRow::Row(row) => pixels.extend(row),
++            JpegRow::Done => return Ok((rows.extent(), pixels)),
++        }
++    }
++}
++
++fn cases() -> Vec<serde_json::Value> {
++    serde_json::from_str::<serde_json::Value>(include_str!("fixture.json")).unwrap()["cases"].as_array().unwrap().clone()
++}
++
++#[test]
++fn rows_are_the_bytes_of_the_whole_decode_at_any_step_size() {
++    for row in cases() {
++        let extent = (row["width"].as_u64().unwrap() as u32, row["height"].as_u64().unwrap() as u32);
++        for units in [1, 2, 1000] {
++            assert_eq!(read(bytes(&row, "jpeg"), units), Ok((extent, bytes(&row, "rgba"))), "{} at {units}", row["name"]);
++        }
++    }
++}
++
++#[test]
++fn every_truncation_is_refused_without_a_panic() {
++    let file = bytes(&cases()[0], "jpeg");
++    for length in 0..file.len() {
++        assert!(read(file[..length].to_vec(), 4).is_err(), "{length}");
++    }
++}
++
++#[test]
++fn the_pixel_limit_is_told_from_the_header() {
++    let file = bytes(&cases()[0], "jpeg");
++    assert_eq!(JpegRows::new(file, 10).err(), Some(JpegRowsError::Invalid("JPEG pixel limit exceeded")));
++}

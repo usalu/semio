@@ -1,0 +1,90 @@
+/** 🚀️ The first page code of the static site: checks what the browser offers, fetches the program with visible progress, then starts the application. */
+const SITE = /*SITE*/null;
+const TEXTS = {
+  en: { start: "Preparing the editor", load: "Loading the program", of: "of", retry: "Try again", anyway: "Try anyway", failed: "The editor could not be loaded.", unsupported: "This browser cannot run the editor. It needs Chrome or Edge 137, Firefox 153, Safari 27 or newer.", storage: "This browser does not allow this website to store data, so no document could be kept. Leave private browsing or allow site data.", memory: "This device reports less than 4 GB of memory. The editor may not start." },
+  de: { start: "Editor wird vorbereitet", load: "Programm wird geladen", of: "von", retry: "Erneut versuchen", anyway: "Trotzdem versuchen", failed: "Der Editor konnte nicht geladen werden.", unsupported: "Dieser Browser kann den Editor nicht ausführen. Nötig ist Chrome oder Edge 137, Firefox 153, Safari 27 oder neuer.", storage: "Dieser Browser erlaubt dieser Website nicht, Daten zu speichern. Es könnte kein Dokument behalten werden. Verlasse den privaten Modus oder erlaube Websitedaten.", memory: "Dieses Gerät meldet weniger als 4 GB Arbeitsspeicher. Der Editor startet möglicherweise nicht." },
+};
+const language = (navigator.languages ?? [navigator.language]).map((tag) => tag.slice(0, 2).toLowerCase()).find((tag) => tag in TEXTS);
+const text = (key) => (language ? TEXTS[language][key] : `${TEXTS.en[key]} / ${TEXTS.de[key]}`);
+const megabytes = (count) => `${(count / 1e6).toFixed(0)} MB`;
+
+/** 🪧️ The progress panel over the page until the application takes over. */
+function panel() {
+  const root = document.createElement("div");
+  root.id = "semio-loader";
+  root.setAttribute("role", "status");
+  root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;font:16px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark;padding:24px;text-align:center";
+  const label = document.createElement("div");
+  const bar = document.createElement("progress");
+  bar.style.width = "min(320px,80vw)";
+  root.append(label, bar);
+  document.body.append(root);
+  if (language) document.documentElement.lang = language;
+  return { root, bar, say: (value) => { label.textContent = value; } };
+}
+
+/** 🔬️ The first missing requirement of this browser, or `null`: stack switching, the gzip decoder and writable storage. */
+async function missing() {
+  if (typeof WebAssembly?.Suspending !== "function" || typeof WebAssembly?.promising !== "function" || typeof DecompressionStream === "undefined") return "unsupported";
+  try {
+    await new Promise((resolve, reject) => { const request = indexedDB.open("semio-probe"); request.onsuccess = () => { request.result.close(); resolve(); }; request.onerror = () => reject(request.error); });
+  } catch { return "storage"; }
+  return null;
+}
+
+/** 🔘️ Adds one button to the panel. */
+function button(view, label, run) {
+  const element = document.createElement("button");
+  element.textContent = label;
+  element.style.cssText = "font:inherit;padding:8px 16px";
+  element.onclick = run;
+  view.root.append(element);
+}
+
+/** 📥️ Fetches every part that is not yet cached and reports the bytes as they arrive. */
+async function download(view) {
+  const parts = SITE.files.flatMap((file) => file.parts);
+  const total = parts.reduce((sum, row) => sum + row.bytes, 0);
+  const cache = await caches.open("semio-parts").catch(() => null);
+  const wanted = new Set(parts.map((row) => row.path));
+  for (const request of (await cache?.keys()) ?? []) if (!wanted.has(new URL(request.url).pathname)) await cache.delete(request);
+  let received = 0;
+  const show = () => { view.bar.max = total; view.bar.value = received; view.say(`${text("load")}: ${megabytes(received)} ${text("of")} ${megabytes(total)}`); };
+  for (const row of parts) {
+    if (await cache?.match(row.path)) { received += row.bytes; show(); continue; }
+    const response = await fetch(row.path);
+    if (!response.ok) throw new Error(`${response.status} ${row.path}`);
+    const reader = response.body.getReader();
+    const chunks = [];
+    for (let step = await reader.read(); !step.done; step = await reader.read()) { chunks.push(step.value); received += step.value.length; show(); }
+    await cache?.put(row.path, new Response(new Blob(chunks), { headers: { "content-type": "application/gzip" } })).catch(() => undefined);
+  }
+}
+
+/** ▶️ Loads and starts the application; a failure shows a retry button instead of a blank page. */
+async function load(view) {
+  try {
+    view.say(text("start"));
+    await navigator.storage?.persist?.().catch(() => false);
+    await download(view);
+    view.bar.removeAttribute("value");
+    view.say(text("start"));
+    for (const source of SITE.entries) await import(source);
+    view.root.remove();
+  } catch (error) {
+    console.error(error);
+    view.say(`${text("failed")} ${error?.message ?? error}`);
+    button(view, text("retry"), () => location.reload());
+  }
+}
+
+/** 🚦️ Says honestly what is missing before any program byte is fetched. */
+async function start() {
+  const view = panel();
+  const lack = await missing();
+  if (lack) { view.bar.remove(); return view.say(text(lack)); }
+  if (!(navigator.deviceMemory < 4)) return load(view);
+  view.say(text("memory"));
+  button(view, text("anyway"), (event) => { event.target.remove(); load(view); });
+}
+start();

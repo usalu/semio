@@ -1,0 +1,128 @@
+{
+ "name": "empty-left-forbidden",
+ "hand": "A forbidden A node blocks the empty match.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [],
+   "edges": []
+  },
+  "forbidden": [
+   {
+    "group": "g0",
+    "pattern": {
+     "nodes": [
+      {
+       "var": "q",
+       "kind": "A",
+       "ports": [],
+       "ensure": false
+      }
+     ],
+     "edges": []
+    }
+   }
+  ],
+  "right": {
+   "nodes": [
+    {
+     "var": "z",
+     "kind": "Z",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "explanation": {
+   "reason": "forbidden",
+   "elementOneOf": [],
+   "maxPartialSize": 0,
+   "group": "g0",
+   "partialOneOf": [
+    {
+     "nodes": {},
+     "edges": {}
+    }
+   ]
+  },
+  "truncated": false,
+  "matches": [],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

@@ -256,7 +256,6 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Lowp
         "fillHoles" => LowpolyCommand::FillHoles(decode(action, none())?),
         "bridge" => LowpolyCommand::Bridge(decode(action, none())?),
         "recalculateNormals" => LowpolyCommand::RecalculateNormals(decode(action, none())?),
-        "selectAll" => LowpolyCommand::SelectAll(decode(action, none())?),
         "selectNone" => LowpolyCommand::SelectNone(decode(action, none())?),
         "selectInvert" => LowpolyCommand::SelectInvert(decode(action, none())?),
         "selectGrow" => LowpolyCommand::SelectGrow(decode(action, none())?),

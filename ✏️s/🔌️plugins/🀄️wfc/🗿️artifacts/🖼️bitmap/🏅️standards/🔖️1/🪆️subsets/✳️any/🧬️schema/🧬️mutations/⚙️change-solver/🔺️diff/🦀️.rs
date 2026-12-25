@@ -8,7 +8,7 @@ pub fn diff(payload: &super::ChangeSolver, base: &BitmapSnapshot) -> protocol::M
         return protocol::MutationOutcome::fatal("mutation.invariant", reason.to_string(), ["solver".to_string()]);
     }
     if base.solver == payload.solver {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solver already holds those settings.".to_string());
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::SOLVER_HELD.with(&[]).to_string());
     }
     protocol::MutationOutcome::new(BitmapDiff { solver: Some(payload.solver.clone()), ..Default::default() })
 }

@@ -203,10 +203,10 @@ export async function withExistingRetainedRepositoryCompilerStoreV1<T>(workspace
  if(!retained?.live||retained.invocation!==invocation)throw refuseCachingV1("stale","compiler.retained-store-required");
  requireIssuedResourceControlRefinementV1(retained.control,control);
  const {store}=retained;
- function requireReader(actual:ResourceLeaseControl):void{
+ const requireReader=(actual:ResourceLeaseControl):void=>{
   checkResourceLeaseControl(actual);
   if(!retained.live||requireRepositoryCompilerStoreV1(store,workspace,invocation,actual)!==mode)throw refuseCachingV1("stale","compiler.retained-store-required");
- }
+ };
  requireReader(control);
  return withCompilerWorkspaceBorrowV1(store.storage,control,async actual=>{
   requireCompilerWorkspaceBorrowCustodyV1(store.storage,store.control,actual);

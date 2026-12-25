@@ -38,7 +38,11 @@ op = create stream op
      | replace qc op
      | append content op
      | remove content op
-     | commit reconstruction op ;
+     | commit reconstruction op
+     | set frame prior op
+     | discard frame prior op
+     | update placement op
+     | update region op ;
 create stream op = 'create-stream', 'stream', '=', media stream block ;
 delete stream op = 'delete-stream', 'id', '=', name ;
 change stream sync op = 'change-stream-sync', 'id', '=', name, 'new-sync-offset-ms', '=', num ;
@@ -75,6 +79,10 @@ replace qc op = 'replace-qc', [ ( 'qc', '=', qc block ) ] ;
 append content op = 'append-content', 'content-id', '=', name, 'kind', '=', content kind, [ ( 'mime', '=', name ) ], 'width', '=', int terminal, 'height', '=', int terminal, 'first', '=', int terminal, 'chunks', '=', octet list ;
 remove content op = 'remove-content', 'content-id', '=', name, 'from', '=', int terminal ;
 commit reconstruction op = 'commit-reconstruction', [ ( 'sparse', '=', sparse block ) ], [ ( 'trajectory', '=', trajectory block ) ], [ ( 'mesh', '=', mesh result block ) ], [ ( 'geo', '=', geo products block ) ], [ ( 'qc', '=', qc block ) ], 'assets', asset commit header, '{', { asset commit row }, '}' ;
+set frame prior op = 'set-frame-prior', 'prior', '=', prior block ;
+discard frame prior op = 'discard-frame-prior', 'asset-id', '=', name ;
+update placement op = 'update-placement', 'placement', '=', placement block ;
+update region op = 'update-region', [ ( 'region', '=', region block ) ] ;
 name = ident
      | text terminal ;
 num = int terminal
@@ -158,6 +166,48 @@ rig block = '{', rig field, { rig field }, '}' ;
 rig field = 'camera-id', '=', name
      | 'rotation-wxyz', '=', quad
      | 'translation-m', '=', coord3 ;
+prior block = '{', { prior part }, '}' ;
+prior part = 'asset-id', '=', name
+     | 'file-name', '=', name
+     | 'captured-at-ms', '=', num
+     | 'pose', '=', pose prior block
+     | 'geo', '=', geo fix block
+     | 'depth', '=', depth block
+     | 'mask', '=', mask block ;
+pose prior block = '{', pose prior field, { pose prior field }, '}' ;
+pose prior field = 'position', '=', coord3
+     | 'rotation-wxyz', '=', quad
+     | 'position-fixed', '=', bool terminal
+     | 'rotation-fixed', '=', bool terminal
+     | 'position-sigma-m', '=', num
+     | 'rotation-sigma-deg', '=', num ;
+geo fix block = '{', geo fix field, { geo fix field }, '}' ;
+geo fix field = 'latitude-deg', '=', num
+     | 'longitude-deg', '=', num
+     | 'altitude-m', '=', num
+     | 'horizontal-sigma-m', '=', num
+     | 'vertical-sigma-m', '=', num
+     | 'yaw-deg', '=', num
+     | 'pitch-deg', '=', num
+     | 'roll-deg', '=', num ;
+depth block = '{', depth field, { depth field }, '}' ;
+depth field = 'asset-id', '=', name
+     | 'width', '=', int terminal
+     | 'height', '=', int terminal
+     | 'metres-per-unit', '=', num
+     | 'confidence-asset-id', '=', name ;
+mask block = '{', mask field, { mask field }, '}' ;
+mask field = 'asset-id', '=', name
+     | 'width', '=', int terminal
+     | 'height', '=', int terminal ;
+placement block = '{', placement field, { placement field }, '}' ;
+placement field = 'scale', '=', num
+     | 'rotation-wxyz', '=', quad
+     | 'translation', '=', coord3 ;
+region block = '{', region field, { region field }, '}' ;
+region field = 'center', '=', coord3
+     | 'rotation-wxyz', '=', quad
+     | 'half-extents', '=', num, ',', num, ',', num ;
 gcp block = '{', { gcp part }, '}' ;
 gcp part = 'id', '=', name
      | 'name', '=', name

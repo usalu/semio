@@ -4,7 +4,7 @@
 //! ONE transform-tool transaction of child-lane leaves on the panes' composed model children (design §20.15).
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
-use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, outdated_pointer, pick_for_tool, picks_operands, press, release, result, CadEngagementScratch, Pointer};
+use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, is_dormant, is_transition_event, outdated_pointer, pick_for_tool, picks_operands, point_on_ray, press, release, result, CadEngagementScratch, Pointer};
 use crate::preview_result;
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_interaction::interaction_by_id;
@@ -12,13 +12,14 @@ use semio_s_artifact_cad_cad_interaction::work_plane::WorkPlane;
 use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{cad_labels, object_name};
 use semio_s_artifact_cad_cad_kit::{cad_pane_offers_tool, CadComposedPanes};
 use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
-use semio_s_artifact_cad_cad_kit::{apply_engagement_transition, cad_active_plane, cad_attach_scene_on, cad_commit_scene_on, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, publish_pointer, result_slot, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+use semio_s_artifact_cad_cad_kit::{apply_engagement_transition, cad_active_plane, cad_attach_scene_on, cad_commit_scene_on, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, publish_pointer, cancel_tool, CAD_INTERACTION_DOMAIN, result_slot, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
 use semio_s_artifact_cad_cad_modes::windows::{building, config::{self as window_config, cad_pane_for_command, runtime_of}, energy, shape, structure_classic};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
-use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
+use semio_s_artifact_cad_cad_model::snapshot::{CadCamera, CadPaneId};
+use semio_s_artifact_cad_cad_kit::cad_pane_camera_runtime;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
 use semio_plugin::kernel::UiDirtyScope;
-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
+use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, InteractionWrite};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 /// 🧵️ The emit every engagement command ends with: the step publishes the runtime's engagement state to the addressed
@@ -96,6 +97,30 @@ macro_rules! pointer_of {
     };
 }
 
+/// 🖱️ The pointer of a click that may not be dropped: as sent, or — when it was measured on a preview the session has
+/// moved past (two clicks faster than the view redrew) — resolved again from the click's own ray onto what the current step
+/// draws on. A host that sends no `ray` is answered with the one the window's camera casts through the sent point.
+fn current_pointer(session: &CadEngagementScratch, mut pointer: Pointer, revision: Option<f64>, ray: Option<([f64; 3], [f64; 3])>, sent: Option<[f64; 3]>, camera: &CadCamera, plane: &WorkPlane) -> Pointer {
+    if outdated_pointer(session, revision) {
+        let cast = ray.or_else(|| {
+            sent.map(|sent| {
+                if matches!(camera.projection.kind.as_str(), "orthographic" | "axonometric" | "oblique") {
+                    let towards: [f64; 3] = std::array::from_fn(|axis| camera.target[axis] - camera.position[axis]);
+                    (std::array::from_fn(|axis| sent[axis] - towards[axis]), towards)
+                } else {
+                    (camera.position, std::array::from_fn(|axis| sent[axis] - camera.position[axis]))
+                }
+            })
+        });
+        pointer.point = cast.and_then(|(eye, towards)| {
+            let origin = plane.to_local(eye);
+            let ahead = plane.to_local(std::array::from_fn(|axis| eye[axis] + towards[axis]));
+            point_on_ray(session, origin, std::array::from_fn(|axis| ahead[axis] - origin[axis]))
+        });
+    }
+    pointer
+}
+
 //#region 🔖️EngagementSubmit
 pub mod engagement_submit {
     use super::*;
@@ -165,7 +190,7 @@ pub mod engagement_possible_select {
                 inject(session, doc, pane_id, window_of(ctx).as_deref(), &ctx.interaction.ids, plane);
                 runtime.engagement_step = session.state.clone();
             }
-        } else {
+        } else if !is_transition_event(&payload.possible_id) {
             runtime.engagement_input = payload.possible_id.clone();
         }
         engagement_emit(doc, cfg, &runtime, Vec::new(), ctx)
@@ -206,12 +231,16 @@ pub mod engagement_abort {
     #[dsl(keyword = "engagement-abort")]
     pub struct EngagementAbort {}
 
+    /// 🚪️ Escape, one layer at a time: a running tool ends and the selection stays; without a tool the selection clears.
     pub fn handle(_payload: &EngagementAbort, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
-        runtime.engagement_input.clear();
-        runtime.engagement_session = None;
-        runtime.engagement_step = "Idle".into();
-        engagement_emit(doc, cfg, &runtime, Vec::new(), ctx)
+        let running = runtime.engagement_session.as_ref().is_some_and(|session| !is_dormant(session));
+        cancel_tool(&mut runtime);
+        let mut emit = engagement_emit(doc, cfg, &runtime, Vec::new(), ctx)?;
+        if !running && !ctx.interaction.ids.is_empty() {
+            emit.interaction_writes.push(InteractionWrite { domain: CAD_INTERACTION_DOMAIN.into(), targets: Vec::new(), merge: protocol::MergeMode::Replace });
+        }
+        Ok(emit)
     }
 }
 //#endregion 🔖️EngagementAbort
@@ -234,16 +263,20 @@ pub mod world_pointer_down {
         pub ctrl_key: Option<bool>,
         pub alt_key: Option<bool>,
         pub meta_key: Option<bool>,
+        #[dsl(coord)]
+        pub ray_origin: Option<[f64; 3]>,
+        #[dsl(coord)]
+        pub ray_direction: Option<[f64; 3]>,
     }
 
     pub fn handle(payload: &WorldPointerDown, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref().or(payload.surface_id.as_deref()))?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let plane = cad_active_plane(&runtime, doc.snapshot);
-        let pointer = pointer_of!(payload, plane);
-        if let Some(session) = runtime.engagement_session.as_mut().filter(|session| outdated_pointer(session, payload.revision)) {
-            release(session, &Pointer::default());
-            return engagement_emit(doc, cfg, &runtime, Vec::new(), ctx);
+        let mut pointer = pointer_of!(payload, plane);
+        if let Some(session) = runtime.engagement_session.as_ref() {
+            let sent = payload.x.zip(payload.y).zip(payload.z).map(|((x, y), z)| [x, y, z]);
+            pointer = current_pointer(session, pointer, payload.revision, payload.ray_origin.zip(payload.ray_direction), sent, cad_pane_camera_runtime(&runtime, pane_id), &plane);
         }
         let commit = runtime.engagement_session.as_mut().and_then(|session| {
             inject(session, doc, pane_id, window_of(ctx).as_deref(), &ctx.interaction.ids, plane);
@@ -277,14 +310,22 @@ pub mod world_pointer_up {
         pub ctrl_key: Option<bool>,
         pub alt_key: Option<bool>,
         pub meta_key: Option<bool>,
+        #[dsl(coord)]
+        pub ray_origin: Option<[f64; 3]>,
+        #[dsl(coord)]
+        pub ray_direction: Option<[f64; 3]>,
     }
 
     pub fn handle(payload: &WorldPointerUp, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref().or(payload.surface_id.as_deref()))?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let plane = cad_active_plane(&runtime, doc.snapshot);
+        let mut pointer = pointer_of!(payload, plane);
+        if let Some(session) = runtime.engagement_session.as_ref() {
+            let sent = payload.x.zip(payload.y).zip(payload.z).map(|((x, y), z)| [x, y, z]);
+            pointer = current_pointer(session, pointer, payload.revision, payload.ray_origin.zip(payload.ray_direction), sent, cad_pane_camera_runtime(&runtime, pane_id), &plane);
+        }
         let Some(session) = runtime.engagement_session.as_mut() else { return Ok(Emit { ui_scope: UiDirtyScope::None, ..Default::default() }) };
-        let pointer = if outdated_pointer(session, payload.revision) { Pointer::default() } else { pointer_of!(payload, plane) };
         attach_scene_and_result(session, doc, window_of(ctx).as_deref(), plane);
         if !release(session, &pointer) {
             return engagement_emit(doc, cfg, &runtime, Vec::new(), ctx);

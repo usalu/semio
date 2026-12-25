@@ -1,0 +1,12 @@
+{
+  "sensor": [320, 240],
+  "orbitPositions": 24,
+  "statedFocalError": 0.04,
+  "streams": [
+    { "focalOverSensorWidth": 0.85, "quarterTurn": false, "positions": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22] },
+    { "focalOverSensorWidth": 1.2, "quarterTurn": false, "positions": [1, 5, 9, 13, 17, 21] },
+    { "focalOverSensorWidth": 0.85, "quarterTurn": true, "positions": [3, 7, 11, 15, 19, 23] }
+  ],
+  "sharedLenses": [[0, 2], [1]],
+  "expected": { "maxFocalError": 0.06, "maxRadiusStray": 0.1 }
+}

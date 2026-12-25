@@ -1,0 +1,4475 @@
+{
+ "entries": [
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "89fa2ae0e977c7dbc991b1809cae9cb1430856f745f2d560b0b0f90fe58aa241",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "9f9ffcc3201949f3a3b45ff6d4a51c4ba37d0a1357912d5ffa279c61b6f4cf4d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "98fe8ea5d8bb3d8cdee7105b2350c44245d0ed9efa9cbd5fecfa4ddd6d1fd422",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "c81cf7625ebb7cfc1a9d74b13a47c781db6b8b5bbc8ba2e2b532a88044b2d9a2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "66513591a8d49bcd82afab4bab3b8eb477cd1f107625a5368d6e1c76aaec2880",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "cf7ba883102ead63568ae53275719bfa4d2f35dc2b5d1c40aac0779626243fe5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/package.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "4873310224f14e39c4836ea4f617c16f6408af7615a63045e7c71b36cccabcf3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "7a1809ebd876ebc1aa8268b9feb03c206870608dc705baee777b71207f938240",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "7097c8f470781b433db3af8fa20223d32eeeb993b1f3a9e7402779ad87ae754b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🏁️checkerboard/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "20d396f9158d1d576bc2409221af33ee9faaed994983c2b276b2af6f0d962571",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/⚠️errors/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "7237921186ac8fbf7a8b8fac983ad171757cc7741a60fbdb153b26ba59d5905e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🧪️tests/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "ea955457ea54e9c90c795891b63a20c68e3c5f3ec1101726f3564c1940b8fca1",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🕹️transform-tool/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "081919b169ca3a88616b1b37384bad393b9b4d16811e212008987b257c8e695a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "00196072e6a6f50c99884618c1144e7ed751b1d25d997c631d03247a40e97887",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "8ab010b83beeb663d5e34b73356a09971087ff428dac70340773878d093b5b73",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "4bb6144092f31dc329f1fa1c8a62a682f724eaf13347de8a72f13967d5725d34",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "9e913e0ff0d5b428d21299a3870e4d4b27c944921e3de612b7b689844ef9750b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧰️support/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "624b121196fe0b3f7815c627c904dd7a089d16691d8e8dd914bda529fb24625d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/🧮️totals/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "f9385bd81a471bd23dbc46bbcd3bb05f0d5b044d88681a8a1abe21d048bca0f0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/🧮️totals/🧪️tests/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "dc4ddbdf9a5ad1a44634277546f0212db6ae330c596e7ea0b342e3156b27825e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/🧮️totals/🧫️fixtures/🧮️totals.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "d4121440378745da1a9a5a12da85f8b5c4bf65fcfd77cef76bb2f77fd34f95ad",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️raster-keyboard-journey/🟦️.tsx",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "85bd9f657731927f9cce5beb2db0c7e8d6d207685dd08fa1b803ac458b389f7f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "572f645e06fe9f7f1ebdad3c269952644b9e9c3a45843b6798d444898d4ef0f5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "36dce545046b0b8a3ab6cb44de535e654c61b1e7942640dfdc70a0ed8f0ef199",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📍️PointPlotHost/🟦️.tsx",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "58b8c8b5c021e9773a94335790fa4ee11ca08cb111c1231081322cee891e69c9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "76028d443e9633ed946c80683eb2d5e7860d76fba29422c137abcc15bbb29bf4",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "c0124294ee0a993f0adfcada89e877a2cd3d2186959863988490cd66d2a973e7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "548f486e20b194a5332070431d01291baa2f298f53b4f5a52f3e1842d1dd0df6",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.tsx",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "6c174b4d1ce07abd3f4c32620e323dad5745337d332b5ab8f8d23c759b6e19b8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🧪️tests/🚧️supersede/🟦️.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "e897e7cadeb84c245cd6af3521355820236a0ac3543f55aeae46f6d04e500e65",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🪫️receiver-idle/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "5a4eed8d244c88f005c5010023c8e53094b2409e0063b7a236afcc88cdeb58d7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/🪫️receiver-idle/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "4d3f2ee2c5bdce2fd2e18cb7ce018838c7debc85a9db7237c1963bee977a2c9d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "34057ee7504ad0ab54da47e07577c61462ea09f010bc69f7f3d9a132b793e7a8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.test.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "2cdf2d50efd5473a4936f9c1f5630a59c4fefd216bff569946209a8ca52dc0b0",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🧪️turn-budget/fixture.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "700c65f0af6cbd808e11f3d4d513ea82125df5ecd903c99398aec11e2088335c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "24b7ee50283cea9d9fde242e48967547407a9b42ad16cabd629bc4f36188ebac",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🖼️image/🧪️.test.ts",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "aaac1bbd930ac101dbf8f6f0ecf83d97033348ea6042a2df42aed7905d108902",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🎛️selection/image-panel.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "c3eab30d55e7e1c8627cd5924e4639956f241f1ccd779076860f085e8032fa43",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "98b4d4fcb842d2251c5d186b1286a87febc86b00169621a9591de06dfa73e348",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "e0eb8606487be7953c34378280ba7ae2e28410efb8bddd0ea47f24ead7ac6088",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "ce1a563239dd41e96cce587d873b7cecdee1fc7d97526aa8253900ddc73dfb16",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/fixture.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "0b58692ac9f17d099a7b5c36e26a7c32782318eb882306092f4949710b52fbfc",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "63b9cc1f21d032185cb2343ee3faecb2cc2a8ef25d6f51b31ee6e3c4641b331e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "11e79c71c0e2c580445951d1c34870bc9fd379793bb72f0974938e1c670dbe06",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "fa96261145a4bfc10c5b29ba8114d303bb3b3d3e22ec97d1919b6e0f66b10ecd",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "855ec2e6384b4e44b366363e90956df78ac496201a010f7c21f2941f3e60122c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "73278314c669fe1f664b5cdb61af8ec36fb4b2c8fc05425caf887e902fa205b7",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "b8d684662b53cb7a0756957b7f7e6fba5abf1446e31dc3870d143fd3eba8cd4d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "a4295724bd06a6de7f1132a76717d018ca206662e9e45dd76ba25528776ab2e8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "b5c434b0d0cd54cc1a95ab6f167b6999d19280c76804deaa99a1333bc0379f3c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "24f99494cf96f6ac5ac9b454910fe8282135e3dd830fb4fd89a78e7c7df0ec68",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "f2f6ca1a0dddddc1765d9d26821d0c96fcbfdd1939cdcfd59c17b39394e22ee9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "6cf8142bc44bf3be7cfcf6157b1058d48f766143e0295d6778da0fc4470cd0d3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "53b6a7f28c6643efec51296211f762a2f221207d681f5d9c249df3e753e42488",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "f4819eec8ebe688c74a27c5fea06d29fd83f6b8dd3ee6e467ce57c8044d50b77",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "96f933ab4a2b6a5ebfb4fb15c7786d16a2510728e8855ca32327b67012bedc13",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "75c634e2a9109c9f463417ea3d0cb64f0b6582a3e6a71c7dd3ef8641fc14c16a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "bef3311ab3758fefd21a638166d70140c832c3216404914710839bd426850110",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "a43acba801173c6a2a8085ad6a2a4bf3336c3c6aaaaf105b72214987c25a2103",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "16a12ecdd10e9249b88bba04469b7cc60ca227b869d86794d629b77362dc23b0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "7e9b0880786cb13fc9092454e6d1e9dfcc3ade6cc3ed9f5fb5e9e19fe5591881",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "9cb0ee5baaf66391e11c1dc205bfd7ec7b80cd51e19b86879fe51a14115be6a2",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "22fb13e5a584706923575a5251c60708fdc777fb4aeeee87db81462d187b9e49",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "fc871fd0748561d668c15f14f1fdfac21f78823b79a1b59c76144349657a19ec",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "189cc80e1ec39bd7d693d84751b979ac5dc7ac2dd5087b67830a2bc44d807ef6",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "85bfcdd431ce705326a41fbb5de41f74c7a5e89143af52d22d3907350272c790",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "4f33c95f91ed9d06ae90992734045096fb346c305e1f4de64a3d19ecd5312716",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "446ac346c06343c69f9369c9b092fdee00caaa27e5c36098b1936a3f58ea6e86",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "57430c5ba28ad229154b4a6ad8848d5893717972e211d1427c85c329baf7ecf9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "f7abc7f26fb1d2f02f2a752c494a744669f55b969d92b7c41aceaee9db4495bc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "d5816fb6bd807a754fa03261839bb33a9b8801cde1e4e36135bccf14e61569f0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "bf5ef29e964cf33a339c1c60c8f514c0bfed2bd0ae8ee820e8322208792b0abf",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "ae727095b04a429647ca4d3f75dd3f156a3b7c153b2f791b30f9e672746c4b59",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "d9388d16b45dac3d2559d9041a4c819439262ea49f7a51f8d59f38b780f99dee",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "8c367028ca868385d65fa3402db75866c0e1dbd96794e7abdd318b093d68e5b8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "d4bfe08f4ce12c458efc356d1bd9a68159857dd21c78e7611cd6bc05173ee961",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "cdc6dd5a669c11060c198dee3d6040d00a37787d3413c7688870690513bc11eb",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "63cbe7b798ccdd91f1e05df13926e319c69494c67f99d2813af43068a6785acc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "98c70acdf497e922efac0e31a2975d6768fc6852395c7f1b9a419d7f310cd7bc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "387e470dfb22c8bd57f18f53dfeb754c7c2db4e5429858a7e59c1f1c793fd451",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/📋️project.json",
+   "action": "new",
+   "part": "a",
+   "live": null,
+   "result": "774676181d6f047fc02982411bd3631e19ef19c28c1356889342d2c7a54cee80",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "d1cd4ac29562f016539e956a54c7ab79145d60caf69dc59f314807adaa485f24",
+   "result": "4e37a58dae3f0e7c92de8cb2df76d624c2fa047e76f8448d33b050df58e69360",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "110f9c71e1a1186abd822527d5b49706bd2210548a2d4123895c3233e5a268d4",
+   "result": "b0ad1b53ee4811f0568f5cb7cd548fb8eb536e86ba93786f91a246fda457909f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "d0c9df79145612eae4b8ceb7ff441d67b0952878e2d567142dcdfd7c1a4e136e",
+   "result": "9f8d8e15bb17bb7b9a5d5a6517a7ea4e35e105cc962211af0d09bb724804fa5e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "f86a4ab749e3e2ffad350d544107dd819422697d5832f92393514314cc013619",
+   "result": "add5b65abf758bea30b14e2ed705eefa270878cf7edfaac2b367cedaaa07bff1",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "96ebb21bdc670ae0aea53554c3cbdeec318eb52817b779cceb3f8d5bc382eccf",
+   "result": "d93bc493b25fc389fc31cfaed4b491f64370e82faeff9b7b05a0c961c187172e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "66a58c9b496b0c6f916ba899381123e4a5d5ab5dba899d6a95a811f7ece50f99",
+   "result": "1569ed68d0a6fc75082110376888827b34dbbb394ad3887a5f6dddbffb4cfb71",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🔘️controls/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "068ef311d612d379df14d581fede7cf9a605ceb4f4d0d1afad41e8dab0cc6642",
+   "result": "ac14a5f030b5f4e54b876ce3dcc747b14234f0769d8584eb9d717e5e9a41edf2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "705d23e8203c844921c856e485337d9dc6ac2c1052c04d733ba02922aacb43c1",
+   "result": "933ade1b5c14e95148b467b406816100201034e6d395b644c371bbe842213b34",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "96498b5293eed7da75b26aa9f7e6a9daec5f4b3c0f737dafebffe3380ab69f25",
+   "result": "34b88ed7c3df3692ba4569f968f01362a600d2058c6aaac69689ca9559a9ee9d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "ad9cf7fd720ba1d01202b707f34e1a62dc9aea0630c6773d9e5d74b719909f7b",
+   "result": "7c38467a9e47af61c82413c3841bfe1bd3e7bdefde61bbc7731952835f546931",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "5bb11d09840570238e1298c808b351db9218aecc8dd0962097606942d6525958",
+   "result": "2f5f4c8b481ddba3c79b28b78ffb980f4d5c9a261d4af98cec94fb9bb04c024d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "075ebbb615090c6a57535463e628ae8009253cd04ee9443d35879ffc12e7872e",
+   "result": "a6eeb4fb126c9b85534d04d3195d2d68b062d20bc16aeb9a64ecb0c082ccc10a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "cc38f58c68c2031ebfbdfaa34de51c403ba51311b444f2f01a732f8288870ce3",
+   "result": "f559d7812b8a7c5a344406403704bcbd9c70880813cf9b72d14c5c917b251b00",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔗️engine-attach/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "1ad3662f8cfdf75059f2e1ad9b29b6aad3dfdad8170db18550d4927c1e05c146",
+   "result": "b481e8669375ff06d08ce8bfbb9b9e8aaf639fa722c67e1bf7f312767ec3d8f9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪜️engine-attach-tests-2/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "259ec44fdd4f4946d03102285835dc4fb057c17c4f7441cbe11f385a97776932",
+   "result": "30022749f7a3af6ed1b7d6217036b6d1ff6242717ca50e01443ea279e4a2b8b9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "778d8c298b57be49b91ecda6c120ff2176ff6f0639ae88f2a8477112c484f45b",
+   "result": "a2d8ddfb3885a98eaf0ebfe77053a79341b648e33cd00ded5a11116bf617046b",
+   "merged": false
+  },
+  {
+   "path": "Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "f08aa5ddf7a4faaa3217cb284489a64a00ab4da5fbe72aeb6a76a1724bd6fe20",
+   "result": "69dcb44e7b676420ae8f370ed132ce977312b78ee7b26e21af87883e9eb1e922",
+   "merged": true
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "9f72116807c94e68d6346d4ff5e6616b93f4395c3fb74ef74227cfd54b860c1a",
+   "result": "2f4c80dfbf261efc6f41b938f2cd32dae741a0a1f3aeb583dcbfd5cedb984117",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "8a7677d22e8128cbc1b2320ce496bfcc665c849dca5060702534cdc16d98b464",
+   "result": "feb95017b1330e47c749d55c85f0603404447c3b1078d01394e299438b315cc4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "b44ded3a67b76305e06d924759bb7f864575963eb6911fb8129967ef4f21a225",
+   "result": "04b0cd8b83aed278d60e32b03602e04c3b330e2d0aab570b81bb272f1008ef29",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "89c1be14f62d02f83e71a893e549ba266286b520fab758a65c304e412508191b",
+   "result": "0a4b5db4a47f51997616e403c4e53f5ceae89fb78db59ba983ddb40f905a5842",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "712516563e12cfe1b7fabcf19e4fadbca010e64818dfc12a36cc5bd5d9c4bcaf",
+   "result": "7119c7d059effb9d4f76e0fe3c20214bde95fc3b03a760db45ebf15c9f3670fb",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "3a11bb6fdb6ed47501cad0610f317a9042c2ed8babef2c57a0de196eb746101c",
+   "result": "d0166a00183daf9a905a02a2b65a3ee2fb641d7f5fd930fc5cffe8b17cb086db",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "a011d2933eb780292587c67d058f63d8a93a9ff1d4ccac2e2c615a51722dc7d8",
+   "result": "8621558868c0bd9d495644ca91f8a70cd408f8d62d5b64cec968b5b7e7c9e8a3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "c21074a7b92b3d27eed4db921fc391e45fb926e094bc93c599ceca0378d0ce4f",
+   "result": "6957f22b89598967f5a3ed43c3d225a5de26cdaecc3cc5cba931805ca3b92341",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "fa86063e6edb1aacd4aff821b1c762154e1079b7635c096cdf9374dac326a162",
+   "result": "ec6c11ef26e6c084aef0f7b2074a03eecf594a2efb226e369a425786df42ab77",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "eb402b96d55c4b59bddf04b20e18fdc5fc7eea19e39a12a171d1bacbfc2d420b",
+   "result": "1087ed133b89c82aa100b53e2f2004701d40b70fb825a1ad8af2ad4b77adbbad",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "2a60df6bc2890be203fbfdbf1796b34893ef597e10c8ff2998dc3abc04226d2a",
+   "result": "eadb9baac849a81957cff58431ad5f1c5378d52083e3bc6fa2a7a9d34eb6dbde",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "efb994d2981eec841c2115c3247e7258954f31802c405a882612661d2edc787e",
+   "result": "01c8ac0640587957b74847420801051397f591aa6f8a2ff30c8e90d91813117f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "7759e4fc3eb305778536facf641bfedeaa7b49ebc3d348318a90764997e81bb0",
+   "result": "64f13b5421d1ef1129a10e54493138643ae6f29c56f7735a362b3bd283b086bf",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "c7064d63cc3a97d098d1b46012e9798bcbec77f0e43b299f9849d72cfbcc335f",
+   "result": "a3f27cc6fe87f17a89317a927c67ba08c1ce5c087729c65538a543525e78fd7f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "7336d032bc8b338f756074a9add50c6c03de183cfe814514a74a43e29a99cedc",
+   "result": "d47f9d74ebc9af1dfc34ab4d949a07a98c8311777dc0551e10b4588f5ef51b00",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "d23f2130542b05b7e85434367c75c5794d8424bd51dda5bc351818552cf0fc57",
+   "result": "f829e5fff8b092f264472a831f639fa7e3eb2762ca887c88cda4b133d17d859a",
+   "merged": false
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖨️raster/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "fd8e472dcbb252c0d86323b15be4017105af1653df530cb17eda7cf239bdae0e",
+   "result": "90632ff82484314d013753810be099a017809c17613191bec4656ae7c46990da",
+   "merged": false
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/📦️packages/🦀️rust/Cargo.toml",
+   "action": "replace",
+   "part": "a",
+   "live": "3777b88ed434473f086c213faaafa477b8bf12bec6a0650045b14793d261776b",
+   "result": "81e35816d999c41b46e2488cd59481d40d1c2d06ed6b9cb1123fd36356c54abc",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/♻️retirement/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d56b29059b2a7b34417fcf4756d0788f37894ddd8f1cab52d360617cad461fc1",
+   "result": "b14c7c8be54a89645b8855b1d7dfb615b89a521678afcb587f33a9e2da7c2a40",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b1f735cf0597cd91006f1677402f6975314b4fb3503c534f24d9fc713f8cc089",
+   "result": "179a69318cbb1405d2134ee392b4791b2885c45a2cad32f99ea4c0f2e144e660",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/↩️inverse/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "65b4305a64865ca44fed1f5b8d469301d0e0f385a2ee0ccaa38a46d361c89da0",
+   "result": "dd1b88c21c1f3113c89f71053d5e9c13892fd84de1f53f04adc8777d91aa2852",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/📜️demands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "47f4a958a15dff821c7b3ddb2d23b9db35c7c24c56934e5887f284b80253547a",
+   "result": "59f4c3f73be7c34559a90c4fc14381a8f8a364556123ff5eefb4e3df15098b55",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e21b50f4393feb31f8247fde73037c145604c56fecb6c5705df5c6c6d06ada76",
+   "result": "1448d9bb6b98c36df9e462176db133c412e3d2e892c6f24174528acd28597939",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/pixel-work.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1b5750ee71c2e514fd96cd5cadd6aa553f80022a302f3a84f2e39621122ae0cc",
+   "result": "41fb46d217062d9803207ab4ca6d354a2995c4bc6e757b73ff8479903de937af",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/stroke-performance.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ba3f8dca685868d76afc8fc38b040380dc2d6f6279b95289e80dc4aeaa74d7ae",
+   "result": "5fd9848ebd53fa4216c08fbbe9751eecba26006943f972b69de2ff8018b98a09",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/undo-regions.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2c6729d7cf92e776a597ab7d9e9963c12af572ce116e2a0088a25c0e4ca9b82f",
+   "result": "0d5905215dc4ffacb736c9a44dc2a96762ba5a42bd2a9850ecb69dbba946f280",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bebebebc2d2eb3bc349785e339e25c3170ab0a921538eafdd1f6566bd86713ed",
+   "result": "7bd9051f05229ddb07c9fa00d8ba04ab5ce1bc0ad727af106db4b408418c4f57",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧬️snapshot-clone/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f5a206fe0201f636a086f1caf7c84c67b3ddf1f70abb3a9d135b5021db0b5f2d",
+   "result": "d3c7be9dbf0478fcf2570e41e116f896f9e8a1293f50c4d5c6f6b2501e4cfc12",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧬️snapshot-clone/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d4f51af55fd99b2270d1ca5e9a541c9518842c0a59959fbc05d32db176513d2e",
+   "result": "1b4460777e0dbe516133ab110df92d094486aa7fa02aebe1cd45cd4a1e75b8e2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/⏱️scheduler-and-scene/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5524ecc5601dc06a2409130283e57b562dcd1efe29338cb614f86988e52cb701",
+   "result": "0fc8a79a10f8ae1f5efe991a7f7e871d38d2268150aea060778b7aff0625d86c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8dd8f423d24affc02e6b3c13e92cc5a25789d11e91ef77c914a7fb3db3be0195",
+   "result": "3aa06325f4b54a5b9c15e81966551d69bd0dd7a113dac053a5d7ae162ca81be0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/🏛️kernel-core/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "65aff41231bdfde2b5c8934dc1c7c543e02376eac36249f4c4df0532ab658b00",
+   "result": "68a75b8a56fefa67d4aa6871f2e023eb294a1cf6d221cc76baed205d2142e030",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "1f50a8b5e96c43f622623104abd8742ac9113e67559373fb2aaaefc824950eb1",
+   "result": "643dcdee0859315c65e9b297a0f1b105f14726054ce575abf0334af1db4dbb10",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "28d8d57afea7857e9259970708339c35305e5e6ab6a9e2ae5a97ab05fe3ea8bf",
+   "result": "75d404b214284d3d49e65300585d46aa8432c7e56a22afd393136aa3294a9813",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "6fb96289861d4de50b238e3472726572bd1a37eaeae77c90e40968a833581239",
+   "result": "c9019f072de26f176077a3ea2753c8ed7d22c97a1e523e0edc886f9567e63012",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2b747357a9b890222799d4ed975608b93bc61f3facb6aa73fe347ce425b9ad86",
+   "result": "cb701fd7a5ae1d0fabbf6bd4ed4d2dd3a6c59c460b05994bdaf85ef7a027e1e7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f91574bf1f0d3da83c1ba38a1c152e0f96ff7bfb1eeda2f3b4bbb9ba9b85141e",
+   "result": "e26d1a9fcf49a6f17367d14eb0187e66e382dc1c8c6dbdca1a1f538d58fd9d0d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "748aef94679bd68f9fbbda4107771162887f2729334a03a407d8ae8d63dd0619",
+   "result": "9ce8dd8cdc5924da8d8fd67b71514453ec8fa4673d35d48bec0455696f80a664",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d43d9fe04d5ea7020217cf44ba4d6446cf59eb113d5017bb5e0b986acbf032cb",
+   "result": "9821f9e91f78ff6e15cdfa0216543c4b8650ba38ef833f2d9ac941cec2d7fa74",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3bd5cc26b1782f9d3631c995d78dd40248e1f63a58d467c819316bf80590d099",
+   "result": "3e070ecf4e3655034d5613fda31ab45a24de85196e245123892d3783ed15f2eb",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "473816341658050cbac895c3a363d41cc1a608e16fd73d9ceb41987b84cc4a02",
+   "result": "ade073f7666d299b939a61634bef064260d1bdc6f619e8d3034294d66d232d7e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f7f0a4710eca45eedc08bde2a120ff681fb3f168279d961bf8089851a9e2dd80",
+   "result": "6ca69804334927dde3b642902635bbb8b31a4c43c880ed167899488c39d1d3f8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "db922c767e3ccaeffd33aea0caa29d5d2b534700181b4e65e0919311c6cef5ab",
+   "result": "79e6642b61557cb3b3d5bb093513eb9a417567c394bd5f84a9e81f6716726d83",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "38bcbf2a14591916726357bb4ba21616a16f61c27016cc78562118268193854c",
+   "result": "6dcc6fd9eee72948ed936273ff1c6576d20fb2644a4ee40a19995ea3081ca6d2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f8706d2e291217fafa4eeaf4874a44a1dda80ccbc3ebd124b753256e7c9522f0",
+   "result": "c8feaf9b1c4722d85dee86f306534e71f7ae4c17f847f3f08b7aa5122c1228dc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d81bf00f2f5b5c4098b5cbdca3801b12dcdd728502198378f4e1db52fd75cc7e",
+   "result": "c1bd02b1586ad450d2dfeb45ed2f69f495322303a91b1d75c5b4c315e0c811b5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2a39506a7a9a41caeebd9167ff1f7762fbc6ea7623b286c8b706e3bc36d65d5e",
+   "result": "a4db8aa2214271e13bf09a7f2e7020919e488c9fc64e1fc1855043aa2e1ba760",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "56258e58c9249c148cff9a4d71dbe9cf644ad84032737b42f99355f70a8dd0f7",
+   "result": "0dfc47ae19910a96e2d43636c321df638883ce7efec17b1022f33996bdd2c621",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "edcd3736bd8afcd967e5922c38495d6ad4acd96d7bb32e8116a58b4746697494",
+   "result": "d8a8fbb312b9fda7a169428b28f617abf570ceef325779fc77e9f77ef082d71e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "d3542c24ea58317ff0ee06955dba1f649abe5c6ce52a84d81854a7bf90bc0a8e",
+   "result": "213191a32fdb478e93531ebcb8e0ad420d4efa858710130a7c5c77cadbb505af",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "31120e1caf4bdef6d83c2b8adbd189213c52dce74777c1f1d3a42c31404b7bee",
+   "result": "8a7d085d513bd2c63db421aae1dfa98b3a9c4908d657d8d6acf2f8d82187617a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "740f50da46fd781a30719a2b50d9f25ae3deee34406f784c835bccedcd2682c6",
+   "result": "c515c8074f8e6e05529f120d72350f5380be89adccad3d603df31f5ba2b75e50",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📷️png/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e6051e03cf8b961282a2b23ddc8e6027928f7544bacfb7a385ab93b9234dc872",
+   "result": "42cdeb96ad93084c187468f643a6ce96cda9e3fdb3c671cd12041d71493f96c4",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b96f4bdf1f1019fb98da05f5a17f7151475b53ed877df2b5976fdf8b164c2307",
+   "result": "5f33b20925e951062571d2f2716f97139ab1083ae2e619c0cd4d135c4dd53ad0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5291b95712a226b5af9107ffcb8d75b3eb11cbfbc6ac6ca0f50afcf53ca4e63a",
+   "result": "a617e6fd7150b6304d4de9f4f263a9d60a6fd2e08d3fb0aa713623d0ecf2c7ec",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "f0b3191f1929b75b2f6d3dc9353c5ea330526fa23ef1441a17bfa526c43d1281",
+   "result": "a4743f74392cd9f1e07e1030b68842be922428327eeb16754aec6dd83b36f1af",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "15b65f933b773c3fbf43ed2ae0bd2cd72a875d465740071e9c0b7af45a8e0456",
+   "result": "40c5c0d9a2d7bb485aa793d17a6ab025908bc66233b2e07a2582cf05cfe58e51",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "039910dcfb84e376866504b0e0a6f37024b8dedc3684038548f5158deee891f2",
+   "result": "86e46569e9fe3f32a632278d29a65472bebfb9e1b70ecaffe749203b2c832b6a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8dbe07a76e32d5e1ecdae3130a50c8a2e2474321e510ea604b25b81f771ca1c3",
+   "result": "ebb7bddbd3422a3c60129c3741e38c78e1346dfeff54991ee99f5ca443b58c5d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "c496998543cbeb98db1ac9644dcd8e7448c871d4c400f66965eebb6ea0c92af5",
+   "result": "60ef25b2392fcf43ee28dcf22ff6d129da3d83e49f8409af7b8436a7991e48e3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "67a3b1f97164c3cfeaed8b1e2e012877c3bea1482e52eeeec508c11a5e024a3f",
+   "result": "aa227245f46900ac107fcb3a0be4fd5631cc73f34e25bba5c878ede70e14f9ae",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "7662f9fb79f11d1fef042bd6c5006cbffe0dcd527e102318e6a35d13039dbd16",
+   "result": "a7f8f0fc33c15d2e768c3aa9b138d94bf94c790ee59d1be30b7949ec51ed55e7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🧮️png-filters-and-samples/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "506c57608a8505b0c6b4f68a6dd26cffd2bb1c018c2b8f797800e8817aa004d6",
+   "result": "e00d9f71c421c925014ffef83f5d4709a4d603fd175b687b83121c8b77169600",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d69681ca49a0e75d02f3e5ef7c57c481b1b7471d987e7b116e29243fa0cbb4c4",
+   "result": "cf00159f95b2432d29a7c7bdb61d19b1f9140c40c05d78e93684105af0ca408b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "413dd79c524aa5355896e87196273659f8d228459b751b0b7e8ef955d3a07f21",
+   "result": "2873d2f76717714f12c88c45a3145cfa849ed2c93853546114c4d6704589079d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🔲️pixels/🪞️symmetry/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1c321d9af6e89fb27bfaec246558539c4053f4aa110bf21762b8890b153180d7",
+   "result": "c23532e663be3672133f6c3bc27a31140cec573279f6fea625d3c7f4ac216fb2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/package.json",
+   "action": "replace",
+   "part": "a",
+   "live": "2dc2a52c8de00df9c65fe3dc9d0474da28323afd9900f7fb889a933d28b442a3",
+   "result": "01b2112f6f31a0d0f75a80085ee37629efc3e121c07814b30122174c2f1c78a7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "60d67d3e61cf97e3b8aad939623cbe3327f7f0b76f9b7c1a7508e2d8dc6383ec",
+   "result": "1ef6d6202ed0086aaede3a8ceb92a83c25820558aa6e39cdd9c7f7f0fd00199e",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b29e0550b8dec70d6ef3167476ca3fbb255af7209749858acc57ca2be1dd1395",
+   "result": "327b7c2fdfef1db5a87e0269d5c52057202415115ede3ab2df83779f53bf146b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧩️node-model/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0449c6cb6deb1d519ff8a8b8a2362392cd818099b2a6043a2bfba8d880240fa1",
+   "result": "d8229c6b99c16f8a01fc1584536c19e1cc737e8909b45183aa48cee3c3414374",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🌲️tree-item-nodes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "37dbb6387292ea48d881027ef6290723fc2c30f150be73ecd05bd4103f5f3087",
+   "result": "5b79fa1301e272552103fee9d90935172914e842bb6e1d7b4780a2e7cf4c2f65",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🎞️media-transport-and-node-from-record/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2e8328454129d36c793b6937b32fe082c7dfec36e5ce9cbc50b4df1bc193c22e",
+   "result": "bb4afc53dc70816c2fde43ea2b2514b4059769603c7a855e68d990463d9515c6",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🧾️record-routing-and-actions/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "7f97c19cab3e4a720830264f8be34478b6c938ba0c598ee27f6912e38eded33a",
+   "result": "90ddc489edd043cd68c58ca7f88de8aa1561648369bff889325e0569996c3ad9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a45ed944a1b375a16d65a3e76c6d9aa7e5120a307d042569c0a8b6071ffba405",
+   "result": "f797d0172522a2119d9c4ed1d6be81c4ecc5cc0c12ab7dffd13382e6e323081b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🐍️.py",
+   "action": "replace",
+   "part": "a",
+   "live": "0c04445fb63952ecd63803b04e17553b1e4af89da669f4ec9706be7dbbefcbb1",
+   "result": "d47c0811f80b3324ed0c692b44814751c5b0595132151e606b1528b571e453b6",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "86cf4ec26ae5be2290b64313293ff3f695c0fac3f0fcac702884b5605caaf079",
+   "result": "c0565348e31093cb1d452a1deb0740920e69a7ba3790cc560edce1a349b23e18",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🤖️generated/🌓️palette-theme/🎨️.css",
+   "action": "replace",
+   "part": "a",
+   "live": "9993c825f346255c3a33a7e358edc36188f927910e6d845a805efc54437f3ed7",
+   "result": "1e7b3444e65bc074d680239aca600a4f9a756fc3095ca7afede0228d0c8096c9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🤖️generated/🔤️tokens/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "1102e930da4a57d831d788187402d16ebf929891cdf02fd6bd58e8710e535743",
+   "result": "27401afd22c7d62fd2e458da98415bed93972fcf9d691623073f72d3ce3ed9ca",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "76e33f459506aea5cd2ded852212351d9c909c58ba78ae26107f7e293f5e8b31",
+   "result": "5e59f609f7db72cebec5dcfd76542868986089f50e043bc009bf668cbd79a674",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "ecc77cca3d720b56893251c4d9d9cb4b70cf06759f5e8ecf706e548bb2ba4b88",
+   "result": "1548abe80d6ce9a59466add0f6488390a93db943a5d907eb9ce20e03b35d6448",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📚️component-exports/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "6db127744a01d46fa0998635e58e79fb23485423f2036fc58a86ad45d87e84e0",
+   "result": "7364b5514aa003f1cea0c974470ed7e2daf643379618198e8d54e3a03575cdaa",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "74418ceada7165fec2723648194323035df087c930df2b69a1ec5eb72b666663",
+   "result": "e9e421ed64fbe91045b09c72af39b14fc269079ffb0e3e520843a02b59423704",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/♿️accessibility/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "be358bb2592a99a6ea900a351f21f8efbc155faa9e579c01a95b5d143e45d5a7",
+   "result": "54d357e5e08f81e3960571cab53adb3a316cc9e90d0ac823713c1cbcd6f51c86",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d141e24a8e7eba821a61e8856e8fdde6c7c1d700fb7ad23dc86d66187085bdbe",
+   "result": "0e1f7268d2037ca23163962a9756b6bfd502aa1dece20c629b6c0874e35c4155",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "de45f68793e0b0f1ea9727740fdce33d2b4dd98a7ae853cbf9e5d79c2007e2de",
+   "result": "d4c96ef6c422fa7d7f9628c32cff320b30896c3b773f7d03eece206d568784ac",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c7acc77baaff3563e365ed5d9f1424b4a24b7a33ff8e1ba61fae2e8f0f02e4ef",
+   "result": "de590eda48718625049cd2b6d67241d86225ea1b969b1a7695b579812e2285c3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ed727f65b6b7cbe32a0ce680da92d59cea78c9a8eeb9e38dbc9c39ed695935bd",
+   "result": "331b24dce7357a385cc9e6fa6401d8aae39b2fafe68680ddd5abe385d008a2ff",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "92fa7bfb03d2cf0f411d55a8bc7b44104f098ab28b540692b8ad80d5f3c0051e",
+   "result": "c0a97955507e63cb84a6e3788723532881ada8165fb9f13597938096edc1fc8f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🧱️job-state-and-admission/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "64f73620c67edc3de76fdf475ae7ea58f7a1a68c6f9ffcdfd9690ed346e28f34",
+   "result": "8ac84ca1d198f791728a54892c0b64b476fc87d857019bb1fae3b779611397fc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🔘️controls/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "831065b9aa10412a0b2bcabb885cb8e255887ab07482532a28ce0e267b3036dd",
+   "result": "2bb99299e85ebb8582ef97628c4aaf0a6240206d3494bba52f3c2fc56b789413",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🌲️retained-tree-node-painting/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d991db7b4c877acde3e2b562ad55215695228c7a3c76f5906ae0c8f1e1c7a700",
+   "result": "92db8e5817f91269b6bf096d5e7096a3a0f1b58904798ed4c8203c941d1dbdfb",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🖼️media-and-slot-nodes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "eb2a566a9d79cb4603efeaed8e44fa39020160c84bcccd8df0c74c8c4929116b",
+   "result": "5c51f0e10f1add22dac0e2013d5160924df2e3847a898f1916f008512b6ef635",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "30603a409e73207bbced0d6d357273ce623473cedf1a3231eba15e90fb3e5db1",
+   "result": "2535700a5e723bb36407865cf69657a95b20c308dc3c4c04ad59be3d0f3bf6e0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "38336197acd7a9b0c99c92063eb207c3e36e7a41c118506282c91d602f104aae",
+   "result": "5e630f3a1f62c9b490c5921a3230d8504506cd9f3963f3886adf89d444f20f11",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "efa4f7e290bc3ddcafe2546d5228e77cdc043129088ef1c8f741d644aa07ab4d",
+   "result": "b7c8f441e6e4587483acffa1d4e2efaa4c9ae0b5d204b6e6b063bdc57fb92832",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🌲️field-section-and-tree-nodes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f33224e3fe1cad7283e3fc722d4caa0bfef5b36f162fae14490c18596d3b8ba2",
+   "result": "3eeb2d70351b67e14fd2c279513547a2488c2a99c5eed019d1aa6cfc951dea13",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🍱️table-cells-and-component-scene-nodes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0b7179f997bf592ff13b82df55f4b48c82948713eca558802240660aa92361bf",
+   "result": "7903be27bdfb3b74fbf3876aa4632f52d4435838de4ba47de80cb56e607fb7c3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🎬️scene-actions-and-node-conversions/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4aa0907bc516c44766d13f4cb3b5b2893d522e1d8acc6cb09c846f5f8da62638",
+   "result": "1cf5f3021ecc45df4c98712bd4335c986c85dfea4dfc3547bbba051d918606fa",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🔍️inspector-helpers/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4126f1cdbe187c10866fc9ce164791358de70a5e69bffc2980b8d78ce1e6f0b3",
+   "result": "5dc04ddf16065fe18e1ac2eb325e85298af122030697b3a746b1d01f5dac7c55",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "1583d70d4d406dd09a2859896d85da0fd4f55702987df4a4d999c7b7447f19b4",
+   "result": "4d62eeba500fc94a100781bf17be8047a7fe4bd3a237181b0011e9c112cbe6a4",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🎯️retained-hit-targets/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "780abf6117052fcc54fd442078bdd671040126d51d80c26f1bd5bf7fb4d17f63",
+   "result": "f438361610e4ead7cb23661dfb2699e225a420fd3649cb476365ceb0e80f069e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-ui-node-wire-format/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "903514f10230aacc1fbb9be48aa261c34a1baf41d2019dc029e79deebad7d9b2",
+   "result": "2bd6f8fa244389e0f6ace003f9b672d30f370778354863cc98ea39b5b5756534",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-value-round-trip/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "02c6f91a85e48eaaee8e121e7c051483fdbc7001e399a2aca56143bf72a96e26",
+   "result": "6ddc9cd7ff2612fe668e740e9b9d802d58928744f655f7de6128f8d4e6fb823f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b2153788622e7d808af9ccfc867a22e1314d012de618bd3f237caffb2a8d7fdf",
+   "result": "de07ccd7e28ecf405d9ed1ad1ecf6f7e23612e35be827632ed49d35dd7e85eeb",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🔬️golden-tree-gaps-introspection-and-widget-measure-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4da4b6e8b1ee880670a1fc0995ad874da88a8110af73fd7fce7a4c011464a0d1",
+   "result": "aba31aba890c0542ae05114cbdd2b4a70e7d96339efa22605df8e8f639dbf6ce",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f92a8362ecedce78eb33b62992f018b446c761700e20f65f254e9e83a2d932f1",
+   "result": "49fc3225500b6410d31f672cae9f26719324b3e4b4ba0536af4191b9670f63db",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "772c84b1bafd833c105f02a9975b175898bfa3cc7435309935448fc9ceca4e63",
+   "result": "1e0f1b1082d84bc39dbc377436fdf8d56154a0b6e9e448718173e0ffbe4a66a5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-reconcile-unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "66a60c1e82d69f3b622d95522e1b7ae68d0d116b54242753b653c91aafbb3e5c",
+   "result": "8837614c63a7413e09e845b811f484eef285abab349bb90d3a8cc41b95e14a12",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "4e847ee1c1d0bec6ea565cbc149e1f55395d045e578c1ee72754f3f709935c83",
+   "result": "82a962e28886177959053c1f84fd36731abf03db4aef8a4769449365266cc525",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "c0ae0277caf792d337efc1182ba27d55fb9affb00e9430cb13db7f408c9977a2",
+   "result": "db62e540d210ce175758e13cf8bd5f2955e78333b8a850c64be274ccddd04f65",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "24d6c90f7ad0fbf414c1da1ff6a4c350581bfd95bb2c5237b30d40cfcd1e5c11",
+   "result": "f4a3c3ffd02c59f9ee4a60a8e96b71ed00702b91b3a117fa27f8676052418d9c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ded6da887d7d60058d542e743a047658e78ae553d28a56efbbe8c9feca238f52",
+   "result": "f664d51d5dd916dd699af5a07b4a7cccf63c9a2b039d44c924f9772d86d97792",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0716b3b504c0ffa2b4c818aefde66f360c7472fc26b2e3d6538581df6c75b762",
+   "result": "47d730f7cf4b09e18140d523ca508606ea1e90fba67f60583ab49167b5fb5d40",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8e98f255f6eb0dc3404ba5bd4faa8f69f37a702adfce95d42dfeb158b8c4815b",
+   "result": "95695850dd7e1d463b2c53fd924162af5fae45d32572f0533a878b112dde7a0a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f2f2d7f1a493ae5f95c73fb6f5ef85a023a3b334fe164bcd94cf42d3f6c6b520",
+   "result": "d36c75bd2893fba28a166882c3a091b9cd7798a24e7cfda59fd74a3044039098",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "692ad9548bceea7ed0b2ea99485983118c76a9fb3816832e98bb5c310b2d6ffc",
+   "result": "4d50abb64c3cc7f406b6688595560e283f216b979de2d0bae8a5a25141dc304b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6dca3fb772d51b51af7679ccc68e5a0fe82e81815126ad53fda6dc81db5edb55",
+   "result": "e8f38a7d240152c6b0d22dd7ca761c561931aa89b4a95c0256bf624d56a17f76",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "711b16fa7df06529e19b902fa71b042ade6fc60657268d431b1c34c57971c2ed",
+   "result": "b8dc740079fae0b98d0349d29663a3129544e6d0d9a3d18fb6fc788d5bb4469f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "7337081b46fe40fd9fb7d02e4620cc3a752732cad932919649cf6601b8d59c14",
+   "result": "b57bfb3ab8b20fdbbb56496f723bbc8637fcee6d124bb3381a23335c7c73e15b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e5978ad689ec960529d512efee021ca7ba727967599eb230d83a4987411b7156",
+   "result": "a62c561ad69399ac8e2480aa3980448bfb5142379d786fad603cb68f09886be7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "7487ee1b5bf81c10b5882b4ae45de9bbe580d694f5b9fffebfb39e74cf1acc7c",
+   "result": "d2f2c89dd4e90bb8def50a05d0f1393cf8b9a07e2fc3a7ff9ecdd07e1b9aa39f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3a5aecc45f45406a2e2c965027cde2a37c52e6cbc64d0b19bc05d74d3447289f",
+   "result": "c5235d45b1b8840ac03790d06af50c4a449bbb3b186576e4eecd0f2c0985cb54",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e3f3db44bae5ab6691a8d6383b841afc3fa4400b63890d6ba41391bcd709f326",
+   "result": "451d557b3c92ce6095da816662ecfc5df07a4e7ac78b1bb1b23cdddbbc7a0a45",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c3364b1d3cf258c4f5c76b8eafecc4121f6d91edd0e53657ea94472f3103cd5e",
+   "result": "e898936b88071fc48aaa5e6ecffc6160aeb3ee86f99ece9e7d1c65e6aa3535a7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "677bd9fcc2fad9a2cafd0238c32dc31290ec500950a524c2b5d717eb57a461a4",
+   "result": "8153ebba6ebb25611de7c08f3123f3b50d21e0e263312350ef89b744efbe3b5d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a8d1d1bc60e8db78df53af4f7c3a9f2753ac07776316f6e465ce7bbb424cfb3d",
+   "result": "ddf4efe425a8340cea55f2309624e5c3848800b4483fd996a60bd7fbc374df74",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "9b4c748739f58e6c8aa4ad93b7771b6857888f175afee1ccd17fb43cfc69bb72",
+   "result": "150ae56b8cd72f003d94c1c5e8aef4c424a26402906e7b5ccc443118436680df",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f70be105cf114598524ce437b5cdf79b3f19933a33262f83ce9736e9b54a85cc",
+   "result": "d5b7dce9e3f01809b406cf117be19d3b444911a7f865d08ff3e180ac46d6fa65",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "af123ee85ffc292eaeba22db89ee3afc1b4eb20231cbc010143b0eb947127659",
+   "result": "2f84d3fc74f4e0e543aa2f59ffdec497516db0d91a95950c8df981a0093bf149",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "757df8b792ca6cca267e3a05bd19aa2203b58b3e892f9b8add3e8c55a671cc64",
+   "result": "151b09b27061ce8cb3724f75680d7aab969c71d6a7c9e2f914215c9f1bb4a5ea",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c40de5382a6e28dccd4b1550a97eead6348248c3bc246e1028787ee96d4566d0",
+   "result": "bbd5103e186f04ee856fdc7bb883bb1261bfd6c00788e18639cb86fe4d6f1aa3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ddc92100f7d095a5cccea302094331a491c6d41e41a1216f65a3c7361bb9e047",
+   "result": "793997e51207e0a4f132abf0a5188c42cb389b7b753a6a5e71c0d5650e964ee5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e2aba75a9500412892d0d991c8e865d4665e622e8923533bac11ffc562a7699a",
+   "result": "aa00c7ba76b54936e791774c07f2348c736741de8e8b90345a0f42f2e96d6444",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8db59f2094aff347f4de613dbfe16d75923c78e24a846972288044a8fdec092e",
+   "result": "ca3e143432cce7f41499367160f6856cb5b412d1f283fb2302fa219d705bc40e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/📜️script.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "6a5da86361a1a834f5a876339e8c91fc3a239a3e02f15c65bafd1d2b6d6d08a2",
+   "result": "1bc078433aaa19894bada964450377eb8ea3308e8edc9f690984002b42969a36",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json",
+   "action": "replace",
+   "part": "a",
+   "live": "80f5c55d88610121221a622acdbb681628348c72bddbd1f8c29279f637bc739e",
+   "result": "f85792700d8ca8de7d39b5351a2cfd1736cab28c4d2e681569e90917f62dad22",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "09693f472f88e5dd183a5f84a338c9dcb14300670adb1edb1ec4ea895316a5df",
+   "result": "86a3724789230358ddc935708db99efd7a7befd3ba88da1876a728aac3b45616",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧬️schema/📽️projection/📖️rows-t-z/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e67fd39132ed18d315c27fda8e805f917f04f4cb9f6010918b9144f767437041",
+   "result": "c2c44dcaddb9d2daff8de87ffc2a4dbb0f235c414ef27844d8a675a298a9c4ff",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1bdbd04f8a12232d715ed8b9d2a4a522fa85b6d532fb04692575c79bc94949b1",
+   "result": "eccdbc6f6069a503ca429c1d91307d6c84003372f67419a7c569d2c63397dcbe",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/👷️worker/🏁️outcome-and-rejection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8d820d528bf540f995cdaf18ba237d5e9b5e94c529d573ce34c734c73252134b",
+   "result": "9a1d0588f3644cb04a9ec5eb37663d55b34a757df3624f7ef8a98ecb8bd57b50",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🧵️job/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "13659fdf4fea0b08bcac8bc2ff321c6e076dd31ea4783567be68d22ff916a268",
+   "result": "66cad66f2e0b11482a0da77aff11d7cbd96a08d6cdf20dce84aac84d99b948a8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "419566ee1768d8f62ea9904f07428884333f19a61f49b4a8cbfadd21b36e3e01",
+   "result": "8fa85eee8b93a3a64240f5f058cb98da0ef3484258b83cb5fde75fc0682f0d8c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "46f3dc2bb5f6d6b9afc5a1722571254ffe117d7fab7ce5842725171d792b8ed1",
+   "result": "de4bbe0417896f1c6a215d6be4d862c9f123efaaa2b1ab24d1e655082a3bc718",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "eb70e73623f4b2d0c99304eedd89a2e5cacf060659581d21bcabae035edd0772",
+   "result": "f6934f8015bb72c3079735f52ea4479e5acfd332730a80418f39fbc8df567204",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "c110a76ba1603784fe44a57a72fa6be987785d09690615e0399a86f441f1c1ce",
+   "result": "bc2b3405216d25bda573d86861c21bb9f06095a381a75b910faca10653faee87",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "ed2d9ad9d0dc5739804b9c13c777d0f5f43c2ae9ea86d801d5a778558b11b22e",
+   "result": "c9575845a17ff16d13ea477b999db864c025c2958adee5883421127efb3707f8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "92e89e749a7c91bff58531f4bd7f738704385f419799988c9d2aef721d19d1f5",
+   "result": "f5910f82ff1a1b7443e03612124992938a5b9dc2272cd3c250fe9a001a97b70e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "ab63c8f5a215911c5e8e7882d7f6d95ffb1426c6bb0f9077c6c2e3754f5cdd92",
+   "result": "6b61bef8b0ffdcdbb3add08b208767437442228e86a9959b93a5336b262c45b9",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "1650a109cb0e615e0a39d929dbb8e65d442ebca2e2fb8a7d0c94e0177a7a5746",
+   "result": "8f0ef4ac7770a97e28dc9e3b7e7e71944325620024809598d58b3a36695323ce",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "54f7a8f03d102d947e876c64a2ffc984356be188f1697b703c260b998795157f",
+   "result": "f04d61cf8f8ac494a9792ba3dd3747c7e301028f557ed45c6878f68dbc50a063",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "77befd746cef8bd39b7682ddb7dd6dce3b772906bf98d3865ce1f27015aa1da2",
+   "result": "603eced1824cef10e33b8218099d565fe273c5264034000a21004cee026eaf17",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e668e68ca77d8189a583698b9226f8e660bfb62f144a49abbf9781ee3f851c4f",
+   "result": "80057c839553030a731ebb1a993b8d36fa222969a5f9427042de7064947103c2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "203f6d54eb187cc697275d96df389f19c8b02707a6e048b3f3528a5591c26af6",
+   "result": "76b11e0357df93747128329536f94f8d99ef9236907b9cf7ae4509ac391d354a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "da0ef96476daacd539996af43f0c675b9cd00b533cfae7992b365ed281f37756",
+   "result": "e0d27aea556607642059b81a3ddbc51a1605499ad2138cc9d931e6dc59df2313",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🚚️image-content-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d37aae5fab61af9d613cda40a805cfc08c500e019ac5360c1e452755173abb0b",
+   "result": "e98f8e3cc1c4553add7914d17bd4ce0b1533b2d47063058842824c7812967126",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "34fb0d8cabc6b4a5d4aa954a6182734b496f58658529fb5a691161a7ec091d92",
+   "result": "d714f680d24c22618a75479c48dc9c6066dd6ecc683582c2bbba60dc67dc0293",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b512ee870595645b46498bef5ac4177ffa887574888df6eee7a580a8aaa461dd",
+   "result": "909a285b9cd081703233c4f5002d51db3971caebd0af56328bdb8f3ebd3592c1",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "f4cc2ae7d24ffe2d4c440418a86d23feffd73e5b2b6a39486f8f6a29342d747b",
+   "result": "703b326251425e292af4e7d043e94d862622fea9111cafc994ac71525b96f475",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "4ef7cc9fb58068816493469b347e10027d98f2adb9a2ac88546a0aaba1424571",
+   "result": "9919e6a424b9296fe1ce48db7ba453028f1467da131eef017e29627395173dc3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🔸️open-artifact-app/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "1affc55b410b6c66d8cdb6815a8179a7c2aaafa2b0b78dac6aee480587bea2aa",
+   "result": "daee973a1bc042b88ab05655a0b3426f6ca822153f98d6ca9967765f35526946",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "eb8f6aaded7a47a5d19a05ff9a6a28dc1db6c1643258410ef96f65d59bf899ff",
+   "result": "7e248f9f416062c2d795deb2ec539559b94ff4ff1cfcf8571046f532af3a59a0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "d49d39786da387aa7b695f2918312facc5aa3acdc72253d0adc62eb313840b2d",
+   "result": "494e0c9967d597482cf8d68d6db6e2011a7a77616b70f627a184411e40c8dfc4",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "b817a9cdd5f42d54a20757a01fe38fe12a1fb16a00b46bad3021293f697a8dd5",
+   "result": "80073493970f4a2942d6a8d1549c77f22096d1091b4c3140c8abbcde3b34ae3c",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "c17ca9839f4d4c511403ede15d98a7b003efbf0767e7ee9fd2a052f45411977c",
+   "result": "a3a3254766d51cfb5a6b30e644e824d8b6e85d70097d797c0c51bed8e09c2c78",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟢️spawn-program/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "16e03482aea7c9d7a9e8052376cafef70603abed29188b4ea4246586600bbc57",
+   "result": "a06417a42c420aad45eb3999282a2add7c32fdd59b7c059dadae29fda0b8929f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "231bbddead92cc701f4529722c92dc4cccd7e4fbb5fbd9b6fc5a7e6ca8cf26a9",
+   "result": "262a317aa60979e8ce6353966ac9245371bf25a44ac4b8daeaee63939310a3cb",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "3cd0b6476ba75c5253bfe18c9306bbbffb4d487a4009a83b68a321df105bcb5c",
+   "result": "094d81a395d30595c5052df13784d24e15f9d6f83a2e084b668b8e306de35b44",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🟦️.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "b62b41f985208f5610fbd47ded40b58c63071100ed07ef3dd63363b7619ab7ba",
+   "result": "6c5331e3399ef386bc76b9abd74cf4417faa7099d624773a14878b1bf18a6616",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧫️fixtures/⏱️crash-timelines/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "449c51f6cc47f727e89f3f84cb8c4ab93e7363b57eb6bac43158576113046b95",
+   "result": "f2892aa56e271c204b50197878b30a030e7f16d6b04583b7356146885fc58c76",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "fe887d36fa2a5e37af0a1a5833758edf746ce73cf5a11cbd914cfe8c5631a764",
+   "result": "27ead00de384b71d214f0569bb2d05f2c823aac88f75184610501d28935e907d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "d924804fd60eeecfe05a455cefacd87926d789ea599cbc0c7293bb5dd44f2ed7",
+   "result": "d061012615381b3c3caf8a8bd4835263442aaec05e66653def5b3ffc1f830c87",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "920912e4c6c943482b85aba9e5e9d3543837662810139d6adbc1d0f58117f5b0",
+   "result": "696ba4f0fac85aec67a1a240af374f60783eee3f24c124a39057451a77588349",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪞️agent-shell-state/🪝️port/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "968fc238633de0761e702a2b1ac937adae38eef6ac9bbc5388b68dd665e5aea0",
+   "result": "9e2abdf14d08addf6855f8c281b12cc9c28d12e973295134d2f2bdd153456ba1",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "73457853d3fa767851f94c3dd05f7ae331de8ae68a9a344db1415a11794368f4",
+   "result": "a0a9593e605881a342edd62d67596c039a2d5efcdd63bdb91a5147753a3f9e2b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bdba49000f822da1d3951ea1f4b77bc862d412f0112c5b8560b20ca8530abd4b",
+   "result": "5ec697b9ee14f0bca28483de86804b10ad15b99d77dbc6594cca9eebf6cfe81c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "18e2b3322590ac1cc4de074e1ccdce2b9e3a892993dee85c026217a197c03bef",
+   "result": "8fc9d473241209c9c9abff940d03d6fdf94bd96764f627e25216cba8d7131771",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b05221a14534355acbc316086abfc5272c2edbac51725081dc01911463b0faf9",
+   "result": "1da8d132f41dcd2271bfdd3c15011cee3648c891cac34aad6fc28c3d14efdec0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧰️window-actions-and-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "13b27707cb448a22e80fa0e1f900eaf0fc966239ed90d9bf230ab4bae426dc4b",
+   "result": "60a2eb0dd62c8b5ae5479f0e17ba2e403508d058d7453b72b9bb520f6c41dd55",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/⚙️settings-and-dock-persistence/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "27c5749ced3f537048bcd42daccda651ef3e415662e25299622681ea345b7913",
+   "result": "a1e4cae1f41a9ff65b19e6b5be7a5611f583c2b0da44c66de40979a47cd37017",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🧰️window-actions-and-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3e378db85eed880d0b1cba68d7228b0f26eddc5494bd7b08ed52695a5fa8c606",
+   "result": "d34b6974df3637dd8c61b932232eca61f6e2c98e53c8f155efbc9b3c91b265e4",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/⚙️settings-and-dock-persistence/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d092810db1b9c90a33f9ca62ed26de04fc658bd52611643117849747d7c28364",
+   "result": "3b30aab7638a981688178d91ceb27e7d868272cf31807535051597ca35e945c3",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧾️panel-records/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "214fa58117b72d19c1d04f9ccab3a5e7ac27b9c3334b5b8ba0d00088ff8ce933",
+   "result": "544414efd4066531cedc7dd0c5a94d485a379aa1227254c708bec4f7d7de613a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧱️chrome-paint-and-navbar/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "23aa3484f1a826c9d67cea3618cab71eb468d15b37340b66d763a6c52aeb5a51",
+   "result": "4a065498b8642b5b014bf0b47ed5b4d818727b4119ae11ca38dd12f8f595052c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧾️panel-records/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5e3b408574382a919664363162273f03a8ae569b69f3728ba5f841c38f741c4c",
+   "result": "1eb80281dd6b779c4fd7c9b700dbd75420b9300801f6128849b7a65f7e21c71c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "315df96384b2d345a00865fbb416bc307131aa84dbdd8e5f2c60506bb164818b",
+   "result": "ae4f5f0d4add5753d5a6fb55ab8261bc7aac3541a0a21f158f9989a717109425",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⚙️settings-and-dock-persistence/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bb3615155c1564a198113fa09342214bf842dc10c7d5f982834046375fc4b76b",
+   "result": "fc602cc09a6465da592cc5e3f1939418bf671dce9e46f61efbbdeca2aedb9f26",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dcc261e4a2c4fa48b58c75f2f5de0a13f2f42c7530771ffac3c489d477d6d4f2",
+   "result": "4cead69a41ef7b7438ec266ad14bc6389f96e2b14a506f711519061bec5d2376",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1e227c835a8ca477a849c6fd36f10b2e40208d51b331227b3e2505309ecc55f3",
+   "result": "5d339acdd71b6469771f675947edc477d17ac2c3f095e287005d76571f81e79b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8a816e5aa04f0a4346f6df55cd0282560156f137fc173b91eb26908c44863ec8",
+   "result": "e03c237ebca27c352af97f2321ad03d0653f3105869f8d910bb4af83635fe6d7",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⚙️settings-and-dock-persistence/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c04afe1f5b6edaf864034bfd1c52a39e65206315c7a7a929b4d945ed5c0cf0a6",
+   "result": "3b3460e57641729bec644058dba2e1a49f89eb41c5181bd421c9b16c5427c7ec",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "08cf89dcdf3c808ac7fbe7c9e825552b58eda2a31d46cb2c8edf1f6095b638c7",
+   "result": "caa512a33d45f5e51ffa6a0990346bb8a6fd164231dcc58d23ef1daf23f281dd",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "178c4ad0f2619bbd087e310e6a6feacb316c055be251885fecdaf26c0e4201a4",
+   "result": "039a763999cb4468b3de945d85ce59a19db830751eba6ad1d92a17377b5e479f",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d7201b18e05cb0b748500d107ca75203bac247e52f6ecc6c7390ffd74cf2352f",
+   "result": "3207181c6e1f418c8d32e051af9bbffeb1f6b2c332ad3255b205cdff1c827bab",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "01eea6e070e97a256cefc6ad63191a84eb898f914b2e8ed90ec337a6354f8737",
+   "result": "912d655ad17017d9dac2dad4b46284b28fc3ff44de68e50d58da64f0ab453416",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "290ccd178a5a5523ac2460db81080b6dc40dd30b4eaadddfa42dbc81829cc2dd",
+   "result": "9a3af02cb8f7c7a985529bd2338d8f3dca07ef150f91f08bc38b0b7558961c88",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "98c3b249e2e22d14a5fa061abb86986d8f59a0cb4cc409ea32fa91d091a0cb62",
+   "result": "245da4f31172efb21f19dd74a4dc916b7f610e05b9622c3bee332e05fcf5fc77",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b848908b310a5174c163c67cb557b1820396aa1229a61ee576135bc544855a23",
+   "result": "e9903c37e0b8475c506423e02f7bb58063570d0dc438f7d7a805f9a59774a18d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "35a0845291bc2c61e75d2ccf1b1f31a7c608ee35ec11f6ddbc822010a0652943",
+   "result": "cb2f3d3358fd44a38afbb36f1c6783dcda711bc3599d4e356e16223f7e922b09",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "1d884b4308f117b17dae2beea4405b00b1af683cfe1de6da37e152dd8e64ffd2",
+   "result": "fa5ad7d1192d76fffecb2b64d612f3063b67f3e179974f432da8833b4978f398",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "af1e2526e970eb23089e79b2cc2d33d3b86bc73564a3b9e589e8b2a891cac7aa",
+   "result": "d49dec31e5b63f63962d203a99df0696ba25fdb27f05de35b5320b00914fbd6b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "32819a4abc501a4ceb882a9ca8777f9aa0db96dafb6c9adef5555146a0184c2e",
+   "result": "c7d95d2d77e47a217da07acc749d711ad8ea19d35effec5bbbb9d15b271f2690",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/⌨️keyboard/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "ae1004b99d5cc09519a1c0ad58d1ebf6b3bb87fff8c68e4028d60efe79ad658b",
+   "result": "aff4f3d5de6e2b053f8e506f06526f5d98e78c8de75d9804555a222a48c42eff",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "a4f20f7916f1f58feaecb5426bd9cfa3725caf337316cc4257b79fa4d20edef5",
+   "result": "857a07fd1104905596d62dc8f3e7f0f888c6bccd55df97c55f4f359aef3099d5",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "7e65e8ef287f840302d98dc73e8970608541b11e13515bb54f9b838caed02d92",
+   "result": "72461463f789a3fa957b8a298062621d5051598bfd67b0fe6d201067de6cb2ab",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "9f954345bd75fa8df230a4ab7a634f0c915cfabef1dcec2cfc6c8a21d43cfb92",
+   "result": "2b89a9f25966eef3f77189547563e8b7408d9c8751192d4a2f2e835d8fd36ff4",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "58395439ba4d2aecd673cccf89590356c9b8c56cbedc3bcb0f3d71f3ef3b5964",
+   "result": "0a4258ef443ede5dbd35786b85d8c35346a078f16b2825b0f2fc295bc12de168",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "ae231d9e8e271f84f1da6be2cabad36e6a99121deb5e26b3cd3aeada5f1c5aae",
+   "result": "0cfe1f08c05614f77dd372f3c1a46ab21d3bb43024a5f509c68f98f13f45ef04",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "589b28a5a1799f7f9a0dc7b83acac68269a4eff595fca58e1a278de2e6ba9630",
+   "result": "7348da7dfe040f973efba9196adcfcf5fba8a4c295e4540176dc20dd8fca8e6e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🧪️tests/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "d34e2cf75acc274c5da5a2ce5fbd6f8ff292d48a6b3f52e23c0c1fc3b3a60f62",
+   "result": "016c416c83296720083a94a2528f15f5593b8dc1cfe03f1de6cc156681fd635b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "385020788008aaaffdf1ac1060be6bc777f2ee255b72969994b54110d9ffe39e",
+   "result": "ddf122f048beff967b8f98fb6bdaf95828a266f3d29481d2b5d803cb14e80d66",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🔑️hash/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "75db67aaf030f1b3dbecbaa8a2ad21778ddc1fcbbb8fbde86ef9dee259853bc3",
+   "result": "87dd8095f138856f549a09e427648a979a5ca5620a11c181e2753026377aec09",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0819febc40ef1222ba05b91df14d2867a4a6bfbe0b8ad504f8375baf18d1e948",
+   "result": "06470c08a2aabdfdd8e303380580a0d51f8419c019c7911f1769c47954f49e12",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "63e4d75005b9901a7fd8bde141c9aeeb16f18bfa4a5806d378843dc4bee38929",
+   "result": "a57855069c69681247fc2e1dbc95a87eb9e8f3cf07a39621a13a96843d8cec06",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "938d162f69ccc9424ea4d152a3a20b5a7bcc9d43fe63c053693a2d767f0eeff6",
+   "result": "26a2c1cf7f1fbe840627d4b2a7bbdb3f75a59eba8b475858429857d3a94e1b2a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a180e75ce34e8cfbf56fb1fc53ef626dc5f8250df6c5565842076cb79e80aa68",
+   "result": "7ba78a25cef023de06998b7dd819fb2a55d5a9f220a6c4a65a14038f33db905b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🔤️display-views/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "ec52c4851a335a09f2a07a6c6ce2c65c1280220d8be67ffa38cee19732ff91e9",
+   "result": "9d4e8b752e104663fde91d93e32a813094b71beb217c31373626f53dc08d0121",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧩️host-contract/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "335c6363a52dbe11a57a119dd7fe4ee881ce3df1b47a12aa2c56935a669c5df4",
+   "result": "b046fab383c014a2e9d0f61ddfcbdcc36b31b440b3b57062a1a82ce9dc0371ea",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "3cc584ba6f3a0642235db5ee7093efb22743b7a15b383c6b08498a197c59f03f",
+   "result": "c4d2d25c72dca19e2fc657c18a33b051345a594f7de0fa9bf252b1b20d27330f",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪢️ElementHosts/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "f31b18967916dca62c5c847e8808064e3a2ef8f87907244f8c9b08f7925d4d8d",
+   "result": "18c057e0f0184c05bd2191e526f1da7d4f235cf0227ba02b1bd8787cfad9b06e",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx",
+   "action": "replace",
+   "part": "a",
+   "live": "884f069244b9a33c617b2ca9cc324bb6ee1aae140e67a890bab8ac604e3158d8",
+   "result": "c6c9214eb8847c481790a306ef3f03223d4d99027a0df03c56fc7ca1eca986d9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "fc48aa504f83900407498c18cfd570d9e2ccae01adb7bc667b0dd053a38cf1ad",
+   "result": "e6e3d7e3f45bbd48730d426a0841aab1f0af463a03df884d47828f5dda6fd96d",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6b1cde07b5dc4ceb6db92710878b34da05e5924100d580fe70a0f2936360493a",
+   "result": "41ac3d0b5d48b3a9b4394eeaadcc71b5b5c90245f6d40de4dbae1d35c8127cc8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a02256fd8a20505ed7745fa83e9b340ab9d4de847a5421f6c76cab19a845335b",
+   "result": "9843db3fe28ecf9afaedc4a84577520f41753c246192adb321105315dffd47b8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "138a5eccd02ffeedb17e29bb6c64880221e1d65cc247923ec3962849de9810ab",
+   "result": "b5b68917b49320292ca2c479b9c1da3deea9b2633af6886b0605eee90224a7d9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "8895e31825d555aad391a84ec8927e1928714e7eb95562102c73d16c2fd6a4fb",
+   "result": "463821343bd6d48c0beb3063a803dafc277ba8402393d98a85be224e501d1f17",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "d7a0980882583695ff04b090a8229f23b2cdc809717fdd96235531d49b9e9f55",
+   "result": "72fb618524b660df8c2782d738f6beeec9c7bc9e0cbb0857ae31146398516e16",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "74f6d0d110803c5cca685a252ee1b7dd26c881ee6e6e61578800340290cce064",
+   "result": "3accc39b075b2bbf3279ebacd3e4d7b1a5b03a8dbd730f4de0d5c3f8e42930ed",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "46d5521c3e3976bec9e5530d2e5c3b52a33d38b671d66cfd5602e2d0c4ea2f4b",
+   "result": "68c72408d158636a5280279450823fcbdc95078a5a1328178fc77ae7503568cc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "c5fbf045086d1864de76055adf18897925a4a6758d8e4cbf559a1cee0aecee18",
+   "result": "8a79f8ea7639dc9be981b51d01673d10cdc5ab660d937a3ba9e50dbc01ef0b90",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f780a3255d8bcc06cb10a3e68d37cb2b341dd9c8273ed5e2a47d0589b75794db",
+   "result": "b507a312ff0fa9ab7eee5ad72ac9de4c24cb67018704d680606a35bcf945c460",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "769704fc200516c0caec467c7e2d0459b9fad86a024a147915d9935e8e5067af",
+   "result": "60d041a39f6728a22f0bd83130fc376dfe112f2ac4de4958eb0e78eb356c6700",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "9dc5398a6a068941b666b3abcd4ea13796b923841d0d2fab505b3401ca34f0c3",
+   "result": "27937ee8646701b458425ef384b0304cb369740c31743ffe4b2db1967a70c0a8",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🧬️context/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3b2791daa67c197d50b8c4ca311b58f716c9a3a3c172fe0e916b4a544d0035ff",
+   "result": "00e294325f6767f4ef96873176aeaf9d00b3ebcfe461f80affc8981788347a51",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "88961fc5002a51613be8be9806e4c88c65e881354c8fcf0177e2e0a70b86a0ef",
+   "result": "3dc182dd2f3d0c84a066af163f985d4cb44886b5e2c639b9d613c9ba8aaa3821",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "47ac7617287ed934f3772525b56c15aeb18308a5e9306f79af765ff4aa49dd60",
+   "result": "9b4a4482cc8e5b4e5196de3060d62061e33daaadfc43921f7fa26d6776e4c575",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "124b04e47c7627abbcb6c60988dc8c86e74aaaacf210aa25bb502f2b03ddecdb",
+   "result": "030f690a4a22f1784a144dbb662612fa603aaa27889d6d54bf3bd0bccdb762cc",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3674963cb06b106d355746f5e85b7a192ef5b9b6d49e53acca3810e5c67677fa",
+   "result": "ca03e14cf17d0b094272ffdc1fcc612bc3c32e77746fa4a5c04ac735003ae35c",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0614045eb49222d0903651a7eb87ab1d95ea10273c89a79dd453f122966a38e2",
+   "result": "353973f5d5fe9c8e5fd8ece2a1c10491e1af6ebaeddb1df1943598469f4babe0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5cc22772b32db73045ca93fa792fa4945126be4ca49026114877ba1408c296a4",
+   "result": "28cb77b5de35fde31b8a9ec6f2d6f176576e73e62b387df4494071124449a39a",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-2/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "994d080f8e3e07f6fdca61256859433f82cee3aff73334d26f0b3a40bb9a7019",
+   "result": "96542aefc0eb0f3e5b315a6230fcee98c430f4843ce964c43dcb94339bc9c9ce",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/📡️host-events-intents-and-streamed-tick/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "61d84aa26d6713a91c6149cac744584f211bc83bd4d3facef116a170992747a6",
+   "result": "925b0fbe3c1fee9eb58e176e508276930ba78d317862e2e4386089b69f93dcab",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e49278662abfc04de18b3868899f2d02454ff551fae108db1c2a94eaed123010",
+   "result": "f6924d80b7899243450d6cc72fa397ef45201c35408d174d2986e00c5916299b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a0c26a6a84a7a42ed6db056cd83870fde938f509a7ac6890d52708f24268e0af",
+   "result": "e03e440fade480b5b54b4f1bad95e9b829aec60bcc2bd2254a2a73f3a4b860fd",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e6c2807287807bc7d0b1390f4ae0b7b123b468b9031c3b9acbb858d4e3c3437e",
+   "result": "20849dfc590ab142bd344513b753c41e93f489085e706b95602d26d691186dbe",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4be3e6d2f90994f8d5218d772db7a9fd6de1b1fb5490fb26f5447c9ff5cb4093",
+   "result": "1873e3e1557e6e04cf375c05a2adc55c65f6fd7717cf67cfec0fb5f8b20247e0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f4cc5c47ec68e3ae1be488a2909472ad367be0f817984d6ffdb61f769192ebb0",
+   "result": "765c223152dc531fb0af38b5bdd5ad6eeca8d6b608f2c3dba7807e6a3467efc2",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4ba2c263647452e570048020c5e09f5a70cdc16ad0f7afc4b3bb2a9844d6fcd0",
+   "result": "5e22b361d019a534fe4fa933dcd7e10fe3ff16cf5e877c99817dd4e36f3a0621",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3fabae1e8d39a78fa5f39a67c4b6974f6358d02ee4824a2860109a68177e5109",
+   "result": "0d2d59806388275101fa1e5e04e047879424520dac80a0565f1f8e043c9258d0",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "285d49daf4a2b50bc0443f5321cf30027428d2c0aedde483a24e92e1974bdaaf",
+   "result": "6f4af1713237f311769aa9d1c32dad9f095498fcd9eccc3fe5e47e051c1229e0",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "fd94dba7b627cf38acb78fc16e8e7d2940a8096371095925968d7ba5c97983df",
+   "result": "8b3d1468a84afc1d01c4c1ee53f77ef77ee88f79e6247948c497a124e9e02d00",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4f57c397782abf0964cd60bacb1bee093b546f7b6ba7015fead34901776f3ecc",
+   "result": "9f50b0fdb1300ddda79e2f3ba8f48649216ac848ee59268d46377d94bda4643b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "348abdbf7d16399f4fcb28c04f6974ece0076910bea2ffadd8932d1ab1b61007",
+   "result": "de6558f9868c654ebf572d57c65d9de0e2d2e7839b120584f3a51809d42421c9",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "170aee328458905f2551ae04730de1458a4e42881b0f3c60d1d3552b37768236",
+   "result": "da29fb3ebbff9a6cb4cbe88b24997dec8541291cc34a164c039d2ce96ba2bcb4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🎟️registration/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a114946b3ac2cffbfe52be0fba4681e6397b0b08a68c73f0ae17b6e111c3d38a",
+   "result": "4af5d1159854b89d0f2988b1fe3ba54a723e77406b733b40b679a64894f66034",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e0c356dba42f28bb4ed37afd7fb4938e8aa659976f0597e9fa752d824d31de29",
+   "result": "1fb80cc12283353788f00607711344e1f8b009e054b037af4596e40dae43159d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "7fdbed01adf3dbade9d0b68ed35e6154c942de0d3abd0480f9824daae5a73720",
+   "result": "02f7fe324dc554b6d9cd5f32c5cb54ea70972ff53cecb3089ae14bc661e8a6b3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ec3c17b0a2fe2e11a38289f5e2ca47cc99a0f5f01916b6bed6fa43542e8d2655",
+   "result": "ec8e44b64e79de9baf5b587e98b6b2f99e4792637f7584c83e2cdd402e4aaa5c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "f118f855834b830cb36cb44e2f07af17044ca02fccdb5925738f25cbbc888369",
+   "result": "242973ae1052d4bb7ab1ad21efdd218b5ddd93bb2d7dcc94c05474ac22b85c5a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql",
+   "action": "replace",
+   "part": "a",
+   "live": "3d86618818f58208e10fecb7dbacb98fdb0f9e72d5ebd1a474ad2ee322358e92",
+   "result": "f8d1a686c5af2ed65820e2ea59a74cdda3a50300a27626e10b510479cf54b303",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "fbdbfb149df3e34f588a3e5079e920f7b721cad52f35ce2db39aff9d1946d88c",
+   "result": "d2b442dc745950a6c67fba44afd091b59c3d121d5dd4cd188068fbb1bbd125e3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto",
+   "action": "replace",
+   "part": "a",
+   "live": "75d9222767b989c3b84cb4ad5b3801dc4f7b6f351704008b43472db875172d91",
+   "result": "e67c1e78419ae3af9aa9ec94150119067e1ad19748812582657ee1c30568fd3c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "1ff5b872242cd107bb6b96bafa285991ba1db40037be86a6ab1814d13247872d",
+   "result": "308db2cef78c0f7178f4015b51b3cea85b356ae51fb4cd4a3d9ca2f68f2d4c37",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧭️view-aids/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "71744a060fe1558bb3340512c08be66643c1982dd9be57db2df5baf780b9c36d",
+   "result": "b89875c0791a9378388113720beee2b611b87349098ef0ee7ea47e826e7bd5ac",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a9e4f81bda4a474b8091db87577f99f6ed0df2b13011e6305b2de4003c5522b9",
+   "result": "b9e56eb24aac9895ec8646a3c458c52410c0cfc3b7a26368122025c79b406867",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5e57c64b94686c5753a27c64bcc70d996082ac24cdbc4440a463ce59fd35cc0a",
+   "result": "e9e2584156b2f17152b144c31e14f3ec913de0b73a5bd730dbc39dc39575bc7a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e0f5d9316de6df50243344ba3dda922885089a4d5e758b80df203a6a90fb04e9",
+   "result": "f2abd6bbefe41eb7b436ce8401ad14a05316d7bf2e0f279de3066f3fb1c44db3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json",
+   "action": "replace",
+   "part": "a",
+   "live": "a79935fa42a29c04fe73c758fd53863db493f9b3a82a2a67004589c1cc295fd6",
+   "result": "19f679ac6775b99e4c5af23aa8f2a0ec71bf8000931d8bded56eee678f9c8e57",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "23311bc993c2465da39d96539d79a7544ec265615146b45ed2a2d2bffb19fc43",
+   "result": "5cc986821fe10a653864ed134cb0155f50f9a0162bb926bbcce5f15c5252e583",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/over-budget-png.json",
+   "action": "replace",
+   "part": "a",
+   "live": "29752dd0f7d12dce105477941f3c8c5db46dbfc3324950487686452e7062db2b",
+   "result": "791a054b232b1ba76fa39f03a9890cabfa60cf1afef5d00891f345cfbeeec837",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6859da40a1f79512bb935aff962cfdd1381b203ae4d7e20430c7447c10d2ed0c",
+   "result": "a24ae54b5e725d0d9c669645eb39358bdba48787b550c5ddaa5fb488cc7593c0",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f9a5e29b56097e1e1dffe9780d846403cbfe2fc33143f2f50f0c1afdbcb9ffae",
+   "result": "362ac50ace6e789000d719ab930aa74ecbf6629241a390c0d537e3490bdc12d7",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "fd5f73a28bc6717990621fcecfc429de5d56d5fa337173b18063d65f6d540158",
+   "result": "5fbf123fdcdd6615eb5965a9bf9ceb5696101c492e97e6ca20df50121bad553a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "17d420323efc1e387fd970167cc15fa29601de4929b0016f06fec016078935c9",
+   "result": "82d06ea2a4a5fc6aa598afd010f601c48b427f1477db1014f988c9dd6144ee64",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ba908b3d6e8f43c9e0bc505b4a8bd74a50a020e9fa06f992e803094dfdb7ad8c",
+   "result": "41ff4112953b8c16ff6d63daeabd1962ec40410ad7447a851d02c917fac1d453",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b224b666315462bc7b7f2a5caa0d1f8327f20c7b959bd39895816add1e5fd3fa",
+   "result": "0e8584bf10c8a637c9f16f7d8c074000253618941055649679647120ffd5c7da",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json",
+   "action": "replace",
+   "part": "a",
+   "live": "0b29a62ed5b9f5b3cf6687018331e0a5cc653f1177346d87194a35f47b8b2fd1",
+   "result": "45e2c4b003f1977151464ef2ac0f17b1ab5a39cd3f57cb67c6e7193cf69a0b6f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️composite/🫧️transient/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dacf26f5355a920bac5b38139519dcbbe3d26c45863b070b13fb67b522e1e4a9",
+   "result": "f6e1de8efa24544642168effcfb3c2aad09f38582c62d97b07d472e07b2611a3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️edit-layer-content/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b92d5c7dd4d47536314175f418fa8ba629686a8dee490b3085a7b7ca7eb61c53",
+   "result": "22d1e935a499eeb96797de09e2629661e9234fab53a4fdbab3832e4f649c26aa",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a4c218bfe7a4aa69acd4009da75ca39f6cc2e8afda5a77b60e3ac75b06897077",
+   "result": "78f039aecb364dafececbc2eb4fa289761105f8363ddeda6eb305f1037c8116b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c963c532d2bfb95507bb70fc0b30bb5e21f8e385519a0812dd37ffbc453b2ca6",
+   "result": "cd86356df8c3ab78807efda11182eebb9cd2b0296c9770998a7b779aea5defd6",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a76d06270978486141e05132560101701973090022c0a81dea161d4e07effd80",
+   "result": "43f4a71054a9b85825e9c828da8ec267380a16431718918284f3ea95bf2367c9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "252ecdc9576e75fb07bef3bbf561fd7bcd5b00f7b04611c8d0c7ba7861d55f4b",
+   "result": "a6eee12f0be4078096517ce8575c1717f7d9bb22fa34adb710684ae3f40da793",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "ada1a527a470a23ce070b3d5ac918df5f5d19c690929a138cbcecb09d104b72d",
+   "result": "8937d094455f3841f4eaea26abb17d519be3c80d34a2791dbc2648379f3020d3",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/💄️layer-style/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d3063377435e98b56db0d533b51f553ecbb6eabba4164f627d93ab6fec5fb17b",
+   "result": "5a0c33adf81d2b739345355041c0f5169ecca9e6629f4bf6e0277c046482d9e4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a072a51de0e5a9f09f2298750e2f9de25b30d357641c6eab52d8d7d6ea1140b5",
+   "result": "f505e92f00e657b9b4ec4274bbb8858646f6977d21c9f45393a4573dcd284c16",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "13b93667d41a21ce521887ec0a3aa2357f230ef9e931ab63409ae24d59571e8f",
+   "result": "9c9efbe66ef6a6105c1a2d0316ca537780363d7d37e881933de485b937f9bd16",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-jpeg/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e480c47cc81b6d5cf3d52aeecf4897f1e1c99f91976a42a9e7f623ab78171195",
+   "result": "4c64310174fea7f15b737c221abd0c169e51100db43d2b426396862faa668e0a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-jpeg/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "71a7a64c0df881fba015228e29531f34c6c1598c1fe17a6f55ea4bee345f917c",
+   "result": "e31fc6516843d8e6944aec352fb9503266bb09470bc7142b682fd64e1407a92b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-png/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1255a751f2e7f061b5e5f72580dd59d28d10a5c35811843ac2e33dfc0d3c0653",
+   "result": "e2721eb95040c7d283ed6d26e86a24a5fef243d965a8016fa2946ed96f94918b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-png/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "774d427aac7ccade8d07d79011b348f74a8b8f9ab7ed2bd4e0927b752dd1d133",
+   "result": "527b48360b969cf180d757c76f53e41bee8d4bfc09faa7cd52b24bf1bf4ae32d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🧪️tests/drop.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "9d0a284dbf0ca782ced072dea2365050a7bc77f8f715d50847a0d266491f2afc",
+   "result": "48613527e7e3db80a176483f6aaf77e8c6a781a692e8e9a809a70d24d17fdba4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🧪️tests/refusals.test.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "eb20953867469ef0127e90b3cd8b0a1ae5aecc37d6c20f0d60f204cd46606784",
+   "result": "4a74a0e6853ac6f1562e90d7a6a28a95014c124c55eb4533efb91a589e2e7443",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "97db5c3bcc4e4650df0aa9d1fd53cccdf5a40d94d79408c4cf6c7141f0308c53",
+   "result": "50b086b893fc370d8d31bff58f26a0aeafaebec5ca02c2ab4a40c48545f73c42",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1fa6d399b1c6325b3dfdc256047a8c2d1537120b41d992e5455f564e391932f8",
+   "result": "c2535f0a02b9d36ef2656084a22c17ab89ff5988a321e916bdac7a04590e57bf",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "1cdd290487110b050c13b095062a10e3841b1f4dd3c430f6503718ecac451cd2",
+   "result": "c850f4fb791604ddafd937380a139581645069d6ebe619c4081af32e2b527e6b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "eff8eb27b33e1cdd9733ba94b02ab8b9442718d2b537b8c94f260280c6f8413e",
+   "result": "dc70303bc08c2d9e6532336aed328f0daafa12d76efb8008216a6f595778e226",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "38f2b0ef846a89945df2c619a3136a996e1b41b77555dc0440a521c30b0c1da9",
+   "result": "42092c9d50bc90edc3dbee8e4ee3e47563b1db1b3956f08cd48f69a1b8f7d6d1",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a7ffa7479b88e806ec91a1e8fcac7c92647c1def4fd40ce169cdf4362c3fb9af",
+   "result": "07bb23b3bbd378d845a3cae16db5de90aa4bb5f1660e9fd3e08783e395e593da",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d557a1a5d8fb261078ba6a87bdd6a3032b7d5056746fa07c46919bbdfc521b14",
+   "result": "ce83be7c275fbd3c2ee6f1e8b8831859f3c095403915b9d72d13c8fe9fa07a87",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ed4faac6f4210bb9ea8715e2133785e70a80c3cf39c41f82656a089454c43dd4",
+   "result": "b261a52273f57c96ae103ad3c25cfdcf7054fb28e3884160eff28b8fc17f1a8a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/📍️samples/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c76231d33ec65ecccd5db1917130bf604e2a0d3542740a259ea6d10ef87cac83",
+   "result": "bd1580ae63d1cbd0cf43c6553bbf4ddaebd86d7098fc91d162096391fe1b925a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/📍️samples/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dfd4e858e1bbeac772e8f292a2416a9f09b28ccc0e13119f14f81c40d5370472",
+   "result": "b60dbdbb5f0d7c7761ed63c81c0ac1a8d9185d77808bcbedaa5e89a22fb0b92d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "00a627bed235260aa74c9f1dc077e8e94dfbffc2f8e1032321fc6c2dd9ae301c",
+   "result": "0d322dcd1c985424a204287f657097a4b3491d95c4a852ca8a78d4ed0b6e626e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "79ec9fb6279484404ceb8b72beeedfbdb88ae2c07ff1c0dd8d45a3ef74e8de4d",
+   "result": "7c541deb83a3fa9dcd451370573db0f6bd6776f07c2cd4756568da8bdd1cd7ad",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dce3ed2a48dde19d80cdd55dd9c9f59a9cc69e1cd34d8d405c7bc79e1e6e2dea",
+   "result": "a11ac758c547615235b00e744c3030632b9bb6678b78fe328f82f485c87d7f97",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3b781216a2bae5861ce1e29bb6d4e19660e74fbfb51520b2d00244ea8523c319",
+   "result": "f4c4cde5173a5c3d356b3dbe6c342d684ac4cffd45907ae0a651d2195a12bebe",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "18501aec2381a04011c79f7884ceb1d120f298ebb6e75d068cf1dd7e13a47421",
+   "result": "2c44ec25dcdd90c914d4e6b3e68404a721560ac68bda89f95e44b02b7ec1519c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "09647a815b2d1029733e7eff43e3d446c57c04bae49cc3936caffbb732df3ef0",
+   "result": "5b95a88eed208f7e3b7ca5c48d34a8a8e0bcf4dfb49b6ef7c54123b0e1506a15",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a822f42ca63c79afe964a0137a5712896bfe11d23f54d7d5b260e0c9f5a38b7d",
+   "result": "c6db0de57df98bd56e4f0841835c9e8e2ff75644bc10ced7d1f28d7e52d920f5",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "30adf66348c080c0dbbf8a0abe1e92b458b7db74035bae8acb325a11888c39dd",
+   "result": "7cb72f5108fc3eb432006b319a6641a184b86e14d91bd723f0dd3caf0d00e1ae",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4214eba5acc987a3a2010f5dd82e6a1572927a1147fcb33bff5a60d62b412e7e",
+   "result": "834566963e599def4d6686e8658e6542a1c62a6e21ed86bae779d930eb88e916",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2909a230b449d8baf7f6d60e862f4dee773e17352b615daef13d6d612d532a88",
+   "result": "48c931671f97dfaa753bba58b78dba4260f2b13add35608be4b604cee5f72a44",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "15a93dc2941680e10a3cce08ab97eea1f961ee939f6f7004b5848d1d790af549",
+   "result": "4cac044660c7488b27dfa48a223de79af9ee907ad8b89c665d89650f9c8928ad",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4a71b561613772fe8a7c97d82b3766db3ad396fad2d4e2c4caf8b387e5a45a56",
+   "result": "d0d25801acd45d33f02d03221e7c556583f160885a49f7895a9c5aedd9b395db",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "97ecfb01f379e3c76fa042c11295563556c0accbadec48c2208a7fb7d6690613",
+   "result": "e753b9ac14ef3e7dd2681a93f0155924eb0f71cdb2ee48905b8bcb302c027a9d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "977a3f03f1713f423307218efdb04ff892bc6d823fd10a4f5ace876b928d7549",
+   "result": "01dbb5201b3d02c9a39fca68fe40b571ecd2f9595f58fcf9e40af95e87932129",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4120fea89c637593eb8c971b50ca2ca723baa8a34944d0c4dab55ef75a291eaa",
+   "result": "00d8ded5a79ce54835078a3fa952881264a98afe1b0bc67c8155df3c448d4865",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🧫️fixtures/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "075fd42de2068b8a04b5ae8015193c8c008bffbfa11d1ca582fde29da9d59e4b",
+   "result": "a1f79738ca1af533cc1cc3a58502f8bf4b095052ab0ab6099391fac657a506a9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "609f2562811cb2c375898ede00b6c81d52e9f02d5b5b5dc29e1063d97eb11b45",
+   "result": "7c51fa2a06757fcf1f9dbd183f50b96d5f0e95565c85a6d4de4ee898131865e6",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧹️delete-selection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "4e5961d670769d2b97196059552a3e27e777eb0997e7ad8615edcbcf41130d7d",
+   "result": "8769829db938876010eab8eea73511f136389ad3263211bd4d93f648e177c95e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "acc487f36dea74285e6f8afb596054080d0d39545925f468acc942e76f6f64f2",
+   "result": "b90320acbc51ea5e8015895ec1dffef70353506223665c758fabb81795b06ff4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ae7ceafc23315f849afc1f3d4ae291a59d14662e84f795a58297f5e7c268af62",
+   "result": "0068bc6ee0eb0bf3e9c6750643b06f4cd744e21e68f784768bd7277e80b4a328",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "71ceef5d63117f3d36899bbf20d3a04202ef3f1da0b30d9b13273c1c9526e445",
+   "result": "8c7cbff72fc7b58189aeac3b83f77d85308bd24774075b2d963d4ea5d1501d85",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "cfc11ab0201285d8873ed57016664b58199db2e0ab8bc58f6171fdaf8bb1b54a",
+   "result": "f32767df07dbd4096b322d9e050fd7772f762da1164217cb0bb05a015cff1185",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🔤️content/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "adc4a9b5660092435de3f6d95102492804d0c48e304d8d039181c7991377b732",
+   "result": "35bbfde906bf8c4ddbb348b9ada5ca0afe75d689707cc1e831c8621a07f45af2",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "15eac20db4b2d9171cad715c474f0e60e6352ae7afdcb8179c8db2c625d6b333",
+   "result": "011befac473d90eef623bac53a2b5b8b661172f59a27f1caeab0ed3473e92f17",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "608732cf294dafc26b6c5b9e3553c136e736c5cabaf72818582e13d3d7110867",
+   "result": "07d8c87beeed3f5e5fcec5fddd3083cafeb1b134937f978b6e5d81c5841fe777",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c25ccb47f159c9f9f88857509011ff21c75264690cbacb6eb55a530fda331689",
+   "result": "5d4b5d321ae3358208e7012d4fe46ba1ec0b1ddc360d04a0b9705aa9ecc1ee12",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "cf4f235a4564245c90b275b04f67d645351a47010d80a2336b5c15b0eb9a94e6",
+   "result": "4d4ee73b6e99185dc96a7ba6702a47500adce797fd1b6bd03cb8fc4785e99358",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/✏️rename/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "79fe4d7fdd441dc1f4a2dd67edb8e28394ac1b2a80d0820a00277b675edd69bc",
+   "result": "f797c80fda800941edd6b0b644059e6ff59335eecdb827e1fbd03dedaa8dbd56",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5ff38fbbbf279a52bffcd28d25d8fccc56e26b6b9c3ee7c5a55c809e0dc08005",
+   "result": "dbc932f9c8f45819fe37396227b0ac6d1fdb9faa2cd2b2b7a33dfef80aad3d19",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "54561aef0c958840c8a207765570139cb58e0d9b2be5d31eb674289e5e0cd915",
+   "result": "2f9a09c1f1f62b5a43a6601854d66152e24d674999aed2307eb65fc415e9d9ea",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "71baee12c3a0f93bae5bb74ace08b84ebc58940f90e7f33f9c424ef223a84059",
+   "result": "49796ff3b41303306306240640dc736ea7c4b1f94352ec08348eb5b6b988570c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b25249db441aeb5e43fd26c425658048668e9818b0e4ecb97c17d14f154af989",
+   "result": "cd7e486e52c3861d3843bcc27b87b79abcf3b45726c0b991782e37a9aa3e25c9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📏️scale/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0b10302a96e67459754e5be0e9895d174bca01623d5628fa8e0a21ed78ae9add",
+   "result": "24b059c6962a40d2f04e03c65e31391aa9390c674781085a67c3630c8d7bf2ce",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "703ab334796db276b6e485daf0513246afd82a7f65715c8ddd40e377ae6badb2",
+   "result": "751dbd9f8bdb8a282b8c7566a01a8a99d0f2287ed83124095d5984f920ff8050",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bfdb042cc566144d4a0b505bcda3b8133862ee949c46402071c7be4317514a5e",
+   "result": "d0a4b1062f86a791d02c624635cd8a3719688950876039e876acb927f55a5a67",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f1dc44229a114ffe657f9bebb2f02b46bdac2e340f5f389ca7326b25c6595f9b",
+   "result": "c068a1e70e11c24ea311bad06e21e34efeb5b3243f67900cb2d2586ede894fca",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json",
+   "action": "replace",
+   "part": "a",
+   "live": "d7e3682d46a54510cc4ae1a68f1c053aa289965c95502409e2bb34ed71570a02",
+   "result": "08fe2a8b257a6a312c8cde521f367e6a9fd0f6972c5b1681aa2a5ddbb894af4a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1b4f57e849d123ec07271837f0b8a8d15449c1d486c97224e02c2b67a96304b6",
+   "result": "6ac8b72091d9c6f94a7b74c6009e8deeec1677485a016ebbd89e56dc1eb60f2a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️selection/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f9aa101c08a84b9f58594817a565410a4bd292aa71d5bd6a45f161effdc6a58a",
+   "result": "1d49f75d5063d0e7c328cd673c3684e5e21bae9958018d238e2d3128351a550d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e64c066b2d502452e5ee3ef9cd5934983f260316b5b64f07445721d6c1d8a59e",
+   "result": "753e70b1c3b094c5bde1c8942deeca2bc4e1cacd03a749b5bf5a5e8d53b0e928",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⚖️authoring-law/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5101b34cf342436dd9d10f79ac76d75cce84fca745dfd57eac50a75e1ec08473",
+   "result": "4b430ec7453c353734737b078b65cdfc2bdb8a3ca7b79f3ae53b133d65f918ad",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-panel/fixture.json",
+   "action": "replace",
+   "part": "a",
+   "live": "370034e3111d1baa6f17e4fec7138df6ce39fdb559391ec22d2d424a013a1708",
+   "result": "555e1f290209fd82506185082eda7edb4bd555f7869f95f2bdc53c1edd22438b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dee0b14bc63092c657d7b7d829a4c0eada05a495ad222c01e6cc0317da76abb6",
+   "result": "fb4af685a82f1de807e3c804a35c562f85be7f5b4fc545955a7290e69ae43524",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "689dca03e715b1fad0710475da6ce8fb901bae0094d318a268e64e3be7f557f1",
+   "result": "3bfa55e0adfd1062bf811c9e96075f82700ada8c84ae6156b5111ebc9026ec6b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🤝️two-client-collaboration/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2b1c0145aec02c4e127e6ab26ebd7368d96e7e884b420369c9d2bf0efdf831be",
+   "result": "29c0b53b628eb103222cb02107a354f28fee2b393eb9caf5fcfe89af89c88d4f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a8d12ff9e8b46eab0c5b9eeb2d5c4bb97b1e16d07ddbb6719e5e3d05cae794fb",
+   "result": "237505c7e09f789aaeb61710d5984816493f6e0823c57a37895bd1fbc738f9c1",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/🧪️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a6450200f928e41cba5a3ae3eb3dc350b902516aa41214d6607736b53636167d",
+   "result": "ddf00fbf74f1acd724dcfef7b4f980728c8bf584d44cf6d44467667f3f1c1e4a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "7d6d49ae9a395f93fcb4195460c0b9e36c9bc24ea029585689d6a73ddd1204d6",
+   "result": "d84f39f577eb4fb06cf9139b716bcd662ed0e0da9342234f326330d431d44fea",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6eb72c4a481b6ff4fe521014a6c54979963999b010126fcea7de410a618bf095",
+   "result": "8ea93dc14be7d10b10681815997e83a4c4ea1eec6084934b154fc2acee1b3875",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8c92f0d08e4cf2b6d6ebeb062cb204f0bd4cafc2ef80af372c8273d488454832",
+   "result": "251bd3ae9c3fcd5acc5613c2244974a5f7c00bb471dc2427b98aed42b8821cac",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "020f972571510179407710b2bcdb7a17717bde8b172140120cbafd4bf6e3a67d",
+   "result": "c44860f77c77a768694dc8912e9f0069fdbbd8cc5b2d23a60ef580779318e21b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "9f4224bc8608b124c08dcd85e8f661ec792fc76b5c8d13f6e0b926fe6b22ee3c",
+   "result": "5afcbbe5d566ba5cc08d5c8e99a95669ff68c0b21f402b08254c80e3da1b6668",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6f6e83fe576d547b4b82dff0728a52e2d69cbf87deed3aa38effe84f0d8429ec",
+   "result": "57cb7ca9a4b143fc860a593b0eda55a8c728c4494184609ec448f90588256773",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e1565ed47f76638b1cc430475972c9bde637a2764f4425a671cf05c4d810fe6e",
+   "result": "3d496689ff9f60fbc45e1fc7a47d1284481ae162c4f6eaadd56afa1492a78512",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3c4d15a81d270d050f6832ea917a5e443310fe538b53e3f1545fe454ef534c5e",
+   "result": "e94b3e9bf9fd65ac187a627955f28b6c253dd89819d230fa82bf5844e60f854e",
+   "merged": true
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧾️losses/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3c1806bc8547fe4bf0fdb2c38f8dcf52e7239d728bafab7bb9280bd5866bb2ed",
+   "result": "3a171ba69f54e50411a5f16417bee70a0a20edb3acbc07f5dfd71f0bd87375bb",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a7685b994ff452b650327b8f28924672b62367f9e44020773a1122bfc3822eae",
+   "result": "dff6ab15ed1683bbc8d82023fa12c23d627005daca30146cda7460c5851f9d33",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "e3ae883ccb6dacf267c23dbd6178633a9373c992770b96d9d91be89c949d2705",
+   "result": "63b9db7741a5125e3def981db39ceaed5ca91fc47613a0c866e29868caf02cb9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d035868d19ebee1f60b455d2e1d2e7df3e2dc7661d86bd51ef45804eddb00d97",
+   "result": "8a356b7aec0514040b6267da7642f6d524202844b761b85870bf323a348bb8dd",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio",
+   "action": "replace",
+   "part": "a",
+   "live": "cf4c7bb321a389ba845e22f7ee04dcf53b326e8180e912181324b358391b1642",
+   "result": "9a62a3ace3a63000bac807550456741faf8dfe785fa8420efba254224c160336",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0923419274931fd43d80d1b0ea35e54a69ca6cd08b35d977933cb52d84eb47d4",
+   "result": "99fbadcb352430aa0ba5572ae4d66a0c52da87f888741240c0409b19da5c98ef",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio",
+   "action": "replace",
+   "part": "a",
+   "live": "371417a8806833b15d73f0031a203d66fedc198a379e42b1bb833148daf6b9b5",
+   "result": "e5e9ac4ee3d97a2f72e054759ddcefa5730c27dec8dd30b2dbd9f83132a8f29a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1cb882d4e238684bcfb13ec108a7e95330e59709e62d4f56d8d6b1561042d1ea",
+   "result": "5f3eb69933c7de71ac040c60eea7dd569020cbd76bddf6b742edb49d3204969d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a36914ab0621a4dbaad8cea5418bb12ffaac9fb3014324c6a3ee15e18c79613a",
+   "result": "f40d787fd97bac7119307c47679fd4f8e310cf00f561afaf85faffd8cbf78aaa",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧬️structure/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "228aaedbfe75e670f5dea3836f0e04b26dc0c3798abc9e97ec14209f126f086d",
+   "result": "dddb28e27111a2e98027346b46faf8de71572529485b4a818396036939a17be9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "882dbe2e7f9e714c3beab68bbc60d1b81c26b2a7973c6d8aa23d99d7c3d6fa05",
+   "result": "7a8a4e7d67e7ba4c07c71c3cd04cfe2466e3de4faa11785aa78f989b14813741",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "931d3b6056d380e57b6b3cea3bd51f3a81defff7bfe100b02ef428f6d67d4089",
+   "result": "32485c6fca55c667d5a862fdeda5cd65833f081d994604b20efbdefd55fa3a8c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio",
+   "action": "replace",
+   "part": "a",
+   "live": "c63b5489cd385493befd71926c3fe95dcce470930f6d05694df13662b1b1a892",
+   "result": "2b8fb92f2fce0c8440f10c68b8b0f5e72f7ec1d057a03aec5122ae0392fd6bef",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️mutations.grammar.semio",
+   "action": "replace",
+   "part": "a",
+   "live": "904e3fde4974253e656bfe4c77ae5eb9107bd7342cc2a995a5d814d0e7215399",
+   "result": "78f8a4910d32af2028eb9616deaf6edac24afcc340df5e7ae6f7137240153234",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f472e08360c3d71354f96892f6df986c6a6d2764e2995ac7f6ab6e69bda325fa",
+   "result": "1f75f0241e3ed98704baaa926b42d6430235bc06a431295c8cd803c9d685e319",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "170170c501b68ed2ddc608296813d61b9a6984fb162194613ddb3055b1e1123c",
+   "result": "a5c392061baf98b6ed6f533c154760d3b42a626c81571fa820419fea7b594f43",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b0b21ed588a0ddfc0d9c3b99c38af9a1b4563666b0831f3cb008c0cee7c11d8d",
+   "result": "b812ea31cc3992a1867d099791785fb9e7acc46351081ec46c3d3628d5d5e4a0",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6cb33e7c965c86a342af4378906c3fa4e6cf2e3e5f951d2053208854590bd0b0",
+   "result": "4c78d0d67d699de31a3a21ed6621e45d81118fd1e0bf8e532af8a2420c714577",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3a8e82c967d79f48056b3d52693fd0ddc558fc23a18bf2583d59fa972479d70d",
+   "result": "e4ab699f36a314f4e51a0d0c3aee5d1d9526098e3f9e45957c97f2d78e86e985",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️testing/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "24da393d622cced1b6c7bf64921e0d796936bd9598726f203b847a48e714d042",
+   "result": "a2705bd0dda190d21e0674b44d58ed9d79203927d7e01e5ab11f3cff18a77e87",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "a0bc1a3e991718633d503133aedbb02b24eb0f8da0051a3d2d7ccb5d0ec37abe",
+   "result": "630f1d52f55481571beced31bfd965e79c0ed816c31d5d105ecb8ae5301aa686",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql",
+   "action": "replace",
+   "part": "a",
+   "live": "e937972f83e517fc8a736aa09a0c4e7479c2596459e760c39b0a98e0e1514d16",
+   "result": "a8791c342e34363ae23b523dbf464ceeb4f90e27d6b2fe011900a5730bb5613e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "6cca87c7be1f6f67b1db50a100638978e4fd2875677eb068f839bf1f79a6f609",
+   "result": "7c4d82489b6014ec4808910d0672a90c41cd001cb038ac0171b85b656fcba28e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8949fac92eb403f4b47a0dbc36b0a866951828f722a9433d53e39bd0f1a0b6f8",
+   "result": "db86f21a17f5a6bcc16e575cdb04054f8b0832a402f3f192ac281d2e0960be45",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "e587955cfe59225000db8651f54b8ad92fde6fdb2a02699e8bcc116f722fc9de",
+   "result": "c4584efa276f2b1f52ded9a1dcc7a3a3db9c16444e647684b93f5ee8e0077a36",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "74bd2a8c792c3a449675e0eceab326adf22db80b26f9bc0720449f6e12a5f316",
+   "result": "b8a28ff9baf69d711652e290e4361f6004dfd47f81d6545daabe63c6a2b14664",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "8a9aef0bd2c2df1e656998334f5b456559276ea70311dd886f66e95e73341e14",
+   "result": "7ce73238f4fc95674d253db453be95f5a65a56098cace2c2509e493b8730ed0b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🐍️.py",
+   "action": "replace",
+   "part": "a",
+   "live": "3032c4047326862c7837f1866766b04eb0aa44c2c396be69274a10344be8b6e3",
+   "result": "e47cd63070283d4bfb7a82c24090e99c05b0849d8540f2b80e4898e20ff964e9",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🥒️.feature",
+   "action": "replace",
+   "part": "a",
+   "live": "23a7cb77cf6d79bb079decc92488fa1145e5dd435c066ed54736537cb30697d0",
+   "result": "ddc615657dc06fd5400f9e42beaa8969ebe357a9a83815c6a2b57e2c741d6307",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "c9887a224ccd3976e0804367ab9a7b7e032e27af5f98c9bdb3bc5be08ef363d1",
+   "result": "657e21667532f0ea39417ccbb601db2cdf17b7f8393dd909722408368ff2a96b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "df4b40269a98507dbd2e9ba9c56010199463aa108457693bfd24fccb1323d47b",
+   "result": "3f0212f35b089adbdb4fbac549f0feaf940dd38a33aa75113c1c5569aded0ec8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/⚠️misses/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "2d30b73b88f003eaff8ae35abfb0a98b6656ccaff7f9c0cdb71b0d5858ff7f69",
+   "result": "7a749b42cd5ec369ca4dfa1f2e7acad03c936567cf9d19ef855c9c29053a4233",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/✂️clips/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b64771f20483250e054566b1aae47e5337809be0d4f887c0b8759922d6b5e59b",
+   "result": "e78ddbe283ade895c74c38a46b78f71227a786954bce7d08e1448b7aa9543548",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🎭️masks/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "bc887dcb72fda2e6547d8d18d2a8c5bd6337d361fbb98be1797b411a0ea32e9b",
+   "result": "39dc69b8fda7d59204a54fa1df7b4578b28ce6a8bfa4a2f23bb4e0b0ba5e1970",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🔒️locked/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "140b1330d38fa2e180416dc632e4cf285c0905526a04a3e86023d4e0a2096da6",
+   "result": "d25bd86d8714c3a863d854adde1c9ccc0f70e2c944650df761e0513666def9b5",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🖌️paints/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "ceeae2de360c92b8cb6494a6ea8148fdb7c302694144463ca839099013789b7a",
+   "result": "897941cd284afd0202945c0e7577fee9d17c09d3c0104641c84832e84d185b19",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🚫️rejects/🦠️mutation/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "e73d954a41127c868388f80c24e82c126012c292fc40a70f6ec81cf67adf7fd2",
+   "result": "c99438795a028a2054e3e8788210b770893894e37c7625937528cabbe6cd00a4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree-helpers/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1f1e6be46b111282eaf7d3fbfb1cdd7d028e90fa84418dc174a688d8b117994f",
+   "result": "38369c0342e3ca2f2f552776c595615cb6b030727d02d61d766025a1c95e2374",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧭topology/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8519591b380fce287135c23282fc5db298eb6035e066f0735b02702c7c34cc8f",
+   "result": "85594a311452be5743bb3fce1f5156cecd0a56c7103fc4de578373ba68ccf678",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "dcb1c63da2f9443c26b644de88be33f80fbc23ae80dec235b7e2782ebaf04d5e",
+   "result": "6ec325e4449d12e7cb03efc67167c27dd4848487e2731b2709d24d8a0e13800a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "17934b944672c0685da4a37387ca0acaccad2f2b55c747b74c9c6b33ef0a7feb",
+   "result": "956a0229fadfbcfc93e3d904cb6010bfa3c0f3b6f1b71dd93ba0d243e6b262a8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+   "action": "replace",
+   "part": "a",
+   "live": "a2b05f639aef69d00171606cbfeb70c68b0c1c6712c0e2ba861ff57225cf3b0e",
+   "result": "69da6322390de241831daaaee05984733825538b7b7dac61833eee5b0777dc0f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b73a55b52eb018b265967b94325a3fea9bbf068b6f0443a3b5c908bb7189dc2d",
+   "result": "d24f525437aec872519d55e1747404d0a7648a16829f084cee6b9fedb5a50e1e",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔗️.graphql",
+   "action": "replace",
+   "part": "a",
+   "live": "c7fb12984b8b917dab31e88e447e39fc932d3457fe210e1ed7a0bd3bda70b119",
+   "result": "f581d9ae25644b6ecaa186bda28ec48e90d9b08511e9130d49b4b71b8fc83542",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "180583bb250a87c93de127aec5f1868314c29187b4093d496fd53c4ef281230c",
+   "result": "83d49949c1426e2012cbdc9799890431be8441d8cca57447e7173bb1280ca980",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto",
+   "action": "replace",
+   "part": "a",
+   "live": "7705a12fa8c26277edc2e883f89be78f001e2d11ba7dbe22f48fbc2ebcfc33cf",
+   "result": "1d74d68037147f408065807b867f1fbbd54088bb3dab660cfa5eab73e30bfe59",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "597e2be4f1626516c4254792ee7a421dc6f2937bac80f6859584e0d0f3cf9e99",
+   "result": "18680db9df1ef1bae258615b1b845c50013022474ce6ad9af17e702421c5a1e2",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "34643b5a8dd1056557be59b86516792711509023f67d04b079192ce7aabd435b",
+   "result": "64c9566241bcb2f36022a5fa4997d63e677121e56b745492b012da778685d186",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🌲️layer-tree-apply/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6e56a99e8990881b531f38f01dfeb3066a4ea641f6003a8c77908391879f5dbe",
+   "result": "869666c03cb4a923475719fdbf99bae4660e35914ae0f18a752d1d2fc0e7ebe4",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql",
+   "action": "replace",
+   "part": "a",
+   "live": "95142dde8256836c277467a32825f4be0767d2dedf2513659d3539a1476b13c0",
+   "result": "624fc27839eb502675eecfb3e4b68f0dc84e00c0e1aa2576711c33a2bcaf1058",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "edc26953b2f31dde0deb2839e90a218b4db6ecf9d1753edd57308d430e4fbeee",
+   "result": "c18c10e650c5f09c6bee23f30d464e0416335c7cc358d13a38a39a7a370d4e49",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "1c2155b416cee8d3e6b4c28d06d69bbba1ce3e5fc67ef05118ed3390f1eac2ff",
+   "result": "6c730a9ac20d19a65c7f46799723cb47dbc568bb76af131ef1b46b57631f59de",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+   "action": "replace",
+   "part": "a",
+   "live": "11aa568f1c2051339d3551d4e8ae6f9c6f5886826a5c091f01ee528f2eb1d8d4",
+   "result": "32ea8f7a76fb80555d783d4d70fd699a638f049dddb637b69d95a0069e91c984",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "3e9f7796d16c6c9a798399ced46d1a3503da65dbca6f636b1b20e3f33244f47e",
+   "result": "57d913b261c038130b1516b1061b7c6a1a3e16dda905a88a4abe47162128e985",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "901ec28d002e308e1f707f9ea220e0d6eb4a74a9795ad8ab54773119d74f34ad",
+   "result": "5f73d4acc1108eaab91feab1fb0ec7e1b1455431c068a1496e9078cca290953b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️layer-tree-delta/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "b58266596f4ac7d314223da4dabefe0c9b5aa4f41bbad3722b768af365e523f5",
+   "result": "3c678a9d8bba1d75390b87f4d057dce41d40236b283b657851e6d7ecb4665e28",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧮️inverse-and-absorb/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ae7b6930d4f112dbd8edfacec83cd8ef85ec45159435f25aa3b91472ac5704df",
+   "result": "865b93d0c8c2f0a448b3d31b1b86f56771b3cfab771e5c7ec2afe6e0c4220469",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "fa0e92062cf825092f1abe132c6fb3e14a55c128ffd51e4aa884ac82986a2205",
+   "result": "2f6734d027cda997fa147e6329586cba7df9e53211884ee068bb65feeeb530b1",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+   "action": "replace",
+   "part": "a",
+   "live": "c4563c220d755bc58de054e6a61939229b49c94a9177c4c23dbf5885a29e09e3",
+   "result": "7cb73a2c27dd0f07f37ad74f950c69934e4190a4ede887bb58126f915486baf0",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "c3238ff28536dc1f802f51c6f511c9e7cfd3d7782c5a350a39b24c4499be84b1",
+   "result": "7ebdd41182560b2f872297ce0175b882207662586490f3c033ea49ffee5b16dd",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🎭️mask/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "8c66288693dcf473ee95c80ad493feadaac1f4afa84f134747636d774dfc217a",
+   "result": "e6a6d61d76444da400dccfa667315eaa2ec9502fadde823eddbfa38320d005f2",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bb770e2c1a88e0d2fb9945ff0e9fee54dca913382b9002e77aa64743d4b037aa",
+   "result": "41920e19382144de6caf384335f0a352e31c56595783744082eca798b247c412",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "5332ecd997b0cbaecea656ec63eab0b1176be6f2357bb4c49446092bd395864a",
+   "result": "a1387345e535ea97d46a07695a9b382bf0fb1c78b8249088c83d39b82bb1a499",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌉️codec-bridge/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "744859cbbb8914ae64a31455ea4bc7c94104c16fde96612bfb75babc273e5e69",
+   "result": "6f3574a7dd7a61eb88a8edc60d37a4e95af8849161c83b0e7d2822ac0abe88ef",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️targets/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8618b7ee6ae0cc5591456bd2b3a52a28e4cf901aa0b360edeb29a01ea050195f",
+   "result": "931f10e6026616b7cbccb6e709cc490b609c89bf35dab69f6e8234216b658ba0",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️layer-properties/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "f78ad6bcf3253ac2415c4f426b15766c587aa9b72faba2febbee828b23f15087",
+   "result": "3fdcbdd171e7b462252571203a5128143548cd36bee86586da42005917e12d6b",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "1db3cf13fc105de43d0bfe24c23df1d63603057abb43021811074ec1a10ba27b",
+   "result": "dc6c7f856e80d3e796460e3c4fe5cfb49fe3847056cd34a81db06ccc5756f52d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📤️ungroup-layer/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "ccc56cb0c3184d0ad8e0259c955621e77c33333d48e29a4012f23c6d8926af6a",
+   "result": "286f33022e36cb91737e6df17dfcde1f29def158f8741e0ae40469e3435e07ae",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️transform-image/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "bfe582d6076177d2057f820468ac027bda30c4aaf36b04be543293e6974217ea",
+   "result": "6fc1950b978a938f9f188b9d79708d9672ed174871c9e2e2075db4841829e234",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔒️change-layer-alpha-locked/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "57237f2e7f9fd6d52856a73bb69b6a14c8d01fae55398385d14018fdc336aa69",
+   "result": "4fcf43a466f7e0ec625686795ef917d5d647420ef71db20078b2e8be442914ba",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql",
+   "action": "replace",
+   "part": "a",
+   "live": "ad275d00455375c0664343c9811f29c718612eade3bd3ff477e5fbb56c8ad331",
+   "result": "d58d8ab4632d984b6cd50904be4f661e6ae4b917fd3ec0bd91807fb0569e0285",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "3562931972a969885cbabe6e8ece1c585ed78427cdfb99160787a97e58f16346",
+   "result": "0030bc506aa21c742041810bfb09bc4c7e95e0795d1bb4055b0bf0751c7f8709",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "efecfff47c774e50a5e02812c4c1d411e6157ee2b5fb98f884b0e11370a406db",
+   "result": "6c45be020c49c38740f4b22e1891b2d15a4a8654986f83ccd5a2bd7481f9afdc",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/✏️pencil/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b52e68e02df96253c4c6771d36cbc7038ba18c51cb275954d7e8876ff79dadda",
+   "result": "274f086b1f956867ed108da948e381145a3d1dbc6b0fe3bf4c6429542ef88aa1",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "d8516f99494508c07052aba2efd6030d108faf8d99838d0aaa2aac18bc63cb29",
+   "result": "2e501e8e14b8e0c06b4e9cdb6e9a8c68a99091cece6836209aad23812b210f7a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧬️schema/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "b1e11ba9269789dcfc338f7b1e2dc1d3131093d6ed65baf6bf1c2d263cb370f1",
+   "result": "b72d488ef61c1ff0b3fecddfe278ce429bb555bb3ee514ec38435106415a9769",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "2ced71624ca542ea261ee42679ed2fbde1259bc16ea4f06a11dfded9031b8660",
+   "result": "d3ef55ca4f4fa99d39b5ffca0a6d5dd5a15c99334dd58d7f612c65c149f89a06",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto",
+   "action": "replace",
+   "part": "a",
+   "live": "4f2609187a0b89b668df67ee0c6986a3fd33c14ea04441e645b5a0323e368b00",
+   "result": "90f9bf828d7745cf0a3619527bf39fa2f0aab01fc1e31546d3629173f173f8fd",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "b95d7afff128e659ebf37b28862593777f9cc81d4f2ccc0c824d3cd7059b9f77",
+   "result": "9a020d504de44ae44f55ca9168ef321ff18e666006599b3e99c189912c6fafd5",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "6d7895981d4612e52ce988636beea3796494fdead47b3b247599574945b72369",
+   "result": "5762f3d7e23f8cbcfbf333b994643dc142eb8a2ef7d2c0f01cbda0671152bdf8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "10a3fd81fc95a1ef4bd8873b73456cbf1cb4ddabec0ce0ae8679ff68e97a2a95",
+   "result": "77f42b40303bf4601850bd1c8490edccb3c7738f7368e7fae576bcfbb2ab5166",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🥣️companion/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "95f8d36ed8beb39786f88b7f06c8ef8d8c1aeb810b5b6950ea29892bc1364b1c",
+   "result": "4e29e10b10cd1dd9a01f355146dea1a80a488b5f9161dfef0bda7fe84223f9cb",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "d8e2e1bc66498701a9e5dc458aa0113817b8d6fcbc261673ee799f575a4b2974",
+   "result": "ccf190a35564c2052abdb48d58d53bf8e673a53c0e4a5a1165be437077af65a8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0ca13932da9ad5435f0a980b863ca7814cd822ef6894b919f0b91750f1135cfe",
+   "result": "05fe809651c89246e54a6b7b3970e5a87fdfee249906e8e675d1bb07ba722fe8",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "daee29ecc5fc847ad380f49a4cf26e4379b722a71ba12de537c7a4bcef4da6b5",
+   "result": "6d4bb2aed3880e27023fbc8590c7b7f6c97fb0400bc81cdc00240de1b9cb2a96",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0dd62633902bee967eb69fe48595fca1846323bfe6189c46eb3a946335db1317",
+   "result": "e1fea3cc464f8dc498a8d3bc90be383ab75f3a46372bcadf2e1999df6da2d50d",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🧪️tests/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "06839835d52e7bb72e0da849bcdab4dc58f4782a8bd4b5fc34dc28e22e860e3f",
+   "result": "85d2eef67048a4ca6349bd59c4126d4173d31c56ac5e297b8b56d519f4010aff",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts",
+   "action": "replace",
+   "part": "a",
+   "live": "6e043264caf3dac3e018fe605cea9d6a4a0efa10fd926d73411c4aeebe7df7d1",
+   "result": "cc946e4019d11bacf17ada525ec50c1c53d803f915d99262dc393d79bd6e5d2a",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json",
+   "action": "replace",
+   "part": "a",
+   "live": "2bd9a10f9bd3673bee40d3c98f4a19b7a405ac9de9d05ce7a983174dcb2cc90e",
+   "result": "e10f8b3bf166fc2a2fadf2f8beaa44d1da04042c08e6b79852e13ace9091612c",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🔮️oracles/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "61799eb2aec7dc48fa1af50c9f1e3d606feeaa4b6fbd4c692b7da3b48c747638",
+   "result": "1b1ee8cc3279733631e9d948c045d42e6640d6cffc3ca1f9f005a1d5b234c45f",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🚪️io/🖼️unpack-and-ancillary/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "0434b4a28b09beb31d10101e7320d0ff006a5f32c0eaedcfee37311905193a15",
+   "result": "5388845f0f387b430650970944b35781c5f80d39b6cc5969b6d180686fbdb293",
+   "merged": false
+  },
+  {
+   "path": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️task-resume/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "8753957df6a5370795f3929e4673d0963edebb4e8dfcae077734a98e9fff8023",
+   "result": "0981fb967a0d64437b94220e22922306598c6ab1ef7465a04419a5cabeae532a",
+   "merged": false
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "27659cbc745baf28690a6d1ac5909f7abb02cca5afd103bca984d211774e7227",
+   "result": "8c2ca6f8d914535652949d2b141daf2ce31e3768ef7db7aa01adcb5b89e68e22",
+   "merged": false
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖨️raster/🦀️.rs",
+   "action": "replace",
+   "part": "a",
+   "live": "3ad9e5ebafe8f144d15abdbd4b89a1cd46435e7939970c81b38c066c396da88e",
+   "result": "0bd20b6c725d961ae7814acbed3795d24c9e624ea368375de334eb8cccbf3e2f",
+   "merged": false
+  },
+  {
+   "path": "📋️build-owners.json",
+   "action": "replace",
+   "part": "a",
+   "live": "ebf23727342e5b31bdfc19a61b5fd32a3ac74fff54c9d815b741ce3488a9e2ed",
+   "result": "ddff94ce0a7eca88969bba60d900dd18e6f7a7e067289e0d0abd7babff542901",
+   "merged": true
+  },
+  {
+   "path": "🔒️dependencies.json",
+   "action": "replace",
+   "part": "a",
+   "live": "47cc9ad4a4afaf03ea595815f02f1ef86de97c98e92c806aa78a0b8697b64e73",
+   "result": "0523439032a6a29e1b546079d753b967a707bb37899f351e36ed7e6c9b146318",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs",
+   "action": "delete",
+   "part": "a",
+   "live": "7fcb49048d321d2dc7cea88492654633146eeb94f15b71c2d4fbb9c580d134aa",
+   "result": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts",
+   "action": "new",
+   "part": "b",
+   "live": null,
+   "result": "7d081d2cbc02983087a835cc3e70788bb433bd9a4dbc5ded21b438960ef6907b",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts",
+   "action": "replace",
+   "part": "b",
+   "live": "99c667af3a3e06d13513211d37d63c5cff94777529b8ebb8406340f6ae61f25b",
+   "result": "c7bf1585517d9ffd0d384d9c2b25402d16fa1009a5e896f0a7637e4f3d806c79",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx",
+   "action": "replace",
+   "part": "b",
+   "live": "6012f0d6609e27896762b847b15b01214a96e3e817400fe53f4af9f9f2ba89b4",
+   "result": "ede79451af887487a99381410c5b6dcd5e8fb9f587d53966735d317c3db56e57",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx",
+   "action": "replace",
+   "part": "b",
+   "live": "9dcc4906ac1e2a1184655a306a98b452cdcf45242b8084712f8ec9eded7063fb",
+   "result": "b022b67dbf8077d46531ec561da4f2e53ad6e28980e84c2185040d0a63ca136b",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",
+   "action": "replace",
+   "part": "b",
+   "live": "463821343bd6d48c0beb3063a803dafc277ba8402393d98a85be224e501d1f17",
+   "result": "e01e6e2ee06abcd76751774a3e278ee130cebd62bfc4961780322b5b26990e4d",
+   "merged": false
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts",
+   "action": "replace",
+   "part": "b",
+   "live": "e026a60f21efb5baa3857e14c84ed669f95bde32697bdd82d601891b6831399f",
+   "result": "e16d31411cb250743ae6d98f0faa03c7fb27fd6a9ca2b7dea24c52709d02f14c",
+   "merged": true
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs",
+   "action": "replace",
+   "part": "b",
+   "live": "c77276144af012badf55502726adefef618be11e628aa1e634a844ec5e627e1a",
+   "result": "f1160201ef8ad6b924cb6d30de78f0e2e0ff170ca3e0b3595da44328cda5f36d",
+   "merged": true
+  }
+ ]
+}

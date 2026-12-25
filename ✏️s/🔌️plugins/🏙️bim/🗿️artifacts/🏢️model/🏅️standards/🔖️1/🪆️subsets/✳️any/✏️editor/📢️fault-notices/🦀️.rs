@@ -18,6 +18,8 @@ macro_rules! fault_notices {
 
 fault_notices! {
     "bim.selection.hidden-elsewhere" => fault_selection_hidden_elsewhere;
+    "bim.tag.none-untagged" => fault_tag_none_untagged;
+    "bim.tag.category-unknown" => fault_tag_category_unknown;
     "bim.bcf.imported" => fault_bcf_imported;
     "bim.bcf.imported-unlinked" => fault_bcf_imported_unlinked;
     "bim.bcf.unreadable" => fault_bcf_unreadable;
@@ -84,6 +86,7 @@ fault_notices! {
     "bim.tool.storey-missing" => fault_tool_storey_missing;
     "bim.tool.type-missing" => fault_tool_type_missing;
     "bim.tool.rejected" => fault_tool_rejected;
+    "bim.stair.landing" => fault_stair_landing;
     "bim.tool.corner-minimum" => fault_tool_corner_minimum;
     "bim.tool.dimension-measures" => fault_tool_dimension_measures;
     "bim.tool.text-derived" => fault_tool_text_derived;
@@ -108,6 +111,11 @@ fault_notices! {
     "bim.group.missing" => fault_group_missing;
 
     "bim.corner.none" => fault_corner_none;
+    "bim.fillet.parallel" => fault_fillet_parallel;
+    "bim.fillet.curved" => fault_fillet_curved;
+    "bim.fillet.radius" => fault_fillet_radius;
+    "bim.fillet.mixed" => fault_fillet_mixed;
+    "bim.fillet.opening" => fault_fillet_opening;
     "bim.match.kind" => fault_match_kind;
     "bim.match.same" => fault_match_same;
     "bim.join.wall-missing" => fault_join_wall_missing;

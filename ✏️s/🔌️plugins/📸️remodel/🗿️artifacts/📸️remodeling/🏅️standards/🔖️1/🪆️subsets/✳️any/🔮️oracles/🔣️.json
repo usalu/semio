@@ -15,7 +15,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "🐍️ No third-party library reads or writes s.remodel.remodeling's .dsl.semio carrier or its own document shape -- COLMAP/OpenMVG/Meshroom, LAS/LAZ and PLY libraries were surveyed and declined because this artifact is a reconstruction project document (streams, calibrations, GCPs, eight parameter blocks, durable content leaves, engine results) not a point cloud or mesh file; a reader of their output would be judging a different artifact. The reference is therefore a SECOND IMPLEMENTATION rather than a third-party distribution. The implementation is ../🧪️tests/📸️mutate-remodeling-1/🐍️.py, covering all 36 of this vocabulary's kinds -- commit-reconstruction included as an ordinary kind: it binds durable content the BASE document already stores through append-content, so its refusals, no-op, forward application and inverse are all decided from the committed (before, mutation, after) triple -- written from this subset's own committed ../🧬️schema/🔣️.json document shape, each kind's own committed leaf fixture, and from .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-DIRECT-LEAF-OVERHAUL/📓️taxonomy.md's verb table. It imports nothing from the Rust it judges and transliterates none of it -- create-asset's minted childId is an unspecified Rust DefaultHasher digest, compared only for shape (documented honestly, not fabricated). All 274 planned mutate and inverse rows of the feature were executed through the repository's own 🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py Context against hand-built plans (.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️13/INTERACTIVE-TOOLS-VISIBLE-PROCESS/🐍️w3-4-mirror-check.py) and all passed, and the reference agrees with the TypeScript twin on 28 synthesized append-content, remove-content, commit-reconstruction, replace-mesh-result and create-asset cases.",
+      "rationale": "🐍️ No third-party library reads or writes s.remodel.remodeling's .dsl.semio carrier or its own document shape -- COLMAP/OpenMVG/Meshroom, LAS/LAZ and PLY libraries were surveyed and declined because this artifact is a reconstruction project document (streams, calibrations, GCPs, eight parameter blocks, durable content leaves, engine results) not a point cloud or mesh file; a reader of their output would be judging a different artifact. The reference is therefore a SECOND IMPLEMENTATION rather than a third-party distribution. The implementation is ../🧪️tests/📸️mutate-remodeling-1/🐍️.py, covering all 40 of this vocabulary's kinds -- commit-reconstruction included as an ordinary kind: it binds durable content the BASE document already stores through append-content, so its refusals, no-op, forward application and inverse are all decided from the committed (before, mutation, after) triple -- written from this subset's own committed ../🧬️schema/🔣️.json document shape, each kind's own committed leaf fixture, and from .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-DIRECT-LEAF-OVERHAUL/📓️taxonomy.md's verb table. It imports nothing from the Rust it judges and transliterates none of it -- create-asset's minted childId is an unspecified Rust DefaultHasher digest, compared only for shape (documented honestly, not fabricated). All 274 planned mutate and inverse rows of the feature were executed through the repository's own 🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py Context against hand-built plans (.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️13/INTERACTIVE-TOOLS-VISIBLE-PROCESS/🐍️w3-4-mirror-check.py) and all passed, and the reference agrees with the TypeScript twin on 28 synthesized append-content, remove-content, commit-reconstruction, replace-mesh-result and create-asset cases.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -49,7 +49,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️12/SEMANTIC-MUTATIONS-DIRECT-LEAF-OVERHAUL/📓️taxonomy.md; ../🧬️schema/🔣️.json; each mutation's own 🧬️.schema.json and ↩️inverse/🦀️.rs (read for convention only, not transliterated)",
         "fixtureCoverage": {
-          "vectors": 136,
+          "vectors": 153,
           "capabilitiesCovered": [
             "remodeling-1-mutate"
           ]
@@ -329,6 +329,10 @@
             {
               "id": "refuses-to-f9541f",
               "directoryName": "🖼️refuses"
+            },
+            {
+              "id": "refuses-to-delete-a-framed-asset",
+              "directoryName": "🧭️refuses-framed"
             }
           ]
         },
@@ -874,6 +878,98 @@
               "directoryName": "🎯️tightens"
             }
           ]
+        },
+        {
+          "mutationId": "set-frame-prior",
+          "sourceMutationDirectoryName": "🧭️set-frame-prior",
+          "mutationDirectoryName": "🧭️set-frame-prior",
+          "scenarios": [
+            {
+              "id": "records-a-first-prior",
+              "directoryName": "🔗️adds"
+            },
+            {
+              "id": "replaces-a-prior",
+              "directoryName": "✏️replaces"
+            },
+            {
+              "id": "warns-an-unchanged-prior",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses-an-unknown-asset-prior",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "discard-frame-prior",
+          "sourceMutationDirectoryName": "🧽️discard-frame-prior",
+          "mutationDirectoryName": "🧽️discard-frame-prior",
+          "scenarios": [
+            {
+              "id": "discards-the-only-prior",
+              "directoryName": "✂️discards"
+            },
+            {
+              "id": "discards-the-middle-prior",
+              "directoryName": "✂️discards-middle"
+            },
+            {
+              "id": "refuses-to-discard-from-none",
+              "directoryName": "🚫️refuses"
+            },
+            {
+              "id": "refuses-to-discard-absent-prior",
+              "directoryName": "🚫️refuses2"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-placement",
+          "sourceMutationDirectoryName": "📍️update-placement",
+          "mutationDirectoryName": "📍️update-placement",
+          "scenarios": [
+            {
+              "id": "places-the-reconstruction",
+              "directoryName": "📍️places"
+            },
+            {
+              "id": "places-and-keeps-the-region",
+              "directoryName": "📦️keeps-region"
+            },
+            {
+              "id": "warns-an-unchanged-placement",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses-a-zero-scale",
+              "directoryName": "🚫️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "update-region",
+          "sourceMutationDirectoryName": "🔲️update-region",
+          "mutationDirectoryName": "🔲️update-region",
+          "scenarios": [
+            {
+              "id": "selects-a-region",
+              "directoryName": "🔲️sets"
+            },
+            {
+              "id": "clears-the-region",
+              "directoryName": "🧹️clears"
+            },
+            {
+              "id": "warns-an-unchanged-region",
+              "directoryName": "🔁️warns"
+            },
+            {
+              "id": "refuses-a-flat-region",
+              "directoryName": "🚫️refuses"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -912,7 +1008,11 @@
         "replace-qc",
         "append-content",
         "remove-content",
-        "commit-reconstruction"
+        "commit-reconstruction",
+        "set-frame-prior",
+        "discard-frame-prior",
+        "update-placement",
+        "update-region"
       ]
     }
   ],
@@ -1222,6 +1322,47 @@
             "operation": "delete-stream",
             "bridgeVersion": 1,
             "variant": "DeleteStream"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "remodeling-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "discard-frame-prior",
+          "capability": "remodeling-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "discard-frame-prior",
+            "bridgeVersion": 1,
+            "variant": "DiscardFramePrior"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "remodeling-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-frame-prior",
+          "capability": "remodeling-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-frame-prior",
+            "bridgeVersion": 1,
+            "variant": "SetFramePrior"
           },
           "oracleRequirements": [
             {
@@ -1615,6 +1756,48 @@
             "operation": "update-motion-params",
             "bridgeVersion": 1,
             "variant": "UpdateMotionParams"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "remodeling-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-placement",
+          "capability": "remodeling-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-placement",
+            "bridgeVersion": 1,
+            "variant": "UpdatePlacement"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "remodeling-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "update-region",
+          "capability": "remodeling-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "update-region",
+            "bridgeVersion": 1,
+            "variant": "UpdateRegion"
           },
           "oracleRequirements": [
             {

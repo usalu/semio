@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "entity.createAnchor",
   "version": "1.0.0",
-  "label": {"native": {"en": "CreateAnchor", "de": "Anker erstellen"}, "reuse": {"en": "CreateAnchor", "de": "Anker erstellen"}},
+  "label": {"native": {"en": "Create Anchor", "de": "Anker erstellen"}, "reuse": {"en": "Create Anchor", "de": "Anker erstellen"}},
   "key": "cr",
   "definitions": [
     {

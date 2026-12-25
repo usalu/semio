@@ -3,11 +3,12 @@ import {execFileSync} from "node:child_process";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 
-export type Check = {scenario: string; id: string; ok: boolean; detail: string};
+export type Check = {scenario: string; id: string; ok: boolean; detail: string; missing?: boolean};
 export type Context = {
   page: any; url: string; out: string; downloads: string[];
   errors: string[];
   check(id: string, ok: unknown, detail?: string): boolean;
+  pending(id: string, ok: unknown, detail?: string): boolean;
   measure(name: string, value: number, unit?: string): void;
   shot(name: string): Promise<void>;
 };
@@ -15,6 +16,12 @@ export type Scenario = {id: string; title: string; run(context: Context): Promis
 
 export const MOD = process.platform === "darwin" ? "Meta" : "Control";
 export const INSPECTOR = "energy-model-inspection";
+export const ARTIFACT = "panel:framework.panel.artifact/", INSPECTION = "panel:framework.panel.inspection/";
+export const MODEL = '[data-surface-id*="energy.model.3d"][data-selection-json]';
+export const DENVER = "energy-weather-denver-tmy3";
+
+/** 🏷️ The verdict of one check as the reports print it. */
+export const verdict = (check: Check): "pass" | "FAIL" | "missing" => check.ok ? "pass" : check.missing ? "missing" : "FAIL";
 
 /** ⏱️ Polls until the probe returns a truthy value; returns it with the elapsed time, or null after the deadline. */
 export async function until<T>(probe: () => Promise<T>, milliseconds: number, step = 50): Promise<{value: T; elapsed: number} | null> {
@@ -63,21 +70,37 @@ export async function click(context: Context, id: string): Promise<boolean> {
   return element.click({timeout: 8000}).then(() => true, () => false);
 }
 
+/** 📑️ Presses each tab of a chain that is mounted and not showing yet. */
+export async function tabs(context: Context, ...ids: string[]): Promise<void> {
+  for (const id of ids) {
+    const tab = context.page.locator(`[data-tab-id="${id}"]`).first();
+    if (!await tab.count() || await tab.getAttribute("aria-pressed") === "true" || await tab.getAttribute("aria-selected") === "true") continue;
+    await tab.click({timeout: 8000}).catch(() => {});
+    await context.page.waitForTimeout(300);
+  }
+}
+
 /** 🗂️ Opens a panel tab and waits until its rows are mounted. */
 export async function panel(context: Context, tab: "artifact" | "inspection"): Promise<{id: string; text: string}[]> {
-  const namespace = tab === "artifact" ? "panel:energy-model-artifact/" : `panel:${INSPECTOR}/`;
-  if (!(await rows(context, namespace)).length) await click(context, "framework.panel." + tab);
+  const namespace = tab === "artifact" ? ARTIFACT : INSPECTION;
+  if (!(await rows(context, namespace)).length) await tabs(context, tab === "artifact" ? "framework.category.workbench" : "framework.category.details", "framework.panel." + tab);
   return (await until(async () => {const found = await rows(context, namespace); return found.length ? found : null;}, 60_000, 200))?.value ?? [];
 }
 
-/** 🌳️ Clicks tree rows matching the pattern until the inspector shows a form of the wanted kind. */
+/** 🌿️ The visible tree rows under a prefix with their own label, without section headers. */
+export const labels = (context: Context, prefix: string): Promise<{id: string; text: string}[]> => context.page.evaluate((prefix: string) =>
+  [...document.querySelectorAll(`[role="treeitem"][id^="${prefix}"]`)].filter(element => element.getClientRects().length)
+    .map(element => ({id: element.id, text: (element.querySelector('[data-slot="tree-label"]')?.textContent ?? "").trim()})), prefix);
+
+/** 🌳️ Clicks tree rows whose label matches the pattern until the inspector shows a form of the wanted kind; a row the click folded is unfolded again. */
 export async function select(context: Context, kind: string, pattern: RegExp): Promise<string | null> {
-  const candidates = (await panel(context, "artifact")).filter(row => pattern.test(row.text) || pattern.test(row.id)).slice(0, 12);
-  for (const candidate of candidates) {
-    await panel(context, "artifact");
+  await panel(context, "artifact");
+  for (const candidate of (await labels(context, ARTIFACT)).filter(row => pattern.test(row.text)).slice(0, 12)) {
     if (!await click(context, candidate.id)) continue;
+    const row = context.page.locator(`[id="${candidate.id}"]`).first();
+    if (await row.getAttribute("aria-expanded").catch(() => null) === "false") await row.locator("button[aria-expanded]").first().click({timeout: 3000}).catch(() => {});
     await panel(context, "inspection");
-    if (await until(async () => (await rows(context, `panel:${INSPECTOR}/`)).some(row => row.id.includes(`.${kind}.`)) || await context.page.locator(`[id*="${INSPECTOR}.${kind}."]`).count(), 5000, 200)) return candidate.text;
+    if (await until(async () => await context.page.locator(`[id$="${INSPECTOR}.${kind}.id"]`).count(), 5000, 200)) return candidate.text;
   }
   return null;
 }
@@ -88,26 +111,68 @@ export async function fill(context: Context, control: string, value: string): Pr
   if (!await element.count()) return false;
   await element.fill(value);
   await element.press("Enter");
+  await element.blur({timeout: 3000}).catch(() => {});
   return true;
 }
 
 /** 🔤️ The current value of an inspector control. */
 export const value = (context: Context, control: string): Promise<string | null> => context.page.locator(`[id$="${control}"]`).first().inputValue({timeout: 3000}).catch(() => null);
 
-/** 📚️ Loads a bundled example through the navbar select. */
+/** 📚️ Loads a bundled example through the navbar select and waits until the select names it. */
 export async function example(context: Context, name: RegExp): Promise<number | null> {
   if (!await click(context, "playground.navbar.fixture")) return null;
   const option = context.page.getByRole("option", {name}).first();
   const start = performance.now();
   if (!await option.click({timeout: 10_000}).then(() => true, () => false)) return null;
-  await context.page.waitForLoadState("networkidle").catch(() => {});
+  const trigger = context.page.locator('[role="combobox"][id="playground.navbar.fixture"]').first();
+  if (!await until(async () => name.test(await trigger.innerText()), 120_000, 20)) return null;
+  const elapsed = performance.now() - start;
   await ready(context);
-  return performance.now() - start;
+  return elapsed;
 }
 
-/** ▶️ Starts the energy simulation run with its keyboard chord. */
+export type Entry = {menu: string; label: string};
+const MENU_ROWS = '[role="menu"] [role="menuitem"]';
+
+/** 🍔️ Every row of every menu of the menu bar. */
+export async function entries(context: Context): Promise<Entry[]> {
+  const found: Entry[] = [];
+  const menus: string[] = await context.page.evaluate(() => [...document.querySelectorAll('[id^="ui.menuBar."]')].map(element => element.id));
+  for (const menu of menus) {
+    await click(context, menu);
+    await context.page.waitForTimeout(400);
+    for (const label of await context.page.locator(MENU_ROWS).allInnerTexts()) found.push({menu, label: label.split("\n")[0]!.trim()});
+    await context.page.keyboard.press("Escape");
+  }
+  return found;
+}
+
+/** 👇️ Chooses the first menu row matching the pattern. */
+export async function choose(context: Context, pattern: RegExp): Promise<boolean> {
+  const entry = (await entries(context)).find(entry => pattern.test(entry.label));
+  if (!entry || !await click(context, entry.menu)) return false;
+  return context.page.locator(MENU_ROWS).filter({hasText: pattern}).first().click({timeout: 5000}).then(() => true, () => false);
+}
+
+/** 🆗️ Executes the staged form of a command. */
+export const execute = (context: Context, command: string): Promise<boolean> => context.page.locator(`[id$=".${command}-execute"]`).or(context.page.getByRole("button", {name: /^(Execute|Ausführen)$/u})).first().click({timeout: 8000}).then(() => true, () => false);
+
+/** 🌦️ Binds the built-in Denver weather, which a run requires: by the simulation window's row, else by the artifact's command. */
+export async function weather(context: Context): Promise<boolean> {
+  const chosen = /(Weather|Wetter): Denver TMY3|Denver TMY3 \([^)]*\) \((selected|gewählt)\)/u;
+  if (chosen.test(await text(context))) return true;
+  const row = context.page.locator(`[id$="/${DENVER}"]`).first();
+  if (await row.count()) await row.click({timeout: 8000}).catch(() => {});
+  else if (await choose(context, /Select weather artifact|Wetterartefakt auswählen/u)) {
+    await fill(context, ".select-weather-file.arg.value.input", DENVER + "!s.stdio.epw@energyplus/*");
+    await execute(context, "select-weather-file");
+  }
+  return shows(context, chosen, 30_000);
+}
+
+/** ▶️ Binds a weather source and starts the energy simulation run with its keyboard chord. */
 export async function start(context: Context): Promise<void> {
-  await click(context, "framework.category.tool");
+  await weather(context);
   await context.page.keyboard.press(MOD + "+Enter");
 }
 
@@ -134,8 +199,9 @@ export async function memory(context: Context, label: string): Promise<void> {
 
 /** 🧾️ Writes the report pair of one run. */
 export function report(out: string, url: string, checks: Check[], measures: {name: string; value: number; unit: string}[], errors: string[]): void {
-  writeFileSync(join(out, "report.json"), JSON.stringify({url, checks, measures, errors}, null, 2));
-  writeFileSync(join(out, "report.md"), [`# Energy browser acceptance`, ``, `${checks.filter(check => check.ok).length} of ${checks.length} checks passed at ${url}.`, ``, `| scenario | check | result | detail |`, `| --- | --- | --- | --- |`,
-    ...checks.map(check => `| ${check.scenario} | ${check.id} | ${check.ok ? "pass" : "FAIL"} | ${check.detail.replace(/\|/gu, "/").slice(0, 300)} |`), ``, `| measure | value |`, `| --- | --- |`,
+  const count = (result: string) => checks.filter(check => verdict(check) === result).length;
+  writeFileSync(join(out, "report.json"), JSON.stringify({url, passed: count("pass"), failed: count("FAIL"), missing: count("missing"), checks: checks.map(check => ({...check, result: verdict(check)})), measures, errors}, null, 2));
+  writeFileSync(join(out, "report.md"), [`# Energy browser acceptance`, ``, `${count("pass")} of ${checks.length} checks passed, ${count("FAIL")} failed, ${count("missing")} missing at ${url}.`, ``, `| scenario | check | result | detail |`, `| --- | --- | --- | --- |`,
+    ...checks.map(check => `| ${check.scenario} | ${check.id} | ${verdict(check)} | ${check.detail.replace(/\|/gu, "/").slice(0, 300)} |`), ``, `| measure | value |`, `| --- | --- |`,
     ...measures.map(measure => `| ${measure.name} | ${measure.value.toFixed(0)} ${measure.unit} |`), ``, `## Console errors (${errors.length})`, ``, ...errors.slice(0, 50).map(error => `- ${error.slice(0, 500)}`)].join("\n") + "\n");
 }

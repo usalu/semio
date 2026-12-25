@@ -729,7 +729,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
         className="relative mx-single my-single h-1 min-w-0 overflow-hidden rounded-full bg-muted"
       >
         {determinate === null ? (
-          <div className={`absolute inset-y-0 w-1/3 rounded-full bg-emphasized ${cancelling || suspended ? "opacity-40" : "animate-pulse"}`} />
+          <div className={`absolute inset-y-0 w-1/3 rounded-full bg-emphasized ${cancelling || suspended ? "opacity-40" : "motion-safe:animate-pulse"}`} />
         ) : (
           <div className={`absolute inset-y-0 left-0 rounded-full bg-emphasized ${cancelling || suspended ? "opacity-40" : ""}`} style={{ width: `${determinate}%` }} />
         )}

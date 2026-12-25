@@ -223,11 +223,11 @@ async fn press_in_window(app: &mut EnergyEditorApp, action: &str, args: Vec<(&st
     use semio_plugin::PluginApp as _;
     let aborting = args.iter().any(|(key, _)| *key == "abort");
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(semio_plugin::ViewModel {
+    meta.view_state = Some(std::sync::Arc::new(semio_plugin::ViewModel {
         window_id: Some("window-1".into()),
         window_instances: vec![semio_framework::ViewWindowInstance { id: "window-1".into(), window_kind_id: model_window::WINDOW_KIND_ID.into() }],
         ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-    });
+    }));
     let args = semio_plugin::DslValue::Object(args.into_iter().map(|(key, value)| (key.to_string(), value)).collect());
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
     if !aborting {

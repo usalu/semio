@@ -45,7 +45,7 @@ export function scrollTopForThumb(input: ScrollThumbInput, offset: number): numb
 
 const MINIMUM_PX = 24;
 
-const SPACER: CSSProperties = { position: "sticky", top: "var(--course-band-top, 0px)", height: 0, width: "100%", overflow: "visible", pointerEvents: "none", zIndex: 1 };
+const SPACER: CSSProperties = { position: "sticky", top: "var(--course-clear-top, var(--course-band-top, 0px))", height: 0, width: "100%", overflow: "visible", pointerEvents: "none", zIndex: 1 };
 
 const THUMB: CSSProperties = { position: "absolute", insetInlineEnd: 0, top: 0, width: "0.5rem", display: "none", pointerEvents: "auto", touchAction: "none", cursor: "default", borderRadius: 0, boxShadow: "none" };
 

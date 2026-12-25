@@ -1,5 +1,5 @@
 //! 🧬️ Remodeling diff schema — sparse typed delta over the artifact: keyed rows per id-keyed collection (streams, assets,
-//! cameras, rig, ground control points), ordered content rows for the durable chunk store, per-facet params and per-slot
+//! cameras, rig, ground control points, frame priors), ordered content rows for the durable chunk store, per-facet params and per-slot
 //! results. Every row names exactly the entity and fields it changes; the central applier is the only caller of
 //! [`MutationDiff::apply`].
 
@@ -9,7 +9,10 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseCloud;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseParams;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FeatureParams;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FramePrior;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Placement;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RegionBox;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GcpObservation;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GeoParams;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::GeoProducts;
@@ -59,6 +62,15 @@ pub struct RemodelingDiff {
     pub gcps: Option<RemodelingGcpsDelta>,
     #[state(artifact)]
     pub results: Option<RemodelingResultsDiff>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub frame_priors: Option<RemodelingFramePriorsDelta>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub placement: Option<Placement>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub region: Option<RemodelingAssigned<Option<RegionBox>>>,
 }
 //#endregion 🔖️Diff
 
@@ -141,6 +153,8 @@ pub type RemodelingGcpsDelta = RemodelingRows<GroundControlPoint, GroundControlP
 pub type RemodelingCamerasDelta = RemodelingRows<CameraCalibration, RemodelingNoPatch>;
 /// 🧩 Rig-extrinsic collection delta.
 pub type RemodelingRigDelta = RemodelingRows<RigExtrinsic, RemodelingNoPatch>;
+/// 🧩 Frame-prior collection delta, keyed by asset id.
+pub type RemodelingFramePriorsDelta = RemodelingRows<FramePrior, RemodelingNoPatch>;
 /// 🧩 Asset-handle collection delta, keyed by asset key.
 pub type RemodelingAssetsDelta = RemodelingRows<RemodelingAssetEntry, RemodelingNoPatch>;
 
@@ -348,6 +362,7 @@ macro_rules! whole_record_entity {
 
 whole_record_entity!(CameraCalibration, id);
 whole_record_entity!(RigExtrinsic, camera_id);
+whole_record_entity!(FramePrior, asset_id);
 whole_record_entity!(RemodelingAssetEntry, key);
 //#endregion 🔖️DeltaHelpers
 
@@ -747,6 +762,21 @@ impl RemodelingDiff {
         Self { calibration: Some(RemodelingCalibrationDelta { cameras: RemodelingRows::default(), rig: RemodelingRows { rows } }), ..Default::default() }
     }
 
+    /// 🏗️ A diff carrying the given frame-prior rows.
+    pub fn frame_prior_rows(rows: Vec<RemodelingRow<FramePrior, RemodelingNoPatch>>) -> Self {
+        Self { frame_priors: Some(RemodelingRows { rows }), ..Default::default() }
+    }
+
+    /// 🏗️ A diff assigning the placement.
+    pub fn placement_assigned(placement: Placement) -> Self {
+        Self { placement: Some(placement), ..Default::default() }
+    }
+
+    /// 🏗️ A diff assigning the region, `None` for the whole scene.
+    pub fn region_assigned(region: Option<RegionBox>) -> Self {
+        Self { region: Some(RemodelingAssigned::new(region)), ..Default::default() }
+    }
+
     /// 🏗️ A diff carrying the given asset-handle rows.
     pub fn asset_rows(rows: Vec<RemodelingRow<RemodelingAssetEntry, RemodelingNoPatch>>) -> Self {
         Self { assets: Some(RemodelingRows { rows }), ..Default::default() }
@@ -793,6 +823,13 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         absorb_rows(&mut self.streams, other.streams);
         absorb_rows(&mut self.assets, other.assets);
         absorb_rows(&mut self.gcps, other.gcps);
+        absorb_rows(&mut self.frame_priors, other.frame_priors);
+        if other.placement.is_some() {
+            self.placement = other.placement;
+        }
+        if other.region.is_some() {
+            self.region = other.region;
+        }
         if let Some(later) = other.durable_artifacts {
             self.durable_artifacts.get_or_insert_with(Default::default).absorb(later);
         }
@@ -829,6 +866,8 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
             .map(|delta| delta.apply_rows(&unpublished.calibration.rig).map_err(|error| error.under(["calibration", "rig"]))).transpose()?;
         let gcps = self.gcps.as_ref().filter(|delta| !delta.is_empty())
             .map(|delta| delta.apply_rows(&unpublished.gcps).map_err(|error| error.under(["gcps"]))).transpose()?;
+        let frame_priors = self.frame_priors.as_ref().filter(|delta| !delta.is_empty())
+            .map(|delta| delta.apply_rows(&unpublished.frame_priors).map_err(|error| error.under(["framePriors"]))).transpose()?;
 
         if let Some(schema) = &self.schema {
             unpublished.schema = schema.clone();
@@ -860,6 +899,15 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         if let Some(results) = &self.results {
             results.apply_rows(&mut unpublished.results);
         }
+        if let Some(frame_priors) = frame_priors {
+            unpublished.frame_priors = frame_priors;
+        }
+        if let Some(placement) = &self.placement {
+            unpublished.placement = placement.clone();
+        }
+        if let Some(region) = &self.region {
+            unpublished.region = region.value.clone();
+        }
         Ok(())
     }
 }
@@ -882,6 +930,9 @@ impl protocol::ColdDiffAlgebra<RemodelingSnapshot> for RemodelingDiff {
             params: self.params.as_ref().map(|params| params.restoring(&base.params)),
             gcps: self.gcps.as_ref().map(|delta| delta.inverse_rows(&base.gcps)),
             results: self.results.as_ref().map(|results| results.restoring(&base.results)),
+            frame_priors: self.frame_priors.as_ref().map(|delta| delta.inverse_rows(&base.frame_priors)),
+            placement: self.placement.as_ref().map(|_| base.placement.clone()),
+            region: self.region.as_ref().map(|_| RemodelingAssigned::new(base.region.clone())),
         }
     }
 }

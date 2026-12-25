@@ -23,9 +23,10 @@ type Window = { window: string; surface: string; read: "canvas" | "selection"; i
 type Inspector = { root: string; keys: { state: string; count: string; entropy: string }; states: Partial<Record<w.SlotState, w.Text>>; pin: string; toggle: string; release: string; keep: string; collapse: string; pinnedSummary: string; pinLabel: w.Text };
 type GraphStatus = w.LineWords & { line: string; states: w.Text[]; decided: w.Text; contradiction: w.Text };
 type Layout = { kind: "pixels" | "grid" | "fit" | "volume" | "orbit"; size: string; constants: Record<string, { file: string; pattern: string }> };
-type Variant = { variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number }; tree: string; missing: w.Refusal; excludedNotice: w.Refusal; selectionLimit: { cells: number; code: string } | null; backtrackLimit: { example: string; forms: w.Form[]; kept: string[]; total: number; words: w.Text } | null; unavailable: w.Text; mirror: w.Mirror | null; legend: w.Text | null; names: boolean; measure: { slots: number | null; archive: boolean } | null };
+type Variant = { problemFiles: { formats: string[]; sameProblem: string[]; refused: OpenedFile; broken: OpenedFile }; variant: string; port: number; editor: string; preview: number; views: Window[]; heading: w.Text; multi: w.Text; inspector: Inspector; examples: { directory: string; ids: string[] }; handExample: string; contradictionExample: string; author: string; graph: boolean; graphStatus: GraphStatus | null; pinnedTree: boolean; layout: Layout; marquee: "rectangle" | "surface" | null; keyboard: { family: "grid" | "graph"; mask: boolean; depth: boolean }; drag: { select: string; lasso: string } | null; keep: { kind: "command"; verb: string } | { kind: "row"; key: string }; history: w.Form; authorForms: w.Form[]; workload: { action: string; axes: string[]; floor: number }; tree: string; missing: w.Refusal; excludedNotice: w.Refusal; selectionLimit: { cells: number; code: string } | null; backtrackLimit: { example: string; forms: w.Form[]; kept: string[]; total: number; words: w.Text } | null; unavailable: w.Text; mirror: w.Mirror | null; legend: w.Text | null; names: boolean; measure: { slots: number | null; archive: boolean } | null };
 type Chords = { collapse: string; keep: string; release: string; all: string; mask: string; deeper: string; shallower: string; unboundOnGrids: string[]; grid: Record<"first" | "move" | "extend" | "pin" | "delete" | "backspace", string>; graph: Record<"pin" | "neighbours" | "connected", string> };
 type Cases = { chords: Chords; schema: string; timeoutMs: number; pauseHoldMs: number; maxSteps: number; steps: number[]; measure: { edges: number[]; steps: number; cancelMs: number; timeoutMs: number }; panels: { artifact: string; inspection: string; toolRun: string; history: string }; runStates: Record<string, w.Text>; variants: Variant[] };
+type OpenedFile = w.FileRefusal & { name: string; payload: string };
 type Modifiers = ("Shift" | "Control" | "Meta")[];
 
 const cases = JSON.parse(readFileSync(new URL("./wfc-browser-cases.json", import.meta.url), "utf8")) as Cases;
@@ -192,7 +193,7 @@ async function clickSlot(variant: Variant, view: Window, key: string, modifiers:
   return true;
 }
 
-const treeKey = (variant: Variant, key: string) => fill(variant.views.at(-1)!.id, key);
+const treeKey = (variant: Variant, key: string) => fill(variant.tree, key);
 const pointView = (variant: Variant) => variant.views[variant.graph ? variant.preview : 0]!;
 
 /** 🎯️ Selects one slot, through the document tree for graph editors and on the canvas otherwise, and returns the slot the inspector then names. */
@@ -410,8 +411,10 @@ async function selectionStep(variant: Variant): Promise<void> {
   const all = await awaitMany(variant, total - hidden);
   verdict(name + ".select-all", w.selectedAll(all, total, hidden), { all, total, hidden });
 
+  if (variant.graph) await previewClick(variant, key!);
   if (variant.marquee === null) return;
   if (variant.marquee === "surface") return surfaceDrags(variant, key!, total - hidden);
+  if (variant.graph) return previewRectangle(variant);
   await clearSelection(variant);
   const view = variant.views[0]!;
   const layout = await points(variant, view);
@@ -427,6 +430,51 @@ async function selectionStep(variant: Variant): Promise<void> {
   await page.mouse.up();
   const boxed = await awaitMany(variant, 4);
   verdict(name + ".marquee", w.selectedCount(boxed, 4), { boxed });
+}
+
+/** 👆️ One plain click in the preview, from an empty selection, selects that slot in every view, the tree and the inspector. */
+async function previewClick(variant: Variant, key: string): Promise<void> {
+  const name = variant.variant + ".selection." + locale() + ".preview-click";
+  if (!verdict(name + ".cleared", await clearSelection(variant))) return;
+  const views = variant.views.filter(view => !view.needsSolve);
+  const before = [];
+  for (const view of views) before.push(await look(view));
+  if (!verdict(name + ".clicked", await clickSlot(variant, pointView(variant), key), { key })) return;
+  verdict(name + ".inspector", (await waitUntil(() => heading(variant), shown => shown === key, 10000, 200)).ok, { key });
+  for (const [index, view] of views.entries()) {
+    const after = await look(view);
+    verdict(name + ".shown-in." + view.window, w.selectionShown(before[index]!, after, fill(view.id, key)), { key, before: before[index], after });
+  }
+  verdict(name + ".tree-row-selected", w.rowByKey(await rows(cases.panels.artifact), treeKey(variant, key))?.selected === true, { key });
+}
+
+/** 🔲️ A left drag over the preview selects exactly the three slots it touches, in every view, the tree and the inspector. */
+async function previewRectangle(variant: Variant): Promise<void> {
+  const name = variant.variant + ".selection." + locale() + ".marquee";
+  if (!verdict(name + ".cleared", await clearSelection(variant))) return;
+  const views = variant.views.filter(view => !view.needsSolve);
+  const before = [];
+  for (const view of views) before.push(await look(view));
+  const span = g.spanningDrag(await slotRects(), 3);
+  const view = pointView(variant);
+  const layout = await points(variant, view);
+  await closePanels();
+  await activate(view);
+  const box = await surface(view).boundingBox();
+  const [from, to] = [layout.get(span?.from ?? ""), layout.get(span?.to ?? "")];
+  if (!verdict(name + ".corners", !!span && !!box && !!from && !!to, { span, from, to })) return;
+  await page.mouse.move(box!.x + from!.x, box!.y + from!.y);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + to!.x, box!.y + to!.y, { steps: 12 });
+  await page.mouse.up();
+  const boxed = await awaitMany(variant, 3);
+  verdict(name + ".inspector", w.selectedCount(boxed, 3), { boxed, span });
+  for (const [index, shown] of views.entries()) {
+    const after = await look(shown);
+    verdict(name + ".shown-in." + shown.window, Array.isArray(after) ? after.length === 3 && span!.ids.every(id => after.includes(fill(shown.id, id))) : w.selectionShown(before[index]!, after, ""), { span, after });
+  }
+  const tree = await rows(cases.panels.artifact);
+  verdict(name + ".tree-rows-selected", (await slotRects()).every(rect => (w.rowByKey(tree, treeKey(variant, rect.id))?.selected === true) === span!.ids.includes(rect.id)), { span });
 }
 
 const selectedTotal = async (variant: Variant) => Number(await many(variant) ?? (await heading(variant) === null ? 0 : 1));
@@ -642,6 +690,92 @@ async function historyStep(variant: Variant): Promise<void> {
   const redone = await waitUntil(async () => (await summary(variant)).text, text => text === edited.value, 30000, 500);
   verdict(name + ".undo-redo", w.undoRedo(before, edited.value, undone.value, redone.value), { before, edited: edited.value, undone: undone.value, redone: redone.value });
   await historyControl("undo");
+}
+
+/** 💽️ Without a data folder the document is kept in the browser: an edit survives a reload and can still be undone and redone. */
+async function browserReloadCheck(variant: Variant): Promise<void> {
+  const band = page.locator("[data-semio-browser-documents]");
+  if (!(await waitUntil(() => band.count(), count => count > 0, 10000, 500)).ok) return;
+  const name = variant.variant + ".browser-reload." + locale();
+  const text = async () => (await summary(variant)).text;
+  const before = await text();
+  if (!verdict(name + ".edit-submitted", await form(variant, variant.history))) return;
+  const edited = await waitUntil(text, value => value !== "" && value !== before, 30000, 500);
+  const saved = await waitUntil(() => band.getAttribute("data-semio-browser-documents"), state => state === "saved", 30000, 250);
+  if (!verdict(name + ".saved-in-this-browser", edited.ok && saved.ok, { state: saved.value })) return;
+  const history = await ledger();
+  const drawn = await persisted(variant);
+  setExpectedReloads(expectedReloads + 1);
+  setProbeReloadAt(Date.now());
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
+  if (!verdict(name + ".booted", await waitForBoot("WFC browser document reload", 30, 1))) return;
+  const restored = await waitUntil(ledger, list => w.historyRestored(history, list), 180000, 500);
+  verdict(name + ".history-survives", restored.ok, { history, restored: restored.value });
+  const after = await waitUntil(() => persisted(variant), value => w.reloadedSame(drawn.drawn, value.drawn), 90000, 1000);
+  verdict(name + ".document-survives", after.ok, { before: drawn.drawn, after: after.value?.drawn });
+  if (!verdict(name + ".undo-pressed", await historyControl("undo"))) return;
+  const undone = await waitUntil(text, value => value === before, 30000, 500);
+  if (!verdict(name + ".redo-pressed", undone.ok && await historyControl("redo"))) return;
+  const redone = await waitUntil(text, value => value === edited.value, 30000, 500);
+  verdict(name + ".undo-after-reload", w.undoRedo(before, edited.value, undone.value, redone.value), { before, edited: edited.value, undone: undone.value, redone: redone.value });
+  await historyControl("undo");
+}
+
+const problem = async (variant: Variant) => {
+  const text = (await summary(variant)).text;
+  await panel(cases.panels.artifact);
+  return w.problemOf(await rows(cases.panels.artifact), text);
+};
+const settledProblem = async (variant: Variant, accept: (value: string) => boolean) => (await waitUntil(() => problem(variant), accept, 30000, 500)).value;
+
+/** 📂️ Asks for a file and hands the picker `file`, a path or a named text. */
+async function openFile(variant: Variant, file: string | { name: string; payload: string }): Promise<boolean> {
+  const chooser = page.waitForEvent("filechooser", { timeout: 20000 }).catch(() => null);
+  await closePanels();
+  if (!(await activate(variant.views.find(view => view.window === variant.author)!))) return false;
+  await unfoldActionsRail(page);
+  if (await clickCommandRow(page, "loadMediaRequest") !== "ok") return false;
+  const picker = await Promise.race([chooser, sleep(1500).then(() => null)]) ?? (await submitStagedVerb(page, "loadMediaRequest"), await chooser);
+  if (picker === null) return false;
+  await picker.setFiles(typeof file === "string" ? file : { name: file.name, mimeType: "text/plain", buffer: Buffer.from(file.payload) });
+  return true;
+}
+
+async function problemFilesStep(variant: Variant): Promise<void> {
+  const name = variant.variant + ".files." + locale();
+  const files = variant.problemFiles;
+  if (!verdict(name + ".example-loaded", await loadExample(variant, variant.handExample))) return;
+  const original = await problem(variant);
+  const solve = await startFill(variant);
+  if (!verdict(name + ".solved-before-export", solve !== null && await finish(solve) !== null)) return;
+  const saved = new Map<string, string>();
+  for (const format of files.formats) {
+    const download = page.waitForEvent("download", { timeout: 30000 }).catch(() => null);
+    const submitted = await form(variant, { action: "exportMedia", args: { format } });
+    const received = submitted ? await download : null;
+    const path = received === null ? null : join(OUT, variant.variant + "-" + stamp + "-" + locale() + "-" + received.suggestedFilename());
+    if (path !== null) await received!.saveAs(path);
+    const bytes = path === null ? 0 : readFileSync(path).length;
+    if (verdict(name + ".export." + format, received !== null && w.exportDelivered(received.suggestedFilename(), bytes, format), { submitted, bytes })) saved.set(format, path!);
+  }
+  const otherExample = variant.examples.ids.find(id => id !== variant.handExample)!;
+  for (const format of files.sameProblem) {
+    const path = saved.get(format);
+    if (path === undefined || !verdict(name + ".other-loaded." + format, await loadExample(variant, otherExample))) continue;
+    const other = await problem(variant);
+    if (!verdict(name + ".file-requested." + format, await openFile(variant, path))) continue;
+    const imported = await settledProblem(variant, value => value !== other);
+    const undone = await historyControl("undo") ? await settledProblem(variant, value => value === other) : "";
+    verdict(name + ".import-and-undo." + format, w.importedAndUndone(original, other, imported, undone), { original, other, imported, undone });
+  }
+  for (const [kind, file] of [["refused-format", files.refused], ["broken-file", files.broken]] as const) {
+    await dismissNotices();
+    const before = await problem(variant);
+    if (!verdict(name + "." + kind + ".file-requested", await openFile(variant, file))) continue;
+    const shown = await notice(file.code);
+    const after = await problem(variant);
+    verdict(name + "." + kind, w.fileRefused(shown, file, locale(), before, after), { shown, expected: file.code });
+  }
 }
 
 async function handChecks(variant: Variant): Promise<void> {
@@ -1136,13 +1270,13 @@ async function reloadCheck(variant: Variant): Promise<void> {
   const prior = await readRun();
   setExpectedReloads(expectedReloads + 1);
   setProbeReloadAt(Date.now());
+  const reread = page.waitForResponse(response => archiveId(response) === document, { timeout: 180000 }).catch(() => null);
   await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
   const booted = await waitForBoot("WFC persisted reload", 30, 1);
   const reconnect = page.locator('[data-semio-folder-reconnect="offered"] [id="s-folder-reconnect"]');
   const offered = await waitUntil(() => reconnect.isVisible(), visible => visible, 8000, 100);
-  const received = offered.ok ? page.waitForResponse(response => archiveId(response) === document, { timeout: 30000 }).catch(() => null) : null;
   if (offered.ok) await reconnect.click({ timeout: 5000 }).catch(async () => { await reconnect.focus(); await page.keyboard.press("Enter"); });
-  if (!verdict(name + ".same-folder-reopened", booted && offered.ok && (await received) !== null, { document })) return;
+  if (!verdict(name + ".same-folder-reopened", booted && (await reread) !== null, { document, offered: offered.ok })) return;
   const restored = await waitUntil(ledger, list => w.historyRestored(history, list), 180000, 500);
   verdict(name + ".authored-history-survives", restored.ok, { history, restored: restored.value });
   const after = await waitUntil(() => persisted(variant), value => w.reloadedSame(before.drawn, value.drawn), 90000, 1000);
@@ -1414,7 +1548,7 @@ function scenario(variantId: string): TimeTravelScenarioV1<object> {
     context: () => ({}),
     prepare: async () => renderer === "react" ? null : { name: "wfc.scenario.react-required", prerequisite: "these observers read the React DOM", exempt: [] },
     beforeStep: async () => {}, afterSteps: async () => {},
-    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: () => historyStep(variant), 102: async () => { for (const check of [legendCheck, selectedNamesCheck, handChecks, pinRestrictionCheck, severalTargetsCheck, keyboardCheck, collapseNothingCheck, collapseSelectedCheck, contradictionCheck, solveCheck, inspectorFollowsCheck, backtrackLimitCheck, reloadCheck, archiveCheck, measureCheck]) if (!cancelled.aborted) await check(variant); } },
+    steps: { 106: () => exampleStep(variant), 101: () => selectionStep(variant), 107: async () => { await historyStep(variant); if (!cancelled.aborted) await browserReloadCheck(variant); }, 103: () => problemFilesStep(variant), 102: async () => { for (const check of [legendCheck, selectedNamesCheck, handChecks, pinRestrictionCheck, severalTargetsCheck, keyboardCheck, collapseNothingCheck, collapseSelectedCheck, contradictionCheck, solveCheck, inspectorFollowsCheck, backtrackLimitCheck, reloadCheck, archiveCheck, measureCheck]) if (!cancelled.aborted) await check(variant); } },
     diagnostics: async () => ({ variant: variantId, run: await readRun(), shell: await readShell(page) }),
     exploreInventory: async () => ({ variant: variantId, shell: await readShell(page) }),
   };

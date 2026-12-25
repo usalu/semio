@@ -104,3 +104,14 @@ Steps 1 and 2 are the patch proposed here. 3 decides whether 32 MiB is pleasant 
 1. Is a new command right, or should `LoadDocumentArchive` accept an empty pair plus a reference? The new command keeps every old law of the old one and raises the channel version.
 2. The threshold of 4 MiB: `select_document_archive_reopen_route` has it and no caller. Use it there, or stage always and drop the second path? Staging always is one path instead of two but costs small documents two more crossings.
 3. 85 % memory line at `Begin` and at every page: enough, or a fixed factor of the announced length?
+
+## 7. The 8 MiB reply limit (history copy and rescue, 2026-12-23; by reading)
+One paging for all of these, please, not a second one.
+
+- **Who is bound:** `ReadState {part: "historyFreeCopy"}` and `{part: "historyRescue"}` answer one document archive. Above 8,388,576 B (host answer ceiling less 32 B) they answer `{"tooLarge":{bytes,maximumBytes}}` (`history_free_copy_refusal`), and nothing is saved or opened. The check also runs in the guest before any paging.
+- **Paging already exists in live for `ReadState`:** `offset`/`length`/`release` in the query, `protocol::ChunkedValue`, `protocol::CHUNKED_READ_BYTES` (`plugin-app-impl`, `read_state`). Both answers pass through it in live; the shell's `readSnapshotPack` sends no `offset`, so they are never paged. The frozen tree has no `ChunkedValue` in `read_state`.
+- **Before using it for these two:** the held value is keyed by `part|at|warm|through` and the revision, not by `documentId` or `archive`, so an abandoned read could be continued by the next copy or rescue. Key it by the request, or release on every first page.
+- **Way in, rescue only:** the saved archive travels as base64 inside one `ReadState` command, so about 6 MiB in. It needs the staged upload of section 2 (open by reference), not a larger command.
+- **Way out, then in again:** the shell loads the rescued archive with the ordinary stepped load, so only the reply is bound, not the load.
+- **Also unpaged:** Export Model to `importModel` passes the file text as one command argument (`history-copy-1223.md`, section 1).
+- **Turn:** `parse_document_pack` and the member replays run in one guest turn without progress or cancel. Paging the reply does not fix that; it needs a job.

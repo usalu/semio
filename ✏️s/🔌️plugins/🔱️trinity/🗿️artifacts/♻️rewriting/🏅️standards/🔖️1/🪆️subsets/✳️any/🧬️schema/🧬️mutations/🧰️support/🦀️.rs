@@ -10,11 +10,12 @@ pub fn offset_text(value: f64) -> (String, String) {
 }
 
 use crate::standards::v1::subsets::any::schema::rule::{edge_role_fits, is_identifier, Keyed, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode};
-use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::lexer::{lex_spanned, Token};
+pub use crate::standards::v1::subsets::any::schema::expression::rename as rename_references;
 
 /// 🚫️ Why `var` cannot name an element.
 pub fn variable_fault(var: &str) -> Option<String> {
-    (!is_identifier(var)).then(|| format!("\"{var}\" is not a variable name."))
+    let keyword = ["OR", "AND", "NOT", "IN", "TRUE", "FALSE", "NULL"].iter().any(|word| word.eq_ignore_ascii_case(var));
+    (keyword || !is_identifier(var)).then(|| format!("\"{var}\" is not a variable name."))
 }
 
 /// 🚷️ Why `property` cannot name a property or parameter.
@@ -77,24 +78,7 @@ pub fn remove_assignments(rule: &Rule, variables: &[&str]) -> Option<replication
     (!delta.is_empty()).then_some(delta)
 }
 
-/// 🔁️ Expression text with every `from.property` reference renamed to `to.property`; strings and `$parameters` stay.
-pub fn rename_references(text: &str, from: &str, to: &str) -> String {
-    let tokens = lex_spanned(text, true).unwrap_or_default();
-    let mut renamed = String::new();
-    let mut copied = 0;
-    for (at, pair) in tokens.windows(2).enumerate() {
-        let parameter = at > 0 && matches!(&tokens[at - 1].token, Token::Ident(sign) if sign == "$");
-        if !parameter && pair[1].token == Token::Dot && matches!(&pair[0].token, Token::Ident(name) if name == from) {
-            renamed.push_str(&text[copied..pair[0].start]);
-            renamed.push_str(to);
-            copied = pair[0].end;
-        }
-    }
-    renamed.push_str(&text[copied..]);
-    renamed
-}
-
 /// 📌️ Whether the condition or an assignment expression refers to `var`.
 pub fn mentions(rule: &Rule, var: &str) -> bool {
-    rule.condition.iter().map(String::as_str).chain(rule.assignments.iter().map(|assignment| assignment.expression.as_str())).any(|text| rename_references(text, var, "") != text)
+    rule.condition.iter().map(String::as_str).chain(rule.assignments.iter().map(|assignment| assignment.expression.as_str())).any(|text| rename_references(text, var, "__mention") != text)
 }

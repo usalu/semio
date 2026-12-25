@@ -1,5 +1,5 @@
 use super::*;
-use crate::editor_config::EnergyModelConfig;
+use crate::editor_config::{result_field, EnergyModelConfig};
 
 type Row = (u32, f64, f64, f64, f64);
 

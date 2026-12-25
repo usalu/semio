@@ -14,10 +14,10 @@ use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::{diagnosti
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, world};
 use semio_plugin::{ArtifactEditor as _, PluginApp as _};
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_of;
-use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, dispatch, history_verb, render_text, view, BimApp};
+use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, dispatch, history_verb, render_text, view, BimApp};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
 use semio_ui_locale::{LabelText, Locale};
-use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app};
+use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app, window_menu, ACTION_CATEGORIES, ARTIFACT_COMMAND_CATEGORIES};
 
 fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
     result.err().map(|fault| fault.code.0)
@@ -275,7 +275,7 @@ async fn accessible(app: &mut BimApp, body: &str, view: &ViewModel) -> (Option<S
 
 #[semio_framework_async_macros::async_test]
 async fn every_window_and_panel_body_has_an_accessible_name_in_the_viewers_language() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     for (locale, names) in [(Locale::En, ["Plan", "3D", "Section", "Schedule", "Outliner", "Properties", "Library", "Diagnostics"]), (Locale::De, ["Grundriss", "3D", "Schnitt", "Mengen", "Struktur", "Eigenschaften", "Bibliothek", "Diagnose"])] {
         let view = view(locale, &[], None);
         for (body, name) in [semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY, semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY, semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY].into_iter().zip(names) {
@@ -286,7 +286,7 @@ async fn every_window_and_panel_body_has_an_accessible_name_in_the_viewers_langu
 
 #[semio_framework_async_macros::async_test]
 async fn the_drawing_surfaces_say_how_to_drive_them_without_a_pointer() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let view = view(Locale::En, &[], None);
     for body in [semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY] {
         let description = accessible(&mut app, body, &view).await.1;
@@ -315,7 +315,7 @@ async fn every_modify_utility_is_armed_by_its_own_key_in_the_plan_and_the_3d_win
     use semio_s_artifact_bim_model_kit::editor::bim::utilities::{UTILITIES, for_window};
     let bindings = all_keybindings();
     let json = serde_json::to_string(&create_bim_app()).expect("app definition json");
-    for id in ["copy", "mirror", "array", "array-radial", "offset", "trim", "extend", "align", "split", "corner", "match"] {
+    for id in ["copy", "mirror", "array", "array-radial", "offset", "trim", "extend", "align", "split", "corner", "fillet", "match"] {
         let row = UTILITIES.iter().find(|row| row.id == id).unwrap_or_else(|| panic!("no utility {id}"));
         let (keys, arm) = row.keys.zip(row.arm).unwrap_or_else(|| panic!("{id} has no hotkey"));
         assert!(bindings.contains(&(keys, arm)), "{id}: {keys} is registered");
@@ -394,7 +394,7 @@ async fn every_refusal_code_raised_in_the_editor_sources_has_a_bilingual_notice_
 //#region 🔖️Mounted
 #[semio_framework_async_macros::async_test]
 async fn splitting_and_flipping_walls_are_single_undoable_rows_of_the_mounted_app() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::SplitWallAt(split_wall::SplitWallAt { ids: vec!["w-south".into()], at: "25%".into() })).await.edited_document());
     assert_eq!(app.snapshot().expect("snapshot").walls.len(), 5);
     history_verb(&mut app, "undo").await;
@@ -408,7 +408,7 @@ async fn splitting_and_flipping_walls_are_single_undoable_rows_of_the_mounted_ap
 
 #[semio_framework_async_macros::async_test]
 async fn moving_a_wall_between_storeys_by_menu_key_or_drop_is_one_undoable_row_and_its_openings_follow() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let host = |app: &BimApp, wall: &str| app.snapshot().expect("snapshot").openings.values().filter(|opening| opening.host == wall).count();
     let hosted = host(&app, "w-south");
     assert!(dispatch(&mut app, BimCommand::StoreyUp(move_storey::StoreyUp { ids: vec!["w-south".into()] })).await.edited_document());
@@ -425,7 +425,7 @@ async fn moving_a_wall_between_storeys_by_menu_key_or_drop_is_one_undoable_row_a
 
 #[semio_framework_async_macros::async_test]
 async fn properties_classifications_the_project_and_typed_placements_are_undoable_through_the_mounted_app() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::SetProperty(set_property::SetProperty { ids: vec!["w-south".into()], pset: String::new(), property: String::new(), value: "Pset.Fire = 90".into() })).await.edited_document());
     assert!(app.snapshot().expect("snapshot").properties.contains_key("w-south"));
     assert!(dispatch(&mut app, BimCommand::RemoveProperty(remove_property::RemoveProperty { ids: vec!["w-south".into()], pset: "Pset".into(), property: "Fire".into() })).await.edited_document());
@@ -501,7 +501,7 @@ async fn the_projection_of_the_3d_window_must_be_one_of_its_five_kinds_and_the_c
 
 #[semio_framework_async_macros::async_test]
 async fn the_diagnostics_panel_of_the_mounted_app_names_a_clean_model_in_both_languages() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     dispatch(&mut app, BimCommand::AnalyseModel(semio_s_artifact_bim_model_bim::editor::bim::commands::analyse_model::AnalyseModel { pressed: None })).await;
     assert!(render_text(&mut app, diagnostics_panel::BODY_KEY, &view(Locale::En, &[], None)).await.contains("No problems found"));
     assert!(render_text(&mut app, diagnostics_panel::BODY_KEY, &view(Locale::De, &[], None)).await.contains("Keine Probleme gefunden"));
@@ -515,7 +515,7 @@ async fn the_mounted_issues_command_downloads_a_bcf_archive() {
     use semio_plugin::Effect;
     use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::bcf;
 
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let snapshot = app.snapshot().expect("snapshot");
     let arguments = semio_plugin::DslValue::object([("format".to_string(), semio_plugin::DslValue::String("bcf".into()))]);
     let command = BimModelApp::command_from_action("exportModel", &mut Some(arguments), &mut None).expect("issues action");
@@ -534,7 +534,7 @@ async fn the_mounted_issues_command_downloads_a_bcf_archive() {
 
 #[semio_framework_async_macros::async_test]
 async fn activating_a_finding_selects_its_elements_in_the_shared_elements_domain_without_touching_the_document() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let before = app.document_pack().await.expect("pack");
     let selected = dispatch(&mut app, BimCommand::SelectFindings(semio_s_artifact_bim_model_commands::editor::bim::commands::select_findings::SelectFindings { ids: vec!["w-south".into(), "w-east".into()] })).await;
     assert!(!selected.edited_document());
@@ -546,7 +546,7 @@ async fn activating_a_finding_selects_its_elements_in_the_shared_elements_domain
 
 #[semio_framework_async_macros::async_test]
 async fn classifying_and_unclassifying_through_the_typed_commands_are_undoable_rows_of_the_mounted_app() {
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     assert!(dispatch(&mut app, BimCommand::CreateEntity(create_entity::CreateEntity { kind: "classification-system".into(), parent: String::new(), name: "Uniclass".into() })).await.edited_document());
     let system = app.snapshot().expect("snapshot").classification_systems.keys().next().cloned().expect("the new system");
     let classify = BimCommand::SetClassification(semio_s_artifact_bim_model_commands::editor::bim::commands::set_classification::SetClassification { ids: vec!["w-south".into(), "w-east".into()], system: system.clone(), code: "Ss_25".into() });
@@ -569,7 +569,7 @@ async fn the_mounted_editor_creates_a_sheet_and_exports_svg_and_pdf() {
     use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::dispatch_in;
     use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_entity::CreateEntity;
 
-    let mut app = bim_app().await;
+    let mut app = bim_app_with_demo().await;
     let command = BimCommand::CreateEntity(CreateEntity { kind: "sheet".into(), parent: String::new(), name: "Details".into() });
     assert!(dispatch(&mut app, command).await.edited_document());
     let addressed = view(Locale::En, &[("model", sheet::WINDOW_KIND_ID)], Some("model"));
@@ -656,7 +656,7 @@ async fn a_pick_list_holds_the_entities_of_its_kinds_by_name() {
 
 #[semio_framework_async_macros::async_test]
 async fn a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps() {
-    use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues::{stream, Refusal, ACTION, IMPORTED};
+    use semio_s_artifact_bim_model_commands::editor::bim::commands::import_issues::{stream, Refusal, ACTION, IMPORTED, IMPORTED_UNLINKED};
     use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation;
 
     const DIRECTORY: &str = "../../🎮️commands/📥️import-issues/🧫️fixtures";
@@ -698,7 +698,15 @@ async fn a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps() {
     titles.sort();
     assert_eq!(serde_json::json!(titles), expected["titles"]);
     assert_eq!(refused(large, &model), Refusal::NothingNew.code());
-    assert_eq!(refused(foreign, &demo()), Refusal::NoElements.code());
+    let frame: &[u8] = include_bytes!("../../../🧪️tests/🧫️fixtures/🚪️bcf/🏢️frame/issues.bcf");
+    for (name, bytes, snapshot) in [("foreign", foreign, demo()), ("frame", frame, ModelSnapshot::default())] {
+        let row = &expected["unlinked"][name];
+        let (mutations, _, notice) = read(bytes, &snapshot).expect("issues stand on their own");
+        let count = |key: &str| row[key].as_u64().expect("count").to_string();
+        assert_eq!(notice, Some(semio_plugin::NaturalFileNotice::new(IMPORTED_UNLINKED, semio_framework::Severity::Warning).with("missing", &count("missing")).with("imported", &count("imported")).with("skipped", &count("skipped"))), "{name}");
+        let linked = mutations.iter().fold(snapshot, |model, mutation| apply_model_mutation(&model, mutation).expect("an imported record applies"));
+        assert!(linked.issues.values().all(|issue| issue.elements.is_empty()), "{name}");
+    }
     assert_eq!(refused(empty, &demo()), Refusal::NoIssues.code());
     assert_eq!(refused(&large[..large.len() / 2], &demo()), Refusal::Unreadable.code());
     let mut partly = demo();
@@ -706,10 +714,10 @@ async fn a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps() {
     partly = apply_model_mutation(&partly, first).expect("applies");
     let (_, _, notice) = read(large, &partly).expect("reads");
     assert_eq!(notice, counts(issues - partly.issues.len(), 1));
-    for refusal in [Refusal::Unreadable, Refusal::NoIssues, Refusal::NoElements, Refusal::NothingNew, Refusal::TooLarge] {
+    for refusal in [Refusal::Unreadable, Refusal::NoIssues, Refusal::NothingNew, Refusal::TooLarge] {
         assert!(BimModelApp::fault_notices().iter().any(|(code, _)| *code == refusal.code()), "{}", refusal.code());
     }
-    assert!(BimModelApp::fault_notices().iter().any(|(code, _)| *code == IMPORTED));
+    assert!([IMPORTED, IMPORTED_UNLINKED].iter().all(|notice| BimModelApp::fault_notices().iter().any(|(code, _)| code == notice)));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -960,3 +968,43 @@ async fn what_a_view_draws_is_what_its_window_says_it_shows() {
     })
     .expect("the demo infers");
 }
+
+//#region 🎀️Categories
+#[semio_framework_async_macros::async_test]
+async fn every_window_action_has_one_category_the_shell_labels() {
+    let app = create_bim_app();
+    let labelled = ["tools", "create", "transform", "view", "selection", "export"];
+    for action in &app.actions {
+        assert!(ACTION_CATEGORIES.iter().all(|(_, ids)| !ids.contains(&action.id.as_str())) || action.category.as_deref().is_some_and(|category| labelled.contains(&category)), "{} has no labelled category", action.id);
+    }
+    for id in BIM_TOOL_IDS.iter().filter(|id| ARTIFACT_COMMAND_CATEGORIES.iter().all(|(command, _)| command != *id)) {
+        assert_eq!(ACTION_CATEGORIES.iter().filter(|(_, ids)| ids.contains(id)).count(), 1, "{id} belongs to one category");
+    }
+}
+//#endregion 🎀️Categories
+
+//#region 🖱️ContextMenu
+#[semio_framework_async_macros::async_test]
+async fn every_context_menu_row_names_a_declared_verb_in_both_languages() {
+    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{section, sheet};
+    let definition = create_bim_app();
+    let registry = semio_plugin::AppActionRegistry::from_definition(&definition);
+    let request = |window: &str| semio_plugin::ContextMenuRequest { menu: semio_plugin::UiMenuRef { id: "window".into(), args: None }, surface: None, window_instance_id: Some(window.into()), point: None };
+    let common = ["showAllElements", "pasteInPlace"];
+    let chosen = ["duplicateSelection", "groupSelection", "ungroupSelection", "selectSimilar", "isolateElements", "hideElements", "deleteSelection"];
+    let armed = ["armMove", "armRotate", "armCopy", "armMirror"];
+    for (kind, drawn) in [(plan::WINDOW_KIND_ID, true), (world::WINDOW_KIND_ID, true), (section::WINDOW_KIND_ID, false)] {
+        for selected in [false, true] {
+            for locale in [Locale::En, Locale::De] {
+                let rows = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected);
+                let expected: std::collections::BTreeSet<&str> = common.into_iter().chain(drawn.then_some("armPaste")).chain(drawn.then_some("tagUntagged")).chain(chosen.into_iter().filter(|_| selected)).chain(armed.into_iter().filter(|_| selected && drawn)).collect();
+                assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<std::collections::BTreeSet<_>>(), expected, "{kind} selected={selected}");
+                assert!(rows.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && row.action.as_deref() == Some(row.id.as_str())));
+                assert!(rows.iter().all(|row| (row.destructive == Some(true)) == (row.id == "deleteSelection")));
+            }
+        }
+    }
+    let rows = window_menu(&request("one"), &view(Locale::En, &[("one", sheet::WINDOW_KIND_ID)], Some("one")), &registry, true);
+    assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["bim.sheet.pick-only", "deleteSelection"]);
+}
+//#endregion 🖱️ContextMenu

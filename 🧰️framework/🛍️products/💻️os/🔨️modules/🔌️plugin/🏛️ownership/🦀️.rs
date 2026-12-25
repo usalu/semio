@@ -53,6 +53,27 @@ impl PluginLifecycleStep {
     pub fn retained(step:RetainedCloneStep,parent_terminal_is_empty:bool)->Self{match step{RetainedCloneStep::Complete(progress)if parent_terminal_is_empty=>Self::Complete(progress),RetainedCloneStep::Progress(progress)|RetainedCloneStep::Complete(progress)=>Self::Progress(progress)}}
 }
 
+/// 🧺️ Runs maintenance units within one session turn and reports their receipts as one exact sum. A further unit starts only
+/// after one that moved something, while `proceed` holds and below `maximum` units; a step that completes ends the batch with the
+/// sum, and a step that only waits ends it with what was moved before, or as itself when nothing moved.
+pub fn batch_lifecycle_units<C,E>(context:&mut C,maximum:usize,mut proceed:impl FnMut(&mut C)->bool,mut unit:impl FnMut(&mut C)->Result<PluginLifecycleStep,E>)->Result<PluginLifecycleStep,E>{
+    let add=|total:RetainedCloneProgress,receipt:RetainedCloneProgress|RetainedCloneProgress{copied_items:total.copied_items.saturating_add(receipt.copied_items),copied_bytes:total.copied_bytes.saturating_add(receipt.copied_bytes),retained_capacity_bytes:total.retained_capacity_bytes.saturating_add(receipt.retained_capacity_bytes),released_bytes:total.released_bytes.saturating_add(receipt.released_bytes)};
+    let mut total=RetainedCloneProgress::default();
+    let mut units=0usize;
+    loop{
+        let step=unit(context)?;
+        units+=1;
+        match step{
+            PluginLifecycleStep::Progress(receipt)=>{
+                total=add(total,receipt);
+                if receipt==RetainedCloneProgress::default()||units>=maximum||!proceed(context){return Ok(PluginLifecycleStep::Progress(total))}
+            }
+            PluginLifecycleStep::Complete(receipt)=>return Ok(PluginLifecycleStep::Complete(add(total,receipt))),
+            waiting=>return Ok(if total==RetainedCloneProgress::default(){waiting}else{PluginLifecycleStep::Progress(total)}),
+        }
+    }
+}
+
 impl semio_framework_value::RetirementReceipt for PluginLifecycleStep {
     fn retirement_progress(&self)->Option<RetainedCloneProgress>{self.progress()}
     fn retirement_complete(&self)->bool{matches!(self,Self::Complete(_))}
@@ -656,5 +677,53 @@ mod lazy_backing_tests {
         assert_eq!(deque.release_bytes(), None, "a deque holding a row owns no empty backing");
         deque.pop_front();
         assert_eq!(deque.release_bytes(), Some(size_of::<Row>()));
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_batch_laws {
+    use super::*;
+
+    struct Turn { script: Vec<PluginLifecycleStep>, next: usize, funds: usize, cut: usize, asked: usize }
+
+    fn step(row: &serde_json::Value) -> PluginLifecycleStep {
+        let items = row["items"].as_u64().unwrap_or(0) as usize;
+        let receipt = RetainedCloneProgress { copied_items: items, copied_bytes: 3 * items, retained_capacity_bytes: 0, released_bytes: items };
+        match row["step"].as_str().unwrap() { "progress" => PluginLifecycleStep::Progress(receipt), "complete" => PluginLifecycleStep::Complete(receipt), "blocked" => PluginLifecycleStep::Blocked { reason: "held" }, _ => PluginLifecycleStep::AwaitingInput { reason: "input" } }
+    }
+
+    fn drive(script: &[PluginLifecycleStep], funds: usize, cut: usize, maximum: usize) -> (PluginLifecycleStep, usize) {
+        let mut turn = Turn { script: script.to_vec(), next: 0, funds, cut, asked: 0 };
+        let result = batch_lifecycle_units(&mut turn, maximum, |turn| { turn.asked += 1; turn.asked < turn.cut && turn.next < turn.funds }, |turn| { let step = turn.script[turn.next]; turn.next += 1; Ok::<_, ()>(step) });
+        (result.unwrap(), turn.next)
+    }
+
+    /// 🧺️ For every funding from 1 to 64 units and a cut at every position: the batch reports exactly the sum of the units it ran,
+    /// runs none after one that moved nothing, and repeated batches end at the same totals as single units.
+    #[test]
+    fn a_batch_sums_exactly_the_units_it_ran_and_never_repeats_without_progress() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/lifecycle-batch.json")).unwrap();
+        for row in law["rows"].as_array().unwrap() {
+            let script: Vec<_> = row["units"].as_array().unwrap().iter().map(step).collect();
+            let (result, ran) = drive(&script, usize::MAX, usize::MAX, law["maximum"].as_u64().unwrap() as usize);
+            assert_eq!(ran, row["ran"].as_u64().unwrap() as usize, "{}", row["name"]);
+            assert_eq!(result, step(&row["result"]), "{}", row["name"]);
+        }
+        let script: Vec<_> = (0..200).map(|index| PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1 + index % 5, ..Default::default() })).collect();
+        let total: usize = script.iter().map(|step| step.progress().unwrap().copied_items).sum();
+        for funds in 1..=64 {
+            for cut in 1..=64 {
+                let mut rest = &script[..];
+                let mut summed = 0;
+                while !rest.is_empty() {
+                    let (result, ran) = drive(rest, funds.min(rest.len()), cut, 64);
+                    assert!(ran >= 1 && ran <= funds.min(cut).min(64), "funds {funds} cut {cut} ran {ran}");
+                    assert_eq!(result.progress().unwrap().copied_items, rest[..ran].iter().map(|step| step.progress().unwrap().copied_items).sum::<usize>());
+                    summed += result.progress().unwrap().copied_items;
+                    rest = &rest[ran..];
+                }
+                assert_eq!(summed, total, "funds {funds} cut {cut}");
+            }
+        }
     }
 }

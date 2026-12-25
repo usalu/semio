@@ -1,23 +1,24 @@
 //! 🔣️ grid3d ← `s.stdio.json@rfc8259` — the exact inverse of the json export leaf; unknown members are refused.
 use crate::standards::v1::subsets::any::schema::snapshot::{Grid3dSnapshot, WFC_GRID3D_DOCUMENT_SCHEMA};
-use semio_framework_diagnostic::{TextError, TextSpan};
-use semio_framework_value::{DslValue, ToValue, ValueRefusalKind};
+use crate::standards::v1::subsets::any::io::exchange::refusal;
+use semio_framework_diagnostic::notice::Notice;
+use semio_framework_value::{DslValue, ToValue};
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::parse_json_text;
 
-fn refused(detail: String) -> TextError {
-    TextError::new(ValueRefusalKind::InvalidValue, format!("grid3d←json: {detail}"), TextSpan::at(1, 1))
+fn invalid(detail: String) -> Notice {
+    refusal("wfc.grid3d.import.json", &[("detail", detail)])
 }
 
-pub fn deserialize_bytes(bytes: &[u8]) -> Result<Grid3dSnapshot, TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|error| refused(format!("not valid utf-8: {error}")))?;
-    parse_json_text(text)?;
-    let snapshot: Grid3dSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string()))?;
+pub fn deserialize_bytes(bytes: &[u8]) -> Result<Grid3dSnapshot, Notice> {
+    let text = std::str::from_utf8(bytes).map_err(|_| refusal("wfc.grid3d.import.encoding", &[]))?;
+    parse_json_text(text).map_err(|error| invalid(error.message))?;
+    let snapshot: Grid3dSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| invalid(error.to_string()))?;
     if snapshot.schema != WFC_GRID3D_DOCUMENT_SCHEMA {
-        return Err(refused(format!("the schema is {:?}, not {WFC_GRID3D_DOCUMENT_SCHEMA:?}", snapshot.schema)));
+        return Err(refusal("wfc.grid3d.import.document", &[("schema", snapshot.schema.clone())]));
     }
-    let stated = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refused(error.to_string()))?;
+    let stated = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| invalid(error.to_string()))?;
     if let Some(member) = unheld(&semio_framework_pack_json::to_dsl_value(&stated), &snapshot.to_value()) {
-        return Err(refused(format!("the document has no place for {member:?}")));
+        return Err(refusal("wfc.grid3d.import.member", &[("member", member)]));
     }
     Ok(snapshot)
 }

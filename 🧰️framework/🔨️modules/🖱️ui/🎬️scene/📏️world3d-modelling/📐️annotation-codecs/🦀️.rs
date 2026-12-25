@@ -5,19 +5,19 @@ use super::*;
 //#region 🔖️Annotations
 impl World3dAnnotation {
     pub fn dimension(id: impl Into<String>, from: World3dVec3, to: World3dVec3, offset: World3dVec3, text: World3dText) -> Self {
-        Self::Dimension(World3dDimension { id: id.into(), from, to, offset, text, tone: World3dTone::Neutral })
+        Self::Dimension(World3dDimension { id: id.into(), from, to, offset, text, tone: World3dTone::Neutral, color: None })
     }
 
     pub fn angle(id: impl Into<String>, vertex: World3dVec3, direction_a: World3dVec3, direction_b: World3dVec3, text: World3dText) -> Self {
-        Self::Angle(World3dAngle { id: id.into(), vertex, direction_a, direction_b, radius_px: WORLD3D_ANGLE_RADIUS_PX_DEFAULT, text, tone: World3dTone::Neutral })
+        Self::Angle(World3dAngle { id: id.into(), vertex, direction_a, direction_b, radius_px: WORLD3D_ANGLE_RADIUS_PX_DEFAULT, text, tone: World3dTone::Neutral, color: None })
     }
 
     pub fn marker(id: impl Into<String>, position: World3dVec3, text: World3dText) -> Self {
-        Self::Marker(World3dMarker { id: id.into(), position, shape: World3dMarkerShape::Dot, axis: None, text, tone: World3dTone::Neutral })
+        Self::Marker(World3dMarker { id: id.into(), position, shape: World3dMarkerShape::Dot, axis: None, text, tone: World3dTone::Neutral, color: None })
     }
 
     pub fn leader(id: impl Into<String>, anchor: World3dVec3, label_offset_px: [f64; 2], text: World3dText) -> Self {
-        Self::Leader(World3dLeader { id: id.into(), anchor, label_offset_px, text, tone: World3dTone::Neutral })
+        Self::Leader(World3dLeader { id: id.into(), anchor, label_offset_px, text, tone: World3dTone::Neutral, color: None })
     }
 
     pub fn with_tone(mut self, tone: World3dTone) -> Self {
@@ -28,6 +28,27 @@ impl World3dAnnotation {
             Self::Leader(item) => item.tone = tone,
         }
         self
+    }
+
+    /// 🖌️ Paints the annotation in `color` (`#rrggbb`) instead of its tone; `None` keeps the tone.
+    pub fn with_color(mut self, color: Option<String>) -> Self {
+        match &mut self {
+            Self::Dimension(item) => item.color = color,
+            Self::Angle(item) => item.color = color,
+            Self::Marker(item) => item.color = color,
+            Self::Leader(item) => item.color = color,
+        }
+        self
+    }
+
+    /// 🖌️ The annotation's own colour, when it carries one.
+    pub fn color(&self) -> Option<&str> {
+        match self {
+            Self::Dimension(item) => item.color.as_deref(),
+            Self::Angle(item) => item.color.as_deref(),
+            Self::Marker(item) => item.color.as_deref(),
+            Self::Leader(item) => item.color.as_deref(),
+        }
     }
 
     pub fn id(&self) -> &str {
@@ -53,6 +74,9 @@ impl World3dAnnotation {
             return Err(refuse("annotation id must not be empty"));
         }
         self.text().validate()?;
+        if !self.color().is_none_or(|color| color.strip_prefix('#').is_some_and(|digits| digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit()))) {
+            return Err(refuse("color must be #rrggbb"));
+        }
         match self {
             Self::Dimension(item) => {
                 for (vector, label) in [(&item.from, "from"), (&item.to, "to"), (&item.offset, "offset")] {
@@ -99,6 +123,7 @@ impl ToValue for World3dAnnotation {
                 push(&mut entries, "offset", &item.offset);
                 push(&mut entries, "text", &item.text);
                 push(&mut entries, "tone", &item.tone);
+                push_option(&mut entries, "color", &item.color);
             }
             Self::Angle(item) => {
                 push(&mut entries, "kind", &"angle");
@@ -109,6 +134,7 @@ impl ToValue for World3dAnnotation {
                 push(&mut entries, "radiusPx", &item.radius_px);
                 push(&mut entries, "text", &item.text);
                 push(&mut entries, "tone", &item.tone);
+                push_option(&mut entries, "color", &item.color);
             }
             Self::Marker(item) => {
                 push(&mut entries, "kind", &"marker");
@@ -118,6 +144,7 @@ impl ToValue for World3dAnnotation {
                 push_option(&mut entries, "axis", &item.axis);
                 push(&mut entries, "text", &item.text);
                 push(&mut entries, "tone", &item.tone);
+                push_option(&mut entries, "color", &item.color);
             }
             Self::Leader(item) => {
                 push(&mut entries, "kind", &"leader");
@@ -126,6 +153,7 @@ impl ToValue for World3dAnnotation {
                 push(&mut entries, "labelOffsetPx", &item.label_offset_px);
                 push(&mut entries, "text", &item.text);
                 push(&mut entries, "tone", &item.tone);
+                push_option(&mut entries, "color", &item.color);
             }
         }
         DslValue::Object(entries)
@@ -137,11 +165,11 @@ impl FromValue for World3dAnnotation {
         let kind = value.get("kind").and_then(DslValue::as_str).map(str::to_string).ok_or_else(|| refuse("annotation needs a kind"))?;
         let annotation = match kind.as_str() {
             "dimension" => {
-                let mut fields = Fields::read(value, &["kind", "id", "from", "to", "offset", "text", "tone"])?;
-                Self::Dimension(World3dDimension { id: fields.require("id")?, from: fields.require("from")?, to: fields.require("to")?, offset: fields.require("offset")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)? })
+                let mut fields = Fields::read(value, &["kind", "id", "from", "to", "offset", "text", "tone", "color"])?;
+                Self::Dimension(World3dDimension { id: fields.require("id")?, from: fields.require("from")?, to: fields.require("to")?, offset: fields.require("offset")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")? })
             }
             "angle" => {
-                let mut fields = Fields::read(value, &["kind", "id", "vertex", "directionA", "directionB", "radiusPx", "text", "tone"])?;
+                let mut fields = Fields::read(value, &["kind", "id", "vertex", "directionA", "directionB", "radiusPx", "text", "tone", "color"])?;
                 Self::Angle(World3dAngle {
                     id: fields.require("id")?,
                     vertex: fields.require("vertex")?,
@@ -150,15 +178,16 @@ impl FromValue for World3dAnnotation {
                     radius_px: fields.or("radiusPx", WORLD3D_ANGLE_RADIUS_PX_DEFAULT)?,
                     text: fields.require("text")?,
                     tone: fields.or("tone", World3dTone::Neutral)?,
+                    color: fields.option("color")?,
                 })
             }
             "marker" => {
-                let mut fields = Fields::read(value, &["kind", "id", "position", "shape", "axis", "text", "tone"])?;
-                Self::Marker(World3dMarker { id: fields.require("id")?, position: fields.require("position")?, shape: fields.or("shape", World3dMarkerShape::Dot)?, axis: fields.option("axis")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)? })
+                let mut fields = Fields::read(value, &["kind", "id", "position", "shape", "axis", "text", "tone", "color"])?;
+                Self::Marker(World3dMarker { id: fields.require("id")?, position: fields.require("position")?, shape: fields.or("shape", World3dMarkerShape::Dot)?, axis: fields.option("axis")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")? })
             }
             "leader" => {
-                let mut fields = Fields::read(value, &["kind", "id", "anchor", "labelOffsetPx", "text", "tone"])?;
-                Self::Leader(World3dLeader { id: fields.require("id")?, anchor: fields.require("anchor")?, label_offset_px: fields.require("labelOffsetPx")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)? })
+                let mut fields = Fields::read(value, &["kind", "id", "anchor", "labelOffsetPx", "text", "tone", "color"])?;
+                Self::Leader(World3dLeader { id: fields.require("id")?, anchor: fields.require("anchor")?, label_offset_px: fields.require("labelOffsetPx")?, text: fields.require("text")?, tone: fields.or("tone", World3dTone::Neutral)?, color: fields.option("color")? })
             }
             other => return Err(refuse(format!("unknown annotation kind `{other}`"))),
         };

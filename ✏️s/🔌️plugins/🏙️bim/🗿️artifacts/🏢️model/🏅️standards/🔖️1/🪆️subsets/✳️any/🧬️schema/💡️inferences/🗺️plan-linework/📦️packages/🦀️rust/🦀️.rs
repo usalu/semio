@@ -48,9 +48,7 @@ pub mod standards {
                     pub mod inferences {
                         #[path = "."]
                         pub mod plan_linework {
-                            #[path = "../../🦀️.rs"]
-                            mod component;
-                            pub use component::*;
+                            pub use semio_s_artifact_bim_model_plan_drawing::standards::v1::subsets::any::schema::inferences::plan_linework::*;
                         }
                         #[path = "."]
                         pub mod view_linework {

@@ -1,6 +1,7 @@
 //! 🖼️ The grid2d tiling as a drawing: one outlined rectangle per unmasked cell, the media of the tile it shows, outlines alone where
 //! nothing is solved.
 
+use super::exchange::refusal;
 use crate::schema::snapshot::{cell_rect, Grid2dSnapshot, WfcColor, WfcPathSegment, WfcPoint2, WfcTileMedia2d, WFC_GRID2D_MAX_EXTENT};
 use semio_framework_diagnostic::notice::{Notice, Noticed};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioRgba, SemioTransform};
@@ -124,14 +125,14 @@ fn draw_media(media: &WfcTileMedia2d, into: Box2, styles: &mut Styles, nodes: &m
 }
 
 /// 🖼️ The grid with `assignments` (cell to tile id) over the authored pins, and what the picture cannot hold. Masked cells stay empty.
-pub fn picture(snapshot: &Grid2dSnapshot, assignments: &BTreeMap<(u32, u32), String>) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+pub fn picture(snapshot: &Grid2dSnapshot, assignments: &BTreeMap<(u32, u32), String>) -> Result<Noticed<SemioDrawingSnapshot>, Notice> {
     let (columns, rows) = (snapshot.width, snapshot.height);
     if columns == 0 || rows == 0 || columns > WFC_GRID2D_MAX_EXTENT || rows > WFC_GRID2D_MAX_EXTENT {
-        return Err("the grid has no drawable extent / das Raster hat keine zeichenbare Ausdehnung".into());
+        return Err(refusal("wfc.grid2d.export.extent", &[]));
     }
     let size = [snapshot.cell_width * f64::from(columns), snapshot.cell_height * f64::from(rows)];
     if !size.iter().all(|value| value.is_finite() && *value > 0.0) {
-        return Err("the grid has no finite area / das Raster hat keine endliche Fläche".into());
+        return Err(refusal("wfc.grid2d.export.area", &[]));
     }
     let scale = PICTURE_EXTENT / size[0].max(size[1]);
     let tiles: BTreeMap<&str, &WfcTileMedia2d> = snapshot.tiles.iter().map(|tile| (tile.id.as_str(), &tile.media)).collect();

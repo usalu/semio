@@ -13,7 +13,7 @@ use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structur
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemSupportSpring;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
-use super::set_mesh_settings::refuse;
+use super::add_nodal_load::refuse;
 
 type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 
@@ -37,7 +37,7 @@ pub fn handle(payload: &AddEdgeSupport, doc: &ArtifactView<'_, Fem2dSnapshot>, _
         Some(region_id) => {
             let region = doc.snapshot.regions.iter().find(|region| region.id == region_id);
             super::add_nodal_load::require(region.is_some(), "fem2d.reference.region-unknown", region_id)?;
-            let count = super::add_edge_load::edge_count(region.expect("checked above"));
+            let count = region.expect("checked above").edges().count();
             let index = payload.edge.unwrap_or_default() as usize;
             if index >= count {
                 return Err(refuse("fem2d.edge-load.edge-unknown", format!("region '{region_id}' has {count} edges, not edge {index}"), &[("region", region_id), ("edge", index.to_string().as_str()), ("count", count.to_string().as_str())]));

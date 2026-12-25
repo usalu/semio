@@ -7,7 +7,7 @@ use protocol::{MutationKind, SemanticDescriptor};
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
-pub struct Fem3dSingularityPatch {
+pub struct Fem3dMeshSingularityPatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub mode: Option<FemSingularityMode>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -26,7 +26,7 @@ pub struct Fem3dSingularityPatch {
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default, deny_unknown_fields)]
-pub struct Fem3dAdaptivePatch {
+pub struct Fem3dMeshAdaptivePatch {
     #[value(skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     #[value(skip_serializing_if = "Option::is_none")]
@@ -61,9 +61,9 @@ pub struct Fem3dMeshSettingsPatch {
     pub size: Option<f64>,
     pub clear_size: bool,
     #[value(skip_serializing_if = "Option::is_none")]
-    pub singularities: Option<Fem3dSingularityPatch>,
+    pub singularities: Option<Fem3dMeshSingularityPatch>,
     #[value(skip_serializing_if = "Option::is_none")]
-    pub adaptive: Option<Fem3dAdaptivePatch>,
+    pub adaptive: Option<Fem3dMeshAdaptivePatch>,
 }
 /// 🩹️ Changes only supplied mesh settings.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -77,11 +77,14 @@ impl<Op> MutationKind<Fem3dSnapshot, Op> for ChangeMeshSettings where Op: protoc
     fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native("Change mesh settings", "Netzeinstellungen ändern") }
     fn target(&self) -> Vec<String> { Vec::new() }
 }
-impl ChangeMeshSettings {
-    fn diff(&self, base: &Fem3dSnapshotValue) -> protocol::MutationOutcome<Fem3dDiff> {
-        let p = &self.patch;
-        if p.clear_size && p.size.is_some() || p.singularities.as_ref().is_some_and(|s| s.clear_radius && s.radius.is_some()) { return protocol::MutationOutcome::fatal("mutation.invariant", "Conflicting mesh settings fields.", Vec::<String>::new()); }
-        let mut mesh = base.mesh.clone().unwrap_or_default();
+impl Fem3dMeshSettingsPatch {
+    /// 🎯️ The settings `before` becomes under the supplied fields, or why the result is refused.
+    pub fn candidate(&self, before: &FemMeshSettings) -> Result<FemMeshSettings, String> {
+        let p = self;
+        if p.clear_size && p.size.is_some() || p.singularities.as_ref().is_some_and(|s| s.clear_radius && s.radius.is_some()) {
+            return Err("Conflicting mesh settings fields.".into());
+        }
+        let mut mesh = before.clone();
         if let Some(value) = p.order { mesh.order = value; }
         if let Some(value) = p.min_size { mesh.min_size = value; }
         if let Some(value) = p.max_size { mesh.max_size = value; }
@@ -105,8 +108,18 @@ impl ChangeMeshSettings {
         if let Some(value) = a.singular_reach { mesh.adaptive.singular_reach = value; }
         if let Some(value) = a.pass_growth { mesh.adaptive.pass_growth = value; }
         }
+        match mesh.violation() { Some(message) => Err(message), None => Ok(mesh) }
+    }
+}
+impl ChangeMeshSettings {
+    fn diff(&self, base: &Fem3dSnapshotValue) -> protocol::MutationOutcome<Fem3dDiff> {
+        let before = base.mesh.clone().unwrap_or_default();
+        let mesh = match self.patch.candidate(&before) {
+            Ok(mesh) => mesh,
+            Err(message) => return protocol::MutationOutcome::fatal("mutation.invariant", message, Vec::<String>::new()),
+        };
         if let Some(breach) = semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::mesh_breach(&mesh, base) { return protocol::MutationOutcome::fatal("mutation.invariant", breach, Vec::<String>::new()); }
-        if mesh == base.mesh.clone().unwrap_or_default() { return protocol::MutationOutcome::empty().warning("mutation.no-op", "Mesh settings are unchanged."); }
+        if mesh == before { return protocol::MutationOutcome::empty().warning("mutation.no-op", "Mesh settings are unchanged."); }
         protocol::MutationOutcome::new(Fem3dDiff { mesh: Some(mesh), ..Default::default() })
     }
 }
@@ -126,7 +139,7 @@ impl<Op> protocol::ColdMutationKind<Fem3dSnapshotValue, Op> for ChangeMeshSettin
             smoothing_iterations: p.smoothing_iterations.map(|_| mesh.smoothing_iterations),
             size: if p.size.is_some() || p.clear_size { mesh.size } else { None },
             clear_size: (p.size.is_some() || p.clear_size) && mesh.size.is_none(),
-            singularities: p.singularities.as_ref().map(|s| Fem3dSingularityPatch {
+            singularities: p.singularities.as_ref().map(|s| Fem3dMeshSingularityPatch {
             mode: s.mode.map(|_| mesh.singularities.mode),
             corner_angle: s.corner_angle.map(|_| mesh.singularities.corner_angle),
             size_ratio: s.size_ratio.map(|_| mesh.singularities.size_ratio),
@@ -135,7 +148,7 @@ impl<Op> protocol::ColdMutationKind<Fem3dSnapshotValue, Op> for ChangeMeshSettin
                 radius: if s.radius.is_some() || s.clear_radius { mesh.singularities.radius } else { None },
                 clear_radius: (s.radius.is_some() || s.clear_radius) && mesh.singularities.radius.is_none(),
             }),
-            adaptive: p.adaptive.as_ref().map(|a| Fem3dAdaptivePatch {
+            adaptive: p.adaptive.as_ref().map(|a| Fem3dMeshAdaptivePatch {
             enabled: a.enabled.map(|_| mesh.adaptive.enabled),
             target_error: a.target_error.map(|_| mesh.adaptive.target_error),
             max_iterations: a.max_iterations.map(|_| mesh.adaptive.max_iterations),
@@ -146,3 +159,7 @@ impl<Op> protocol::ColdMutationKind<Fem3dSnapshotValue, Op> for ChangeMeshSettin
         Ok(vec![Op::from(ChangeMeshSettings { patch })])
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -6,7 +6,7 @@ pub use schema::*;
 
 impl Default for Fem3dResultsWindowConfig {
     fn default() -> Self {
-        Self { camera: semio_s_artifact_fem_3d_scene::viewport::INITIAL, result_source_id: None, result_mode: semio_s_fem_app_surface::ResultMode::Static, result_mode_index: 0, animation: semio_s_fem_app_surface::FemResultsAnimation::default() }
+        Self { camera: semio_s_artifact_fem_3d_scene::viewport::INITIAL, result_source_id: None, result_mode: semio_s_fem_app_surface::ResultMode::Static, result_mode_index: 0, contour_scalar: semio_s_fem_app_surface::ContourScalar::VonMises, animation: semio_s_fem_app_surface::FemPlaybackSettings::default() }
     }
 }
 
@@ -179,8 +179,11 @@ impl semio_plugin::WindowConfigApplyMutation<Fem3dResultsWindowConfig> for Fem3d
         if let Some(value) = patch.result_mode_index.as_mut() {
             std::mem::swap(value, &mut post.result_mode_index);
         }
+        if let Some(value) = patch.contour_scalar.as_mut() {
+            std::mem::swap(value, &mut post.contour_scalar);
+        }
         if let Some(value) = patch.animation.as_mut() {
-            std::mem::swap(value, &mut post.animation);
+            value.exchange(&mut post.animation);
         }
         Ok(Self::Update(Fem3dResultsWindowConfigUpdate { patch }))
     }
@@ -226,13 +229,9 @@ pub fn current<C>(view: &semio_plugin::ConfigView<'_, C>) -> Fem3dResultsWindowC
     view.window::<Fem3dResultsWindowConfigOwner>().cloned().unwrap_or_default()
 }
 
-/// 🎞️ The configuration the results window DRAWS: the persisted transport with the running clock's
-/// phase and direction folded in while the window plays, the resting phase otherwise.
-pub fn effective(config: &Fem3dResultsWindowConfig, clock: Option<&semio_s_artifact_fem_2d_results_state::transient::FemPlaybackClock>) -> Fem3dResultsWindowConfig {
-    match clock {
-        Some(clock) => Fem3dResultsWindowConfig { animation: clock.parked_into(&config.animation), ..config.clone() },
-        None => config.clone(),
-    }
+/// 🎞️ The playback the results window DRAWS: the persisted settings composed with the window's clock, resting while it has none.
+pub fn effective(config: &Fem3dResultsWindowConfig, clock: Option<&semio_s_artifact_fem_2d_results_state::transient::FemPlaybackClock>) -> semio_s_fem_app_surface::FemResultsAnimation {
+    clock.copied().unwrap_or(semio_s_artifact_fem_2d_results_state::transient::FemPlaybackClock::REST).drawn_with(config.animation)
 }
 
 /// 🪟️ The captured results-window partition, or `None` when the projection captured another window
@@ -263,6 +262,7 @@ pub fn addressed_fields(window_id: &str, config: &Fem3dResultsWindowConfig, fiel
         result_source_id: named("sourceId").then(|| FemResultSourceChange { id: config.result_source_id.clone() }),
         result_mode: named("mode").then(|| config.result_mode.clone()),
         result_mode_index: named("modeIndex").then_some(config.result_mode_index),
+        contour_scalar: named("contourScalar").then_some(config.contour_scalar),
         ..Default::default()
     };
     semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(patch) }))
@@ -306,9 +306,9 @@ pub fn addressed_to(window_id: &str, config: Fem3dResultsWindowConfig) -> semio_
     semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(Fem3dResultsWindowConfigPatch::replacing(&config)) }))
 }
 
-/// 🎬️ The sparse publication of ONLY the playback state, so a gesture made while another pane holds focus never resets the camera, source or mode it did not touch.
-pub fn addressed_animation(window_id: &str, animation: semio_s_fem_app_surface::FemResultsAnimation) -> semio_plugin::WindowConfigMutation {
-    semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(Fem3dResultsWindowConfigPatch { animation: Some(animation), ..Default::default() }) }))
+/// 🎬️ The sparse publication of ONLY the named playback settings, so a gesture made while another pane holds focus never resets the camera, source or mode it did not touch.
+pub fn addressed_playback(window_id: &str, patch: semio_s_fem_app_surface::FemPlaybackPatch) -> semio_plugin::WindowConfigMutation {
+    semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(Fem3dResultsWindowConfigPatch { animation: Some(patch), ..Default::default() }) }))
 }
 
 pub fn addressed(view: &semio_plugin::ViewModel, config: Fem3dResultsWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {

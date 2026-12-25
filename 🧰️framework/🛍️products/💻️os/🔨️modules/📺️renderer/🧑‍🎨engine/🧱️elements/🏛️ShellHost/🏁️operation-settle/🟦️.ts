@@ -56,11 +56,18 @@ export function startedTypedOperationV1(output: unknown): StartedTypedOperationV
 
 const CANCEL_TYPED_OPERATION_ACTION_ID_V1 = "cancelTypedOperation";
 const exactU64HexV1 = (value: bigint): string => value.toString(16).padStart(16, "0");
+/** 🌱️ Whether a fault no awaiting call received only says that the program's own background work was overtaken by a newer
+ * document: it was cancelled unapplied and the program asks again for the new revision, while a command a person gave is
+ * rerun by its own dispatch. Such work is logged and never told as a problem. */
+export function backgroundWorkOvertakenV1(code: string): boolean {
+  return code === "interactive-job.stale";
+}
+
 export const OPERATION_ALREADY_FINISHED_CODE_V1 = "interactive-job.cancellation-already-finished";
 
 export type DocumentLoadOperationV1 = Readonly<{ instanceId: number; operation: bigint; generation: bigint }>;
 type DocumentLoadCancellationV1 = "cancelled" | "committed";
-type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean> }>;
+type ActiveOperationDocumentLoadV1 = Readonly<{ current: () => boolean; abort: AbortController; settled: Promise<boolean>; settle: (applied: boolean) => void }>;
 /** 📊️ What one running operation document load shows: its owner, label, byte progress and whether it is stopping. */
 export type OperationDocumentLoadRowV1 = Readonly<{ pluginId: string; operation: DocumentLoadOperationV1; label: string; completed: number; total: number | null; cancelling: boolean }>;
 type OperationDocumentLoadDecisionV1 = Readonly<{ current: () => boolean; kind: "cancel-requested" | "committed" }>;
@@ -111,7 +118,7 @@ export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE
       const abort = new AbortController();
       if (previous?.kind === "cancel-requested" && previous.current()) abort.abort();
       const outcome = Promise.withResolvers<boolean>();
-      const load = { current, abort, settled: outcome.promise };
+      const load = { current, abort, settled: outcome.promise, settle: outcome.resolve };
       active.set(key, load);
       rows.set(key, { pluginId, operation, label, completed: 0, total: null, cancelling: abort.signal.aborted });
       publish();
@@ -133,6 +140,18 @@ export function createOperationDocumentLoadsV1(activeCapacity = OPERATION_SETTLE
           outcome.resolve(succeeded);
         },
       };
+    },
+    /** 🪦️ Ends every load of an instance that is gone, whether or not its owner ever answers. */
+    retire(pluginId: string, instanceId: number): void {
+      for (const [key, row] of [...rows]) {
+        if (row.pluginId !== pluginId || row.operation.instanceId !== instanceId) continue;
+        const load = active.get(key);
+        active.delete(key);
+        rows.delete(key);
+        load?.abort.abort();
+        load?.settle(false);
+        publish();
+      }
     },
     async cancel(pluginId: string, operation: DocumentLoadOperationV1, current?: () => boolean): Promise<DocumentLoadCancellationV1 | undefined> {
       if (current?.() === false) return undefined;

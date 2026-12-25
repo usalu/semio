@@ -175,3 +175,20 @@ Measured (package `semio-s-artifact-stdio-jpg-inferences`, `T/🐍️cargo-stdio
 | 12 MP | 49 MB | 85 MB |
 | 24 MP | 98 MB | 172 MB |
 | 48 MP (decoded at 1/2) | 49 MB | 128 MB |
+
+## EXIF review follow-up (2026-12-23, after 20:05; uncompiled, not in tonight's recut)
+
+From `📓️exif-review-2026-12-23.md`, done in this order:
+
+- **32-bit overflow:** every directory offset is added with checked arithmetic; a hostile block gives "no metadata".
+- **One camera per lens:** photos of the same raster whose focal length differs by at most 2 % share a stream and its camera; others get a stream of their own (the engine already calibrates and refines lenses per stream, so there is no schema change). Portrait and landscape of one lens are two cameras, because intrinsics are stored in pixels. Frame times count over the whole import, so capture order survives. The Media panel therefore names the focal source per camera. Fixture `📷️photos/🔣️cameras.json`.
+- **`photos:in`:** goes through `prepare_photo` (upright, reduced, EXIF focal) with the same grouping.
+- **Digital zoom:** applied to the sensor-derived focal length only, on the assumption that the 35 mm equivalent already includes it. PNG `eXIf` is read too. Plausible focal ratio 0.3 to 12. Fixture and TypeScript check (sharp/libexif, mathjs) taken from the review: 3 of 3 pass.
+- **Not taken:** assumed ratio 0.8 (lands with the quality work), their focal source asset and texts.
+- **Video container metadata:** not read (MP4/MOV carry make, model and sometimes a focal length in `udta`/`meta` atoms).
+
+To run: `T/🐍️cargo-multi-test.sh semio-s-artifact-remodel-remodeling-images`, `T/🐍️cargo-editor-test.sh panels photo import photos_in`.
+
+## Mixed cameras and one model (2026-12-23)
+
+Pair selection, registration, dense stereo and meshing run over all accepted frames; no stage separates streams, so a mixed set becomes one model. Added: streams whose calibrated rasters are each other turned by 90° at the same focal length share one refined lens (`lens_streams`, `🔬️sparse-stages`), each stream still getting its own lens estimate. Test `🔬️unit/🎥️mixed-cameras` with `🧫️fixtures/🎥️mixed-cameras.json`: not yet compiled or run.

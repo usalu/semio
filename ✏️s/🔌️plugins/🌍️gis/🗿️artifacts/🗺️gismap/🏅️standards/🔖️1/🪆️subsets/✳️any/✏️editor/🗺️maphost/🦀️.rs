@@ -45,9 +45,9 @@ pub fn framed_camera(document: &GisMapSnapshot, cfg: &MapWindowConfig, points: &
     }
     let mut host = map_host_from(document, cfg);
     let [center_x, center_y, _] = host.camera();
-    let (half_width, half_height) = host.world_to_screen_point(center_x, center_y);
+    let (half_width, half_height) = host.world_to_screen_point(center_x, -center_y);
     let zoom = (half_width * 1.6 / (max_x - min_x)).min(half_height * 1.6 / (max_y - min_y)).min(FRAMED_ZOOM_MAX);
-    host.set_camera((min_x + max_x) * 0.5, (min_y + max_y) * 0.5, zoom);
+    host.set_camera((min_x + max_x) * 0.5, -(min_y + max_y) * 0.5, zoom);
     host.clamp_camera_to_world();
     Some(host.camera_json())
 }

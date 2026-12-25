@@ -300,6 +300,7 @@ pub fn create_svg_tiny_editor() -> semio_plugin::AppDefinition {
         .action_interactive_job(semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, InteractiveJobClassification::Migrated)
         .command(semio_plugin::CommandDefinition::new(STRIP_NON_TINY_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Strip to SVG Tiny", "Auf SVG Tiny reduzieren"), "document", "scissors", semio_plugin::ActionKind::Mutation))
         .action_describe(STRIP_NON_TINY_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Removes every element and presentation attribute that SVG Tiny 1.1 excludes; undo restores them at their exact positions.", "Entfernt jedes Element und Darstellungsattribut, das SVG Tiny 1.1 ausschließt; Rückgängig stellt sie an ihren genauen Positionen wieder her."))
+        .action_destructive(STRIP_NON_TINY_ACTION_ID)
         .action_interactive_job(STRIP_NON_TINY_ACTION_ID, InteractiveJobClassification::Migrated)
         .command(semio_plugin::CommandDefinition::new(STAMP_BASE_PROFILE_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Stamp Base Profile", "Basisprofil stempeln"), "document", "tag", semio_plugin::ActionKind::Mutation))
         .command_args(STAMP_BASE_PROFILE_ACTION_ID, vec![
@@ -329,5 +330,14 @@ mod artifact_tree_contract {
         let tree = semio_s_artifact_stdio_contract::editing::check_artifact_tree_contract::<super::SvgTinyEditor>(&definition, &(<super::SvgTinyEditor as semio_plugin::ArtifactEditor>::reference_birth().expect("reference birth"))().expect("reference document")).unwrap_or_else(|reason| panic!("{reason}"));
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).unwrap_or_else(|reason| panic!("artifact tree projection: {reason}"));
         semio_plugin::artifact_app_laws::assert_artifact_panel_tree(&definition, &projection);
+    }
+}
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::SvgTinyEditor>>(super::create_svg_tiny_editor).await;
     }
 }

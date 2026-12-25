@@ -2,15 +2,15 @@
 
 State: **done** only with a command and result. `untested` = code written, nothing has compiled it yet.
 
-## Where we are (2026-12-23 22:11)
-- Nothing below is compiled or tested: 🧿️semio/Cargo.lock is still from 16:53 (manifests ready was sent to the coordinator).
-- Document crate and deck crate: two subagents at work.
-- Media hub third-party oracle tests: written, untested. New dev dependencies riff 2.0, id3 1.17, mp4 0.14, gif 0.13 (🧿️semio/Cargo.toml), so the lock refresh must come after 22:11.
+## Where we are (2026-12-24)
+- exchange-table: passed 10 of 10 on the fleet, run 20261224T050257437Z-34714-pnkiss (third-party oracles csv, calamine, rust_xlsxwriter, html5ever, serde_json).
+- Document and deck tests: in the coordinator's fleet batch; not passed yet.
+- Value, presentation, document hub leaves and media oracle tests: written, not run.
 
 ## Exchange crates
 | Crate | State | Evidence |
 |---|---|---|
-| exchange-table (csv, tsv, xlsx, json, html) | untested | tests `🔁️exchange/📊️table/🧪️tests/🔬️unit`; oracles csv, calamine, rust_xlsxwriter, html5ever, serde_json |
+| exchange-table (csv, tsv, xlsx, json, html) | done | tests `🔁️exchange/📊️table/🧪️tests/🔬️unit`; oracles csv, calamine, rust_xlsxwriter, html5ever, serde_json |
 | exchange-document (md, docx, html, pdf, txt) | untested (manifests ready, waits for lock refresh of 🧿️semio) | tests `🔁️exchange/📑️document/🧪️tests/🔬️unit`; oracles html5ever, pulldown-cmark, zip+quick-xml, docx-rs, lopdf |
 | exchange-deck (pptx, pdf, md) | untested (written, proofread; waits for the 🧿️semio lock) | tests `🔁️exchange/📽️deck/🧪️tests/🔬️unit`; oracles zip+quick-xml (pptx, both directions), lopdf (pdf export), pulldown-cmark (md export) |
 

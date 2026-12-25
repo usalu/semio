@@ -1,6 +1,7 @@
 /** 🎯️ Tool picking: while a tool asks for operands, the host picks exactly one object or sub-element of an accepted kind,
  * outlines it before the click and keeps the document selection untouched. The rules are shared with the wgpu host through
  * `🧪️tests/🧫️fixtures/🎯️tool-pick.json`. */
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { isCurveOnlyWorldMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import type { WorldEngagementPreviewItem, WorldInstanceRecord, WorldMeshData, WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 
@@ -144,10 +145,12 @@ const KIND_NAMES: Readonly<Record<string, { readonly en: string; readonly de: st
   solid: { en: "solid", de: "Körper" },
 };
 
-/** 🗣️ Why a click was refused and what can be clicked instead, in the document's language. */
+/** 🗣️ Why a click was refused and what can be clicked instead, in the document's language; a locale without a row gets every language. */
 export function world3dToolPickMessage(kind: string, accept: readonly string[], locale: string): string {
-  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
-  const name = (entry: string) => KIND_NAMES[entry]?.[language] ?? entry;
-  const list = accept.map(name).join(", ");
-  return language === "de" ? `Hier nicht wählbar: ${name(kind)}. Anklickbar: ${list}.` : `Not accepted here: ${name(kind)}. Click: ${list}.`;
+  const sentence = (language: "en" | "de") => {
+    const name = (entry: string) => KIND_NAMES[entry]?.[language] ?? entry;
+    const list = accept.map(name).join(", ");
+    return language === "de" ? `Hier nicht wählbar: ${name(kind)}. Anklickbar: ${list}.` : `Not accepted here: ${name(kind)}. Click: ${list}.`;
+  };
+  return localizedLabelTextV1({ en: sentence("en"), de: sentence("de") }, locale);
 }

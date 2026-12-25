@@ -290,6 +290,207 @@
         "WindowConfig"
       ],
       "blocker": ""
+    },
+    {
+      "id": "addFaceLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "addFaceSupport",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "addPointLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "addThermalLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "addPrescribedDisplacement",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "setMeshSettings",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "addMeshSize",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "patchMeshSize",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "removeMeshSize",
+      "disposition": "Migrated",
+      "lanes": [
+        "Artifact"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "resetWindowSettings",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowConfig"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestFaceLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestNodalLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestMemberUdl",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestPointLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestThermalLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestMemberThermalLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestPrescribedDisplacement",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestNodeSupport",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestAreaLoad",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "requestFaceSupport",
+      "disposition": "Migrated",
+      "lanes": [
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "worldPointerDown",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowTransient"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "worldPointerCancel",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowTransient"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "finishSolidRing",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowTransient"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "finishDrawnSolid",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowTransient",
+        "HostOnly"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "setSolidDraftPlane",
+      "disposition": "Migrated",
+      "lanes": [
+        "WindowTransient"
+      ],
+      "blocker": ""
     }
   ],
   "boundaryCases": [

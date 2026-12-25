@@ -84,17 +84,30 @@ impl<T> OriginalActorContext<T>{
  /// 🔁️ One paid predecessor turn replaces only this Source's funds; its identity, clock, deadline, ledger and resident owners continue.
  pub fn succeed_step(&mut self,retained:RetainedTurnInput,budget:StepBudget,clock:fn()->Option<u64>,succession:OriginalActorSuccession)->Result<OriginalActorAdmission,OriginalActorAdmissionFailure>{
   Self::validate_policy(retained,budget.retained)?;if budget.fuel>retained.work.fuel||budget.deadline_us>retained.work.absolute_deadline_us{return Err(refusal("succession scope exceeds its original work").into())}
-  if !self.ready||self.closing||self.source.is_none(){return Err(refusal("actor succession requires its admitted context").into())}
-  if self.clock.is_some_and(|original|!std::ptr::fn_addr_eq(original,clock)){return Err(refusal("actor succession substituted its issuer clock callback").into())}
-  succession.validate_for(retained,self.tenure)?;
-  if self.decoder.has_pending_receiving(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"actor succession requires a quiescent decoder").into())}
+  self.succession_admissible(retained,clock,succession)?;
   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<OriginalActorSuccession>(),..Default::default()};
   if budget.fuel==0||clock().is_none_or(|now|now>=budget.deadline_us)||budget.retained.maximum_depth==0||!progress.fits(budget.retained){return Ok(OriginalActorAdmission{ready:false,progress:Default::default()})}
   self.validate(retained)?;if retained.epoch<=self.epoch{return Err(refusal("actor succession repeats a used epoch").into())}
   if let Some(source)=self.source.as_ref(){source.succeed_return_stock(succession.grant,succession.fuel)?}
   self.begin(retained)?;self.work_units_spent=1;self.record_physical(progress)?;
-  self.tenure=succession.successor;self.initial_grant=succession.grant;self.issued_grant=succession.grant;self.fresh_spent=Default::default();self.epoch_fresh_start=Default::default();self.work=OriginalActorTurnWork{fuel:succession.fuel,..self.work};self.work_units_spent=0;self.reserved_work=0;
+  self.assume_successor_funds(succession);
   Ok(OriginalActorAdmission{ready:true,progress})
+ }
+ /// ⚖️ Answers whether this turn may hand its admitted Source over to the offered successor.
+ pub fn succession_admissible(&self,retained:RetainedTurnInput,clock:fn()->Option<u64>,succession:OriginalActorSuccession)->Result<(),ValueError>{
+  if !self.ready||self.closing||self.source.is_none(){return Err(refusal("actor succession requires its admitted context"))}
+  if self.clock.is_some_and(|original|!std::ptr::fn_addr_eq(original,clock)){return Err(refusal("actor succession substituted its issuer clock callback"))}
+  succession.validate_for(retained,self.tenure)?;
+  if self.decoder.has_pending_receiving(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"actor succession requires a quiescent decoder"))}
+  Ok(())
+ }
+ /// 🔁️ Replaces only this Source's funds once the turn that paid for the succession has returned.
+ pub fn adopt_succession(&mut self,succession:OriginalActorSuccession)->Result<(),ValueError>{
+  if let Some(source)=self.source.as_ref(){source.succeed_return_stock(succession.grant,succession.fuel)?}
+  self.assume_successor_funds(succession);Ok(())
+ }
+ fn assume_successor_funds(&mut self,succession:OriginalActorSuccession){
+  self.tenure=succession.successor;self.initial_grant=succession.grant;self.issued_grant=succession.grant;self.fresh_spent=Default::default();self.epoch_fresh_start=Default::default();self.work=OriginalActorTurnWork{fuel:succession.fuel,..self.work};self.work_units_spent=0;self.reserved_work=0;
  }
  /// 🪪️ The kernel operation whose stock funds this Source now.
  pub fn tenure(&self)->u64{self.tenure}
@@ -208,6 +221,10 @@ impl OriginalActorContextSlot{
   let admitted=result.as_ref().is_ok_and(|admission|admission.ready);if admitted{self.binding=Some((input.operation,input.generation,input.epoch));}
   OriginalActorCall{input,receipt_spent:match &result{Ok(admission)=>admission.progress,Err(error)=>error.retained_progress()},work_units_spent:u64::from(admitted),result}
  }
+ /// ⚖️ The admitted context's own answer to an offered successor.
+ pub fn succession_admissible(&self,input:RetainedTurnInput,clock:fn()->Option<u64>,succession:OriginalActorSuccession)->Result<(),ValueError>{self.context.as_ref().ok_or_else(||refusal("actor succession has no admitted context"))?.succession_admissible(input,clock,succession)}
+ /// 🔁️ Applies a successor whose predecessor turn has returned.
+ pub fn adopt_succession(&mut self,succession:OriginalActorSuccession)->Result<(),ValueError>{self.context.as_mut().ok_or_else(||refusal("actor succession has no admitted context"))?.adopt_succession(succession)}
  /// 🪪️ The kernel operation whose stock funds the admitted Source now.
  pub fn tenure(&self)->Option<u64>{self.context.as_ref().map(OriginalActorContext::tenure)}
  pub fn bootstrap_birth_reserve()->(RetirementDemand,u64){let mut demand=CancelToken::root_admission_demands();let payload=JobPayloadAuthority::admission_demand();let source=OriginalCallerSourceAdmission::prepare_demand();let backing=OriginalCallerSourceAdmission::backing_demand().unwrap_or_default();let publish=OriginalCallerSourceAdmission::publish_demand();let source=RetirementDemand{copy_bytes:source.copy_bytes.max(backing.copy_bytes).max(publish.copy_bytes),capacity_bytes:source.capacity_bytes.max(backing.capacity_bytes).max(publish.capacity_bytes),depth:source.depth.max(backing.depth).max(publish.depth),..source};demand.capacity_bytes=demand.capacity_bytes.max(payload.capacity_bytes).max(source.capacity_bytes);demand.copy_bytes=demand.copy_bytes.max(payload.copy_bytes).max(source.copy_bytes+std::mem::size_of::<Option<usize>>()).max(std::mem::size_of::<Option<OriginalActorContext<()>>>());demand.depth=demand.depth.max(payload.depth).max(source.depth);(demand,2+OriginalCallerSourceAdmission::backing_work_demand()+1)}

@@ -1,0 +1,48 @@
+{
+  "cases": [
+    { "name": "an appended document is restored", "steps": [
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1,2", "status": 200 },
+      { "do": "close", "tab": "a", "document": "one" },
+      { "do": "read", "tab": "b", "document": "one", "content": "log:1,2", "status": 200 }
+    ], "documents": [{ "document": "one", "content": "log:1,2", "name": null }] },
+    { "name": "a document nothing wrote is absent", "steps": [
+      { "do": "read", "tab": "a", "document": "none", "status": 204 }
+    ], "documents": [] },
+    { "name": "a crash between two writes keeps the first whole", "steps": [
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "interrupt", "tab": "a" },
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1,2", "status": 500 },
+      { "do": "read", "tab": "a", "document": "one", "content": "log:1", "status": 200 }
+    ], "documents": [{ "document": "one", "content": "log:1", "name": null }] },
+    { "name": "full storage refuses the write and keeps what was saved", "steps": [
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "fill", "tab": "a" },
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1,2", "status": 507 },
+      { "do": "read", "tab": "a", "document": "one", "content": "log:1", "status": 200 }
+    ], "documents": [{ "document": "one", "content": "log:1", "name": null }] },
+    { "name": "a second tab reads but does not write until the first closes", "steps": [
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "read", "tab": "b", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "write", "tab": "b", "document": "one", "content": "log:1,b", "status": 423 },
+      { "do": "remove", "tab": "b", "document": "one", "status": 423 },
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1,a", "status": 200 },
+      { "do": "close", "tab": "a", "document": "one" },
+      { "do": "write", "tab": "b", "document": "one", "content": "log:1,a,b", "status": 200 }
+    ], "documents": [{ "document": "one", "content": "log:1,a,b", "name": null }] },
+    { "name": "a log of a newer format is neither read nor overwritten", "steps": [
+      { "do": "newer", "tab": "a", "document": "one", "content": "future" },
+      { "do": "read", "tab": "a", "document": "one", "status": 409 },
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 409 }
+    ], "documents": [{ "document": "one", "content": "future", "name": null }] },
+    { "name": "names and removals replay from their events", "steps": [
+      { "do": "write", "tab": "a", "document": "one", "content": "log:1", "status": 200 },
+      { "do": "write", "tab": "a", "document": "two", "content": "log:2", "status": 200 },
+      { "do": "rename", "tab": "a", "document": "one", "name": "Castle" },
+      { "do": "rename", "tab": "a", "document": "two", "name": "River" },
+      { "do": "rename", "tab": "a", "document": "one", "name": "Keep" },
+      { "do": "close", "tab": "a", "document": "two" },
+      { "do": "remove", "tab": "a", "document": "two", "status": 200 }
+    ], "documents": [{ "document": "one", "content": "log:1", "name": "Keep" }] }
+  ]
+}

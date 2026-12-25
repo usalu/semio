@@ -14,6 +14,7 @@ impl OriginalEnergyCaller{
  /// 🎟️ One production [`InteractiveJob::step`] turn under this caller, lending the outcome to `project` and receiving it into the caller's own place.
  pub fn step_job<R>(&mut self,job:&mut EnergyJob,grant:RetainedCloneGrant,fuel:u64,deadline:u64,project:impl FnOnce(Option<&JobOutcomeBorrow<'_>>)->R)->Result<R,OriginalTurnFailure>{
   for turn in 0..4096{if self.origin.outcome().is_none(){break}let origin=&mut self.origin;if self.caller.turn_with_decoder(ENERGY_BATCH_GRANT,&mut self.decoder,|cx|origin.acknowledge_outcome(cx))?{break}assert!(turn<4095,"original outcome acknowledgement remained pending");}
+  for _ in 0..4096{let origin=&mut self.origin;if !matches!(self.caller.turn_with_decoder(ENERGY_BATCH_GRANT,&mut self.decoder,|cx|origin.admit(cx)),Ok(false)){break}}
   let origin=&mut self.origin;
   self.caller.turn_with_decoder(grant,&mut self.decoder,|cx|{
    let mut returned=OriginalJobReturn::Preparing;

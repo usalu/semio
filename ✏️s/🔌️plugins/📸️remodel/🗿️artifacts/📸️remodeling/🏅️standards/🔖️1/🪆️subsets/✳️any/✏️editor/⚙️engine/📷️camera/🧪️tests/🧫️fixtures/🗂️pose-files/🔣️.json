@@ -1,0 +1,796 @@
+{
+  "colmap": {
+    "cameras": "# Camera list\n1 SIMPLE_PINHOLE 640 480 500 320 240\n2 PINHOLE 640 480 500 510 321.5 239.5\n3 SIMPLE_RADIAL 800 600 700 400 300 0.01\n4 RADIAL 800 600 700 400 300 0.01 -0.002\n5 OPENCV 1920 1080 1400 1410 960 540 -0.1 0.02 0.001 -0.0015\n6 OPENCV_FISHEYE 1280 960 600 601 640 480 -0.05 0.01 -0.002 0.0005\n7 FULL_OPENCV 1920 1080 1400 1400 960 540 -0.1 0.02 0.001 -0.0015 0.003 0 0 0\n",
+    "images": "# Image list\n1 1 0 0 0 0 0 0 1 frame_001.jpg\n\n2 0.7071067811865476 0 0.7071067811865476 0 1 2 3 2 sub/dir/frame_002.jpg\n10.5 20.5 -1 30 40 7\n3 0.5 -0.5 0.5 -0.5 -0.25 0.75 4.5 3 frame 003.jpg\n\n4 -0.9 0.1 -0.3 0.2 2 -1 0.5 4 frame_004.jpg\n1 2 3\n5 0 1 0 0 0.1 0.2 0.3 5 frame_005.png\n\n6 0.2 0.4 0.6 0.66332495807108 -3 -2 -1 6 frame_006.png\n\n7 0.3 -0.2 0.1 0.9273618495495703 5 0 -5 7 frame_007.png\n\n",
+    "points3d": "# 3D point list\n1 0.5 -1.25 3 255 0 17 0.4 1 0 2 1\n9 -2 0 1e-3 1 2 3 1.5\n",
+    "camerasBin": "070000000000000001000000000000008002000000000000e0010000000000000000000000407f4000000000000074400000000000006e4002000000010000008002000000000000e0010000000000000000000000407f400000000000e07f4000000000001874400000000000f06d400300000002000000200300000000000058020000000000000000000000e0854000000000000079400000000000c072407b14ae47e17a843f0400000003000000200300000000000058020000000000000000000000e0854000000000000079400000000000c072407b14ae47e17a843ffca9f1d24d6260bf0500000004000000800700000000000038040000000000000000000000e0954000000000000896400000000000008e400000000000e080409a9999999999b9bf7b14ae47e17a943ffca9f1d24d62503ffa7e6abc749358bf06000000050000000005000000000000c0030000000000000000000000c082400000000000c8824000000000000084400000000000007e409a9999999999a9bf7b14ae47e17a843ffca9f1d24d6260bffca9f1d24d62403f0700000006000000800700000000000038040000000000000000000000e095400000000000e095400000000000008e400000000000e080409a9999999999b9bf7b14ae47e17a943ffca9f1d24d62503ffa7e6abc749358bffa7e6abc7493683f000000000000000000000000000000000000000000000000",
+    "imagesBin": "070000000000000001000000000000000000f03f000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000006672616d655f3030312e6a706700000000000000000002000000cd3b7f669ea0e63f0000000000000000cd3b7f669ea0e63f0000000000000000000000000000f03f00000000000000400000000000000840020000007375622f6469722f6672616d655f3030322e6a706700020000000000000000000000000025400000000000803440ffffffffffffffff0000000000003e400000000000004440070000000000000003000000000000000000e03f000000000000e0bf000000000000e03f000000000000e0bf000000000000d0bf000000000000e83f0000000000001240030000006672616d65203030332e6a706700000000000000000004000000cdccccccccccecbf9a9999999999b93f333333333333d3bf9a9999999999c93f0000000000000040000000000000f0bf000000000000e03f040000006672616d655f3030342e6a7067000100000000000000000000000000f03f00000000000000400300000000000000050000000000000000000000000000000000f03f000000000000000000000000000000009a9999999999b93f9a9999999999c93f333333333333d33f050000006672616d655f3030352e706e67000000000000000000060000009a9999999999c93f9a9999999999d93f333333333333e33fc4253143f539e53f00000000000008c000000000000000c0000000000000f0bf060000006672616d655f3030362e706e6700000000000000000007000000333333333333d33f9a9999999999c9bf9a9999999999b93f86f3ebc1f2aced3f0000000000001440000000000000000000000000000014c0070000006672616d655f3030372e706e67000000000000000000",
+    "points3dBin": "02000000000000000100000000000000000000000000e03f000000000000f4bf0000000000000840ff00119a9999999999d93f020000000000000001000000000000000200000001000000090000000000000000000000000000c00000000000000000fca9f1d24d62503f010203000000000000f83f0000000000000000",
+    "expected": {
+      "poses": [
+        {
+          "name": "frame_001.jpg",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "camera": {
+            "width": 640,
+            "height": 480,
+            "intrinsics": [
+              500,
+              500,
+              320,
+              240
+            ],
+            "model": "pinhole",
+            "distortion": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame_002.jpg",
+          "position": [
+            2.9999999999999996,
+            -2,
+            -0.9999999999999991
+          ],
+          "rotation": [
+            0.7071067811865475,
+            0,
+            -0.7071067811865476,
+            0
+          ],
+          "camera": {
+            "width": 640,
+            "height": 480,
+            "intrinsics": [
+              500,
+              510,
+              321.5,
+              239.5
+            ],
+            "model": "pinhole",
+            "distortion": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame 003.jpg",
+          "position": [
+            0.75,
+            4.5,
+            0.25
+          ],
+          "rotation": [
+            0.5,
+            0.5,
+            -0.5,
+            0.5
+          ],
+          "camera": {
+            "width": 800,
+            "height": 600,
+            "intrinsics": [
+              700,
+              700,
+              400,
+              300
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              0.01,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame_004.jpg",
+          "position": [
+            -1.6315789473684212,
+            0.42105263157894757,
+            -1.5526315789473684
+          ],
+          "rotation": [
+            0.9233805168766388,
+            0.1025978352085154,
+            -0.3077935056255462,
+            0.20519567041703077
+          ],
+          "camera": {
+            "width": 800,
+            "height": 600,
+            "intrinsics": [
+              700,
+              700,
+              400,
+              300
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              0.01,
+              -0.002,
+              0,
+              0,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame_005.png",
+          "position": [
+            -0.1,
+            0.2,
+            0.3
+          ],
+          "rotation": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "camera": {
+            "width": 1920,
+            "height": 1080,
+            "intrinsics": [
+              1400,
+              1410,
+              960,
+              540
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              -0.1,
+              0.02,
+              0,
+              0.001,
+              -0.0015
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame_006.png",
+          "position": [
+            -0.01868006708627162,
+            1.2,
+            3.5439597987411835
+          ],
+          "rotation": [
+            0.2,
+            -0.4000000000000001,
+            -0.6000000000000001,
+            -0.6633249580710799
+          ],
+          "camera": {
+            "width": 1280,
+            "height": 960,
+            "intrinsics": [
+              600,
+              601,
+              640,
+              480
+            ],
+            "model": "fisheye",
+            "distortion": [
+              -0.05,
+              0.01,
+              -0.002,
+              0.0005,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "frame_007.png",
+          "position": [
+            1.5452763009008588,
+            3.3094473981982806,
+            6.054723699099139
+          ],
+          "rotation": [
+            0.30000000000000004,
+            0.2,
+            -0.1,
+            -0.9273618495495705
+          ],
+          "camera": {
+            "width": 1920,
+            "height": 1080,
+            "intrinsics": [
+              1400,
+              1400,
+              960,
+              540
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              -0.1,
+              0.02,
+              0.003,
+              0.001,
+              -0.0015
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ],
+      "points": [
+        {
+          "position": [
+            0.5,
+            -1.25,
+            3
+          ],
+          "color": [
+            255,
+            0,
+            17
+          ]
+        },
+        {
+          "position": [
+            -2,
+            0,
+            0.001
+          ],
+          "color": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    }
+  },
+  "transforms": [
+    {
+      "input": "{\"camera_angle_x\":0.8575560450553894,\"camera_angle_y\":0.6,\"w\":800,\"h\":600,\"k1\":0.02,\"k2\":-0.01,\"p1\":0.001,\"p2\":-0.001,\"frames\":[{\"file_path\":\"./train/r_0\",\"transform_matrix\":[[1,0,0,0],[0,1,0,0],[0,0,1,4],[0,0,0,1]]},{\"file_path\":\"images\\\\r_1.png\",\"depth_file_path\":\"depth/r_1.exr\",\"mask_path\":\"masks/r_1.png\",\"fl_x\":900,\"cx\":401,\"transform_matrix\":[[0,0,1,2],[1,0,0,-1],[0,1,0,0.5],[0,0,0,1]]},{\"file_path\":\"r_2.jpg\",\"is_fisheye\":true,\"k1\":-0.05,\"k2\":0.01,\"p1\":0,\"p2\":0,\"k3\":-0.002,\"k4\":0.0005,\"fl_x\":600,\"fl_y\":601,\"transform_matrix\":[[0.36,0.48,-0.8,1],[-0.8,0.6,0,2],[0.48,0.64,0.6,3]]}]}",
+      "expected": [
+        {
+          "name": "r_0",
+          "position": [
+            0,
+            0,
+            4
+          ],
+          "rotation": [
+            6.123233995736766e-17,
+            1,
+            0,
+            0
+          ],
+          "camera": {
+            "width": 800,
+            "height": 600,
+            "intrinsics": [
+              875.0000113813039,
+              969.8184431297484,
+              400,
+              300
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              0.02,
+              -0.01,
+              0,
+              0.001,
+              -0.001
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "r_1.png",
+          "position": [
+            2,
+            -1,
+            0.5
+          ],
+          "rotation": [
+            0.5,
+            -0.5000000000000001,
+            -0.5,
+            0.5
+          ],
+          "camera": {
+            "width": 800,
+            "height": 600,
+            "intrinsics": [
+              900,
+              969.8184431297484,
+              401,
+              300
+            ],
+            "model": "brownConrady",
+            "distortion": [
+              0.02,
+              -0.01,
+              0,
+              0.001,
+              -0.001
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": "depth/r_1.exr",
+          "mask": "masks/r_1.png"
+        },
+        {
+          "name": "r_2.jpg",
+          "position": [
+            1,
+            2,
+            3
+          ],
+          "rotation": [
+            0.19999999999999996,
+            -0.8,
+            0.4000000000000001,
+            -0.3999999999999999
+          ],
+          "camera": {
+            "width": 800,
+            "height": 600,
+            "intrinsics": [
+              600,
+              601,
+              400,
+              300
+            ],
+            "model": "fisheye",
+            "distortion": [
+              -0.05,
+              0.01,
+              -0.002,
+              0.0005,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ]
+    },
+    {
+      "input": "{\"camera_angle_x\":0.6911112070083618,\"frames\":[{\"file_path\":\"./test/r_7\",\"transform_matrix\":[[-1,0,0,0],[0,0.6,0.8,3.2],[0,0.8,-0.6,-2.4],[0,0,0,1]]}]}",
+      "expected": [
+        {
+          "name": "r_7",
+          "position": [
+            0,
+            3.2,
+            -2.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0.4472135954999581,
+            -0.8944271909999157
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ]
+    },
+    {
+      "input": "{\"fl_x\":500,\"w\":640,\"h\":480,\"frames\":[{\"file_path\":\"a.png\",\"transform_matrix\":[[1,0,0,0],[0,-1,0,0],[0,0,-1,0],[0,0,0,1]]}]}",
+      "expected": [
+        {
+          "name": "a.png",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            1,
+            -6.123233995736766e-17,
+            0,
+            0
+          ],
+          "camera": {
+            "width": 640,
+            "height": 480,
+            "intrinsics": [
+              500,
+              500,
+              320,
+              240
+            ],
+            "model": "pinhole",
+            "distortion": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ]
+    }
+  ],
+  "csv": [
+    {
+      "input": "name,x,y,z,qw,qx,qy,qz,position_sigma_m,rotation_sigma_deg\na.jpg,1,2,3,1,0,0,0,0.05,2\n\"dir/b,1.jpg\",-1,0.5,2,-0.5,0.5,-0.5,0.5,,\nc.jpg,0,0,0,0.2,0.4,0.6,0.66332495807108,0.1,\n",
+      "expected": [
+        {
+          "name": "a.jpg",
+          "position": [
+            1,
+            2,
+            3
+          ],
+          "rotation": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "camera": null,
+          "positionSigma": 0.05,
+          "rotationSigma": 2,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "b,1.jpg",
+          "position": [
+            -1,
+            0.5,
+            2
+          ],
+          "rotation": [
+            0.5,
+            -0.5,
+            0.5,
+            -0.5
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "c.jpg",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.2,
+            0.4,
+            0.6,
+            0.66332495807108
+          ],
+          "camera": null,
+          "positionSigma": 0.1,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ]
+    },
+    {
+      "input": "name;x;y;z;yaw;pitch;roll\na.jpg;1,5;2;3;0;0;0\nb.jpg;0;0;0;90;0;0\nc.jpg;0;0;0;-135,5;30;10\nd.jpg;0;0;0;200;-60;-170\n",
+      "expected": [
+        {
+          "name": "a.jpg",
+          "position": [
+            1.5,
+            2,
+            3
+          ],
+          "rotation": [
+            0.5,
+            -0.5,
+            0.5,
+            -0.5
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "b.jpg",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.7071067811865475,
+            -0.7071067811865475,
+            5.551115123125783e-17,
+            -5.551115123125783e-17
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "c.jpg",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.2640202276651929,
+            -0.2328072601625557,
+            -0.44249381873152105,
+            0.8247989569486736
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        },
+        {
+          "name": "d.jpg",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0.22414386804201347,
+            0.739942111693848,
+            -0.6208851530148457,
+            -0.12940952255126048
+          ],
+          "camera": null,
+          "positionSigma": null,
+          "rotationSigma": null,
+          "depth": null,
+          "mask": null
+        }
+      ]
+    }
+  ],
+  "identify": [
+    {
+      "name": "sparse/0/cameras.txt",
+      "head": "# Camera list\n",
+      "format": "ColmapCamerasText"
+    },
+    {
+      "name": "images.txt",
+      "head": "# Image list\n",
+      "format": "ColmapImagesText"
+    },
+    {
+      "name": "points3D.txt",
+      "head": "# 3D point list\n",
+      "format": "ColmapPointsText"
+    },
+    {
+      "name": "cameras.bin",
+      "head": "01234567",
+      "format": "ColmapCamerasBinary"
+    },
+    {
+      "name": "images.bin",
+      "head": "01234567",
+      "format": "ColmapImagesBinary"
+    },
+    {
+      "name": "points3D.bin",
+      "head": "01234567",
+      "format": "ColmapPointsBinary"
+    },
+    {
+      "name": "points3D.bin",
+      "head": "0123",
+      "format": null
+    },
+    {
+      "name": "transforms_train.json",
+      "head": "{\n",
+      "format": "TransformsJson"
+    },
+    {
+      "name": "poses.json",
+      "head": "{\"fl_x\": 1",
+      "format": "TransformsJson"
+    },
+    {
+      "name": "package.json",
+      "head": "{\"name\": \"x\"}",
+      "format": null
+    },
+    {
+      "name": "poses.csv",
+      "head": "Name;X;Y;Z;yaw;pitch;roll\n",
+      "format": "PoseCsv"
+    },
+    {
+      "name": "poses.csv",
+      "head": "a,b,c\n",
+      "format": null
+    },
+    {
+      "name": "photo.jpg",
+      "head": "name,x,y,z\n",
+      "format": null
+    }
+  ],
+  "refusals": [
+    {
+      "reader": "cameras",
+      "input": "1 FOV 640 480 1 2 3 4 5",
+      "error": "Model { line: 1 }"
+    },
+    {
+      "reader": "cameras",
+      "input": "# c\n1 PINHOLE 640 480 1 2 3",
+      "error": "Syntax { line: 2 }"
+    },
+    {
+      "reader": "cameras",
+      "input": "1 PINHOLE 640 480 nan 2 3 4",
+      "error": "Number { line: 1 }"
+    },
+    {
+      "reader": "cameras",
+      "input": "1 PINHOLE 0 480 1 2 3 4",
+      "error": "Number { line: 1 }"
+    },
+    {
+      "reader": "cameras",
+      "input": "1 FULL_OPENCV 640 480 1 1 3 4 0 0 0 0 0 0.1 0 0",
+      "error": "Distortion { line: 1 }"
+    },
+    {
+      "reader": "cameras",
+      "input": "1 PINHOLE 640 480 1 2 3 4\n1 PINHOLE 640 480 1 2 3 4",
+      "error": "Duplicate { line: 2 }"
+    },
+    {
+      "reader": "images",
+      "input": "1 1 0 0 0 0 0 0 99 a.jpg\n\n",
+      "error": "UnknownCamera { line: 1, id: 99 }"
+    },
+    {
+      "reader": "images",
+      "input": "1 0 0 0 0 0 0 0 1 a.jpg\n\n",
+      "error": "Rotation { line: 1 }"
+    },
+    {
+      "reader": "images",
+      "input": "1 1 0 0 0 0 0 0 1 a.jpg\n2 1 0 0 0 0 0 0 1 b.jpg\n",
+      "error": "Syntax { line: 2 }"
+    },
+    {
+      "reader": "images",
+      "input": "1 1 0 0",
+      "error": "Syntax { line: 1 }"
+    },
+    {
+      "reader": "points",
+      "input": "1 0 0 0 256 0 0 0",
+      "error": "Number { line: 1 }"
+    },
+    {
+      "reader": "pointsBin",
+      "input": "00286bee00000000",
+      "error": "TooMany { line: 0, limit: 20000000 }"
+    },
+    {
+      "reader": "pointsBin",
+      "input": "40420f0000000000",
+      "error": "Length { line: 0 }"
+    },
+    {
+      "reader": "pointsBin",
+      "input": "000000000000000000",
+      "error": "Length { line: 0 }"
+    },
+    {
+      "reader": "transforms",
+      "input": "{\n\"frames\": [,]}",
+      "error": "Json { line: 2 }"
+    },
+    {
+      "reader": "transforms",
+      "input": "{}",
+      "error": "Transforms { frame: None, field: \"frames\" }"
+    },
+    {
+      "reader": "transforms",
+      "input": "{\"frames\":[{\"file_path\":\"a\",\"transform_matrix\":[[2,0,0,0],[0,2,0,0],[0,0,2,0]]}]}",
+      "error": "Transforms { frame: Some(0), field: \"transform_matrix\" }"
+    },
+    {
+      "reader": "transforms",
+      "input": "{\"frames\":[{\"file_path\":\"a\",\"transform_matrix\":[[-1,0,0,0],[0,1,0,0],[0,0,1,0]]}]}",
+      "error": "Transforms { frame: Some(0), field: \"transform_matrix\" }"
+    },
+    {
+      "reader": "csv",
+      "input": "name,x,y,z\n",
+      "error": "Header { line: 1 }"
+    },
+    {
+      "reader": "csv",
+      "input": "name,x,y,z,yaw,pitch,roll,qw\n",
+      "error": "Header { line: 1 }"
+    },
+    {
+      "reader": "csv",
+      "input": "name,x,y,z,yaw,pitch,roll\na,1,2,3,0,0\n",
+      "error": "Syntax { line: 2 }"
+    },
+    {
+      "reader": "csv",
+      "input": "name,x,y,z,yaw,pitch,roll\na,1,2,inf,0,0,0\n",
+      "error": "Number { line: 2 }"
+    }
+  ]
+}

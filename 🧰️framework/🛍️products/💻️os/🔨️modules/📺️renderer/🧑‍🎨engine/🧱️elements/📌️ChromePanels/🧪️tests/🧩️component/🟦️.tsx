@@ -111,12 +111,13 @@ describe("♿️ theme contrast live warning", () => {
     expect(verdict.warning).toBe("warn 4,48 < 4,50 with base");
   });
 
-  it("measures text against its OWN surface, never text against text, and says nothing for a border", () => {
+  it("measures text against its OWN surface, never text against text, holds a border to its surfaces and says nothing for an unpaired paint", () => {
     const accent = themeContrastBadgeText(palette, "accentForeground", grade, themeContrastRatioFormatter("en"), warning)!;
     expect(accent.counterpart).toBe("accent");
     expect(accent.ratio).toBe(1);
     expect(themeContrastBadgeText(palette, "foreground", grade, themeContrastRatioFormatter("en"), warning)!.counterpart).not.toBe("accentForeground");
-    expect(themeContrastBadgeText(palette, "borderNormal", grade, themeContrastRatioFormatter("en"), warning)).toBeNull();
+    expect(["base", "panel", "muted"]).toContain(themeContrastBadgeText(palette, "borderNormal", grade, themeContrastRatioFormatter("en"), warning)!.counterpart);
+    expect(themeContrastBadgeText(palette, "paintInNoPair", grade, themeContrastRatioFormatter("en"), warning)).toBeNull();
   });
 });
 

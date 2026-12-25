@@ -8,7 +8,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020";
 import fc from "fast-check";
-import { FolderArchivePersistenceV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+import { Database } from "bun:sqlite";
+import { FolderArchivePersistenceV1, folderSavePauseMsV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 
 type PersistenceEvent = { readonly publish: null } | { readonly absent: null } | { readonly foldStart: string } | { readonly foldEnd: { readonly id: string; readonly ok: boolean } } | { readonly merge: number } | { readonly writeEnd: boolean };
 type Case = { readonly id: string; readonly events: readonly PersistenceEvent[]; readonly writes: readonly number[] };
@@ -142,4 +143,28 @@ test("any settled event sequence ends with the newest state written, without a w
     }),
     { numRuns: 150 },
   );
+});
+
+const pacing = JSON.parse(readFileSync(new URL("../🧫️save-pacing/🔣️.json", fixtures), "utf8")) as { readonly pauses: readonly { durationMs: number; pauseMs: number }[]; readonly bursts: readonly { durationMs: number; publishes: number; writes: number; waits: readonly number[] }[] };
+
+test("the pause after a save grows with how long it took, as SQLite states it too", () => {
+  const database = new Database(":memory:");
+  for (const row of pacing.pauses) {
+    expect(folderSavePauseMsV1(row.durationMs)).toBe(row.pauseMs);
+    expect((database.query("select case when ?1 < 50 then 0 else min(?1 * 4, 8000) end as pause").get(row.durationMs) as { pause: number }).pause).toBe(row.pauseMs);
+  }
+});
+
+test("changes that arrive during a save and its pause go into one following save", async () => {
+  for (const burst of pacing.bursts) {
+    let now = 1, writes = 0;
+    const waits: number[] = [];
+    const policy = new FolderArchivePersistenceV1(async () => {
+      writes += 1;
+      await Promise.resolve();
+      now += burst.durationMs;
+    }, { now: () => now, wait: async (ms) => { waits.push(ms); now += ms; } });
+    await Promise.all(Array.from({ length: burst.publishes }, () => policy.published()));
+    expect([burst, writes, waits]).toEqual([burst, burst.writes, [...burst.waits]]);
+  }
 });

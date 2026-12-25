@@ -1,0 +1,42 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-flow-host-vocabulary"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Flow host vocabulary: typed errors, port rules, widget size, domain authoring plans and Flow document projections below the retained FlowHost"
+
+[package.metadata.semio]
+role = "product"
+id = "os-flow-host-vocabulary"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-os-flow-operators = { path = "../../../../🗃️operators/📦️packages/🦀️rust" }
+semio-os-infinite-directed-presentation = { path = "../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-artifact-flow-flow = { workspace = true }
+semio-os-infinite = { path = "../../../../../♾️infinite/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-replication = { workspace = true }
+neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+semio-framework-graph-manifest = { path = "../../../../../../../../🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust" }
+semio-framework-graph-dsl = { path = "../../../../../../../../🔨️modules/🕸️graph/🗣️dsl/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-os-flow-host-source = { path = "../../../📥️evaluation-source/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-trace = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }

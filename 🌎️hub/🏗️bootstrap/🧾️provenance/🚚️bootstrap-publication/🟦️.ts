@@ -25,8 +25,8 @@ import { type LocalProfile } from "../../../🚀️local-bootstrap/🛂authentic
 import { finishLocalHub, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, type LocalHubRun, type LocalHubHostV1, withLocalHubHostTaskV1, withLocalHubHostCandidateV1, withRetainedLocalHubHostCandidateV1, withRetainedLocalHubSourceV1, withLocalHubRunTaskV1, withCapturedLocalHubHostV1, startLocalHub, waitForReadiness } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { type TrustedBootstrapMaterializationV1, type TrustedBootstrapPublishedV1, trustedBootstrapRecordReceipt } from "../🗃️bootstrap-bundle/🟦️.ts";
 import { trustedBootstrapExecutionProtocol } from "../🧮️bootstrap-claims/🟦️.ts";
-import { trustedBootstrapReadRegular, type TrustedBootstrapPackageSpecV1 } from "../🧭️bootstrap-selection/🟦️.ts";
-import { withMaterializedTrustedCatalogBundleV1,withRetainedMaterializedTrustedCatalogProductionV1 } from "./🧱️materialized-bundle/🟦️.ts";
+import { trustedBootstrapPublishProofNoticesV1, trustedBootstrapPublishProofPlanV1, trustedBootstrapReadRegular, type TrustedBootstrapPackageSpecV1, type TrustedBootstrapPublishProofIdV1 } from "../🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapReadCurrentBundle, withMaterializedTrustedCatalogBundleV1,withRetainedMaterializedTrustedCatalogProductionV1 } from "./🧱️materialized-bundle/🟦️.ts";
 import { liveDirectoryCommandRequestId, postLiveDirectoryCommand } from "../../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
 import { proveTrustedGisColdMapComponentV1, stageTrustedBootstrapCandidateCurrent } from "./🗺️gis-proofs-and-staging/🟦️.ts";
 import { trustedBootstrapCurrent, trustedBootstrapPublicationRevision, trustedBootstrapReadCurrentPointer, trustedBootstrapVerifyPublication } from "./🔄️rotation-and-current-pointer/🟦️.ts";
@@ -229,11 +229,18 @@ async function withTrustedPublicationSourceV1<T>(host:LocalHubHostV1,control:Com
  return withRetainedLocalHubSourceV1(host,control,source=>{if(resolve(source.root)!==resolve(sourceRoot))throw Error("Retained publication source differs");return consume(source.digest);});
 }
 
-/** 🟢️ Publishes current metadata only after exact GIS proof and isolated candidate validation. */
-export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>,sourceRoot?:string,onPublished?:(published:TrustedBootstrapPublishedV1)=>void):Promise<Record<string,any>>{
+/** 🎓️ What each declared publish proof runs: `qualify` on the retained bytes, then `probe` against the isolated candidate Hub. */
+const TRUSTED_PUBLISH_PROOFS: Readonly<Record<TrustedBootstrapPublishProofIdV1, Readonly<{ qualify: typeof proveTrustedGisColdMapComponentV1; probe: typeof proveTrustedStdioGisCandidatePlan }>>> = Object.freeze({
+  "gis-map": Object.freeze({ qualify: proveTrustedGisColdMapComponentV1, probe: proveTrustedStdioGisCandidatePlan }),
+});
+
+/** 🟢️ Publishes current metadata only after the selection's publish proofs and isolated candidate validation. */
+export async function validateAndPublishTrustedCandidate(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,stalePlan?:Record<string,any>,sourceRoot?:string,onPublished?:(published:TrustedBootstrapPublishedV1)=>void):Promise<Record<string,any>>{
  return withTrustedPublicationSourceV1(host,phaseControl,sourceRoot,sourceCutDigest=>withLocalHubHostTaskV1(host,phaseControl,async context=>{
   const {invocation,workspace:repoRoot,dataRoot,control}=context,expectedCurrent=trustedBootstrapReadCurrentPointer(dataRoot),validationRoot=trustedBootstrapValidationRoot(dataRoot);
-  await proveTrustedGisColdMapComponentV1(invocation,control,repoRoot,receipt,sourceRoot);
+  const proofs=trustedBootstrapPublishProofPlanV1(trustedBootstrapReadCurrentBundle(receipt,()=>{checkResourceLeaseControl(control);}).packages.map((record:Record<string,unknown>)=>String(record.pluginId)));
+  for(const notice of trustedBootstrapPublishProofNoticesV1(proofs.notApplicable))console.log(notice);
+  for(const row of proofs.applicable)await TRUSTED_PUBLISH_PROOFS[row.proof].qualify(invocation,control,repoRoot,receipt,sourceRoot);
   return withLocalHubHostCandidateV1(host,control,async(candidateHost,candidateContext)=>{
    const profile:LocalProfile={profileId:"trusted-bootstrap-probe",subject:"trusted-bootstrap-subject",displayName:"Trusted Bootstrap Probe",allowedClientClasses:["native"]};
    stageTrustedBootstrapCandidateCurrent(candidateContext.dataRoot,receipt,()=>{checkResourceLeaseControl(candidateContext.control);});
@@ -244,7 +251,8 @@ export async function validateAndPublishTrustedStdioGisCandidate(host:LocalHubHo
     if(readiness.artifactAuthority?.ready!==true||readiness.features?.openPlan!==true||readiness.features?.openPlanExchange!==true)throw Error("trusted stdio+GIS candidate did not expose one verified document-open authority");
     envelope=await issueLocalCredential(candidate,profile.profileId,"native");
     if(stalePlan)await proveTrustedStdioGisStalePlanRejected(candidate,stalePlan,envelope);
-    const plan=await proveTrustedStdioGisCandidatePlan(candidate,receipt,envelope);
+    let plan:Record<string,any>|undefined;
+    for(const row of proofs.applicable)plan=await TRUSTED_PUBLISH_PROOFS[row.proof].probe(candidate,receipt,envelope);
     const published=await publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent,sourceCutDigest);
     onPublished?.(published);
     return plan;

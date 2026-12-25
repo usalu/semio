@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-render-mode/schema.json",
+  "title": "SetRenderMode",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "value"
+  ],
+  "properties": {
+    "kind": {
+      "const": "set-render-mode"
+    },
+    "value": {
+      "type": "string",
+      "enum": [
+        "image",
+        "vector",
+        "combined"
+      ]
+    }
+  }
+}

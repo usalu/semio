@@ -315,7 +315,7 @@
         assert_ne!(parent_before_load, parent_at_checkpoint);
 
         let load = semio_framework::kernel::Effect::LoadDocument { pack: other.parent_pack.clone(), spr: other.parent_spr.clone() };
-        let kept = app.child_composition.keep_load_effect(&app.stores, load).await.expect("the load keeps the replaced document");
+        let kept = app.child_composition.keep_load_effect(&app.stores, load, "importDocument").await.expect("the load keeps the replaced document");
         assert_eq!(artifact_app_laws::load_published_documents(&mut *app, std::slice::from_ref(&kept), &mut identity, cx).await.expect("load"), 1);
         assert_eq!(app.child_composition.archive_member_entries().await.expect("members").len(), 0, "the loaded document has no member");
 

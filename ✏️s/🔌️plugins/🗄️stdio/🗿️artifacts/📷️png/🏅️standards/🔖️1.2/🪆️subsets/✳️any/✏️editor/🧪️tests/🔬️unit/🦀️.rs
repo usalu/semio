@@ -377,3 +377,9 @@ fn truncated_png_is_refused_with_a_recoverable_error() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio", crate::editor::png::PngEditor, || semio_plugin::App { definition: crate::editor::png::create_png_editor(), examples: Vec::new() }, "../../🏅️standards/🔖️1.2/🪆️subsets/✳️any");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<PngEditor>>(create_png_editor).await;
+}

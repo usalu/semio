@@ -51,6 +51,13 @@ pub struct ChildComposition<M: SpaceMember + MemberFactory> {
     pub child_member_retirement_generation: u64,
     pub child_member_retirement_cursor: usize,
     pub followed_parent_generation: u64,
+    /// 📚️ The document incarnation that is nobody's work: the one an instance boots with, or the one the last example
+    /// open produced.
+    pub example_incarnation: std::sync::atomic::AtomicU64,
+    /// 🪆️ The member transitions of the document's log every one of whose events a live member holds.
+    pub applied_member_events: std::collections::BTreeSet<String>,
+    /// 🧾️ The length of the document's transition log at the last complete follow pass.
+    pub followed_member_log: usize,
     /// ⏳️ The last follow pass waited on child retirements — its own publications were not yet admissible, or the child
     /// the parent names was still retiring — so the instance stays runnable until a later pass followed the parent.
     pub child_follow_awaits_retirement: bool,
@@ -88,6 +95,9 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
         std::ptr::addr_of_mut!((*target).child_member_retirement_generation).write(0);
         std::ptr::addr_of_mut!((*target).child_member_retirement_cursor).write(0);
         std::ptr::addr_of_mut!((*target).followed_parent_generation).write(0);
+        std::ptr::addr_of_mut!((*target).applied_member_events).write(std::collections::BTreeSet::new());
+        std::ptr::addr_of_mut!((*target).followed_member_log).write(0);
+        std::ptr::addr_of_mut!((*target).example_incarnation).write(std::sync::atomic::AtomicU64::new(0));
         std::ptr::addr_of_mut!((*target).child_follow_awaits_retirement).write(false);
         std::ptr::addr_of_mut!((*target).pending_child_pins).write(Vec::new());
         std::ptr::addr_of_mut!((*target).composition).write(composition);
@@ -107,6 +117,9 @@ impl<M: SpaceMember + MemberFactory + 'static> ChildComposition<M> {
             child_member_retirement_generation: 0,
             child_member_retirement_cursor: 0,
             followed_parent_generation: 0,
+            applied_member_events: std::collections::BTreeSet::new(),
+            followed_member_log: 0,
+            example_incarnation: std::sync::atomic::AtomicU64::new(0),
             child_follow_awaits_retirement: false,
             pending_child_pins: Vec::new(),
             composition,

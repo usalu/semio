@@ -186,8 +186,19 @@ pub(super) struct Link<K> {
     pub(super) epoch: u64,
 }
 
-/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot. When a run ended early, `open` holds the regions its diffs touched and
-/// `moved` the entities whose value moved, so the next run still carries what none of them reaches.
+/// ✂️ Changes of the input an unfinished field remembers one by one; what was last looked at before the oldest of them is looked at again.
+const KEPT_PERIODS: usize = 8;
+
+/// ✂️ A [`Period`] as the session holds it between two runs.
+#[derive(semio_framework_value::RetireOwned)]
+struct StoredPeriod<K: Eq + std::hash::Hash> {
+    since: u64,
+    paths: Vec<String>,
+    moved: HashSet<K>,
+}
+
+/// 🧠 What a field keeps between two runs: its values, one [`Link`] per value, the digest of all links and whether the values are known to match the last snapshot. A run that ended early also keeps the changes of the
+/// input it has not caught up with, so the next run still carries what none of them reaches.
 #[derive(semio_framework_value::RetireOwned)]
 struct Stored<K:Eq+std::hash::Hash+Ord, V> {
     pub(super) values: BTreeMap<K, V>,
@@ -195,13 +206,13 @@ struct Stored<K:Eq+std::hash::Hash+Ord, V> {
     pub(super) digest: [u64; 4],
     pub(super) epoch: u64,
     sound: bool,
-    open: Option<Vec<String>>,
-    moved: HashSet<K>,
+    periods: Vec<StoredPeriod<K>>,
+    floor: u64,
 }
 
 impl<K:Eq+std::hash::Hash+Ord, V> Stored<K, V> {
     fn empty() -> Self {
-        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false, open: None, moved: HashSet::new() }
+        Self { values: BTreeMap::new(), links: HashMap::new(), digest: [0; 4], epoch: 0, sound: false, periods: Vec::new(), floor: 0 }
     }
 }
 
@@ -244,22 +255,20 @@ impl InferenceSession {
     /// (the caller passes whether its cache is enabled: with no cache every update is a plain recompute).
     pub fn begin_update<P, F: InferredField<P>, D: semio_os_command::DiffRegions>(&mut self, diff: &D, reuse: bool) -> FieldUpdate<F::Key, F::Value> {
         let stored = self.entries.remove(F::FIELD_ID).and_then(|entry| entry.stored.into_any().downcast::<Stored<F::Key, F::Value>>().ok()).map_or_else(Stored::empty, |stored| *stored);
-        let mut touched = diff.touches();
-        let known = stored.sound;
-        let gated = known && !touched.intersects_any(F::reads());
+        let touched = diff.touches();
+        let gated = stored.sound && !touched.intersects_any(F::reads());
         let epoch = stored.epoch + 1;
-        let (touched, moved) = match stored.open {
-            _ if known => (Some(touched), HashSet::new()),
-            Some(open) => {
-                touched.paths.extend(open);
-                (Some(touched), stored.moved)
+        let (mut periods, mut floor) = if stored.sound { (Vec::new(), 0) } else { (stored.periods.into_iter().map(|period| Period { since: period.since, touched: TouchedPaths::new(period.paths), moved: period.moved }).collect::<Vec<_>>(), stored.floor) };
+        if !touched.paths.is_empty() {
+            periods.push(Period { since: epoch, touched, moved: HashSet::new() });
+            if periods.len() > KEPT_PERIODS {
+                floor = periods.remove(0).since;
             }
-            None => (None, HashSet::new()),
-        };
+        }
         FieldUpdate {
             field: F::FIELD_ID,
             values: stored.values,
-            track: Track { links: stored.links, digest: stored.digest, epoch, touched, reuse, moved, changes: Vec::new(), carried: 0, confirmed: 0, swept: false },
+            track: Track { links: stored.links, digest: stored.digest, epoch, reuse, changes: Vec::new(), carried: 0, confirmed: 0, swept: false, periods, floor },
             cursor: InferenceCursor::new(),
             gated,
             computed: 0,
@@ -275,19 +284,16 @@ impl InferenceSession {
         if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
         cx.consume_fuel(1);cx.consume_retained(semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,..Default::default()})?;
         let stored=Stored::empty();
-        Ok(Some(FieldUpdate{field:F::FIELD_ID,values:stored.values,track:Track{links:stored.links,digest:stored.digest,epoch:1,touched:None,reuse,moved:HashSet::new(),changes:Vec::new(),carried:0,confirmed:0,swept:false},cursor:InferenceCursor::new(),gated:false,computed:0,hits:0}))
+        Ok(Some(FieldUpdate{field:F::FIELD_ID,values:stored.values,track:Track{links:stored.links,digest:stored.digest,epoch:1,reuse,changes:Vec::new(),carried:0,confirmed:0,swept:false,periods:Vec::new(),floor:0},cursor:InferenceCursor::new(),gated:false,computed:0,hits:0}))
     }
 
     /// 🏁 Ends an update, finished or not: the values stay in the session and are trusted by the next update only when this one ran to its end.
     pub fn finish_update<K: RetireOwned + Clone + Eq + std::hash::Hash + Ord + Send + Sync + 'static, V: RetireOwned + Send + Sync + 'static>(&mut self, update: FieldUpdate<K, V>) -> FieldDelta<K, V> {
         let done = update.gated || update.cursor.is_done();
         let FieldUpdate { field, values, track, gated, computed, hits, .. } = update;
-        let Track { links, digest, epoch, changes, carried, confirmed, touched, moved, .. } = track;
-        let (open, moved) = match touched {
-            Some(touched) if !done => (Some(touched.paths), moved),
-            _ => (None, HashSet::new()),
-        };
-        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done, open, moved }) });
+        let Track { links, digest, epoch, changes, carried, confirmed, periods, floor, .. } = track;
+        let (periods, floor) = if done { (Vec::new(), 0) } else { (periods.into_iter().map(|period| StoredPeriod { since: period.since, paths: period.touched.paths, moved: period.moved }).collect(), floor) };
+        self.entries.insert(field, SessionEntry { digest, stored: Box::new(Stored { values, links, digest, epoch, sound: done, periods, floor }) });
         FieldDelta { gated, done, changes, computed, hits, carried, confirmed }
     }
 }

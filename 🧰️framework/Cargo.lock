@@ -5496,6 +5496,7 @@ dependencies = [
  "semio-framework-number",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "serde_json",
 ]
 
 [[package]]
@@ -10443,6 +10444,7 @@ dependencies = [
  "semio-framework-value-control-contract",
  "semio-framework-value-retirement",
  "semio-framework-value-testing-allocator",
+ "serde_json",
 ]
 
 [[package]]

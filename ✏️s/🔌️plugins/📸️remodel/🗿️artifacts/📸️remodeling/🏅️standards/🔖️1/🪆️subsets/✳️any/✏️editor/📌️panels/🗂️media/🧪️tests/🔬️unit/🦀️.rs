@@ -1,7 +1,7 @@
 use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::media::*;
 use crate::editor::remodeling::unit_tests::context::verify_import_checker_stream;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{FrameRef, MediaKind, MediaStream, VideoSource};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, CameraCalibration, FrameRef, MediaKind, MediaStream, VideoSource};
 use crate::editor::remodeling::unit_tests::context::{app, render as render_body};
 
 #[semio_framework_async_macros::async_test]
@@ -28,4 +28,24 @@ fn a_stream_row_says_what_arrived_in_english_and_german() {
         assert_eq!(stream_title(&stream, size, &RemodelingLabels::NATIVE_EN), case["en"].as_str().expect("en"));
         assert_eq!(stream_title(&stream, size, &RemodelingLabels::NATIVE_DE), case["de"].as_str().expect("de"));
     }
+}
+
+#[test]
+fn each_camera_row_names_its_own_focal_source() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut scene = default_remodeling_scene();
+    scene.streams = vec![
+        MediaStream { id: "s1".into(), name: "scan.png".into(), ..Default::default() },
+        MediaStream { id: "s2".into(), name: "IMG_1.jpg".into(), camera_id: Some("c".into()), ..Default::default() },
+    ];
+    scene.calibration.cameras = vec![CameraCalibration { id: "c".into(), label: "Acme Phone 7".into(), fx: 2300.0, ..Default::default() }];
+    let tree = render(&scene, &RemodelingLabels::NATIVE_EN, &semio_plugin::TreeWindows::unhosted()).expect("the media tree builds");
+    let body = described(&tree);
+    assert!(body.contains("Focal length estimated from the image size"), "the stream without a camera says so: {body}");
+    assert!(body.contains("focal length 2300 px (from the camera)"), "the camera stream names its source: {body}");
+}
+
+/// 🌳️ Every node of a built tree as one debug text.
+fn described(node: &semio_plugin::BuiltNode) -> String {
+    node.children.iter().fold(format!("{node:?}"), |text, child| text + &described(child))
 }

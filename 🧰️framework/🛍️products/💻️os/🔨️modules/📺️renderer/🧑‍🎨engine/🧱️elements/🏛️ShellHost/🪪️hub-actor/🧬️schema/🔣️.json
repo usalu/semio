@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "spawned"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "heldActor",
+          "assignedActor",
+          "superseded",
+          "outcome",
+          "steps"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "heldActor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assignedActor": {
+            "type": "string",
+            "pattern": "^hub\\.v1\\."
+          },
+          "superseded": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "commit",
+              "rollback",
+              "refused"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(create|adopt|publish|destroy):"
+            }
+          }
+        }
+      }
+    },
+    "spawned": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "entries",
+          "shown",
+          "instanceId",
+          "instanceIds"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "pluginId",
+                "appId",
+                "instanceId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "pluginId": {
+                  "type": "string"
+                },
+                "appId": {
+                  "type": "string"
+                },
+                "instanceId": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "shown": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pluginId",
+              "appId",
+              "instanceId"
+            ],
+            "properties": {
+              "pluginId": {
+                "type": "string"
+              },
+              "appId": {
+                "type": "string"
+              },
+              "instanceId": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "instanceId": {
+            "type": "integer"
+          },
+          "instanceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

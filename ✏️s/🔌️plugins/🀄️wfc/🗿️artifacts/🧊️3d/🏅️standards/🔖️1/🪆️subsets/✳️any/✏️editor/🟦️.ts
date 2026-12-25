@@ -25,6 +25,7 @@ export const commands = [
   "delete-rule",
   "change-camera",
   "change-orbit",
+  "setCamera",
   "change-active-tile",
   "solve",
   "pin-slots",

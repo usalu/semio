@@ -50,7 +50,7 @@ impl FemAnalysisToolJob {
 
     fn cleanup_preview(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         let Some(cursor) = self.cursor.as_mut() else { return Ok(self.payload.terminal_is_empty()); };
-        if !semio_plugin_tool_run::close_original_tick_payload(cursor, &mut self.payload, &mut self.position, cx)? { return Ok(false); }
+        if !semio_plugin_tool_run::original_tick_payload::close_original_tick_payload(cursor, &mut self.payload, &mut self.position, cx)? { return Ok(false); }
         let bytes = size_of::<Option<ToolRunTickWireCursor>>();
         if !Self::move_allowed(cx, bytes) { return Ok(false); }
         self.cursor = None;
@@ -121,7 +121,7 @@ impl FemAnalysisToolJob {
             if let Some((cursor, progress)) = ToolRunTickWireCursor::admit(self.writer.original().expect("live observer writer"), None, cx.retained_grant())? { self.cursor = Some(cursor); cx.consume_retained(progress)?; }
             return Ok(None);
         }
-        if !semio_plugin_tool_run::advance_original_tick_payload(self.writer.original().expect("live observer writer"), None, self.cursor.as_mut().unwrap(), &mut self.payload, &mut self.position, cx)? { return Ok(None); }
+        if !semio_plugin_tool_run::original_tick_payload::advance_original_tick_payload(self.writer.original().expect("live observer writer"), None, self.cursor.as_mut().unwrap(), &mut self.payload, &mut self.position, cx)? { return Ok(None); }
         let result = JobOutcomeBorrow::admit_preview_with_cursor(cx, self.payload.published().expect("sealed observer tick"), size_of::<bool>())?;
         if result.is_some() { self.delivered = true; }
         Ok(result)

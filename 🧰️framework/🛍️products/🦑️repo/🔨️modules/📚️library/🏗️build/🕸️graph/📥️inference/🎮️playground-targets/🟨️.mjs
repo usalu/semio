@@ -52,7 +52,8 @@ export function collectPlaygroundCatalog(configFiles, workspaceRoot,catalogContr
 }
 
 /** 🌐️ Per-component `build` / `build-<variant>-site` targets that publish CDN trees: each variant runs the distribution build of its
- * playground row declared on the component crate, and `build` is the union of them.
+ * playground row declared on the component crate, and `build` is the union of them. Rows of one development contribution
+ * also get `build-site`, which publishes one of those distributions as the plugin's whole static site.
  * @see ../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts */
 export function pluginSiteTargetsForCrate(root, allPlaygrounds, stagingProjectRoot, workspaceRoot) {
   const rows = allPlaygrounds.filter((row) => row.cratePath === root);
@@ -76,6 +77,18 @@ export function pluginSiteTargetsForCrate(root, allPlaygrounds, stagingProjectRo
     }), "aggregate", "orders-prerequisites");
   }
   targets.build = withCacheDecision(executionTargetV1("source", { executor: "repo:noop", cache: false, dependsOn: rows.map((row) => `build-${row.variant}-site`), outputs: rows.map(output) }), "aggregate", "orders-prerequisites");
+  const covering = rows.find(row => rows.every(other => ["engines", "assets"].every(key => (other[key] ?? []).every(value => (row[key] ?? []).some(held => JSON.stringify(held) === JSON.stringify(value))))));
+  if (covering && rows.every(row => row.devContribution && row.devContribution === rows[0].devContribution)) {
+    const publication = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "../../../💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"))));
+    const command = mode => `repo ${JSON.stringify(publication)} publish --build ${JSON.stringify(output(covering).replace("{workspaceRoot}/", "").replace("{options.env.SEMIO_BUILD_MODE}", mode))} --contribution ${JSON.stringify(rows[0].devContribution)} --variants ${rows.map(row => row.variant).join(",")}`;
+    targets["build-site"] = withCacheDecision(executionTargetV1("source", {
+      cache: false,
+      outputs: [],
+      dependsOn: [`@semio-tech/framework-os-dev:${gname("build", covering.variant, "react")}`],
+      options: { cwd: "{workspaceRoot}", command: command("release"), forwardAllArgs: true },
+      configurations: { prototype: { command: command("prototype") }, release: { command: command("release") } },
+    }), "side-effecting", "mutates-workspace");
+  }
   return targets;
 }
 
@@ -90,7 +103,7 @@ function admittedRegistry(registry){
 
 /** 🏞️ Constructs admitted site targets only through their physical canonical release producer. */
 export function playgroundSiteTargetsForAdmissionV1(root,playgrounds,workspaceRoot,registry,selectedTargets){
- const rows=playgrounds.filter(row=>row.cratePath===root),names=new Set(["build",...rows.map(row=>"build-"+row.variant+"-site")]);
+ const rows=playgrounds.filter(row=>row.cratePath===root),names=new Set(["build","build-site",...rows.map(row=>"build-"+row.variant+"-site")]);
  if(!rows.length||selectedTargets!==undefined&&!selectedTargets.some(name=>names.has(name)))return {};
  const declaration=admittedRegistry(registry),owner=declaration.owners.find(owner=>owner.name==="@semio-tech/framework-os-dev");recordRegistryOwnerV1(workspaceRoot,"@semio-tech/framework-os-dev",owner);
  if(!owner||owner.manifest!==(owner.root==="."?PROJECT_BASENAME:owner.root+"/"+PROJECT_BASENAME))throw Error("Playground site output requires the release producer's staging project");

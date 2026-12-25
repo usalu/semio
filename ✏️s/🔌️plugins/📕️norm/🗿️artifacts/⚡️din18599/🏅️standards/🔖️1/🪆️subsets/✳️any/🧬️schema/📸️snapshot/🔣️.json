@@ -1788,7 +1788,8 @@
       "required": [
         "meanPeakPowerKw",
         "performanceFactor",
-        "planeIrradiationKwhM2"
+        "planeIrradiationKwhM2",
+        "operatingMode"
       ],
       "properties": {
         "meanPeakPowerKw": {
@@ -1804,6 +1805,13 @@
           },
           "minItems": 12,
           "maxItems": 12
+        },
+        "operatingMode": {
+          "type": "string",
+          "enum": [
+            "siteUse",
+            "fullGridExport"
+          ]
         }
       }
     }

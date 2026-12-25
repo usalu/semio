@@ -32,10 +32,10 @@ test("a second process adopts the verdict of the first and never probes",async()
 test("an ok of another process is never adopted: the process probes the store itself",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"store-verdict-"));scratch.push(directory);
  let probes=0;
- const make=(answer:"ok"|"waiting-for-consent")=>createStoreGateV1({probe:async()=>{probes++;return answer;},now:()=>1000,shared:fileSharedVerdictPortV1(directory)});
+ const make=(answer:"ok"|"slow")=>createStoreGateV1({probe:async()=>{probes++;return answer;},now:()=>1000,shared:fileSharedVerdictPortV1(directory)});
  expect(await make("ok").settle("/store/y")).toBe("ok");
- const neighbour=make("waiting-for-consent");
- expect(await neighbour.settle("/store/y")).toBe("waiting-for-consent");
+ const neighbour=make("slow");
+ expect(await neighbour.settle("/store/y")).toBe("slow");
  expect(neighbour.open("/store/y")).toBe(false);
  expect(probes).toBe(2);
 });

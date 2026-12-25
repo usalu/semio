@@ -2,7 +2,8 @@
 # 🤝️ The two-person Hub acceptance in the playground copy: describe, os-hub, dev hub, playground, browser journey.
 # Usage (repo root): sh <this file> [--check]. SEMIO_ACCEPTANCE_FROM=describe|os-hub|hub resumes,
 # SEMIO_ACCEPTANCE_PACKAGES (space,remodel) are in the Hub catalogue, SEMIO_ACCEPTANCE_DESCRIBE (space) are described first,
-# SEMIO_ACCEPTANCE_UNTIL=os-hub ends after the release build, SEMIO_ACCEPTANCE_JOBS sets the compiler jobs (1),
+# SEMIO_ACCEPTANCE_KIND (3d.remodeling) is the document kind; another kind runs the shared journeys only.
+# SEMIO_ACCEPTANCE_UNTIL=os-hub ends after the release build, =api after the checks without a browser, SEMIO_ACCEPTANCE_JOBS sets the compiler jobs (1),
 # SEMIO_ACCEPTANCE_LOCALES="en de" repeats both journeys (editors, then a Spectator), the first failure ends the run and keeps the server logs, SEMIO_DISK_FLOOR_GB stops everything below that much free disk.
 ticket="$(cd "$(dirname "$0")" && pwd)"
 live="$(cd "$ticket/../../../../../../.." && pwd)"
@@ -13,6 +14,7 @@ floor="${SEMIO_DISK_FLOOR_GB:-10}"
 from="${SEMIO_ACCEPTANCE_FROM:-describe}"
 packages="${SEMIO_ACCEPTANCE_PACKAGES:-space,remodel}"
 describe="${SEMIO_ACCEPTANCE_DESCRIBE:-space}"
+kind="${SEMIO_ACCEPTANCE_KIND:-3d.remodeling}"
 hub=http://127.0.0.1:8787
 remodel="✏️s/🔌️plugins/📸️remodel"
 journey="$remodel/🧪️tests/🌐️browser/🧭️journey/🟦️.ts"
@@ -41,11 +43,11 @@ trap 'exit 130' INT TERM
 say() { echo "[acceptance $(date '+%T'), $(free) GB free] $1"; }
 guard() { [ "$(free)" -ge "$floor" ] || { say "disk below ${floor} GB, stopping"; exit 4; }; }
 
-# 🧠️ room: waits until 5 GB of memory are really free, as the component script does; the host's own guard still decides.
+# 🧠️ room: waits until 5 GB of memory and 3 GB of disk above the floor are really free, as the component script does; the host's own guard still decides.
 room() {
-  until [ "$(vm_stat | awk '/page size of/ {size=$8} /Pages (free|inactive|purgeable)/ {gsub("\\.", "", $NF); pages+=$NF} END {print int(pages*size/1048576)}')" -ge 5120 ]; do
-    [ -n "$told" ] || { say "waiting for 5 GB of free memory"; told=1; }
-    guard; sleep 20
+  until [ "$(free)" -ge $((floor + 3)) ] && [ "$(vm_stat | awk '/page size of/ {size=$8} /Pages (free|inactive|purgeable)/ {gsub("\\.", "", $NF); pages+=$NF} END {print int(pages*size/1048576)}')" -ge 5120 ]; do
+    [ -n "$told" ] || { say "waiting for 5 GB of free memory and $((floor + 3)) GB of disk"; told=1; }
+    sleep 20
   done
   told=""
 }
@@ -89,10 +91,31 @@ fi
 "$bun" "$ticket/🐍️hub-preflight-copy.ts" "$copy" "$packages" > "$out/hub-preflight.log" 2>&1
 if grep -q 'refused\|MISSING\|error' "$out/hub-preflight.log"; then cat "$out/hub-preflight.log"; exit 1; fi
 
-say "dev hub (builds the trusted catalogue)"
-serve dev-hub.log '\[dev-local-hub\] ready at ' "$bun" ./📜️script.ts dev hub "$hub" --packages "$packages" --test-people
-capability="$(sed -n 's/^.*\[dev-local-hub\] ready at .*; admin capability in //p' "$out/dev-hub.log" | head -1)"
+control="$out/hub-control"
+# 🔁️ restart <graceful|crash> <n>: ends the Hub as told and waits until its nth start on the same data is ready.
+restart() {
+  say "restart of the Hub ($1)"
+  echo "$1" > "$control/restart"
+  until grep -q "\[hold-hub\] ready $2 " "$out/dev-hub.log"; do kill -0 "$holder" 2>/dev/null || { say "the Hub did not come back, see $out/dev-hub.log"; exit 1; }; sleep 2; done
+}
+# 🧪️ api <before|after> <n>: the checks without a browser.
+api() {
+  "$bun" "$ticket/🐍️hub-api-probe.ts" "$1" "$hub" "$kind" "$out/hub-api-state.json" > "$out/hub-api-$2.log" 2>&1
+  result=$?; cat "$out/hub-api-$2.log"
+  [ "$result" = 0 ] || { say "API checks failed, see $out/hub-api-$2.log and $out/dev-hub.log"; exit 1; }
+}
+say "Hub (builds the trusted catalogue)"
+serve dev-hub.log '\[hold-hub\] ready 1 ' "$bun" "$ticket/🐍️hold-hub.ts" "$control" "$packages" 8787
+holder="$server"
+capability="$(sed -n 's/^.*\[hold-hub\] ready 1 .*; admin capability in //p' "$out/dev-hub.log" | head -1)"
 [ -f "$capability" ] || { say "no admin capability file"; exit 1; }
+say "API checks"
+api before 1
+restart graceful 2
+api after 2
+restart crash 3
+api after 3
+[ "$SEMIO_ACCEPTANCE_UNTIL" = api ] && { say "API checks passed"; exit 0; }
 
 say "playground"
 guarded playground-session.log "$bun" "$ticket/🐍️publish-session.ts" remodel-hub
@@ -110,14 +133,15 @@ journey() {
   name="$1"; package="$2"; shift 2; guard
   mkdir -p "$out/$name"
   say "browser journey $name"
-  (cd "$package" && "$bun" ./📜️script.ts "$@" --hub "$hub" --serve "$origin" --kinds 3d.remodeling --admin-capability "$capability" --out "$out/$name") > "$out/acceptance-$name.log" 2>&1
+  (cd "$package" && "$bun" ./📜️script.ts "$@" --hub "$hub" --serve "$origin" --kinds "$kind" --admin-capability "$capability" --out "$out/$name") > "$out/acceptance-$name.log" 2>&1
   result=$?
   keep "$name"
   tail -40 "$out/acceptance-$name.log"
   [ "$result" = 0 ] || { say "journey $name failed, reports, pictures and server logs in $out/$name"; exit 1; }
 }
 for locale in ${SEMIO_ACCEPTANCE_LOCALES:-en}; do
-  journey "a-$locale" "$remodel/📦️packages/🟦️typescript" browser-acceptance --journey edit --locale "$locale"
+  if [ "$kind" = 3d.remodeling ]; then journey "a-$locale" "$remodel/📦️packages/🟦️typescript" browser-acceptance --journey edit --locale "$locale"
+  else for name in edit cross-undo reconnect; do journey "$name-$locale" "$dev/📦️packages/🟦️typescript" verify two-human --journey "$name" --locale "$locale"; done; fi
   journey "v-$locale" "$dev/📦️packages/🟦️typescript" verify two-human --journey viewer --locale "$locale"
 done
 say "journeys passed; reports and pictures in $out"

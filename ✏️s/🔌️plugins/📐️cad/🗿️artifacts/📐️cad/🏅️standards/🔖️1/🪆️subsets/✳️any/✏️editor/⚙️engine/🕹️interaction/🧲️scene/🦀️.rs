@@ -208,12 +208,28 @@ impl CommitScene {
         let points: Vec<Point> = if operand_kind(object) == OperandKind::Curve {
             self.wire_of(id)?.points
         } else {
-            let extent = scaled_extent(object)?;
+            let (low, high) = self.own_bounds(object)?;
             let orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
-            (0..8).map(|mask| add(object.origin, rotate(orientation, [if mask & 1 == 0 { 0.0 } else { extent[0] }, if mask & 2 == 0 { 0.0 } else { extent[1] }, if mask & 4 == 0 { 0.0 } else { extent[2] }]))).collect()
+            let factors = object.scale.unwrap_or([1.0; 3]);
+            (0..8).map(|mask| add(object.origin, rotate(orientation, std::array::from_fn(|axis| factors[axis] * if mask >> axis & 1 == 0 { low[axis] } else { high[axis] })))).collect()
         };
         let first = *points.first()?;
         Some(points.iter().fold((first, first), |(low, high), point| ([low[0].min(point[0]), low[1].min(point[1]), low[2].min(point[2])], [high[0].max(point[0]), high[1].max(point[1]), high[2].max(point[2])])))
+    }
+
+    /// 📦️ The bounds of an object in its own frame, unscaled: of its owned topology where it has one; else of the primitive
+    /// its typology and extent describe, a cylinder standing on its origin and a sphere lying about it.
+    fn own_bounds(&self, object: &CadObject) -> Option<(Point, Point)> {
+        let owned = object.solid_handle.as_ref().and_then(|handle| self.geometry.as_ref()?.owned_breps.get(handle)).and_then(|lease| lease.0.as_deref());
+        if let Some(bounds) = owned.and_then(semio_s_artifact_cad_cad_model::geometry::owned_brep_bounds) {
+            return Some(bounds);
+        }
+        let [width, depth, height] = object.extent?;
+        Some(match semio_s_artifact_cad_cad_inferences::typology_mesh_kind(&object.typology) {
+            "cylinder" => ([-width * 0.5, -depth * 0.5, 0.0], [width * 0.5, depth * 0.5, height]),
+            "sphere" => ([-width * 0.5, -depth * 0.5, -height * 0.5], [width * 0.5, depth * 0.5, height * 0.5]),
+            _ => ([0.0; 3], [width, depth, height]),
+        })
     }
 
     /// 🎯️ The centre of an object's bounds.

@@ -15,7 +15,7 @@ pub fn diff(payload: &DeleteRegion, base: &Fem2dSnapshotValue) -> protocol::Muta
     let Some(at) = base.regions.iter().position(|region| region.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Region \"{}\" does not exist.", payload.id), [payload.id.clone()]);
     };
-    if let Some(rejection) = guards::referenced("Region", "area load", &payload.id, guards::region_referrers(base, &payload.id)) {
+    if let Some(rejection) = guards::referenced("Region", "support or load", &payload.id, guards::region_referrers(base, &payload.id)) {
         return rejection;
     }
     protocol::MutationOutcome::new(Fem2dDiff { regions: Some(Fem2dRegionsDelta { removed: vec![Fem2dRegionRemoval { id: payload.id.clone(), index: at }], ..Default::default() }), ..Default::default() })

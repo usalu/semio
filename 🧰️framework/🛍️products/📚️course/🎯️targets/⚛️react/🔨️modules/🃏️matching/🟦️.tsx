@@ -2,8 +2,8 @@
  *
  * Each item has one select per dimension listing every card with who uses it. A card another item uses is a disabled
  * option: a closed select commits every option the arrow keys pass, so browsing must never take a card away — the
- * learner frees it with the other item's remove button first. A pointer drag of a card onto an item's row is one
- * deliberate act and does take it over. The card pool shows every card as available or used by whom, each with the
+ * learner frees it with the other item's remove button first. A pointer drag of a card onto an item's row, or a tap on
+ * the card and then on the row, is one deliberate act and does take it over. The card pool shows every card as available or used by whom, each with the
  * icon of its dimension; items show their own. Each row is a
  * presence anchor. The cards are a grid of equal chips and the items a list of rows, each named by its label and its
  * select by the quantity and the item: the label on the left and the select with the remove button on the right where
@@ -27,7 +27,7 @@ import type { CompareHint, Hint, MatchingAnswer, SheetDimension, SheetMatchingTa
 import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized } from "../🌐️i18n/🟦️.ts";
 import { formatQuantity } from "../📏️quantity/🟦️.ts";
-import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, compareText, describedBy, elementId, hintName, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, SELECT_ANNOUNCEMENT_DELAY_MS, SELECT_CLASS, compareText, describedBy, elementId, hintName, TouchHint, useCarry, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { Aside, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
@@ -86,10 +86,30 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
       announce(value === undefined ? text("course.matching.guessCleared", { item: itemLabel(item.id) }) : text("course.matching.guessed", { item: itemLabel(item.id), value: formatQuantity(value, dimension.quantity, locale) }));
   };
 
+  const dimensionOf = (id: string): SheetDimension | undefined => task.dimensions.find((dimension) => dimension.id === id);
+  const carry = useCarry({
+    locked,
+    accepts: (card, zone) => zone.startsWith(`${SLOT_ZONE}${card.split(":")[0]}:`),
+    place: (card, zone) => {
+      const [dimensionId = "", index = ""] = card.split(":");
+      const dimension = dimensionOf(dimensionId);
+      const item = task.items.find((candidate) => zone === `${SLOT_ZONE}${dimensionId}:${candidate.id}`);
+      if (dimension !== undefined && item !== undefined) set(dimension, item, Number(index));
+    },
+    name: (card) => {
+      const [dimensionId = "", index = ""] = card.split(":");
+      const dimension = dimensionOf(dimensionId);
+      return dimension === undefined ? card : cardText(dimension, Number(index));
+    },
+    announce,
+    text,
+  });
+
   return (
     <>
       <Aside>
         <p className="course-notice-line">{text(shown ? "course.matching.hint" : "course.matching.guessHint")}</p>
+        {!shown || locked ? null : <TouchHint text={text} />}
         {hidden.length === 0 ? null : <p className="course-notice-line tabular-nums">{text("course.matching.guessCount", { done: guessed, total: hidden.length * task.items.length })}</p>}
       </Aside>
       {task.dimensions.map((dimension) => {
@@ -97,15 +117,8 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
         const current = assignments[dimension.id] ?? {};
         const holders = new Map(Object.entries(current).map(([item, index]) => [index, item]));
         const quantity = localized(dimension.quantity.label, locale);
-        const drop =
-          (card: number) =>
-          (zone: string): void => {
-            const [target, item] = zone.slice(SLOT_ZONE.length).split(":");
-            const held = task.items.find((candidate) => candidate.id === item);
-            if (zone.startsWith(SLOT_ZONE) && target === dimension.id && held !== undefined) set(dimension, held, card);
-          };
         return (
-          <Zone key={dimension.id} className="course-match" data-flush="" data-keys={cards === undefined ? "hidden" : undefined} aria-labelledby={elementId(scope, dimension.id)}>
+          <Zone key={dimension.id} className="course-match" data-flush="" data-keys={cards === undefined ? "hidden" : undefined} aria-labelledby={elementId(scope, dimension.id)} {...(cards === undefined ? undefined : carry.surface(carry.picked?.startsWith(`${dimension.id}:`) === true))}>
             <h3 {...CELL} data-icon-host="" id={elementId(scope, dimension.id)}>
               <IconLabel icon={dimension.icon}>{quantity}</IconLabel>
             </h3>
@@ -116,8 +129,8 @@ export function MatchingTaskView(props: TaskViewProps<SheetMatchingTask, Matchin
                   const holder = holders.get(index);
                   const state = holder === undefined ? text("course.matching.free") : text("course.matching.used", { item: itemLabel(holder) });
                   return (
-                    <li key={index} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-value" data-course-drag="" data-used={holder === undefined ? undefined : ""}>
-                      <DragGrip title={text("course.matching.drag", { value: cardText(dimension, index) })} locked={locked} onDrop={drop(index)} />
+                    <li key={index} {...GROUP} data-orientation="horizontal" data-icon-host="" className="course-value" {...carry.item(`${dimension.id}:${index}`)} data-used={holder === undefined ? undefined : ""}>
+                      <DragGrip title={text("course.matching.drag", { value: cardText(dimension, index) })} locked={locked} />
                       <span {...CELL} className="course-row-title course-num">
                         <IconLabel icon={dimension.icon}>
                           {cardText(dimension, index)}

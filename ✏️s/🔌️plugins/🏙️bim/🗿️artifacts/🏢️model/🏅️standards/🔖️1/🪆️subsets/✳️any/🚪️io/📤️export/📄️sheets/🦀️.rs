@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 #[path = "📖️pdf/🦀️.rs"]
 pub mod pdf;
 
-use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::TitleLabels;
+pub use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::TitleLabels;
 
 /// 🪪️ The PDF 1.7 dialect the sheet set is written in.
 pub const PDF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.7"), subset: SubsetId::ANY };

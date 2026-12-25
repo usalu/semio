@@ -8,11 +8,12 @@
 // #region 🔌️Adapters
 import { restoreFocusAfterCommitV1 } from "../🎯️focus-return/🟦️.ts";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
-import { Button, ContextMenuController, Icon, Input, interactionMergeFromModifiers, SharedBorderRow, Table, Textarea, uiDataLabel, useLabel, useShellScopeOptional, type ContextMenuItem, type IconName, type TableColumn } from "@semio-tech/ui-react";
+import { Button, ContextMenuController, Input, interactionMergeFromModifiers, SharedBorderRow, Table, Textarea, uiDataLabel, useLabel, useShellScopeOptional, type ContextMenuItem, type IconName, type TableColumn } from "@semio-tech/ui-react";
 import { type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
 import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { usePeerMarksV1 } from "../👥️peer-marks/🟦️.tsx";
+import { createTreeRevealV1 } from "../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { createCoalescingActionDispatcher } from "../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 // #endregion 🔌️Adapters
 
@@ -262,9 +263,7 @@ function renderTableCell(cell: TableCellRecord, id: string, columnLabel: string 
           {cell.buttons
             .filter((button) => (button.placement ?? "row") === "row")
             .map((button, index) => (
-            <Button icon={button.iconId} key={index} className="shrink-0 px-2" onClick={() => dispatchCellAction(onAction, button.action, {})} title={button.label} type="button" variant="outline">
-              <Icon icon={button.iconId} size="small" />
-            </Button>
+            <Button aria-label={button.label} icon={button.iconId} key={index} className="shrink-0 px-2" onClick={() => dispatchCellAction(onAction, button.action, {})} title={button.label} type="button" variant="outline" />
           ))}
         </SharedBorderRow>
       );
@@ -360,6 +359,14 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
     : undefined, [hoverDomainId, hoverGranularityId, hoverWindowId, node.controllerId, node.surfaceId, onAction]);
   useEffect(() => () => { if (publishedHoverRef.current !== null) publishHover?.(null); }, [publishHover]);
 
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const revealRef = useRef<ReturnType<typeof createTreeRevealV1> | null>(null);
+  const reveal = revealRef.current ??= createTreeRevealV1();
+  useEffect(() => {
+    reveal.selected(selectedRows ? [...selectedRows] : null);
+    if (hostRef.current) reveal.reveal(hostRef.current);
+  }, [reveal, selectedRows, rows]);
+
   if (!scene) return <div className="semio-table-empty">{emptySceneLabel}</div>;
 
   const rowDragMime = scene.rowDragMime;
@@ -367,6 +374,10 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
 
   return (
     <div
+      ref={hostRef}
+      onWheelCapture={() => reveal.cancel()}
+      onPointerDownCapture={() => reveal.cancel()}
+      onKeyDownCapture={() => reveal.cancel()}
       className="semio-table-host h-full min-h-0 w-full"
       data-surface-id={node.surfaceId}
       onDragOver={

@@ -165,7 +165,13 @@ export type TrustedBootstrapPackageSpecV1 = Readonly<{
   outputName: string;
   linkedCodecRegistry: string | null;
   opensDocuments: boolean;
+  publishProof?: TrustedBootstrapPublishProofIdV1;
 }>;
+
+/** 🎓️ One proof a package demands before a catalog that selects it may be published. */
+export type TrustedBootstrapPublishProofIdV1 = "gis-map";
+
+export type TrustedBootstrapPublishProofRowV1 = Readonly<{ pluginId: string; proof: TrustedBootstrapPublishProofIdV1 }>;
 
 /** 🎯️ What `trusted-catalog-bootstrap` publishes when no `--packages` list is given. */
 export const TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES = "stdio,stdio-text,gis,note,space";
@@ -192,7 +198,7 @@ const TRUSTED_BOOTSTRAP_PACKAGES: readonly TrustedBootstrapPackageSpecV1[] = Obj
   Object.freeze({ pluginId: "stdio-office", cargoPackage: "semio-hub-stdio-office-component", componentPackageId: "semio:stdio-office", outputName: "semio_hub_stdio_office_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-semio", cargoPackage: "semio-hub-stdio-semio-component", componentPackageId: "semio:stdio-semio", outputName: "semio_hub_stdio_semio_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "stdio-binary", cargoPackage: "semio-hub-stdio-binary-component", componentPackageId: "semio:stdio-binary", outputName: "semio_hub_stdio_binary_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
-  Object.freeze({ pluginId: "gis", cargoPackage: "semio-hub-gis-component", componentPackageId: "semio:gis", outputName: "semio_hub_gis_component.wasm", linkedCodecRegistry: "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json", opensDocuments: true }),
+  Object.freeze({ pluginId: "gis", cargoPackage: "semio-hub-gis-component", componentPackageId: "semio:gis", outputName: "semio_hub_gis_component.wasm", linkedCodecRegistry: "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json", opensDocuments: true, publishProof: "gis-map" }),
   Object.freeze({ pluginId: "animate", cargoPackage: "semio-hub-animate-component", componentPackageId: "semio:animate", outputName: "semio_hub_animate_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "architect", cargoPackage: "semio-hub-architect-component", componentPackageId: "semio:architect", outputName: "semio_hub_architect_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "bim", cargoPackage: "semio-hub-bim-component", componentPackageId: "semio:bim", outputName: "semio_hub_bim_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
@@ -231,6 +237,21 @@ const TRUSTED_BOOTSTRAP_PACKAGES: readonly TrustedBootstrapPackageSpecV1[] = Obj
   Object.freeze({ pluginId: "wfc", cargoPackage: "semio-hub-wfc-component", componentPackageId: "semio:wfc", outputName: "semio_hub_wfc_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
   Object.freeze({ pluginId: "writer", cargoPackage: "semio-hub-writer-component", componentPackageId: "semio:writer", outputName: "semio_hub_writer_component.wasm", linkedCodecRegistry: null, opensDocuments: true }),
 ]);
+
+/** 🧮️ Splits every declared publish proof into those the selected closure demands and those it leaves not applicable. */
+export function trustedBootstrapPublishProofPlanV1(pluginIds: readonly string[]): Readonly<{ applicable: readonly TrustedBootstrapPublishProofRowV1[]; notApplicable: readonly TrustedBootstrapPublishProofRowV1[] }> {
+  const declared = TRUSTED_BOOTSTRAP_PACKAGES.flatMap((spec) => (spec.publishProof ? [Object.freeze({ pluginId: spec.pluginId, proof: spec.publishProof })] : []));
+  const selected = new Set(pluginIds);
+  return Object.freeze({ applicable: Object.freeze(declared.filter((row) => selected.has(row.pluginId))), notApplicable: Object.freeze(declared.filter((row) => !selected.has(row.pluginId))) });
+}
+
+/** 📢️ Reports each not applicable publish proof in English and German. */
+export function trustedBootstrapPublishProofNoticesV1(rows: readonly TrustedBootstrapPublishProofRowV1[]): readonly string[] {
+  return Object.freeze(rows.flatMap((row) => [
+    `[publish-proof] ${row.proof}: not applicable, package ${row.pluginId} is not in the selected closure`,
+    `[Veröffentlichungsnachweis] ${row.proof}: nicht anwendbar, Paket ${row.pluginId} ist nicht in der gewählten Hülle`,
+  ]));
+}
 
 /** 🧾️ Resolves a comma-separated `--packages` list against the selectable closure, in list order. */
 /** 📏️ The hub's bound on every trusted identity it holds, a profile id included (`TRUSTED_IDENTITY_MAX_BYTES`,

@@ -1,0 +1,46 @@
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📊️reconstruction-results/🦀️.rs
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📊️reconstruction-results/🦀️.rs
+@@ -59,9 +59,7 @@
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase", default)]
+ pub struct RemodelingMesh {
+-    #[dsl(block)]
+-    #[value(default = "empty_remodeling_mesh_handle")]
+-    pub mesh: RemodelingMeshChild,
++    pub geometry: Option<semio_framework_replication_mutation::BlobReference>,
+     pub source: MeshSource,
+     pub texture_asset_id: Option<String>,
+     #[dsl(block)]
+@@ -70,7 +68,7 @@
+ 
+ impl Default for RemodelingMesh {
+     fn default() -> Self {
+-        Self { mesh: empty_remodeling_mesh_handle(), source: MeshSource::default(), texture_asset_id: None, watertight: None }
++        Self { geometry: None, source: MeshSource::default(), texture_asset_id: None, watertight: None }
+     }
+ }
+ 
+@@ -80,8 +78,8 @@
+ #[value(rename_all = "camelCase", default)]
+ #[serde(rename_all = "camelCase", default)]
+ pub struct SparseCloud {
+-    pub points: Float32Buffer,
+-    pub colors: Option<ByteBuffer>,
++    pub geometry: semio_framework_replication_mutation::BlobReference,
++    pub point_count: u32,
+ }
+ 
+ /// ☁️ Dense point cloud with optional per-point LAS-style classification codes (0 unclassified, 2
+@@ -92,10 +90,8 @@
+ #[value(rename_all = "camelCase", default)]
+ #[serde(rename_all = "camelCase", default)]
+ pub struct DenseCloud {
+-    pub positions: Float32Buffer,
+-    pub colors: Option<ByteBuffer>,
+-    pub confidence: Option<Float32Buffer>,
+-    pub classification: Option<ByteBuffer>,
++    pub geometry: semio_framework_replication_mutation::BlobReference,
++    pub point_count: u32,
+ }
+ 
+ /// 🎥️ Recovered camera trajectory across all registered frames.

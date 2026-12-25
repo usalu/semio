@@ -10,6 +10,7 @@ import { leftoverWorldSelectionOverlayV1, publishLeftoverWorldSelectionV1 } from
 import { sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { encodeWindowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
 import { announceV1 } from "../../../../📢️announce/🟦️.ts";
+import { noteAuthorUtilityV1 } from "../../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
@@ -34,6 +35,7 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeUtilityRegister(windowId, next, expected);
   if (write.kind === "refused") return refuse("stale-generation", `window=${windowId} expected=${write.expected} current=${write.register.generation}`);
+  if (entry.provenance.origin === "user" || entry.provenance.origin === "gesture") noteAuthorUtilityV1(activeWindowIdRef, windowId, entry.provenance.inputSeq);
   if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "utility" && interaction.on.id === next);
   const { spawnedId: utilitySpawnedId, session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;
   const spoken = viewInputsChanged && next ? (utilitySession.app.utilities ?? []).find((utility) => utility.id === next) : undefined;

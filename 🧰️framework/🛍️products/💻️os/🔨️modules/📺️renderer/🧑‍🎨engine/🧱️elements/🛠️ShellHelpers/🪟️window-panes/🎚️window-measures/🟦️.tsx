@@ -221,7 +221,7 @@ export function windowMeasuresChrome(
   windowId: string,
   onAction: (action: ActionDescriptor) => unknown,
 ): { readonly measures: ReactNode | undefined; readonly utilityOptions: ReactNode | undefined } {
-  const partitioned = partitionWindowMeasures(measures ?? [], activeUtilityId);
+  const partitioned = partitionWindowMeasures((measures ?? []).filter((measure) => measure.id !== "catalogue"), activeUtilityId);
   const general = qualifyWindowMeasureIds(partitioned.general, windowId);
   const utilityOptions = qualifyWindowMeasureIds(partitioned.utilityOptions, windowId);
   const taggedOnAction = (action: ActionDescriptor) => onAction({ ...action, args: { ...(action.args as object | undefined), windowId } });

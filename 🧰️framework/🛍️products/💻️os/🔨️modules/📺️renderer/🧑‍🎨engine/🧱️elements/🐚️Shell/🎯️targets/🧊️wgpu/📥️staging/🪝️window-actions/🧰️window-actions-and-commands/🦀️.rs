@@ -79,6 +79,75 @@ fn engagement_control_label(control: &semio_ui_declaration::layout::WindowEngage
     })
 }
 
+/// 🔎️ From how many rows on a catalogue offers its search field, React's `TREE_SEARCH_MIN_ROWS`.
+const CATALOGUE_SEARCH_MIN_ROWS: usize = 12;
+
+/// 🗂️ One published catalogue as the Actions pane shows it: the search field once there are many rows, then a section per
+/// category with the rows the query keeps. The running row is selected; a row that cannot be used says why, else shows its
+/// chord. React's `buildWindowCatalogueTree`.
+pub fn window_catalogue_rows(window_id: &str, categories: &[semio_ui_declaration::layout::WindowMeasure], (running, unusable, reason): (Option<&str>, &[String], Option<&str>), query: &str, is_de: bool) -> Vec<UiNode> {
+    use semio_ui_declaration::layout::{WindowMeasure, CATALOGUE_MEASURE_ID};
+    let needle = query.trim().to_lowercase();
+    let running = running.map(|tool| format!("{CATALOGUE_MEASURE_ID}.{tool}"));
+    let mut total = 0;
+    let sections: Vec<UiTreeSectionNode> = categories
+        .iter()
+        .filter_map(|category| {
+            let WindowMeasure::Group { id, label, children, .. } = category else { return None };
+            total += children.len();
+            let items: Vec<UiTreeItemNode> = children
+                .iter()
+                .filter_map(|row| {
+                    let WindowMeasure::Toggle { id, icon_id, label, pressed, text, on_change } = row else { return None };
+                    let label = label.clone().unwrap_or_default();
+                    if !needle.is_empty() && !label.to_lowercase().contains(&needle) && !id.to_lowercase().contains(&needle) {
+                        return None;
+                    }
+                    let disabled = unusable.contains(id);
+                    let selected = *pressed || running.as_deref() == Some(id.as_str());
+                    Some(UiTreeItemNode {
+                        id: id.clone(),
+                        label: Label::data(label),
+                        description: reason.filter(|_| disabled).map(str::to_string).or_else(|| text.as_deref().map(format_keybinding_shortcut)),
+                        icon_id: Some(icon_id.clone()),
+                        presence: UiPresence { state: if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, selected, ..UiPresence::default() },
+                        action: (!disabled).then(|| on_change.clone()),
+                        ..UiTreeItemNode::base(String::new(), Label::data(String::new()))
+                    })
+                })
+                .collect();
+            (!items.is_empty()).then(|| UiTreeSectionNode { header_toolbar: None, id: id.clone(), label: Some(Label::data(label.clone())), default_open: Some(true), presence: UiPresence::default(), items, window: None })
+        })
+        .collect();
+    let mut nodes = Vec::new();
+    if total > CATALOGUE_SEARCH_MIN_ROWS {
+        let search = ActionDescriptor { controller_id: "framework".into(), action: "setCatalogueQuery".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string() }) };
+        nodes.push(UiNode::Input(UiInputNode {
+            id: format!("{window_id}/catalogue.search"),
+            input_kind: "text".into(),
+            value: query.to_string(),
+            placeholder: Some(Label::data(if is_de { "Suchen" } else { "Search" }.to_string())),
+            accessibility_label: Some(Label::data(if is_de { "Werkzeuge und Befehle suchen" } else { "Search tools and commands" }.to_string())),
+            commit: None,
+            min: None,
+            max: None,
+            step: None,
+            accept: None,
+            precision: None,
+            snaps: Vec::new(),
+            on_change: search,
+            on_submit: None,
+            on_abort: None,
+            on_repeat_last: None,
+            presence: UiPresence::default(),
+            menu: None,
+            ..Default::default()
+        }));
+    }
+    nodes.push(UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None }));
+    nodes
+}
+
 /// 🎛️ ONE engagement control as React's `EngagementControlView` renders it
 /// (`🖥️ui/🎯️targets/⚛️react/🟦️.tsx:10648`-`:10751`): an optional label row, then the control under
 /// React's OWN id — `control.id` when the guest names one, else the `engagement-control.<kind>`
@@ -110,6 +179,7 @@ pub fn engagement_control_rows(control: &semio_ui_declaration::layout::WindowEng
     };
     let state = |disabled: bool| if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal };
     let mut body = match control {
+        semio_ui_declaration::layout::WindowEngagementControl::CatalogueState { .. } => Vec::new(),
         Control::Slider { id, value, min, max, step, unit, disabled, on_change, .. } => vec![UiNode::Slider(UiSliderNode {
             id: id.clone().unwrap_or_else(|| "engagement-control.slider".to_string()),
             value: *value,
@@ -326,6 +396,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     menu: None,
                 }));
             }
+        }
+        if let Some(categories) = session.app.scopes.window_catalogue.then(|| self.windows.window_catalogues.get(window_id)).flatten() {
+            let state = self.windows.window_engagements.get(window_id).into_iter().flat_map(|engagement| engagement.controls.iter().flatten()).find_map(|control| match control {
+                semio_ui_declaration::layout::WindowEngagementControl::CatalogueState { running, disabled, reason, .. } => Some((running.as_deref(), disabled.as_slice(), reason.as_deref())),
+                _ => None,
+            });
+            let query = self.windows.window_catalogue_queries.get(window_id).map(String::as_str).unwrap_or_default();
+            children.extend(window_catalogue_rows(window_id, categories, state.unwrap_or_default(), query, is_de));
+            return Some(UiNode::Stack(UiStackNode { direction: "column".into(), gap: None, padding: None, id: Some("window-action-pane".into()), children, presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None }));
         }
         let kind = self.dock.window_kind_of(session, window_id)?;
         let actions: Vec<semio_framework::ActionDefinition> = semio_framework::resolve_window_actions(&session.app, kind).into_iter().filter(|action| action.in_palette).cloned().collect();

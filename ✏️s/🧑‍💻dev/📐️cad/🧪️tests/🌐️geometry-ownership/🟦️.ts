@@ -9,7 +9,7 @@ export function geometryOwnershipLaws(): void {
   const root = findWorkspaceRoot();
   const owner = join(root,"✏️s/🧑‍💻dev/📐️cad");
   const read = (path:string) => readFileSync(join(root,path),"utf8");
-  const fixture = JSON.parse(readFileSync(join(owner,"🧫️fixtures/🌐️geometry-ownership/🔣️.json"),"utf8"));
+  const fixture = JSON.parse(readFileSync(join(owner,"🧪️tests/🧫️fixtures/🌐️geometry-ownership/🔣️.json"),"utf8"));
   for (const row of fixture.moves) { assert(!existsSync(join(root,row.from)),`specific owner still holds generic mathematics: ${row.from}`); assert(existsSync(join(root,row.to,"🦀️.rs")),`missing general implementation: ${row.to}`); }
   const manifest = TOML.parse(read(fixture.sessionManifest)) as { dependencies:Record<string,unknown> };
   assert(manifest.dependencies[fixture.kernelPackage]);
@@ -18,11 +18,11 @@ export function geometryOwnershipLaws(): void {
   for (const verb of fixture.excludedKernelVerbs) assert(!engine.includes(`fn ${verb}`),`specific format verb in general kernel: ${verb}`);
   assert(existsSync(join(root,fixture.formatOwner,"🦀️.rs")),"STEP geometry owner missing");
   const genericSchema=JSON.parse(read(fixture.sessionManifest.replace("📦️packages/🦀️rust/Cargo.toml","🧬️schema/🔣️.json")));
-  const operations=JSON.parse(read(`${fixture.formatOwner}/🌊️session/🧫️fixtures/🏃️operations/🔣️.json`));
+  const operations=JSON.parse(read(`${fixture.formatOwner}/🌊️session/🧪️tests/🧫️fixtures/🏃️operations/🔣️.json`));
   const admitsVerb = new Ajv({strict:true}).addKeyword("x-semio-formats").addSchema(genericSchema).getSchema(`${genericSchema.$id}#/$defs/SemioGeometryVerb`)!;
   for (const operation of operations.operations) assert(admitsVerb(operation), JSON.stringify(admitsVerb.errors));
   assert.deepEqual(operations.operations.map((row:{kernelOperation:string})=>row.kernelOperation),fixture.excludedKernelVerbs);
-  const sessionFixture=JSON.parse(readFileSync(join(owner,"🧫️fixtures/📐️step-session/🔣️.json"),"utf8"));
+  const sessionFixture=JSON.parse(readFileSync(join(owner,"🧪️tests/🧫️fixtures/📐️step-session/🔣️.json"),"utf8"));
   assert.equal(sessionFixture.expectedVolume,sessionFixture.box.width*sessionFixture.box.depth*sessionFixture.box.height);
   const laws=readFileSync(join(owner,"🧪️tests/📐️step-session/🦀️.rs"),"utf8");
   assert.deepEqual([...laws.matchAll(/#\[test\]\s*fn (\w+)/g)].map(match=>match[1]),sessionFixture.nativeLaws);

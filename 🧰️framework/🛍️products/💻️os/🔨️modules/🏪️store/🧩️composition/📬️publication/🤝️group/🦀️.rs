@@ -63,6 +63,7 @@ where
         let(done,ownership)=semio_os_store_engine_stage::lifted_durable_group::adopt_staged_store_member(self,visibility,grant.retained_grant()).map_err(|error|error.to_string())?;
         if !done{return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
         *self.wire.durable_group_root=None;publication.group_preparation=None;publication.retained_checkpoint=checkpoint;
+        publication.announce_from=0;publication.announce_items=publication.admitted_items;
         publication.receipt=Some(LaneItemReceipt{generation_before:publication.expected_generation,generation_after:self.cursor.generation});publication.expected_generation=self.cursor.generation;publication.expected_revision=self.cursor.content_revision;publication.published=true;publication.phase=ArtifactStoreOneItemPublicationPhase::AwaitingAck;
         Ok(ArtifactStoreOneItemPreparationStep::Prepared(publication.progress(),RetainedCloneProgress{copied_items:1,..ownership}))
     }

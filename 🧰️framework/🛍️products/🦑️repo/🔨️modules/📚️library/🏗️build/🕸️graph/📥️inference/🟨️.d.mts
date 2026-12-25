@@ -134,3 +134,6 @@ export function inferenceProtocolV1():InferenceProtocolV1;
 export const loadedImplementationRowsV1:readonly {readonly kind:"digest";readonly path:string;readonly fact:{readonly sha256:string;readonly size:number;readonly mtimeMs:number}}[];
 export { ownerBoundaryFailureV1 } from "./📦️project-nodes/🚧️source-failure/🟨️.mjs";
 export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";
+export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
+export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
+export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";

@@ -63,6 +63,33 @@
     "results": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/ReconstructionResults",
       "x-semio-state": "artifact"
+    },
+    "framePriors": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/FramePrior"
+      },
+      "x-semio-state": "artifact"
+    },
+    "placement": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/Placement",
+      "x-semio-state": "artifact"
+    },
+    "region": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RegionBox",
+      "x-semio-state": "artifact",
+      "description": "Oriented box in reconstruction coordinates, before the placement: changing the placement leaves center, rotationWxyz and halfExtents unchanged, so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Absent selects the whole scene.",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Region",
+          "de": "Arbeitsbereich"
+        },
+        "description": {
+          "en": "Oriented box in reconstruction coordinates, before the placement: changing the placement leaves center, rotationWxyz and halfExtents unchanged, so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Absent selects the whole scene.",
+          "de": "Orientierter Quader in Rekonstruktionskoordinaten, vor der Platzierung: eine geänderte Platzierung lässt center, rotationWxyz und halfExtents unverändert, der Quader bewegt sich also mit dem Modell; eine Ecke in Weltkoordinaten ist scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Ohne Angabe gilt die gesamte Szene."
+        }
+      }
     }
   }
 }

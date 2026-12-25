@@ -6,8 +6,8 @@ use semio_framework_value::ValueRefusalKind;
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl as N;
 use store::sqlite_snapshot::SqliteDatabaseLimits;
 type Result<T>=std::result::Result<T,ValueError>;
-const WIDTHS:&[(&str,usize)]=&[("remodel_asset",9),("remodel_byte_buffer",4),("remodel_calibration",2),("remodel_camera",25),("remodel_camera_distortion",6),("remodel_camera_pose",25),("remodel_cloud",3),("remodel_dense_parameters",9),("remodel_document",3),("remodel_durable_artifact",8),("remodel_durable_byte",5),("remodel_durable_chunk",8),("remodel_durable_float",6),("remodel_durable_integer",4),("remodel_durable_text",3),("remodel_feature_parameters",8),("remodel_float_buffer",7),("remodel_float_sample",6),("remodel_frame",8),("remodel_geo_parameters",22),("remodel_geo_products",5),("remodel_ground_control_observation",11),("remodel_ground_control_point",14),("remodel_ingest_parameters",8),("remodel_match_parameters",10),("remodel_mesh_parameters",15),("remodel_mesh_result",9),("remodel_motion_parameters",9),("remodel_motion_track",9),("remodel_parameters",2),("remodel_qc_report",17),("remodel_qc_warning",4),("remodel_results",2),("remodel_rig_extrinsic",25),("remodel_sfm_parameters",12),("remodel_stream",13),("remodel_trajectory",2),("remodel_video_source",11),("remodel_watertight_report",21)];
-pub(super)fn extent(limits:SqliteDatabaseLimits)->Result<()>{if SCHEMA.len()>limits.max_schema_bytes||limits.max_tables<WIDTHS.len()||WIDTHS.iter().any(|(_,columns)|*columns>limits.max_columns)||limits.max_rows<13{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"Remodeling authored schema extent exceeds caller limits"))}Ok(())}
+const WIDTHS:&[(&str,usize)]=&[("remodel_asset",9),("remodel_byte_buffer",4),("remodel_calibration",2),("remodel_camera",25),("remodel_camera_distortion",6),("remodel_camera_pose",25),("remodel_cloud",3),("remodel_dense_parameters",9),("remodel_document",3),("remodel_durable_artifact",8),("remodel_durable_byte",5),("remodel_durable_chunk",8),("remodel_durable_float",6),("remodel_durable_integer",4),("remodel_durable_text",3),("remodel_feature_parameters",8),("remodel_float_buffer",7),("remodel_float_sample",6),("remodel_frame",8),("remodel_frame_depth",9),("remodel_frame_geo",26),("remodel_frame_mask",5),("remodel_frame_pose",31),("remodel_frame_prior",8),("remodel_geo_parameters",22),("remodel_geo_products",5),("remodel_ground_control_observation",11),("remodel_ground_control_point",14),("remodel_ingest_parameters",8),("remodel_match_parameters",10),("remodel_mesh_parameters",15),("remodel_mesh_result",9),("remodel_motion_parameters",9),("remodel_motion_track",9),("remodel_parameters",2),("remodel_placement",26),("remodel_qc_report",17),("remodel_qc_warning",4),("remodel_region",32),("remodel_results",2),("remodel_rig_extrinsic",25),("remodel_sfm_parameters",12),("remodel_stream",13),("remodel_trajectory",2),("remodel_video_source",11),("remodel_watertight_report",24)];
+pub(super)fn extent(limits:SqliteDatabaseLimits)->Result<()>{if SCHEMA.len()>limits.max_schema_bytes||limits.max_tables<WIDTHS.len()||WIDTHS.iter().any(|(_,columns)|*columns>limits.max_columns)||limits.max_rows<14{return Err(ValueError::new(ValueRefusalKind::WorkLimit,"Remodeling authored schema extent exceeds caller limits"))}Ok(())}
 pub(super)fn shape(value:&R,count:u16)->Result<()>{if value.fields.keys().copied().eq(0..count){Ok(())}else{Err(invalid("Remodeling native record field map differs"))}}
 fn field(value:&R,id:u16)->Result<&F>{value.get(id).ok_or_else(||invalid("Remodeling required native role is absent"))}
 fn record(value:&F,count:u16)->Result<&R>{let F::Record(value)=value else{return Err(invalid("Remodeling native role requires record"))};shape(value,count)?;Ok(value)}
@@ -44,7 +44,7 @@ fn durable_chunk(kind:&str,value:&F,c:&mut Census,n:&mut N<'_>)->Result<()>{
 }
 pub(super)fn admit_record(source:&R,limits:SqliteDatabaseLimits,n:&mut N<'_>)->Result<()>{
  extent(limits)?;n.scoped_stage(|n|{
-  n.begin_stage(0)?;shape(source,9)?;let mut c=Census{limits,rows:0,bytes:0};
+  n.begin_stage(0)?;shape(source,12)?;let mut c=Census{limits,rows:0,bytes:0};
   let schema=text(field(source,0)?,n)?;let id=text(field(source,1)?,n)?;c.row("remodel_document",semantic_add(semantic_add(8,schema)?,id)?,n)?;
   for table in["remodel_calibration","remodel_parameters","remodel_results"]{c.row(table,16,n)?;}
   for(key,value)in map(field(source,3)?)?{n.step()?;let cost=child(record(value,2)?,n)?;c.row("remodel_asset",semantic_add(semantic_add(24,key.len())?,cost)?,n)?;}
@@ -54,6 +54,14 @@ pub(super)fn admit_record(source:&R,limits:SqliteDatabaseLimits,n:&mut N<'_>)->R
   for value in items(field(calibration,0)?)?{let value=record(value,CameraCalibration::FIELDS)?;c.entity::<CameraCalibration>(value,"remodel_camera",24,n)?;let F::Tuple(coefficients)=field(value,8)?else{return Err(invalid("Remodeling camera distortion requires tuple"))};if coefficients.len()!=5{return Err(invalid("Remodeling camera distortion requires five coefficients"))}for coefficient in coefficients{let cost=f32::native(coefficient,n)?;c.row("remodel_camera_distortion",semantic_add(24,cost)?,n)?;}}
   c.list::<RigExtrinsic>(field(calibration,1)?,"remodel_rig_extrinsic",n)?;
   for value in items(field(source,7)?)?{let value=record(value,GroundControlPoint::FIELDS)?;c.entity::<GroundControlPoint>(value,"remodel_ground_control_point",24,n)?;c.list::<GcpObservation>(field(value,3)?,"remodel_ground_control_observation",n)?;}
+  for value in items(field(source,9)?)?{let value=record(value,FramePrior::FIELDS)?;c.entity::<FramePrior>(value,"remodel_frame_prior",24,n)?;
+   if let Some(value)=optional(field(value,3)?,CameraPose::FIELDS)?{c.entity::<CameraPose>(value,"remodel_frame_pose",16,n)?;}
+   if let Some(value)=optional(field(value,4)?,GeoFix::FIELDS)?{c.entity::<GeoFix>(value,"remodel_frame_geo",16,n)?;}
+   if let Some(value)=optional(field(value,5)?,DepthReference::FIELDS)?{c.entity::<DepthReference>(value,"remodel_frame_depth",16,n)?;}
+   if let Some(value)=optional(field(value,6)?,MaskReference::FIELDS)?{c.entity::<MaskReference>(value,"remodel_frame_mask",16,n)?;}
+  }
+  c.entity::<Placement>(block(field(source,10)?,Placement::FIELDS)?,"remodel_placement",16,n)?;
+  if let Some(value)=optional(field(source,11)?,RegionBox::FIELDS)?{c.entity::<RegionBox>(value,"remodel_region",16,n)?;}
   let parameters=block(field(source,6)?,8)?;
   c.entity::<IngestParams>(block(field(parameters,0)?,IngestParams::FIELDS)?,"remodel_ingest_parameters",16,n)?;
   c.entity::<FeatureParams>(block(field(parameters,1)?,FeatureParams::FIELDS)?,"remodel_feature_parameters",16,n)?;

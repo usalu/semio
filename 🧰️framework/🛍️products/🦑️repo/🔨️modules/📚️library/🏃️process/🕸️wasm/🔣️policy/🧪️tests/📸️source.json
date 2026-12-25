@@ -1,5 +1,6 @@
 [
  {"id":"live source","source":"live","component":"live","pinned":false,"accepted":true},
+ {"id":"live script compiles the pinned snapshot","source":"live","component":"live","pinned":true,"accepted":true},
  {"id":"held snapshot","source":"snapshot","component":"snapshot","pinned":true,"accepted":true},
  {"id":"foreign source","source":"foreign","component":"snapshot","pinned":true,"accepted":false},
  {"id":"foreign component","source":"snapshot","component":"foreign","pinned":true,"accepted":false},

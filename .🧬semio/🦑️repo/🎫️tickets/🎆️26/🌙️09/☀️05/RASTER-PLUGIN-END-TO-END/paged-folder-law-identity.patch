@@ -1,0 +1,36 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -127,7 +127,9 @@
+         app.bind_instance_id(1).await;
+         {
+             let _host = host.map(artifact_app_laws::arm_host_turn_grant);
+-            artifact_app_laws::load_paged_document(&mut app, &files, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("host {host:?}: the paged Demo load failed: {failure:?}"));
++            artifact_app_laws::load_document(&mut app, &files, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.expect("open the Demo");
++            let saved = semio_plugin::PluginApp::document_pack(&app).await.expect("the document as its folder stores it");
++            artifact_app_laws::load_paged_document(&mut app, &saved, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|failure| panic!("host {host:?}: the paged Demo load failed: {failure:?}"));
+         }
+         artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("close the reopened Demo");
+     }
+@@ -161,6 +163,9 @@
+         assert_eq!(load_demo_paged(&files, None, Some(items.as_u64().unwrap() as usize)).await, whole, "{items} retained items per cleanup turn");
+     }
+ }
++
++/// 🪪️ The id the Demo's archive is written under; a folder is opened with the id its archive was saved under.
++const DEMO_DOCUMENT_ID: &str = "semio-demo";
+ 
+ /// 📜️ The version-1 memberless folder archive a host stores: a version octet, the framed Pack and SPR, no member.
+ fn folder_archive(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles) -> Vec<u8> {
+@@ -231,9 +236,9 @@
+             }
+         }
+ 
+-        let document = PluginApp::document_identity(&app).expect("the document identity");
++        let document = DEMO_DOCUMENT_ID;
+         let witness = PluginApp::document_witness_state(&app).expect("the document witness");
+-        let folder = FolderDocumentIdentity::from_label(&document, witness).expect("a folder identity");
++        let folder = FolderDocumentIdentity::from_label(document, witness).expect("a folder identity");
+         let mut bound = false;
+         for turn in 0..OriginalFixtureCaller::maximum_turns() {
+             fixture_next_host_turn(cx).expect("a binding turn");

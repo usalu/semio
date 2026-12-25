@@ -1,0 +1,14 @@
+syntax = "proto3";
+package semio.app.gis.gisterrain.viewer.window;
+message GisTerrainViewerWindowConfig {
+  // @state config @owner window
+  string camera_json = 1;
+  // @state config @owner window
+  TerrainDisplaySettings display = 2;
+}
+message TerrainDisplaySettings {
+  string mode = 1;
+  string ramp = 2;
+  uint32 sun_azimuth_degrees = 3;
+  uint32 sun_altitude_degrees = 4;
+}

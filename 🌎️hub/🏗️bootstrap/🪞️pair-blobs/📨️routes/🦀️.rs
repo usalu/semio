@@ -1,6 +1,7 @@
 //! 🛣️ The `pair_blobs` handlers that act over `HubState`.
 
 use std::sync::Arc;
+use semio_hub_directory::SpaceDirectory as _;
 use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_body, db_io_payload_source_into_http_body, receive_http_blob_upload};
 use axum::body::{Body, Bytes};
 use semio_hub_lag_rebootstrap::{CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE, CanonicalPairTerminal, REBOOTSTRAP_DEADLINE_MS, RebootstrapContext, RebootstrapProgress, RebootstrapProgressStage, RebootstrapTransferControl, append_canonical_pair_data, append_canonical_pair_header, append_canonical_pair_terminal, canonical_pair_etag};
@@ -11,7 +12,7 @@ use semio_hub_state::HubState;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use axum::extract::{OriginalUri, Path, State};
-use semio_hub_session_routes::guard::{authorized, authorized_for_blob, authorized_for_canonical_pair};
+use semio_hub_session_routes::guard::{authorized, authorize_blob, authorized_for_canonical_pair};
 use semio_hub_runtime::support::{bearer, db_error_status, directory_error_status, parse_content_hash};
 use semio_hub_runtime::presence::db_artifact_id;
 use semio_hub_directory::DocumentDirectory;
@@ -128,17 +129,13 @@ pub async fn get_document_status(Path((space_id, document_id)): Path<(String, St
 /// storage-computed hash means the client sent the wrong bytes for that address — a bad
 /// request, distinct from a document CAS conflict.
 pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>, body: Body) -> Result<Json<BlobRecord>, StatusCode> {
-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await?;
     let addressed = parse_content_hash(&hash).filter(|address| address.to_string() == hash).ok_or(StatusCode::BAD_REQUEST)?;
     let declared = headers.get(axum::http::header::CONTENT_LENGTH).map(|value| {
         value.to_str().ok().and_then(|text| text.parse::<u64>().ok()).ok_or(StatusCode::BAD_REQUEST)
     }).transpose()?;
     let pages = receive_http_blob_upload(&addressed, declared, body).await.map_err(|error| db_error_status(&error))?;
-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await?;
     let media_type = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("application/octet-stream").to_string();
     let size = pages.len();
     let computed = state.db.storage().await.payload().await.put(pages).await.map_err(|error| db_error_status(&error))?;
@@ -146,14 +143,16 @@ pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: H
     if computed != addressed {
         return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
+    state.directory.bind_space_payload(&space_id, &computed_hex).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     Ok(Json(BlobRecord { hash: computed_hex, media_type, size: size as i64 }))
 }
 
 pub async fn get_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>) -> Result<impl IntoResponse, StatusCode> {
-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
-        return Err(StatusCode::UNAUTHORIZED);
-    }
+    authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await?;
     let content_hash = parse_content_hash(&hash).ok_or(StatusCode::BAD_REQUEST)?;
+    if !state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await.map_err(|_| StatusCode::SERVICE_UNAVAILABLE)? {
+        return Err(StatusCode::NOT_FOUND);
+    }
     let storage = state.db.storage().await;
     let payload = storage.payload().await;
     let (length, body) = match payload.open_payload_source(&content_hash).await {
@@ -168,10 +167,15 @@ pub async fn get_blob(Path((space_id, hash)): Path<(String, String)>, headers: H
 }
 
 pub async fn head_blob(Path((space_id, hash)): Path<(String, String)>, headers: HeaderMap, State(state): State<HubState>) -> StatusCode {
-    if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
-        return StatusCode::UNAUTHORIZED;
+    if let Err(status) = authorize_blob(&state, &space_id, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobRead).await {
+        return status;
     }
     let Some(content_hash) = parse_content_hash(&hash) else { return StatusCode::BAD_REQUEST };
+    match state.directory.space_holds_payload(&space_id, &content_hash.to_string()).await {
+        Ok(true) => {}
+        Ok(false) => return StatusCode::NOT_FOUND,
+        Err(_) => return StatusCode::SERVICE_UNAVAILABLE,
+    }
     match state.db.storage().await.payload().await.contains(&content_hash).await {
         Ok(true) => StatusCode::OK,
         Ok(false) => StatusCode::NOT_FOUND,

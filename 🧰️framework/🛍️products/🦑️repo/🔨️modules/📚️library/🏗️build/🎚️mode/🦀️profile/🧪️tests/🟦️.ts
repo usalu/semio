@@ -168,3 +168,18 @@ test("native prototype host crates on the guest poll and retirement hot path com
   for(const name of hot)expect(parsed.profile.prototype.package[name]["opt-level"],owner+" "+name).toBe(3);
  }
 });
+
+test("a release component builds the packages its workspace declares as compute-heavy at opt-level 3, and nothing else changes",async()=>{
+ const law=(await import("./🧮️compute/🔣️.json",{with:{type:"json"}})).default;
+ const{cargoWorkspaceComputePackagesV1,renderCargoProfileConfigurationV1}=await import("../🟦️.ts");
+ const compute=cargoWorkspaceComputePackagesV1(law.manifest);
+ for(const row of law.cases){
+  const request={version:1,mode:row.mode,target:row.target,producer:"artifact",operation:"build"};
+  const plain=renderCargoProfileConfigurationV1(request,law.owner,"repository").selectors,declared=renderCargoProfileConfigurationV1(request,law.owner,"repository",compute).selectors;
+  expect(declared.filter(selector=>!plain.includes(selector))).toEqual(row.fragment);
+  expect(plain.filter(selector=>!declared.includes(selector))).toEqual([]);
+ }
+ const workspace=TOML.parse(readFileSync(join(import.meta.dir,"../../../../../../../../..",law.owner),"utf8"));
+ expect(cargoWorkspaceComputePackagesV1(workspace).length).toBeGreaterThan(0);
+ expect(()=>cargoWorkspaceComputePackagesV1({workspace:{metadata:{semio:{compute:{packages:["bad name"]}}}}})).toThrow();
+});

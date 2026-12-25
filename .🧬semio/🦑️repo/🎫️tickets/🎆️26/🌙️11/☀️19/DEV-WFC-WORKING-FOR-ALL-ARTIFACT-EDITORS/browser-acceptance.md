@@ -39,11 +39,11 @@ unset REPO_ROOT; export SEMIO_LANGUAGE=en SEMIO_OFFLOAD=never SEMIO_REPO_SELF_RE
 ```
 
 ```sh
-repo dev time-travel --universal --variant bitmap --serve http://127.0.0.1:6041/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-bitmap"
-repo dev time-travel --universal --variant grid2d --serve http://127.0.0.1:6042/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid2d"
-repo dev time-travel --universal --variant wfc2d --serve http://127.0.0.1:6043/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc2d"
-repo dev time-travel --universal --variant grid3d --serve http://127.0.0.1:6044/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid3d"
-repo dev time-travel --universal --variant wfc3d --serve http://127.0.0.1:6045/ --renderer react --locales en,de --only 106,101,107,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc3d"
+repo dev time-travel --universal --variant bitmap --serve http://127.0.0.1:6041/ --renderer react --locales en,de --only 106,101,107,103,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-bitmap"
+repo dev time-travel --universal --variant grid2d --serve http://127.0.0.1:6042/ --renderer react --locales en,de --only 106,101,107,103,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid2d"
+repo dev time-travel --universal --variant wfc2d --serve http://127.0.0.1:6043/ --renderer react --locales en,de --only 106,101,107,103,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc2d"
+repo dev time-travel --universal --variant grid3d --serve http://127.0.0.1:6044/ --renderer react --locales en,de --only 106,101,107,103,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-grid3d"
+repo dev time-travel --universal --variant wfc3d --serve http://127.0.0.1:6045/ --renderer react --locales en,de --only 106,101,107,103,102,9 --scenario "$T/wfc-browser-acceptance.ts" --out "$live/$T/🗑️generated/browser-wfc3d"
 ```
 
 Not run. Open points: the time travel command prepares Chromium under the root it is started in, so the first run downloads it into the copy (it is not in the staged caches; `SERVE_FROZEN_NETWORK=off` would block it); the acceptance record is published in the copy; the scenario reads editor sources from the copy, which is what the copy serves.
@@ -87,6 +87,7 @@ Verdict names are `<variant>.<check>.<locale>…`. Unless a row says otherwise, 
 | one selection, artifact panel | 102 | `pin-restriction.tree-row-selected`, `tree-selects-inspector`, `tree-selects-<window>` | canvas selection marks the panel row; activating the row names the slot and shows it in every window that needs no solve |
 | large document | 102 | `large.select-all`, `example-is-one-undo-step` | on the grown document select all counts every unmasked slot (grid3d: `selection.too-large` above 2048); loading an example over it is one undo step and redoes |
 | cancel while compiling | 102 | `solve.cancel-at-start` | abort pressed as soon as the run appears ends it; preview, summary and history unchanged |
+| problem files | 103 | `files.export.<format>`, `import-and-undo.json` and `.txt`, `refused-format`, `broken-file` | every declared format downloads a non-empty file with that ending; json and txt imported over another example give the same panel rows and summary, one undo returns the other; a refused or broken file shows its notice (code and words of the editor's refusal table) in the current language and changes nothing; for the broken file the words end at the technical detail, which must follow but is the parser's own and is not compared |
 | undo, redo of an edit | 107 | `history.*` | summary text returns and reapplies |
 | restrict, pin, release | 102 | `hand.restrict`, `pin`, `release-*`, `pin-repaints-preview` | candidates c, c-1, 1, c; entropy 0 when pinned; pinned count |
 | one batch is one undo step | 102 | `hand.pin-is-one-undo-step`, `redo-pins-again`, `solve.keep-is-one-undo-step` | pinned count |
@@ -144,10 +145,41 @@ The derived click points have not met a real layout. A whole-surface drag assume
 
 - Outdated: `collapse-selected` demanded new pins, but the run only writes the preview; grid2d panel rows are `cell:x:y`, so the pinned row checks could not match; grid workloads of 384 cells end in about 8 turns of 48.
 - Added: the checks of the five new rows above, their witnesses and SQLite or source checks, `burst` and four per-editor fields with schema.
-- Unchanged: `--only 106,101,107,102,9` (9 is the harness's universal step).
+- Unchanged: `--only 106,101,107,103,102,9` (9 is the harness's universal step).
 
 ## Found in the editor sources
 
 Paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`. Line numbers as of 2026-12-23. Editors were not changed.
 
 One rule for all five editors (`production-contract.md`, "Pins and restrictions"): an excluded tile is refused on every way to pin, one excluded target among several refuses the whole edit and the notice says how many, and a pin never changes a restriction. The quiet dropping or lifting of restrictions found earlier in bitmap `✋️hand`, wfc2d `✋️manual-collapse`, grid3d `🎯️cell-selection` and wfc3d `🧺️batch-commands` was a fault; the editors are being changed. `excludedNotice` holds each editor's code and words as read on 2026-12-23 (`{n}` is the number affected). grid2d's notice now states the number too.
+
+## 3D editors checked after the import and export merge (24 December, by reading, nothing run in a browser)
+
+Checked: the witness test (58 pass), and every label, notice, legend, run state, graph word, inspector key and authoring argument that the grid3d and wfc3d cases and forms name exists in the live sources or the framework. Nothing outdated was found, so the scenario and cases are unchanged. Not checked: DOM selectors and derived click points against a real layout.
+
+Added step 103 for the editors' file commands (not run in a browser; the file chooser is fed directly, so the host's extension filter is not exercised). Before it the scenario had no step for them (`exportMedia` "Export… / Exportieren …" with `format`, `loadMediaRequest` "Import… / Importieren …", `importMediaFile`, hidden from the palette). Its only import is the framework's `importArtifactDocument`, used for archives.
+
+Product gaps (paths below `✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/`, then `…/✏️editor/`):
+
+1. The export loss notice shows both languages at once (`en: … | de: …`): grid3d `🎮️commands/📤️media/🦀️.rs:41`, wfc3d `🎮️commands/📤️media/🦀️.rs:40`.
+2. wfc3d names the same collapsed state differently in German: "Festgelegt" in the graph window (`🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs:241` and `:289`), "Kollabiert" in the inspector (`📌️panels/🔍️inspection/🦀️.rs:229`) and in the run reason (`🎭️modes/✏️edit/🛠️tools/📑️fill/🦀️.rs:270`). The cases expect each word where it stands today.
+
+All five editors now list their `REFUSALS` table in `fault_notices` (bitmap with `bitmap-loss-notice-data.patch` and `bitmap-import-reasons.patch`).
+
+## Refused problem files (24 December, by reading, nothing run in a browser)
+
+The `*.media.*` codes are gone. A refused file has one code of `<editor>.import.*`, taken from `REFUSALS` in `🚪️io/🔀️exchange/🦀️.rs`.
+
+| Editor | `refused-format` (`scene.obj` for bitmap, else `mesh.obj`) | `broken-file` (`broken.json`, content `{`) |
+| --- | --- | --- |
+| bitmap | `wfc.bitmap.import.extension` | `wfc.bitmap.import.json` |
+| grid2d | `wfc.grid2d.import.extension` | `wfc.grid2d.import.json` |
+| wfc2d | `wfc2d.import.extension` | `wfc2d.import.json` |
+| grid3d | `wfc.grid3d.import.extension` | `wfc.grid3d.import.json` |
+| wfc3d | `wfc3d.import.extension` | `wfc3d.import.json` |
+
+- The extension refusal names the file and is compared in full. The JSON refusal is compared up to "Technical detail: " / "Technische Einzelheit: " (`parserDetail` in the cases); the finding after it is English in both languages and must not be empty.
+- The witness reads the tables as text and fails on a code or wording they do not hold. For bitmap it reads `bitmap-import-reasons.patch` while the live file lacks the code.
+- Export loss notices are not compared by step 103: it checks only that each format downloads a non-empty file.
+- Open in a browser: the picker route dispatches the import with a size limit, and a dispatch that throws is followed by the shell's `import-failed` transfer notice. Whether the editor's refusal notice stays visible beside it is not proven.
+- Witness test on this change: 64 pass, 0 fail (`repo test-file`, run `20261224T031314786Z-64866-15s3yi`).

@@ -144,3 +144,9 @@ fn natural_file_refuses_a_truncated_archive_and_a_missing_version_part() {
     let missing = <BcfAnyEditor as ArtifactEditor>::decode_natural_file(NATURAL_MISSING_VERSION).expect_err("an archive without bcf.version is refused");
     assert!(missing.to_string().contains("bcf.version"), "{missing}");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<BcfAnyEditor>>(create_bcf_any_editor).await;
+}

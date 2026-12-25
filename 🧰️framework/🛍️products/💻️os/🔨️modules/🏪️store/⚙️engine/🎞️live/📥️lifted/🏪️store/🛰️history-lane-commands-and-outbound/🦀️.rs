@@ -360,12 +360,17 @@ where
             return Ok(());
         };
         let mut result = Ok(());
+        let mut unsent = Vec::new();
         for batch in document_backbone_batches(self.pending_report.take_outbound()) {
-            result = backbone.send(BackboneMessage::from_envelopes(&batch)).await;
-            if result.is_err() {
-                break;
+            if result.is_ok() {
+                result = backbone.send(BackboneMessage::from_envelopes(&batch)).await;
+                if result.is_ok() {
+                    continue;
+                }
             }
+            unsent.extend(batch);
         }
+        self.pending_report.author_outbound(unsent);
         store_wire.replace_backbone_retained(store_owners, Some(backbone))?;
         result
     }

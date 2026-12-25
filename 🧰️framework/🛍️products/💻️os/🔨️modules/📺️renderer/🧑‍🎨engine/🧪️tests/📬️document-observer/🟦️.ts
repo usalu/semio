@@ -24,7 +24,7 @@ it("delivers unchanged archive bytes to the observer and real ordinary archive b
   const pack = { parent_pack: new Uint8Array([1, 2]), parent_spr: new Uint8Array([3, 4]), members: [] };
   const bytes = encodeDocumentArchiveBytes(pack), observed = vi.fn(), restored = vi.fn(async (..._args: unknown[]) => "held" as const);
   const bootstrap = vi.fn(), dispatch = vi.fn();
-  const entry = { documentId: "document", clientInstanceId: "live", plugin: {}, session: { pluginId: "stdio", instanceId: 7, app: { id: "text", label: { en: "Text" } } }, readBack: { archive: restored }, creationMount: null, rejectReady: vi.fn() };
+  const entry = { documentId: "document", clientInstanceId: "live", plugin: {}, session: { pluginId: "stdio", instanceId: 7, app: { id: "text", label: { en: "Text" } } }, persistenceBindings: [], readBack: { archive: restored }, creationMount: null, rejectReady: vi.fn() };
   const sessions = { current: new Map([["document", entry]]) };
   const message = { kind: "event", documentId: "document", clientInstanceId: "live", event: { kind: "documentArchiveReplaced", archive: bytes } };
   const consumed = routeLocalDocumentObserverV1({ localDocumentOwnersRef: { current: new Map([["live", { archive: observed }]]) }, openDocumentSessionsRef: sessions, message } as unknown as Parameters<typeof routeLocalDocumentObserverV1>[0]);

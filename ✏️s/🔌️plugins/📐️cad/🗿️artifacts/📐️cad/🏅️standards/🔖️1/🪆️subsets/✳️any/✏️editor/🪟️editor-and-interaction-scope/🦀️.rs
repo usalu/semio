@@ -335,7 +335,7 @@ impl ArtifactEditor for CadPlayApp {
     }
 
     fn reference_birth()->Option<fn()->Result<CadSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(forest_play_scene())
+        semio_s_artifact_cad_cad_inferences::house_play_scene()
     })}
 
     fn io() -> Option<semio_plugin::AppIo> {
@@ -508,13 +508,14 @@ impl ArtifactEditor for CadPlayApp {
         let Some(kind) = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str()) else { return HashMap::new() };
         let runtime = runtime_of(cfg, &CadWorldWindowTransient::default());
         let locale = view_state.locale;
-        let measures = match kind {
-            shape::WINDOW_KIND_ID => shape::window_measures(&runtime, locale),
-            building::WINDOW_KIND_ID => building::window_measures(&runtime, locale),
-            energy::WINDOW_KIND_ID => energy::window_measures(&runtime, locale),
-            structure_classic::WINDOW_KIND_ID => structure_classic::window_measures(&runtime, locale),
+        let (pane, mut measures) = match kind {
+            shape::WINDOW_KIND_ID => (CadPaneId::Shape, shape::window_measures(&runtime, locale)),
+            building::WINDOW_KIND_ID => (CadPaneId::Building, building::window_measures(&runtime, locale)),
+            energy::WINDOW_KIND_ID => (CadPaneId::Energy, energy::window_measures(&runtime, locale)),
+            structure_classic::WINDOW_KIND_ID => (CadPaneId::StructureClassic, structure_classic::window_measures(&runtime, locale)),
             _ => return HashMap::new(),
         };
+        measures.push(semio_s_artifact_cad_cad_modes::catalogue::cad_window_catalogue(pane, &runtime.view, view_state.terminology, locale));
         HashMap::from([(window_id.to_string(), measures)])
     }
 

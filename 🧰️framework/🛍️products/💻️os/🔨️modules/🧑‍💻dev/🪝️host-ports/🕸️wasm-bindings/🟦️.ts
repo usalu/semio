@@ -3,14 +3,18 @@
  * @see ../../../📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
  */
 import type { WasmBindingsV1 } from "@semio-tech/framework-renderer-react";
+import { omittedEngineMessageV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+
+/** 🚫️ The loader of an engine this build does not include. */
+const omitted = (engine: string) => (): Promise<never> => Promise.reject(new Error(omittedEngineMessageV1(engine)));
 
 /** 🕸️ Surface, flow, editor and node-graph engines. */
 export const WASM_BINDINGS_V1: WasmBindingsV1 = Object.freeze({
-  surface: () => import("@semio-tech/framework-surface-rs"),
-  flow: async () => {
+  surface: import.meta.env.VITE_SEMIO_WITHOUT_SURFACE ? omitted("surface") : () => import("@semio-tech/framework-surface-rs"),
+  flow: import.meta.env.VITE_SEMIO_WITHOUT_FLOW ? omitted("flow") : async () => {
     const [core, browser] = await Promise.all([import("@semio-tech/flow-core"), import("@semio-tech/flow-core/🌐️flow-browser.js")]);
     return { core, browser };
   },
-  editor: () => import("@semio-tech/framework-editor-rs"),
+  editor: import.meta.env.VITE_SEMIO_WITHOUT_EDITOR ? omitted("editor") : () => import("@semio-tech/framework-editor-rs"),
   nodeGraph: () => import("@semio-tech/framework-os-node-graph-rs/framework_os_node_graph.js"),
 });

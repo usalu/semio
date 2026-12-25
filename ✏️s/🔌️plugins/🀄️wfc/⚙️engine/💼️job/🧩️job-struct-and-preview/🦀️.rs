@@ -128,7 +128,7 @@ impl<T: Topology + Clone> WfcJob<T> {
         Self { operation, model, topology, config, initial_domains, fixed, state, checkpoint_build: None, final_checkpoint: None, commit_build: None, completed_commit: None, preview_units: 0, last_preview_ms: None, publication: None, publish_intermediate: true, closing: false, visible: Vec::new() }
     }
 
-    /// 🏁️ Drives the same collapse and terminal commit for a caller that consumes only the verdict.
+    /// 🏁️ Drives the same collapse for a caller that consumes only the solution: no previews, no checkpoints, and a commit whose state payload is empty.
     pub fn with_terminal_publications(mut self) -> Self {
         self.publish_intermediate = false;
         self

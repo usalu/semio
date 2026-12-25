@@ -115,3 +115,12 @@ mod tests {
         assert_eq!(<Ifc4x3AnyViewer as ArtifactViewer>::DIALECT, crate::editor::IFC4X3_ANY_DIALECT);
     }
 }
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::Ifc4x3AnyViewer>>(super::create_ifc4x3_any_viewer).await;
+    }
+}

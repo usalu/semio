@@ -14,7 +14,7 @@ fn fixture() -> (Wfc2dSnapshot, BTreeMap<String, String>, serde_json::Value) {
 
 fn export(format: &str) -> ExportedFile {
     let (board, assignments, _) = fixture();
-    export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error}"))
+    export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error:?}"))
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn every_declared_export_kind_writes_a_file_and_names_what_it_lost() {
     let (board, assignments, expected) = fixture();
     for format in EXPORT_FORMATS {
         assert!(crate::schema::snapshot::WFC_2D_EXPORT_STDIO_KINDS.contains(&format!("stdio.{format}").as_str()));
-        let file = export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error}"));
+        let file = export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error:?}"));
         assert!(!file.bytes.is_empty(), "{format}");
         assert_eq!(file.name, format!("wfc2d.{format}"));
         if !["json", "txt"].contains(&format) {
@@ -101,4 +101,47 @@ fn a_file_that_is_no_board_is_refused() {
     dangling.edges[0].to_slot_id = "nowhere".into();
     assert!(import_file("board.json", &export_file(&dangling, &assignments, "json").unwrap().bytes).is_err(), "dangling edge");
     assert!(export_file(&Wfc2dSnapshot::default(), &assignments, "svg").is_err(), "an empty board has no picture");
+}
+
+/// 🚫️ Every refused file of the fixture says why, by code, with its places, in each language alone and as data with both.
+#[test]
+fn a_refused_file_says_why_in_each_language() {
+    let value: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture parses");
+    let mut seen = std::collections::BTreeSet::new();
+    for case in value["refused"].as_array().expect("refused cases") {
+        let code = case["code"].as_str().unwrap();
+        let bytes = match (&case["bytes"], case["text"].as_str()) {
+            (serde_json::Value::Array(bytes), _) => bytes.iter().map(|byte| byte.as_u64().unwrap() as u8).collect(),
+            (_, Some(text)) => text.as_bytes().to_vec(),
+            _ => {
+                let mut board = value["board"].clone();
+                for (key, row) in case["set"].as_object().unwrap() {
+                    board[key] = row.clone();
+                }
+                board.to_string().into_bytes()
+            }
+        };
+        let read = import_file(case["name"].as_str().unwrap(), &bytes);
+        let reason = match case["format"].as_str() {
+            Some(format) => export_file(&read.unwrap_or_else(|error| panic!("{code}: {error:?}")), &BTreeMap::new(), format).err().expect(code),
+            None => read.err().expect(code),
+        };
+        assert_eq!(reason.code.0, code, "{}", reason.text.en);
+        for place in ["{format}", "{detail}", "{file}", "{line}", "{schema}", "{id}"] {
+            assert!(!reason.text.en.contains(place) && !reason.text.de.contains(place), "{code}: {place} is unfilled");
+        }
+        assert_ne!(reason.text.en, reason.text.de, "{code}");
+        for (name, expected) in case["params"].as_object().unwrap() {
+            let expected = expected.as_str().unwrap();
+            assert!(reason.text.en.contains(expected) && reason.text.de.contains(expected), "{code}: {name}");
+        }
+        let data: serde_json::Value = serde_json::from_str(&refusal_data(&reason)).expect("data");
+        assert_eq!((data["0"]["code"].as_str(), data["0"]["text"]["en"].as_str(), data["0"]["text"]["de"].as_str()), (Some(code), Some(reason.text.en.as_str()), Some(reason.text.de.as_str())));
+        seen.insert(code.to_string());
+    }
+    let unreached = ["wfc2d.export.encoder", "wfc2d.import.drawing", "wfc2d.import.drawing-blank"];
+    for (code, en, de) in REFUSALS {
+        assert!(seen.contains(code) != unreached.contains(&code), "{code}");
+        assert!(!en.contains(" / ") && !de.contains(" / "), "{code}");
+    }
 }

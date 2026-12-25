@@ -4,6 +4,8 @@ import {mkdirSync, rmSync, readFileSync} from 'node:fs'
 import {openSemio} from '../mcp-client.mjs'
 import {missing} from './acked.mjs'
 import {leaks} from './escrow.mjs'
+import {roomy} from './memory.mjs'
+let turns = 0
 
 const [out, models, catalog, gateway, operations = 'prepare,invoke,undo,checkout', delays = '0,5,10,20,30,50,80,120,200,500,2000,5000', rounds = '5'] = process.argv.slice(2)
 process.env.SEMIO_MCP_COMPONENT_MODELS = readFileSync(models, 'utf8'); process.env.SEMIO_ESCROW_TRACE = '1'
@@ -48,6 +50,7 @@ for (const operation of operations.split(',')) {
       checkpointId = (await call('history_get', {artifactRef: notes.ref})).untrusted?.content?.checkpoints?.at(-1)?.id
     }
     for (let round = 0; round < +rounds; round++) {
+      if (++turns % 10 === 0) await roomy()
       const y = 60 + 40 * round, started = Date.now()
       let cancelled
       if (operation === 'prepare') cancelled = await prepare(notes.ref, y, after(delay))
@@ -70,5 +73,5 @@ for (const notes of all) await check(`new gateway ${notes.ref}`, notes)
 await semio.close()
 const escrow = leaks(out + '/server.log')
 console.log('escrow readings', escrow.commands, 'grown', escrow.grown.length, escrow.grown.slice(0, 3).join(' | '))
-console.log(failures || escrow.grown.length ? `${failures} FAILED` : 'ALL PASSED')
+console.log('VERDICT', `${all.length} series, ${all.reduce((sum, notes) => sum + notes.acknowledged.size, 0)} acknowledged, ${failures} failed checks, escrow grown ${escrow.grown.length}`)
 process.exit(failures || escrow.grown.length ? 1 : 0)

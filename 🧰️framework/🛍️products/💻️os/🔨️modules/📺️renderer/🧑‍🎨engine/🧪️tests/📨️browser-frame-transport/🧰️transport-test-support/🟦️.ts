@@ -40,7 +40,7 @@ export class FakeWorker implements BrowserFrameWorkerPort {
   }
 }
 
-export function transport(worker: FakeWorker, hooks: { diagnostics?: string[]; directives?: number[]; faults?: string[]; turns?: string[]; now?: () => number } = {}): BrowserFrameTransport {
+export function transport(worker: FakeWorker, hooks: { diagnostics?: string[]; directives?: number[]; faults?: string[]; turns?: string[]; now?: () => number; locale?: string } = {}): BrowserFrameTransport {
   return new BrowserFrameTransport({ originalWorkStock: fixtureOriginalWorkStock(),
     worker,
     boot: {
@@ -50,7 +50,7 @@ export function transport(worker: FakeWorker, hooks: { diagnostics?: string[]; d
       width: 800,
       height: 600,
       dpr: 2,
-      locale: "en",
+      locale: ("locale" in hooks ? hooks.locale : "en") as "en" | "de",
       descriptor: testBootDescriptor("s"),
       appearance: TEST_HOST_APPEARANCE,
       platform: TEST_HOST_PLATFORM,

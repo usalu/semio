@@ -1,6 +1,6 @@
 /** 🏷️ Tool run actions and labels: the framework-reserved action ids, chords, descriptors, legality and the EN/DE panel text. TypeScript twin of `🏷️actions-labels/🦀️.rs`. */
 
-import { TOOL_RUN_REASON_CONFLICT, TOOL_RUN_REASON_PROVISIONAL_CAP, TOOL_RUN_REASON_REBASING, TOOL_RUN_REASON_TRACE_TRUNCATED, TOOL_RUN_REASON_TURN_REFUSED } from "../🟦️.ts";
+import { TOOL_RUN_REASON_CONFLICT, TOOL_RUN_REASON_PROVISIONAL_CAP, TOOL_RUN_REASON_REBASING, TOOL_RUN_REASON_TRACE_TRUNCATED, TOOL_RUN_REASON_TURN_REFUSED, TOOL_RUN_REASON_ACCEPT_STALLED } from "../🟦️.ts";
 import { isToolRunTerminal, type ToolRunState } from "../🚦️lifecycle/🟦️.ts";
 
 //#region 🔖️Actions
@@ -98,6 +98,7 @@ export const TOOL_RUN_LABELS = {
   conflictStep: { en: "{0} provisional changes conflict with the current artifact", de: "{0} vorläufige Änderungen stehen im Konflikt mit dem aktuellen Artefakt" },
   traceTruncatedStep: { en: "Oldest {0} rejected attempts are no longer shown", de: "Die ältesten {0} verworfenen Versuche werden nicht mehr angezeigt" },
   provisionalCapStep: { en: "Provisional change limit of {0} reached, run completed", de: "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen" },
+  acceptStalledStep: { en: "Not accepted: the run did not catch up with your latest edit", de: "Nicht übernommen: Der Lauf hat deine letzte Änderung nicht eingeholt" },
   turnRefusedStep: { en: "Stopped: a step needs more than the program can do at once", de: "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann" },
   progressValueText: { en: "{stage} ({i}/{n}): {completed} of {total} {unit} ({pct} %)", de: "{stage} ({i}/{n}): {completed} von {total} {unit} ({pct} %)" },
   savingValueText: { en: "Saving … {pct} %", de: "Wird gespeichert … {pct} %" },
@@ -111,7 +112,7 @@ export function toolRunStateLabel(state: ToolRunState): ToolRunLabelKey {
 
 /** 🚧️ Label key of a framework-reserved reason code. */
 export function toolRunReasonLabel(code: number): ToolRunLabelKey | undefined {
-  return ({ [TOOL_RUN_REASON_REBASING]: "rebasingStep", [TOOL_RUN_REASON_CONFLICT]: "conflictStep", [TOOL_RUN_REASON_TRACE_TRUNCATED]: "traceTruncatedStep", [TOOL_RUN_REASON_PROVISIONAL_CAP]: "provisionalCapStep", [TOOL_RUN_REASON_TURN_REFUSED]: "turnRefusedStep" } as Record<number, ToolRunLabelKey>)[code];
+  return ({ [TOOL_RUN_REASON_REBASING]: "rebasingStep", [TOOL_RUN_REASON_CONFLICT]: "conflictStep", [TOOL_RUN_REASON_TRACE_TRUNCATED]: "traceTruncatedStep", [TOOL_RUN_REASON_PROVISIONAL_CAP]: "provisionalCapStep", [TOOL_RUN_REASON_TURN_REFUSED]: "turnRefusedStep", [TOOL_RUN_REASON_ACCEPT_STALLED]: "acceptStalledStep" } as Record<number, ToolRunLabelKey>)[code];
 }
 
 /** 🔣️ Single-pass `{name}` substitution; unknown or unterminated placeholders stay literal. A `[…]` part holding a placeholder

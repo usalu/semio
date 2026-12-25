@@ -1,0 +1,38 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts
+@@ -205,6 +205,7 @@
+       const documents = openNew ? [] : lostDocumentsV1(core.openDocumentSessionsRef.current, ours);
+       void establishPrimaryWithShardRetry(handle, openNew ? undefined : session).then(async (successor) => {
+         if (successor === undefined) return;
++        if (!openNew && documents.length === 0) showTransientNoticeRef.current(shellLabel("ui.plugins.recovery.unsavedDocument"), "error", `plugin-unsaved:${ours.pluginId}`);
+         for (const entry of documents) {
+           await core.openDocumentRef.current(entry.openingReference, entry.persistenceBindings, { session: successor, plugin: handle, predecessorClientInstanceId: entry.clientInstanceId });
+         }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
+@@ -172,6 +172,7 @@
+       restartPlugin: { label: { normal: "Plugin neu starten", beginner: "Neu starten" } },
+       lastChangeLost: { label: { normal: "Deine letzte Änderung konnte nicht gespeichert werden.", beginner: "Deine letzte Änderung ist nicht gespeichert." } },
+       openNewDocument: { label: { normal: "Neues Dokument öffnen", beginner: "Neu anfangen" } },
++      unsavedDocument: { label: { normal: "Das Programm wurde neu gestartet. Dieses Dokument hatte keinen Speicherort, deshalb konnten seine Änderungen nicht übernommen werden.", beginner: "Das Programm wurde neu gestartet. Dieses Dokument war nirgends gespeichert, deshalb sind seine Änderungen weg." } },
+       disablePlugin: { label: { normal: "Plugin deaktivieren", beginner: "Programm ausschalten" } },
+     },
+   },
+@@ -440,6 +441,7 @@
+       restartPlugin: { label: { normal: "Restart plugin", beginner: "Restart" } },
+       lastChangeLost: { label: { normal: "Your last change could not be saved.", beginner: "Your last change was not saved." } },
+       openNewDocument: { label: { normal: "Open a new document", beginner: "Start new" } },
++      unsavedDocument: { label: { normal: "The program was restarted. This document had no saved location, so its changes could not be carried over.", beginner: "The program was restarted. This document was not saved anywhere, so its changes are gone." } },
+       disablePlugin: { label: { normal: "Disable Plugin", beginner: "Turn program off" } },
+     },
+   },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -366,6 +366,7 @@
+         readonly crashed: UiLabelValue;
+         readonly lastChangeLost: UiLabelValue;
+         readonly openNewDocument: UiLabelValue;
++        readonly unsavedDocument: UiLabelValue;
+         readonly quarantined: UiLabelValue;
+         readonly restartPlugin: UiLabelValue;
+         readonly disablePlugin: UiLabelValue;

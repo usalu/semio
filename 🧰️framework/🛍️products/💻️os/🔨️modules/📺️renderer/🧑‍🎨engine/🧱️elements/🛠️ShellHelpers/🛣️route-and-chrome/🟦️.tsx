@@ -1,5 +1,6 @@
 import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
+import { publicationRefusalNoticeV1 } from "../🏷️labels/🚫️publication-refusal/🟦️.ts";
 import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
 /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
  *
@@ -373,7 +374,7 @@ export function classifyWindowLayoutChange(previous: WindowLayoutNode | null, ne
 //#endregion WindowLayoutChangeClassify
 
 function windowEngagementControlToSpec(control: WindowEngagementControl | undefined, onAction: (action: ActionDescriptor) => void): EngagementControl | undefined {
-  if (!control) return undefined;
+  if (!control || control.kind === "catalogueState") return undefined;
   if (control.kind === "ring" || control.kind === "toggleGroup") {
     return {
       kind: control.kind,
@@ -796,7 +797,7 @@ export const UNDECLARED_FAULT_CAUSE_NOTICE_V1: Readonly<Record<"en" | "de", stri
 export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
   const declared = appFaultNoticeV1(fault, app, terminology);
   if (declared !== null) return declared;
-  const turnRefusal = turnRefusalNoticeV1(fault.code);
+  const turnRefusal = turnRefusalNoticeV1(fault.code) ?? publicationRefusalNoticeV1(fault.code);
   if (turnRefusal !== undefined) {
     console.error(`turn refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
     return { text: turnRefusal[currentShellLocaleV1()], kind: fault.severity ?? "error", code: fault.code };

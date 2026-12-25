@@ -1,0 +1,9 @@
+{
+  "description": "Laws of the photo import run. `files` are offered in order; `ok` files are decodable pictures, others are refused.",
+  "cases": [
+    { "name": "finalize is one edit and one undo", "files": ["ok", "ok", "ok"], "end": "finalize", "frames": [0, 1, 2], "notices": 0, "edits": 1, "framesAfterUndo": 0 },
+    { "name": "abort leaves no trace", "files": ["ok", "ok"], "end": "abort", "frames": [0, 1], "notices": 0, "edits": 0, "framesAfterUndo": 0 },
+    { "name": "one refused photo does not stop the others", "files": ["ok", "broken", "ok"], "end": "finalize", "frames": [0, 2], "notices": 1, "edits": 1, "framesAfterUndo": 0 },
+    { "name": "every photo refused makes no edit", "files": ["broken", "broken"], "end": "finalize", "frames": [], "notices": 2, "edits": 0, "framesAfterUndo": 0 }
+  ]
+}

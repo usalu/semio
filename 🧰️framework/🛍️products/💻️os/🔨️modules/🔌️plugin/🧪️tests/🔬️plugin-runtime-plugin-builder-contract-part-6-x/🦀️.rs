@@ -745,7 +745,7 @@ async fn every_mounted_surface_renders_against_its_own_view_state_while_one_pick
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
     runtime.instances.borrow_mut().insert_admitted(1, std::sync::Arc::new(semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(AppInstance { id: 1, app, surface_contexts: Default::default() }, runtime.mounted_policy)));
     let cell = runtime.instances.borrow().get(1).expect("live surface fixture").clone();
-    assert!(!cell.pending_effects.is_armed(), "no window-scoped work is armed before a surface mounts");
+    assert!(!cell.pending_effects.is_armed(), "no work is armed before a surface mounts");
     let surfaces = fixture["surfaces"].as_array().expect("surfaces");
     let mut expected: BTreeMap<String, ViewModel> = BTreeMap::new();
     for surface in surfaces {
@@ -761,7 +761,7 @@ async fn every_mounted_surface_renders_against_its_own_view_state_while_one_pick
     for surface in surfaces {
         let id = surface["id"].as_str().expect("surface id");
         surface_routing_render(&runtime, id, &expected[id], node_key, cx).await;
-        assert_eq!(cell.pending_effects.is_armed(), expected[id].window_id.is_some(), "only a window render schedules retained work");
+        assert!(cell.pending_effects.is_armed(), "every finished surface render schedules retained work, also of a section that belongs to no window");
         cell.pending_effects.publish();
     }
 

@@ -2,10 +2,10 @@
 //! element (removing one also clears every adjacency touching it).
 
 pub mod add_element {
+    use crate::standards::v1::subsets::any::schema::registers::catalog::RegisterRow;
     use crate::editor::architect::catalog::default_element;
     use crate::editor::architect::config::{ArchitectConfig, ArchitectConfigMutation};
     use crate::standards::v1::subsets::any::schema::mutations::ProgramMutation;
-    use crate::standards::v1::subsets::any::schema::registers::catalog::{RegisterKey, RegisterRow};
     use crate::standards::v1::subsets::any::schema::mutations as leaves;
     use crate::standards::v1::subsets::any::schema::snapshot::ProgramSnapshot;
     
@@ -28,6 +28,7 @@ pub mod add_element {
 }
 
 pub mod remove_element {
+    use crate::standards::v1::subsets::any::schema::registers::catalog::RegisterKey;
     use crate::editor::architect::config::{ArchitectConfig, ArchitectConfigMutation};
     use crate::standards::v1::subsets::any::schema::mutations::ProgramMutation;
     use crate::standards::v1::subsets::any::schema::mutations as leaves;

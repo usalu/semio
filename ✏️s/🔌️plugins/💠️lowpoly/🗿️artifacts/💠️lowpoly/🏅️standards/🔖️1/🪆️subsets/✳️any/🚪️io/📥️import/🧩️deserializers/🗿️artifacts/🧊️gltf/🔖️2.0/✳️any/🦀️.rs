@@ -268,6 +268,13 @@ pub fn scene(bytes: &[u8]) -> Result<Scene, SceneError> {
     scene_of(&snapshot.map_err(broken)?)
 }
 
+/// 🕳️ The parts of a glTF asset a polygon document has no place for.
+pub fn skipped(bytes: &[u8]) -> Result<Vec<(String, usize)>, SceneError> {
+    let snapshot = if bytes.starts_with(b"glTF") { decode_glb(bytes) } else { parse_gltf_document(bytes) }.map_err(broken)?;
+    let document = &snapshot.document;
+    Ok([("animations", document.animations.len()), ("skins", document.skins.len()), ("cameras", document.cameras.len())].into_iter().filter(|(_, count)| *count > 0).map(|(kind, count)| (kind.to_string(), count)).collect())
+}
+
 pub fn deserialize(from: &GltfSnapshot) -> Result<LowpolySnapshot, semio_framework_diagnostic::TextError> {
     snapshot_from_scene(scene_of(from).map_err(text_error)?).map_err(text_error)
 }

@@ -17,5 +17,5 @@ async fn the_text_window_renders_the_rule_in_both_languages() {
     for locale in [semio_plugin::Locale::En, semio_plugin::Locale::De] {
         assert!(render(&state, locale).is_ok());
     }
-    assert!(semio_s_artifact_trinity_rewriting_inferences::rule_text(&state.rule).starts_with("MATCH (a:Piece)"));
+    assert!(crate::viewer::rewriting::rule_text::rule_text(&state.rule).starts_with("MATCH (a:Piece)"));
 }

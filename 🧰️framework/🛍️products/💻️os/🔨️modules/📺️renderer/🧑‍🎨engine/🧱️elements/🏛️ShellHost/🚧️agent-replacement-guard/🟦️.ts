@@ -2,6 +2,7 @@
  * The gate follows the cause, not the call: the dispatch's input sequence, every follow-up input it causes and every
  * typed operation it starts carry it, so a completion or a picked file that arrives late is still held, and what a
  * person triggers never is. An approved run applies one replacement; a held one is dropped, never applied later. */
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { InputLedgerV1, ShellInputActionV1, InputLedgerEntryV1 } from "../🎯️input-ledger/🟦️.ts";
 
 export type AgentFollowUpStateV1 = "running" | "applied" | "held" | "refused";
@@ -150,13 +151,9 @@ export function refusesAgentDirectLoadV1(pluginId: string, instanceId: number, i
 }
 
 export function agentReplacementHeldTextV1(locale: string): string {
-  return locale.startsWith("de")
-    ? "Nicht geladen: Eine Aktion eines Agenten würde das Dokument samt Verlauf unwiderruflich ersetzen und wurde dafür nicht genehmigt."
-    : "Not loaded: an agent's action would replace the document and its history for good, and nobody approved that.";
+  return localizedLabelTextV1({ en: "Not loaded: an agent's action would replace the document and its history for good, and nobody approved that.", de: "Nicht geladen: Eine Aktion eines Agenten würde das Dokument samt Verlauf unwiderruflich ersetzen und wurde dafür nicht genehmigt." }, locale);
 }
 
 export function agentReplacementExpiredTextV1(locale: string): string {
-  return locale.startsWith("de")
-    ? "Die Genehmigung ist abgelaufen: Das Dokument wurde nicht ersetzt."
-    : "The approval expired: the document was not replaced.";
+  return localizedLabelTextV1({ en: "The approval expired: the document was not replaced.", de: "Die Genehmigung ist abgelaufen: Das Dokument wurde nicht ersetzt." }, locale);
 }

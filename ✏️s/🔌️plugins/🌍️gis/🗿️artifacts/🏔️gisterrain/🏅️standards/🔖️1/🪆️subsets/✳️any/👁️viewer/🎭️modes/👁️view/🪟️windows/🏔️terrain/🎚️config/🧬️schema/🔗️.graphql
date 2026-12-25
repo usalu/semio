@@ -1,0 +1,13 @@
+type GisTerrainViewerWindowConfig {
+  # @owner window
+  cameraJson: String! @state(class: CONFIG)
+  # @owner window
+  display: TerrainDisplaySettings! @state(class: CONFIG)
+}
+
+type TerrainDisplaySettings {
+  mode: String!
+  ramp: String!
+  sunAzimuthDegrees: Int!
+  sunAltitudeDegrees: Int!
+}

@@ -20,3 +20,19 @@ mod delete_gcp_tests_refuses_to_12366b;
 mod delete_gcp_tests_removes_gcp_209b7d;
 #[path = "../../../../../🚮delete-gcp/🧪️tests/🚮removes/🦀️.rs"]
 mod delete_gcp_tests_removes_the_south_42cd9e;
+#[path = "../../../../../🧭️set-frame-prior/🧪️tests/🔗️adds/🦀️.rs"]
+mod record_adds;
+#[path = "../../../../../🧭️set-frame-prior/🧪️tests/✏️replaces/🦀️.rs"]
+mod record_replaces;
+#[path = "../../../../../🧭️set-frame-prior/🧪️tests/🔁️warns/🦀️.rs"]
+mod record_warns;
+#[path = "../../../../../🧭️set-frame-prior/🧪️tests/🚫️refuses/🦀️.rs"]
+mod record_refuses;
+#[path = "../../../../../🧽️discard-frame-prior/🧪️tests/✂️discards/🦀️.rs"]
+mod discard_only;
+#[path = "../../../../../🧽️discard-frame-prior/🧪️tests/✂️discards-middle/🦀️.rs"]
+mod discard_middle;
+#[path = "../../../../../🧽️discard-frame-prior/🧪️tests/🚫️refuses/🦀️.rs"]
+mod discard_refuses;
+#[path = "../../../../../🧽️discard-frame-prior/🧪️tests/🚫️refuses2/🦀️.rs"]
+mod discard_refuses_other;

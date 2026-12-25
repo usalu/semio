@@ -632,6 +632,17 @@
                 "pattern": "^(?:\\.|[^/\\\\.][^\\\\]*)$"
               }
             },
+            "targetLocations": {
+              "description": "🎯️ Project directories a file's ancestors declare for a render target, tried after the project locations.",
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?:\\.|[^/\\\\.][^\\\\]*)$"
+              }
+            },
             "foreignProjects": {
               "description": "🧭️ Checkout-relative project directories whose declared Vitest configurations may own files outside their own tree, tried after the projects found above a file (a config that lists files of sibling module trees).",
               "type": "array",

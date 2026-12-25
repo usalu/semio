@@ -11,6 +11,22 @@ use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToVa
 use crate::model::SurfaceClass;
 use semio_plugin_interaction::UiAssemblyResult;
 
+//#region 🗣️Refusals
+/// 🗣️ A refusal worded in both authored languages: its message is the bare code until [`localized`] puts in the reader's own.
+pub fn refusal(code: &str, en: impl Into<String>, de: impl Into<String>) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new(code), code).with_param("en", en).with_param("de", de)
+}
+
+/// 🌐️ `fault` with the message of the reader's language; without a reader the message stays the code.
+pub fn localized(mut fault: Fault, locale: Option<semio_ui_locale::Locale>) -> Fault {
+    let text = locale.and_then(|locale| fault.param(match locale { semio_ui_locale::Locale::En => "en", semio_ui_locale::Locale::De => "de" }).map(str::to_string));
+    if let Some(text) = text {
+        fault.message = text;
+    }
+    fault
+}
+//#endregion 🗣️Refusals
+
 //#region 🏷️ActionIds
 /// 🏷️ Every dispatchable verb of this editor, exactly once. `set-node`/`set-cell` come from the two
 /// framework window kits; the rest are authored here. The DSL wire key of each command variant is
@@ -50,13 +66,38 @@ pub const SET_SITE_ACTION_ID: &str = "set-site";
 pub const SET_RUN_PERIOD_ACTION_ID: &str = "set-run-period";
 pub const SELECT_WEATHER_FILE_ACTION_ID: &str = "select-weather-file";
 pub const CLEAR_WEATHER_FILE_ACTION_ID: &str = "clear-weather-file";
+/// 🌦️ Imports a weather file.
+pub const IMPORT_WEATHER_FILE_ACTION_ID: &str = "import-weather-file";
 pub const EXPORT_MODEL_ACTION_ID: &str = "export-model";
-pub const EXPORT_RESULTS_ACTION_ID: &str = "export-results";
-pub const IMPORT_MODEL_ACTION_ID: &str = "import-model";
+pub const EXPORT_SURFACE_RESULTS_ACTION_ID: &str = "export-surface-results";
 /// 📄️ The model formats of the export command as `(id, stdio kind, label)`.
 pub const MODEL_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("idf", "stdio.idf", "EnergyPlus IDF"), ("epjson", "stdio.json", "EnergyPlus epJSON"), ("json", "stdio.json", "JSON"), ("txt", "stdio.txt", "Energy DSL"), ("zip", "stdio.zip", "ZIP")];
 /// 📊️ The result formats of the export command as `(id, stdio kind, label)`.
 pub const RESULT_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("csv", "stdio.csv", "CSV"), ("xlsx", "stdio.xlsx", "Excel XLSX")];
+/// 🗂️ The schema-driven verbs over every catalogue family and the library.
+pub const CREATE_ENTITY_ACTION_ID: &str = "create-entity";
+pub const DELETE_ENTITY_ACTION_ID: &str = "delete-entity";
+pub const SET_ENTITY_FIELD_ACTION_ID: &str = "set-entity-field";
+pub const INSERT_LIBRARY_ITEM_ACTION_ID: &str = "insert-library-item";
+/// 🕹️ The verbs of direct editing and their typed twins.
+pub const POINTER_DOWN_ACTION_ID: &str = "worldPointerDown";
+pub const POINTER_MOVE_ACTION_ID: &str = "worldPointerMove";
+pub const POINTER_UP_ACTION_ID: &str = "worldPointerUp";
+pub const GESTURE_POINT_ACTION_ID: &str = "gesture-point";
+pub const GESTURE_COMMIT_ACTION_ID: &str = "gesture-commit";
+pub const GESTURE_CANCEL_ACTION_ID: &str = "gesture-cancel";
+pub const SET_DRAW_HEIGHT_ACTION_ID: &str = "set-draw-height";
+pub const DRAW_ZONE_ACTION_ID: &str = "draw-zone";
+pub const ADD_WINDOW_ACTION_ID: &str = "add-window";
+pub const SET_WINDOW_RATIO_ACTION_ID: &str = "set-window-ratio";
+pub const MOVE_SELECTION_ACTION_ID: &str = "move-selection";
+pub const MOVE_CORNER_ACTION_ID: &str = "move-corner";
+pub const MATCH_ZONES_ACTION_ID: &str = "match-zones";
+/// 📈️ The verbs of the results window.
+pub const SET_RESULTS_VIEW_ACTION_ID: &str = "set-results-view";
+pub const KEEP_RESULTS_RUN_ACTION_ID: &str = "keep-results-run";
+pub const DISCARD_RESULTS_RUNS_ACTION_ID: &str = "discard-results-runs";
+pub const EXPORT_RESULTS_ACTION_ID: &str = "export-results";
 /// 📚️ Framework-fixed id: the react shell's example picker and the wgpu shell both dispatch exactly
 /// `setActiveExample` with `{ exampleId }` (`🏛️ShellHost/🟦️.tsx` `dispatchActiveExample`,
 /// `🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs:6481`). It is camelCase, unlike this editor's own kebab verbs,
@@ -96,15 +137,35 @@ pub const ENERGY_MODEL_AUTHORED_TOOL_IDS: &[&str] = &[
     SELECT_WEATHER_FILE_ACTION_ID,
     CLEAR_WEATHER_FILE_ACTION_ID,
     EXPORT_MODEL_ACTION_ID,
+    EXPORT_SURFACE_RESULTS_ACTION_ID,
+    CREATE_ENTITY_ACTION_ID,
+    DELETE_ENTITY_ACTION_ID,
+    SET_ENTITY_FIELD_ACTION_ID,
+    INSERT_LIBRARY_ITEM_ACTION_ID,
+    POINTER_DOWN_ACTION_ID,
+    POINTER_MOVE_ACTION_ID,
+    POINTER_UP_ACTION_ID,
+    GESTURE_POINT_ACTION_ID,
+    GESTURE_COMMIT_ACTION_ID,
+    GESTURE_CANCEL_ACTION_ID,
+    SET_DRAW_HEIGHT_ACTION_ID,
+    DRAW_ZONE_ACTION_ID,
+    ADD_WINDOW_ACTION_ID,
+    SET_WINDOW_RATIO_ACTION_ID,
+    MOVE_SELECTION_ACTION_ID,
+    MOVE_CORNER_ACTION_ID,
+    MATCH_ZONES_ACTION_ID,
+    SET_RESULTS_VIEW_ACTION_ID,
+    KEEP_RESULTS_RUN_ACTION_ID,
+    DISCARD_RESULTS_RUNS_ACTION_ID,
     EXPORT_RESULTS_ACTION_ID,
-    IMPORT_MODEL_ACTION_ID,
 ];
 
 /// ⚠️ The verbs that discard user content no later verb reconstructs — the two inspector deletes and
 /// the whole-document example swap. `AppBuilder::action_destructive` reads this roster in
 /// [`create_energy_model_editor`], which is what raises `ApprovalMode::WhenDestructive` so the MCP
 /// gateway asks a human before an agent commits one.
-pub const ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS: &[&str] = &[DELETE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, IMPORT_MODEL_ACTION_ID];
+pub const ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS: &[&str] = &[DELETE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, DELETE_ENTITY_ACTION_ID];
 
 /// 📬️ The twelve verbs that publish a semantic mutation into the document store. `setActiveExample`
 /// is deliberately NOT one of them — it swaps the whole document through `kernel::Effect::LoadDocument`
@@ -134,6 +195,16 @@ pub const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS: &[&str] = &[
     SET_CONSTRUCTION_PROPERTY_ACTION_ID,
     SELECT_WEATHER_FILE_ACTION_ID,
     CLEAR_WEATHER_FILE_ACTION_ID,
+    CREATE_ENTITY_ACTION_ID,
+    DELETE_ENTITY_ACTION_ID,
+    SET_ENTITY_FIELD_ACTION_ID,
+    INSERT_LIBRARY_ITEM_ACTION_ID,
+    DRAW_ZONE_ACTION_ID,
+    ADD_WINDOW_ACTION_ID,
+    SET_WINDOW_RATIO_ACTION_ID,
+    MOVE_SELECTION_ACTION_ID,
+    MOVE_CORNER_ACTION_ID,
+    MATCH_ZONES_ACTION_ID,
 ];
 pub const ENERGY_MODEL_NATIVE_DESCRIPTORS: &[protocol::MutationLeafDescriptor] = <semio_s_artifact_energy_model_mutations::EnergyModelMutation as protocol::Mutation<semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot>>::DESCRIPTORS;
 const fn with_native_tools<const N: usize>(authored: &[&'static str]) -> [&'static str; N] {
@@ -238,12 +309,61 @@ pub enum EnergyModelEditorCommand {
     /// 📤️ The model as a file of one format.
     #[dsl(key = "export-model")]
     ExportModel { format: String },
-    /// 📊️ The results of the current run as a file of one format.
+    /// 📊️ The surface results of the current run as a file of one format.
+    #[dsl(key = "export-surface-results")]
+    ExportSurfaceResults { format: String },
+    /// ➕️ One new entity of a catalogue family; `parent` is the target id its references should prefer.
+    #[dsl(key = "create-entity")]
+    CreateEntity { family: String, name: String, parent: String },
+    #[dsl(key = "delete-entity")]
+    DeleteEntity { target: String },
+    /// ✏️ One field of any entity, addressed by target id; `value` is the control's text.
+    #[dsl(key = "set-entity-field")]
+    SetEntityField { target: String, field: String, value: String },
+    /// 📚️ One sourced library entry, named in `language`, into the zone `parent` when it needs one.
+    #[dsl(key = "insert-library-item")]
+    InsertLibraryItem { item: String, parent: String, language: String },
+    /// 👆️ A press of the host's engagement pointer on the window's working plane; `free` switches snapping off.
+    #[dsl(key = "worldPointerDown")]
+    WorldPointerDown { x: f64, y: f64, z: f64, units_per_pixel: f64, free: bool },
+    #[dsl(key = "worldPointerMove")]
+    WorldPointerMove { x: f64, y: f64, z: f64, units_per_pixel: f64, free: bool },
+    #[dsl(key = "worldPointerUp")]
+    WorldPointerUp { x: f64, y: f64, z: f64, units_per_pixel: f64, free: bool },
+    /// ⌨️ A typed footprint corner of the zone being drawn.
+    #[dsl(key = "gesture-point")]
+    GesturePoint { x: f64, y: f64, relative: bool },
+    #[dsl(key = "gesture-commit")]
+    GestureCommit,
+    #[dsl(key = "gesture-cancel")]
+    GestureCancel,
+    #[dsl(key = "set-draw-height")]
+    SetDrawHeight { height: f64, base: Option<f64> },
+    /// 🏠️ A zone from typed values: `footprint` points, else the `width` × `depth` rectangle at `x`, `y`.
+    #[dsl(key = "draw-zone")]
+    DrawZone { footprint: String, x: f64, y: f64, width: f64, depth: f64, height: f64, base: f64, name: String },
+    /// 🪟️ A window from typed sizes; `surface` 0 means the selected wall, no `offset` centres it.
+    #[dsl(key = "add-window")]
+    AddWindow { surface: u32, width: f64, height: f64, sill: f64, offset: Option<f64> },
+    #[dsl(key = "set-window-ratio")]
+    SetWindowRatio { surface: u32, ratio: f64, sill: f64 },
+    /// ↔️ A typed move; `element` 0 means the selection.
+    #[dsl(key = "move-selection")]
+    MoveSelection { element: u32, dx: f64, dy: f64, dz: f64 },
+    #[dsl(key = "move-corner")]
+    MoveCorner { element: u32, corner: u32, dx: f64, dy: f64, dz: f64 },
+    #[dsl(key = "match-zones")]
+    MatchZones,
+    /// 📈️ One choice of the results window the gesture came from.
+    #[dsl(key = "set-results-view")]
+    SetResultsView { field: String, value: String },
+    #[dsl(key = "keep-results-run")]
+    KeepResultsRun,
+    #[dsl(key = "discard-results-runs")]
+    DiscardResultsRuns,
+    /// 📤️ Downloads the run's results as `summaryCsv`, `seriesCsv` or `report`.
     #[dsl(key = "export-results")]
     ExportResults { format: String },
-    /// 📥️ A model file replacing the document; without a payload the command asks for the file.
-    #[dsl(key = "import-model")]
-    ImportModel { payload: String, name: String },
 }
 
 impl EnergyModelEditorCommand {
@@ -280,8 +400,28 @@ impl EnergyModelEditorCommand {
             Self::SelectWeatherFile { .. } => SELECT_WEATHER_FILE_ACTION_ID,
             Self::ClearWeatherFile => CLEAR_WEATHER_FILE_ACTION_ID,
             Self::ExportModel { .. } => EXPORT_MODEL_ACTION_ID,
+            Self::ExportSurfaceResults { .. } => EXPORT_SURFACE_RESULTS_ACTION_ID,
+            Self::CreateEntity { .. } => CREATE_ENTITY_ACTION_ID,
+            Self::DeleteEntity { .. } => DELETE_ENTITY_ACTION_ID,
+            Self::SetEntityField { .. } => SET_ENTITY_FIELD_ACTION_ID,
+            Self::InsertLibraryItem { .. } => INSERT_LIBRARY_ITEM_ACTION_ID,
+            Self::WorldPointerDown { .. } => POINTER_DOWN_ACTION_ID,
+            Self::WorldPointerMove { .. } => POINTER_MOVE_ACTION_ID,
+            Self::WorldPointerUp { .. } => POINTER_UP_ACTION_ID,
+            Self::GesturePoint { .. } => GESTURE_POINT_ACTION_ID,
+            Self::GestureCommit => GESTURE_COMMIT_ACTION_ID,
+            Self::GestureCancel => GESTURE_CANCEL_ACTION_ID,
+            Self::SetDrawHeight { .. } => SET_DRAW_HEIGHT_ACTION_ID,
+            Self::DrawZone { .. } => DRAW_ZONE_ACTION_ID,
+            Self::AddWindow { .. } => ADD_WINDOW_ACTION_ID,
+            Self::SetWindowRatio { .. } => SET_WINDOW_RATIO_ACTION_ID,
+            Self::MoveSelection { .. } => MOVE_SELECTION_ACTION_ID,
+            Self::MoveCorner { .. } => MOVE_CORNER_ACTION_ID,
+            Self::MatchZones => MATCH_ZONES_ACTION_ID,
+            Self::SetResultsView { .. } => SET_RESULTS_VIEW_ACTION_ID,
+            Self::KeepResultsRun => KEEP_RESULTS_RUN_ACTION_ID,
+            Self::DiscardResultsRuns => DISCARD_RESULTS_RUNS_ACTION_ID,
             Self::ExportResults { .. } => EXPORT_RESULTS_ACTION_ID,
-            Self::ImportModel { .. } => IMPORT_MODEL_ACTION_ID,
         }
     }
 }
@@ -291,7 +431,7 @@ impl EnergyModelEditorCommand {
 /// shape a `<select>`-sourced argument takes) are accepted for every numeric field, so the same
 /// action works from the command palette, a keybinding and a rendered form alike.
 pub mod args_bridge {
-    use super::{EnergyModelEditorCommand as Command, Fault, FaultCode, FaultOrigin};
+    use super::{EnergyModelEditorCommand as Command, Fault};
 
     fn field<'a>(args: Option<&'a semio_framework_value::DslValue>, key: &str) -> Option<&'a semio_framework_value::DslValue> {
         args?.get(key)
@@ -323,8 +463,20 @@ pub mod args_bridge {
         Some(semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&pose)))
     }
 
+    /// 👆️ The engagement pointer payload: a plane point, the length of one pixel there and whether snapping is off. A
+    /// payload without a point reads as not-a-number, which the gesture session ignores.
+    fn pointer(args: Option<&semio_framework_value::DslValue>) -> (f64, f64, f64, f64, bool) {
+        let position = match field(args, "position") {
+            Some(semio_framework_value::DslValue::Array(values)) => values.iter().filter_map(semio_framework_value::DslValue::as_f64).collect::<Vec<f64>>(),
+            _ => Vec::new(),
+        };
+        let at = |index: usize| position.get(index).copied().unwrap_or(f64::NAN);
+        let held = |key: &str| flag(args, key).unwrap_or(false);
+        (at(0), at(1), at(2), number(args, "unitsPerPixel").unwrap_or(0.0), held("ctrlKey") || held("metaKey"))
+    }
+
     fn unknown(action: &str) -> Fault {
-        Fault::new(FaultOrigin::App, FaultCode::new("app.command.unsupported"), format!("the energy model editor has no command for action '{action}'"))
+        super::refusal("app.command.unsupported", format!("the energy model editor has no command for action '{action}'"), format!("der Energiemodell-Editor kennt keinen Befehl für die Aktion „{action}“"))
     }
 
     pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<Command, Fault> {
@@ -375,8 +527,7 @@ pub mod args_bridge {
             super::SELECT_WEATHER_FILE_ACTION_ID => Command::SelectWeatherFile { value: text_or("value", "") },
             super::CLEAR_WEATHER_FILE_ACTION_ID => Command::ClearWeatherFile,
             super::EXPORT_MODEL_ACTION_ID => Command::ExportModel { format: text_or("format", "idf") },
-            super::EXPORT_RESULTS_ACTION_ID => Command::ExportResults { format: text_or("format", "xlsx") },
-            super::IMPORT_MODEL_ACTION_ID => Command::ImportModel { payload: text_or("payload", ""), name: text_or("name", "") },
+            super::EXPORT_SURFACE_RESULTS_ACTION_ID => Command::ExportSurfaceResults { format: text_or("format", "xlsx") },
             super::SET_RUN_PERIOD_ACTION_ID => Command::SetRunPeriod { start_month: u32_or("startMonth", 1), start_day: u32_or("startDay", 1), end_month: u32_or("endMonth", 12), end_day: u32_or("endDay", 31) },
             super::SET_ACTIVE_EXAMPLE_ACTION_ID => Command::SetActiveExample { example_id: text_or("exampleId", "") },
             super::SET_SURFACE_PROPERTY_ACTION_ID => Command::SetSurfaceProperty {
@@ -413,6 +564,36 @@ pub mod args_bridge {
             }
             super::SET_RESULT_FIELD_ACTION_ID => Command::SetResultField { field: text(args, "field").unwrap_or_else(|| text_or("value", semio_s_artifact_energy_model_editor_config::EnergyModelConfig::default().result_field.as_str())) },
             super::SET_CAMERA_ACTION_ID => Command::SetCamera { camera: camera_pose_json(args).unwrap_or_default() },
+            super::CREATE_ENTITY_ACTION_ID => Command::CreateEntity { family: text_or("family", ""), name: text_or("name", ""), parent: text_or("parent", "") },
+            super::DELETE_ENTITY_ACTION_ID => Command::DeleteEntity { target: text_or("target", "") },
+            super::SET_ENTITY_FIELD_ACTION_ID => Command::SetEntityField { target: text(args, "target").unwrap_or_else(|| text_or("id", "")), field: text_or("field", ""), value: text(args, "value").or_else(|| flag(args, "value").map(|flag| flag.to_string())).unwrap_or_default() },
+            super::INSERT_LIBRARY_ITEM_ACTION_ID => Command::InsertLibraryItem { item: text_or("item", ""), parent: text_or("parent", ""), language: text_or("language", "") },
+            super::POINTER_DOWN_ACTION_ID => {
+                let (x, y, z, units_per_pixel, free) = pointer(args);
+                Command::WorldPointerDown { x, y, z, units_per_pixel, free }
+            }
+            super::POINTER_MOVE_ACTION_ID => {
+                let (x, y, z, units_per_pixel, free) = pointer(args);
+                Command::WorldPointerMove { x, y, z, units_per_pixel, free }
+            }
+            super::POINTER_UP_ACTION_ID => {
+                let (x, y, z, units_per_pixel, free) = pointer(args);
+                Command::WorldPointerUp { x, y, z, units_per_pixel, free }
+            }
+            super::GESTURE_POINT_ACTION_ID => Command::GesturePoint { x: f64_or("x", f64::NAN), y: f64_or("y", f64::NAN), relative: bool_or("relative", false) },
+            super::GESTURE_COMMIT_ACTION_ID => Command::GestureCommit,
+            super::GESTURE_CANCEL_ACTION_ID => Command::GestureCancel,
+            super::SET_DRAW_HEIGHT_ACTION_ID => Command::SetDrawHeight { height: f64_or("height", f64::NAN), base: number(args, "base") },
+            super::DRAW_ZONE_ACTION_ID => Command::DrawZone { footprint: text_or("footprint", ""), x: f64_or("x", 0.0), y: f64_or("y", 0.0), width: f64_or("width", 0.0), depth: f64_or("depth", 0.0), height: f64_or("height", 3.0), base: f64_or("base", 0.0), name: text_or("name", "") },
+            super::ADD_WINDOW_ACTION_ID => Command::AddWindow { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.9), offset: number(args, "offset") },
+            super::SET_WINDOW_RATIO_ACTION_ID => Command::SetWindowRatio { surface: u32_or("surface", 0), ratio: f64_or("ratio", 0.0), sill: f64_or("sill", 0.9) },
+            super::MOVE_SELECTION_ACTION_ID => Command::MoveSelection { element: u32_or("element", 0), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+            super::MOVE_CORNER_ACTION_ID => Command::MoveCorner { element: u32_or("element", 0), corner: u32_or("corner", u32::MAX), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+            super::MATCH_ZONES_ACTION_ID => Command::MatchZones,
+            super::SET_RESULTS_VIEW_ACTION_ID => Command::SetResultsView { field: text_or("field", ""), value: text_or("value", "") },
+            super::KEEP_RESULTS_RUN_ACTION_ID => Command::KeepResultsRun,
+            super::DISCARD_RESULTS_RUNS_ACTION_ID => Command::DiscardResultsRuns,
+            super::EXPORT_RESULTS_ACTION_ID => Command::ExportResults { format: text_or("format", "") },
             _ => return Err(unknown(action)),
         })
     }
@@ -562,7 +743,7 @@ fn inspector_action(id: &str, en: &str, de: &str, args: Vec<semio_framework::Act
     semio_framework::CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", semio_framework::ActionKind::Mutation).with_args(args)
 }
 
-/// 🔀️ The export and import verbs as commands of the artifact.
+/// 📤️ The export verbs as commands of the artifact.
 pub fn transfer_command_definitions() -> Vec<semio_framework::CommandDefinition> {
     use semio_framework::ActionArgDef as Arg;
     let format = |formats: &[(&str, &str, &str)]| {
@@ -575,16 +756,11 @@ pub fn transfer_command_definitions() -> Vec<semio_framework::CommandDefinition>
                 "Downloads the energy model as an IDF, epJSON, JSON, DSL text or ZIP file and names what the chosen format does not keep.",
                 "Lädt das Energiemodell als IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei herunter und nennt, was das gewählte Format nicht behält.",
             )),
-        semio_framework::CommandDefinition::bounded_catalog(EXPORT_RESULTS_ACTION_ID, LocalizedLabel::native("Export surface results", "Flächenergebnisse exportieren"), "document", semio_framework::ActionKind::View)
+        semio_framework::CommandDefinition::bounded_catalog(EXPORT_SURFACE_RESULTS_ACTION_ID, LocalizedLabel::native("Export surface results", "Flächenergebnisse exportieren"), "document", semio_framework::ActionKind::View)
             .with_args(format(RESULT_EXPORT_FORMATS))
             .describe(LocalizedLabel::native(
                 "Downloads the surface energy results of the current simulation run as a CSV or XLSX file; refused while there is no run.",
                 "Lädt die Flächen-Energieergebnisse des aktuellen Simulationslaufs als CSV- oder XLSX-Datei herunter; ohne Lauf abgelehnt.",
-            )),
-        semio_framework::CommandDefinition::bounded_catalog(IMPORT_MODEL_ACTION_ID, LocalizedLabel::native("Import model", "Modell importieren"), "document", semio_framework::ActionKind::Mutation)
-            .describe(LocalizedLabel::native(
-                "Replaces the whole energy model with the content of an IDF, epJSON, JSON, DSL text or ZIP file chosen by the user; this is not part of undo history.",
-                "Ersetzt das gesamte Energiemodell durch den Inhalt einer vom Benutzer gewählten IDF-, epJSON-, JSON-, DSL-Text- oder ZIP-Datei; dies gehört nicht zum Rückgängig-Verlauf.",
             )),
     ]
 }
@@ -601,6 +777,7 @@ pub fn inspector_action_definitions() -> Vec<semio_framework::CommandDefinition>
                 "Bindet das Wetterartefakt unter der angegebenen EPW-Artefaktadresse an dieses Energiemodell, damit Simulationen seine Klimadaten lesen.",
             )),
         inspector_action(CLEAR_WEATHER_FILE_ACTION_ID,"Clear weather artifact","Wetterartefakt lösen",Vec::new())
+            .destructive()
             .describe(LocalizedLabel::native(
                 "Removes the weather artifact binding from this energy model, so simulations no longer read external climate data.",
                 "Löst die Bindung des Wetterartefakts von diesem Energiemodell, damit Simulationen keine externen Klimadaten mehr lesen.",
@@ -678,12 +855,34 @@ pub fn inspector_action_definitions() -> Vec<semio_framework::CommandDefinition>
             "Konstruktionseigenschaft setzen",
             vec![Arg::number("construction", LocalizedLabel::native("Construction id", "Konstruktions-Id")).required(), property(), text_value()],
         ),
+        inspector_action(
+            CREATE_ENTITY_ACTION_ID,
+            "Add entity",
+            "Eintrag anlegen",
+            vec![Arg::text("family", LocalizedLabel::native("Kind", "Art")).required(), Arg::text("name", LocalizedLabel::native("Name", "Name")), Arg::text("parent", LocalizedLabel::native("Belongs to (id)", "Gehört zu (ID)"))],
+        ),
+        inspector_action(DELETE_ENTITY_ACTION_ID, "Delete entity", "Eintrag löschen", vec![Arg::text("target", LocalizedLabel::native("Entity id", "Eintrags-ID")).required()]).destructive(),
+        inspector_action(
+            SET_ENTITY_FIELD_ACTION_ID,
+            "Set entity field",
+            "Eintragsfeld setzen",
+            vec![Arg::text("target", LocalizedLabel::native("Entity id", "Eintrags-ID")).required(), Arg::text("field", LocalizedLabel::native("Field", "Feld")).required(), text_value()],
+        ),
+        inspector_action(
+            INSERT_LIBRARY_ITEM_ACTION_ID,
+            "Insert from library",
+            "Aus der Bibliothek einfügen",
+            vec![Arg::text("item", LocalizedLabel::native("Library entry", "Bibliothekseintrag")).required(), Arg::text("parent", LocalizedLabel::native("Zone id", "Zonen-ID")), Arg::text("language", LocalizedLabel::native("Language of new names", "Sprache neuer Namen")).required()],
+        ),
     ];
     actions.extend(native_mutation_actions());
     actions
 }
 
 //#endregion 🔍️InspectorActions
+
+#[path = "💬️descriptions/🦀️.rs"]
+mod mutation_descriptions;
 
 /// 🧬️ Each native mutation receives one precise schema-derived action form and one retained tool identity.
 pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
@@ -726,19 +925,10 @@ pub fn native_mutation_actions() -> Vec<semio_framework::CommandDefinition> {
                 field.map_or_else(|| format!("{verb} · {entity}"), |field| format!("{verb} · {entity} · {field}"))
             } else { descriptor.display_name.to_string() }
         });
-        let description = match descriptor.semantic_kind {
-            "add-air-loop-terminal-zone" => Some(("Add a zone to the air loop terminal list in ascending order.", "Eine Zone in aufsteigender Reihenfolge zur Anschlussliste des Luftkreislaufs hinzufügen.")),
-            "remove-air-loop-terminal-zone" => Some(("Remove a zone from the air loop terminal list; the zone must already be served.", "Eine versorgte Zone aus der Anschlussliste des Luftkreislaufs entfernen.")),
-            "create-air-loop" => Some(("Create an air loop with its supply and return nodes, design flow, and served zones.", "Einen Luftkreislauf mit Zu- und Rücklaufknoten, Auslegungsvolumenstrom und versorgten Zonen erstellen.")),
-            "delete-air-loop" => Some(("Delete an air loop only when no outdoor air system references it.", "Einen Luftkreislauf löschen, wenn kein Außenluftsystem auf ihn verweist.")),
-            "change-air-loop-supply-node" => Some(("Set the supply node of an air loop; node zero is not accepted.", "Den Zuluftknoten eines Luftkreislaufs setzen; Knoten null ist nicht zulässig.")),
-            "change-air-loop-return-node" => Some(("Set the return node of an air loop; node zero is not accepted.", "Den Rückluftknoten eines Luftkreislaufs setzen; Knoten null ist nicht zulässig.")),
-            "change-air-loop-design-supply-air-flow" => Some(("Set the air loop design supply flow in cubic metres per second.", "Den Auslegungszuluftstrom des Luftkreislaufs in Kubikmetern pro Sekunde setzen.")),
-            _ => None,
-        };
-        if let Some((en, de)) = description { action = action.describe(LocalizedLabel::native(en, de)); }
+        let (en, de) = mutation_descriptions::description(descriptor.semantic_kind).unwrap_or_else(|| panic!("{} declares no description", descriptor.semantic_kind));
+        action = action.describe(LocalizedLabel::native(en, de));
         action.category = "document".to_string();
-        if descriptor.semantic_kind.starts_with("delete-") { action = action.destructive(); }
+        if ["delete-", "remove-", "replace-", "clear-"].iter().any(|verb| descriptor.semantic_kind.starts_with(verb)) { action = action.destructive(); }
         action
     }).collect()
 }

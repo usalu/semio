@@ -7,7 +7,11 @@ import { openSurfaceContextMenu } from "@semio-tech/framework-os/modules/rendere
 import { parseSelectionDomainsFromSession, selectionGroupsFromDomains } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { type GraphKeyboardPort, graphPinchWheelPlan } from "../🧰️graph-core/🟦️.ts";
 import { createGraphWheelClassifier, graphWheelZoomFactor } from "../🎥️camera/🟦️.ts";
-import { alignModeToDag, GraphSliderOverlays, SelectionAlignChrome } from "../🖼️dag-overlays/🟦️.tsx";
+import { alignModeToDag, dagScreenToWorld, GraphSliderOverlays, SelectionAlignChrome } from "../🖼️dag-overlays/🟦️.tsx";
+import { CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload } from "@semio-tech/ui-react";
+import { nodeGraphActions } from "@semio-tech/framework";
+import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
+import { DEFAULT_NODE_GRAPH_VIEWPORT } from "../🧰️graph-core/🟦️.ts";
 import { useWindowInstanceIdState } from "./🔶️window-instance-id/🟦️.tsx";
 import { useDispatchGraphEditsState } from "./🔸️dispatch-graph-edits/🟦️.tsx";
 
@@ -78,6 +82,18 @@ export function WasmGraphSurface({
         })();
       }}
       onPointerUp={emitInteractionState}
+      onDragOver={(event) => {
+        if (editRowOptIn(scene.capabilitiesJson, editable).insert) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        const payload = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
+        const rect = event.currentTarget.getBoundingClientRect();
+        const camera = (sessionRef.current?.viewport() as typeof DEFAULT_NODE_GRAPH_VIEWPORT | undefined) ?? scene.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT;
+        const row = payload ? paletteInsertRow(editRowOptIn(scene.capabilitiesJson, editable), payload, dagScreenToWorld(camera, rect.width, rect.height, event.clientX - rect.left, event.clientY - rect.top)) : null;
+        if (!row) return;
+        event.preventDefault();
+        dispatch(nodeGraphActions.edit, { operations: [row] });
+      }}
     >
       <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} enablePointer={false} />
       <canvas ref={labelCanvasRef} className="pointer-events-none absolute inset-0 z-40" />

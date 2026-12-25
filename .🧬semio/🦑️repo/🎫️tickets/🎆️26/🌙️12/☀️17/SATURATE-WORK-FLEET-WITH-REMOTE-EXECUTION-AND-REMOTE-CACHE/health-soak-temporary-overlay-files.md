@@ -1,0 +1,17 @@
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🟦️.ts
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩺️machine-health/🧪️tests/🐍️.py
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🐍️.py
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🟦️.ts
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧬️schema/🔣️.json
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🟦️.ts
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩺️machine-health/🧪️tests/🧫️fixtures/🔁️restarts.json
+./🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🧫️fixtures/🔣️.json
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🐍️.py
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🩺️machine-health/🟦️.ts
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🔐️daemon-refused/🔣️.json
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🔐️daemon-refused/🐍️.py
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🔐️daemon-refused/🟦️.ts
+./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧬️schema/🗜️runtime/🔣️.json

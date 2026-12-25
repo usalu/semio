@@ -3,6 +3,9 @@ use semio_framework_test_fixtures::fixture_path;
 
 extern crate semio_os_kernel as store;
 use semio_framework_test_original_snapshot_owners as original_owners;
+#[path = "🧰️export/🦀️.rs"]
+mod export;
+use export::{database, file, oracle};
 fn complete_literal_cad(actual:&CadSnapshot,expected:&CadSnapshot){
  assert_eq!(actual.schema,expected.schema);assert_eq!(actual.id,expected.id);
  assert_eq!(actual.shape_model,expected.shape_model);assert_eq!(actual.building_model,expected.building_model);assert_eq!(actual.energy_model,expected.energy_model);assert_eq!(actual.structure_classic_model,expected.structure_classic_model);
@@ -52,12 +55,9 @@ fn sqlite_snapshot_cad_parent_all_reference_numeric_slots_preserve_every_raw_wor
 }
 
 use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SqliteDatabaseLimits,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,SnapshotEncoding,export_sqlite_database,import_sqlite_database}};
-fn database(value:&CadSnapshot)->SqliteDatabase{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|value.to_sqlite_database(sqlite_control)).unwrap()}
 fn restore(value:&SqliteDatabase)->CadSnapshot{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|CadSnapshot::from_sqlite_database(value, sqlite_control)).unwrap()}
-pub(super) fn file(value:&CadSnapshot)->Vec<u8>{export_sqlite_database(&database(value),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()}
 fn dialect()->semio_framework_artifact_reference::ArtifactDialect{semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.cad.cad".into(),standard:"1".into(),subset:"*".into()}}
 fn payload(value:&CadSnapshot,encoding:SnapshotEncoding)->store::io_schema::IoPayload{match encoding{SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(value)),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(value))}}
-pub(super) fn oracle(script:&str,input:&[u8])->Vec<u8>{use std::{io::Write,process::{Command,Stdio}};let mut child=Command::new("bun").args(["-e",script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(input).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));output.stdout}
 fn words(value:&CadSnapshot)->Vec<Option<u64>>{let mut output=Vec::new();for rows in value.references_by_model_definition_id.values(){for row in rows{output.extend(row.origin.map(|v|Some(v.to_bits())));output.extend(row.orientation.map(|q|q.map(|v|Some(v.to_bits()))).unwrap_or([None;4]));output.extend([row.scale.map(f64::to_bits),Some(row.width_world.to_bits()),row.opacity.map(f64::to_bits)]);}}output}
 fn fill(value:&mut CadSnapshot,number:f64){for rows in value.references_by_model_definition_id.values_mut(){for row in rows{row.origin=[number;3];row.orientation=Some([number;4]);row.scale=Some(number);row.width_world=number;row.opacity=Some(number)}}}
 #[test]
@@ -92,21 +92,6 @@ fn sqlite_snapshot_cad_parent_initial_cancellation_reaches_all_four_owned_phases
 fn sqlite_snapshot_cad_parent_long_unicode_is_cancellable_inside_every_owned_phase(){
  let mut expected=fixture();expected.schema="😀".repeat(laws()["control"]["largeCharacters"].as_u64().unwrap()as usize);let d=database(&expected);for phase in[SqliteSnapshotPhase::ProjectSnapshot,SqliteSnapshotPhase::ReconstructSnapshot,SqliteSnapshotPhase::DecodeNative,SqliteSnapshotPhase::EncodeNative]{let mut reached=false;let mut callback=|event:SqliteSnapshotProgress|if event.phase==phase&&event.total>=65536&&event.completed>=65536&&event.completed<event.total{reached=true;false}else{true};let mut control=SqliteSnapshotControl::new(&mut callback,SqliteDatabaseLimits::default());let result=match phase{SqliteSnapshotPhase::ProjectSnapshot=>expected.to_sqlite_database(&mut control).map(|_|()).map_err(|error|format!("{error:?}")),SqliteSnapshotPhase::ReconstructSnapshot=>CadSnapshot::from_sqlite_database(&d,&mut control).map(|_|()).map_err(|error|format!("{error:?}")),SqliteSnapshotPhase::DecodeNative=>original_owners::decode_native::<CadSnapshot>(&payload(&expected,SnapshotEncoding::Text),&mut control).map(|_|()).map_err(|error|format!("{error:?}")),SqliteSnapshotPhase::EncodeNative=>original_owners::encode_native(&expected,SnapshotEncoding::Text,&mut control).map(|_|()).map_err(|error|format!("{error:?}")),_=>panic!("unexpected")};assert!(result.is_err(),"{phase:?}");drop(control);assert!(reached,"{phase:?}");}
 }
-use semio_plugin::{PluginApp,VcsArtifactApp,EditorApp,ViewerApp,plugin_app_close_prelude::*};
-use semio_plugin_reactor_app::__semio_dispatch_PluginApp;
-semio_framework_dispatch_macros::dyn_enum_close!{
- /// 📐️ The actual CAD editor and viewer app roster.
- pub(super) enum SqliteApps:PluginApp{
-  Editor(VcsArtifactApp<EditorApp<semio_s_artifact_cad_cad_editor::CadPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>),
-  Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_cad_cad_viewer::CadViewer>,semio_s_artifact_stdio_semio::SemioMembers>),
- }
-}
-#[semio_framework_async_macros::async_test]
-async fn sqlite_snapshot_cad_parent_actual_native_declaration_routes_queryable_files(){
- semio_plugin::PluginBuilder::<_, SqliteApps>::new("cad").label(semio_plugin::LocalizedLabel::native("CAD owned SQLite", "Eigenes CAD-SQLite")).version("0.0.1").package_id("semio:cad").artifact(semio_s_artifact_cad_cad::declaration().unwrap()).try_build().unwrap();let codec=store::os_store::codec_registry::document_codec(semio_s_artifact_cad_cad_model::snapshot::CAD_DOCUMENT_SCHEMA).await.unwrap().unwrap();assert!(codec.snapshot_sqlite.is_some());let expected=fixture();
- for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{let bytes=async{let original_file_dialect=&dialect();let original_file_input=&expected;let original_file_encoding=encoding;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_decoding(store::io::testing::ORIGINAL_FILE_CALLER,original_file_limits,original_file_progress,async|sqlite_control,native_owner|store::io::io_mechanism::io_export_sqlite_snapshot(original_file_dialect,original_file_input,original_file_encoding,sqlite_control,native_owner).await).await}.await.unwrap().value;assert!(bytes.starts_with(b"SQLite format 3\0"));let actual=async{let original_file_dialect=&dialect();let original_file_input=&bytes;let original_file_limits=SqliteDatabaseLimits::default();let original_file_progress:&mut dyn FnMut(store::sqlite_snapshot::SqliteSnapshotProgress)->bool=&mut |_|true;store::io::testing::with_snapshot_file_encoding(store::io::testing::ORIGINAL_FILE_CALLER,original_file_limits,original_file_progress,async|sqlite_control,native_owner|store::io::io_mechanism::io_import_sqlite_snapshot::<CadSnapshot>(original_file_dialect,original_file_input,sqlite_control,native_owner).await).await}.await.unwrap().value;assert_eq!(actual,expected);}
-}
-
 #[test]
 fn sqlite_snapshot_cad_paged_text_census_uses_complete_utf8_bytes() {
     let corpus: serde_json::Value = serde_json::from_str(std::fs::read_to_string(fixture_path!("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧵️paged-text.json")).expect("../../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🧵️paged-text.json").leak()).unwrap();

@@ -1,0 +1,245 @@
+{
+ "name": "properties-on-created",
+ "hand": "New node gets a.v + k = 11.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "v": 1
+    }
+   },
+   {
+    "id": "b",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "v": 2
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "e",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {
+     "v": 7
+    }
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "kind": "B",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "kind": "B",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "z",
+     "kind": "Z",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [
+   {
+    "var": "z",
+    "property": "v",
+    "value": {
+     "binary": {
+      "operator": "add",
+      "left": {
+       "property": {
+        "var": "x",
+        "property": "v"
+       }
+      },
+      "right": {
+       "parameter": "k"
+      }
+     }
+    },
+    "text": "x.v + $k"
+   }
+  ],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {
+  "k": 10
+ },
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {
+     "f": "e"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a",
+       "y": "b"
+      },
+      "edges": {
+       "f": "e"
+      }
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "v": 1
+      }
+     },
+     {
+      "id": "b",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "v": 2
+      }
+     },
+     {
+      "id": "z-1",
+      "kind": "Z",
+      "name": "",
+      "x": 80.0,
+      "y": 80.0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "v": 11.0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {
+       "v": 7
+      }
+     }
+    ]
+   }
+  }
+ }
+}

@@ -30,3 +30,6 @@ semio-framework = { path = "../../../../../../../../../../../../../../../🧰️
 serde_json = { workspace = true }
 semio-s-artifact-stdio-pdf-test-oracle = { path = "../../../../../../../../../../🔮️oracles/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests = { path = "../../../../../../🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust", features = ["testkit"] }
+
+[dev-dependencies]
+semio-framework-async-macros = { workspace = true }

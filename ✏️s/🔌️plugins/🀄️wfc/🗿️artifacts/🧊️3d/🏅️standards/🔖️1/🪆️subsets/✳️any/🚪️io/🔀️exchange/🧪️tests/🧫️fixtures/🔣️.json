@@ -21,5 +21,13 @@
       { "name": "b:tetra", "triangles": 4, "min": [3.0, 0.0, 0.0], "max": [4.0, 3.0, 2.0], "volume": 1.0, "color": [0, 0, 255] }
     ],
     "unsolved": 1
-  }
+  },
+  "refused": [
+    {"code": "wfc3d.import.encoding", "name": "problem.json", "params": {}, "bytes": [255, 254]},
+    {"code": "wfc3d.import.extension", "name": "tile.obj", "params": {"file": "tile.obj"}, "text": "v 0 0 0"},
+    {"code": "wfc3d.import.json", "name": "problem.json", "params": {}, "text": "not json"},
+    {"code": "wfc3d.import.text", "name": "problem.txt", "params": {}, "text": "not a document"},
+    {"code": "wfc3d.import.document", "name": "problem.json", "params": {"schema": "s.other"}, "set": {"schema": "s.other"}},
+    {"code": "wfc3d.import.member", "name": "problem.json", "params": {"member": "surprise"}, "set": {"surprise": 1}}
+  ]
 }

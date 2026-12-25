@@ -78,7 +78,7 @@ test("an activation factory requests encoded cores through the generated shard l
   const start = worker.indexOf("const coreModules = new ShardCoreModules(");
   const end = worker.indexOf("const coreModuleHolder", start);
   assert.ok(start >= 0 && end > start);
-  const compile = evaluateGeneratedSourceV1(worker.slice(start, end), "coreModules.compile", { ShardCoreModules: class {
+  const compile = evaluateGeneratedSourceV1(worker.slice(start, end), "coreModules.compile", { packedCores: { load: async () => null }, coreMemoryGrants: new Map(), ShardCoreModules: class {
     readonly compile: (url: string) => Promise<WebAssembly.Module>;
     constructor(compile: (url: string) => Promise<WebAssembly.Module>) {this.compile=compile;}
   } });

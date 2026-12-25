@@ -298,6 +298,15 @@ export function predictPeakBytesV1(peaks: readonly number[], cold: Readonly<{ kl
   return cold.component.length < policy.componentColdMinimumRows ? cold.lean ? policy.componentLeanFinalBytes : policy.componentFinalBytes : Math.max(Math.ceil(policy.headroom * quantileR7V1(cold.component, policy.componentColdQuantile)), policy.floorBytes);
 }
 
+/** 🧢️ The cold forecast of a never measured metadata unit held to what its class has ever needed: at most `headroom` over the largest metadata peak, once `componentColdMinimumRows` are measured. Every other unit keeps `predicted`.
+ * @see ./🧪️tests/🧊️cold-ceiling/🔣️.json */
+export function classCeilingBytesV1(key: string, predicted: number, history: ReadonlyMap<string, readonly Readonly<{ peakRssBytes: number }>[]>): number {
+  const policy = ADMISSION_POLICY_V1;
+  if (!key.endsWith("|metadata")) return predicted;
+  const peaks = [...history].filter(([other]) => other.endsWith("|metadata")).flatMap(([, rows]) => rows.map((row) => row.peakRssBytes));
+  return peaks.length < policy.componentColdMinimumRows ? predicted : Math.min(predicted, Math.max(Math.ceil(policy.headroom * peaks.reduce((highest, peak) => Math.max(highest, peak), 0)), policy.floorBytes));
+}
+
 /** 🛠️ Predicted peak resident bytes of one post-link tool run, which is also its capacity grant: the peaks recorded for a comparable input (`max(headroom × p95, floor)` like a compile unit, never below the base of the tool), else the cold grant of the tool for its input size (`PostLinkPolicyV1`), which the post-link budget of the worker class bounds. A recorded peak is never capped: a tool that really needs more is queued and refused like a unit that needs more.
  * @see ./🛠️post-link/🟦️.ts */
 export function predictPostLinkBytesV1(peaks: readonly number[], tool: PostLinkToolV1, inputBytes: number): number {
@@ -1040,7 +1049,8 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     const sibling = history.length || componentFinal ? [] : admissionSiblingHistoryV1(key, lines, options.history, options.localHistory, externalSourceV1(request.source));
     const ownRows = componentFinal && !history.length ? (options.history.get(key) ?? []).filter(trustedObservationV1) : [], cold = !history.length && !sibling.length && !componentFinal;
     const forecast = predictPeakBytesV1((history.length ? history : sibling.length ? sibling : ownRows).map((row) => row.peakRssBytes), { kloc: cold ? kloc : 0, component: componentFinal ? componentPeaks.get(componentPeakKey)! : null, lean: ["off", "false"].includes(unitKeyLtoV1(key) ?? ""), external: externalSourceV1(request.source), budgetBytes: cold ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : undefined });
-    const recorded = recordedUnitPeakBytesV1(request), predicted = !history.length && strictNativeLinkV1(request) ? Math.max(forecast, recorded === undefined ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : predictPeakBytesV1([recorded], { kloc: 0, component: null })) : forecast;
+    const sized = cold ? classCeilingBytesV1(key, forecast, options.history) : forecast;
+    const recorded = recordedUnitPeakBytesV1(request), predicted = !history.length && strictNativeLinkV1(request) ? Math.max(sized, recorded === undefined ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : predictPeakBytesV1([recorded], { kloc: 0, component: null })) : sized;
     const coldWarning = history.length || sibling.length || componentFinal || coldWarned.has(key) ? null : coldBudgetWarningV1(ADMISSION_POLICY_V1.unitCeiling, key, predicted);
     if (coldWarning) { coldWarned.add(key); options.log?.(`[native-build] ${coldWarning}`); }
     progress.stage = "warden";

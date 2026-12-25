@@ -1,5 +1,5 @@
-//! ↩️ The prior allowed colours of exactly the pixels the edit changes, then the pins it releases: the restrictions are back
-//! before the pins.
+//! ↩️ The pins the edit releases, then the prior allowed colours of exactly the pixels it changes: an inverse list is applied
+//! back to front, so the restrictions are back before the pins.
 use crate::schema::snapshot::{pack_words, packed_word, pin_word, releases_pin, restricted_colors, set_word, surviving_colors, takes_set, BitmapSnapshot, PIXEL_KEEP};
 
 pub fn inverse<Op>(payload: &super::RestrictPixels, base: &BitmapSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
@@ -26,11 +26,11 @@ where
         });
     }
     let mut steps = Vec::new();
-    if !sets.is_empty() {
-        steps.push(crate::schema::mutations::restrict_pixels::restrict_pixels(super::RestrictPixels { sets, cells: pack_words(&cells), ..payload.clone() }));
-    }
     if pins.iter().any(|word| *word != PIXEL_KEEP) {
         steps.push(crate::schema::mutations::restore_pins::restore_pins(crate::schema::mutations::restore_pins::RestorePins { x: rect.x, y: rect.y, width: rect.width, height: rect.height, pins: pack_words(&pins) }));
+    }
+    if !sets.is_empty() {
+        steps.push(crate::schema::mutations::restrict_pixels::restrict_pixels(super::RestrictPixels { sets, cells: pack_words(&cells), ..payload.clone() }));
     }
     Ok(steps)
 }

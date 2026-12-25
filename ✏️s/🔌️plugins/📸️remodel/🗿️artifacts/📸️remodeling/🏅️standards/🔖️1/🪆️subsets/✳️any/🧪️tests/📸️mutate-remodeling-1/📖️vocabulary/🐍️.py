@@ -50,6 +50,10 @@ TAGS = {
     "append-content": "appendContent",
     "remove-content": "removeContent",
     "commit-reconstruction": "commitReconstruction",
+    "set-frame-prior": "setFramePrior",
+    "discard-frame-prior": "discardFramePrior",
+    "update-placement": "updatePlacement",
+    "update-region": "updateRegion",
 }
 
 PARAMS_KEY = {
@@ -79,6 +83,13 @@ RESULT_ARG = dict(RESULT_SLOT, **{"replace-mesh-result": "mesh"})
 DURABLE_CHUNK_RAW_BYTES = 4096
 RASTER_CONTENT_BYTES = 1_114_112
 U64_MAX = (1 << 64) - 1
+
+# 📍️ The placement a document holds while it states none: it moves no point.
+IDENTITY_PLACEMENT = {
+    "scale": {"bits": "3ff0000000000000"},
+    "rotationWxyz": [{"bits": "3ff0000000000000"}, {"bits": "0000000000000000"}, {"bits": "0000000000000000"}, {"bits": "0000000000000000"}],
+    "translation": [{"bits": "0000000000000000"}, {"bits": "0000000000000000"}, {"bits": "0000000000000000"}],
+}
 
 # 📏 Each durable content kind's envelope: the most raw bytes and leaves one entry may hold.
 CONTENT_ENVELOPE = {"sparse": (512 * 12, 2), "mesh": (87_552 + 30, 30), "image": (RASTER_CONTENT_BYTES, 272)}
@@ -149,6 +160,14 @@ def _find(items, item_id, key="id"):
     index = _index_of(items, item_id, key)
     assert index >= 0, f"no member with {key}={item_id!r} among {[i.get(key) for i in items]!r}"
     return index, items[index]
+def referenced_assets(prior):
+    """🔗️ Every asset id a frame prior names: its frame, then depth, depth confidence and mask."""
+    depth = prior.get("depth") or {}
+    mask = prior.get("mask") or {}
+    named = [prior["assetId"], depth.get("assetId"), depth.get("confidenceAssetId"), mask.get("assetId")]
+    return [asset_id for asset_id in named if asset_id is not None]
+
+
 def ordered_index(items, key_value, key_of) -> int:
     """🔢️ Where a member with this key belongs in a collection held in ascending key order. Every
     keyed collection in this document is ordered — ids for streams, cameras, rig entries and ground

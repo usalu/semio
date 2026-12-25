@@ -28,7 +28,13 @@ export function ringAreaSquareMetres(ring: readonly MapLonLat[]): number {
   return Math.abs((sum * EQUATORIAL_EARTH_RADIUS_METRES ** 2) / 2);
 }
 
-const number = (value: number, locale: string, digits: number): string => new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(value);
+const formats = new Map<string, Intl.NumberFormat>();
+function number(value: number, locale: string, digits: number): string {
+  const key = `${locale}/${digits}`;
+  let format = formats.get(key);
+  if (!format) formats.set(key, (format = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })));
+  return format.format(value);
+}
 
 /** 🔤️ Whole metres below one kilometre, else kilometres with two decimals. */
 export function formatLength(metres: number, locale: string): string {
@@ -40,8 +46,12 @@ export function formatArea(squareMetres: number, locale: string): string {
   return squareMetres < 1_000_000 ? `${number(squareMetres, locale, 0)} m²` : `${number(squareMetres / 1_000_000, locale, 2)} km²`;
 }
 
-/** 🧭️ `"lat, lon"` with five decimals, the same in every language. */
-export const formatCoordinate = ([lon, lat]: MapLonLat): string => `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+/** 🧭️ Latitude then longitude with five decimals in `locale`, split by `;` where the comma is the decimal mark. */
+export function formatCoordinate([lon, lat]: MapLonLat, locale: string): string {
+  const number = new Intl.NumberFormat(locale, { useGrouping: false, minimumFractionDigits: 5, maximumFractionDigits: 5 });
+  const latitude = number.format(lat);
+  return `${latitude}${latitude.includes(",") ? ";" : ","} ${number.format(lon)}`;
+}
 
 /** 📐️ The longest 1, 2 or 5 times a power of ten metres that fits into `maxPx`, with its width and text. */
 export function scaleBar(metresPerPixel: number, maxPx: number, locale: string): { metres: number; widthPx: number; text: string } | null {

@@ -1,0 +1,31 @@
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+@@ -247,7 +247,7 @@
+ }
+ 
+ export interface RemodelingMesh {
+-  mesh: RemodelingMeshChild;
++  geometry: BlobReference | null;
+   source: MeshSource;
+   textureAssetId: string | null;
+   watertight: WatertightReportSnapshot | null;
+@@ -256,15 +256,13 @@
+ export type Float32Buffer = { readonly kind: "inline"; readonly values: readonly Binary32[] } | { readonly kind: "content"; readonly contentId: string; readonly chunkCount: bigint };
+ export type ByteBuffer = Uint8Array;
+ export interface SparseCloud {
+-  points: Float32Buffer;
+-  colors: ByteBuffer | null;
++  geometry: BlobReference;
++  pointCount: number;
+ }
+ 
+ export interface DenseCloud {
+-  positions: Float32Buffer;
+-  colors: ByteBuffer | null;
+-  confidence: Float32Buffer | null;
+-  classification: ByteBuffer | null;
++  geometry: BlobReference;
++  pointCount: number;
+ }
+ 
+ export interface CameraTrajectory {

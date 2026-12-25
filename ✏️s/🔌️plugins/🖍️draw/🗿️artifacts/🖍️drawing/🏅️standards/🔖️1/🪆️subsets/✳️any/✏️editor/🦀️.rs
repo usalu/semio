@@ -334,11 +334,53 @@ pub fn drawing_vector_out_port() -> semio_framework::MediaPortSpec {
 /// retained geometry owner and the bytes from the one job-driven SVG writer, so there is exactly one SVG renderer.
 pub fn drawing_vector_media(plan: Option<&semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan>, document: &DrawingSnapshot) -> Result<Media, MediaError> {
     let fail = |message: String| MediaError::Payload("vector:out".into(), message);
-    let plan = plan.ok_or_else(|| fail("the drawing scene is still preparing".into()))?;
+    let prepared;
+    let plan = match plan {
+        Some(plan) => plan,
+        None => {
+            prepared = prepare_vector_plan(document).map_err(fail)?;
+            &prepared
+        }
+    };
     let nodes = semio_s_artifact_draw_drawing_scene::view::nodes(plan, None).map_err(|error| fail(error.to_string()))?;
     let [x1, y1, x2, y2] = semio_s_artifact_draw_drawing_scene::view::bounds(document.artboard.as_ref(), &nodes);
     let svg = svg_from_plan(plan.clone(), [x1, y1, (x2 - x1).max(1.0), (y2 - y1).max(1.0)]).map_err(fail)?;
     Ok(Media { media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, payload: MediaPayload::Structured { schema: "2d.drawing".into(), json: svg } })
+}
+
+/// 🧱️ Prepares the vector plan of a drawing no mounted window has rendered, in finite turns, and retires the job's owners.
+fn prepare_vector_plan(document: &DrawingSnapshot) -> Result<semio_s_artifact_draw_drawing_scene::preparation::DocumentScenePlan, String> {
+    use semio_framework_pixels::{BlockingTurns, EffectTurns};
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_framework_value_persistent::work::RetainedWorkLedger;
+    use semio_s_artifact_draw_drawing_scene::preparation::DocumentVectorJob;
+    let authority = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
+    let mut job = DocumentVectorJob::new(document, Default::default(), Default::default()).map_err(|error| error.to_string())?;
+    let mut done = false;
+    for _ in 0..1_000_000 {
+        let progress = BlockingTurns::new(1 << 24)
+            .turn(authority, |effect| job.advance(4096, &mut RetainedWorkLedger::new(authority), effect))
+            .map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())?;
+        if progress.done {
+            done = true;
+            break;
+        }
+    }
+    let (mut closing, plan) = job.into_retirement();
+    for _ in 0..2_000_000 {
+        if closing.terminal_is_empty() {
+            break;
+        }
+        let body = authority.maximum_copy_bytes;
+        let demand = closing.next_demand(body).map_err(|error| error.to_string())?;
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        BlockingTurns::new(1 << 24).turn(grant, |effect| drop(closing.close_step(body, effect))).map_err(|error| error.to_string())?;
+    }
+    if !closing.terminal_is_empty() {
+        return Err("the drawing scene did not retire".into());
+    }
+    plan.filter(|_| done).ok_or_else(|| "the drawing scene did not finish preparing".to_string())
 }
 
 /// 🧵️ Runs the work-granted SVG writer over a completed plan, then drains its physical page owners under exact grants.
@@ -432,3 +474,16 @@ pub mod clipboard_job {
 
 #[path="🪆️child/🦀️.rs"]
 pub mod child_editor;
+
+#[cfg(test)]
+mod vector_media_laws {
+    use super::*;
+
+    /// 🖼️ LAW: a drawing no window has rendered still exports its vector media.
+    #[test]
+    fn a_drawing_without_a_rendered_window_exports_its_vector_media() {
+        let document = semio_s_artifact_draw_drawing_model::default_drawing_document("empty", None);
+        let media = drawing_vector_media(None, &document).expect("vector media");
+        assert!(matches!(&media.payload, MediaPayload::Structured { json, .. } if json.contains("<svg")));
+    }
+}

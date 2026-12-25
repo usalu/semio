@@ -4,6 +4,8 @@
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as vcs;
+extern crate semio_os_kernel as protocol;
+extern crate protocol as replication;
 extern crate semio_framework_value_derive as value_derive;
 
 #[path = "."]
@@ -35,6 +37,8 @@ pub mod standards {
                         #[path = "../../🧬️schema/🧬️mutations/🧰️support/🦀️.rs"]
                         pub mod support;
                     }
+                    #[path = "../../../../../../🔨️modules/🔌️rule-text/🦀️.rs"]
+                    pub mod expression;
                     #[path="../../🧬️schema/🌳️typed/📜️rule/🦀️.rs"]
                     pub mod rule;
                 }

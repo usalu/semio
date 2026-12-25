@@ -21,7 +21,7 @@ fn ui_error(code: &'static str) -> PluginAssemblyError {
 
 /// ✏️ The revision-guarded whole-document replacement of one page's text.
 pub fn replace_page_text_command() -> CommandDefinition {
-    let mut definition = CommandDefinition::bounded_catalog("replace-page-text", LocalizedLabel::native("Replace Page Text", "Seitentext ersetzen"), "document", ActionKind::Mutation).with_args(vec![ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required(), ActionArgDef::target_revision("revision", LocalizedLabel::native("Revision", "Revision")).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()]);
+    let mut definition = CommandDefinition::bounded_catalog("replace-page-text", LocalizedLabel::native("Replace Page Text", "Seitentext ersetzen"), "document", ActionKind::Mutation).destructive().describe(LocalizedLabel::native("Replaces the whole Unicode text of the addressed page with the given text when the revision still matches, and inserts the text at the top of the page when the page has no editable text.", "Ersetzt den gesamten Unicodetext der adressierten Seite durch den angegebenen Text, sofern die Revision noch übereinstimmt; hat die Seite keinen bearbeitbaren Text, wird der Text oben auf der Seite eingefügt.")).with_args(vec![ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required(), ActionArgDef::target_revision("revision", LocalizedLabel::native("Revision", "Revision")).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).required()]);
     definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
     definition
 }

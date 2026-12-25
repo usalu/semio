@@ -370,6 +370,12 @@ members = [
     "🧪️tests/🔬️bin-unit/🧰️testkit/📦️packages/🦀️rust",
     "🧪️tests/🗂️artifact-root/📦️packages/🦀️rust",
     "🧪️tests/🧩️component-codecs/🏛️laws/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/🪺️nest/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust",
 ]
 exclude = [
     "**/🏅️standards/**",
@@ -390,6 +396,12 @@ edition = "2021"
 rust-version = "1.95"
 
 [workspace.dependencies]
+semio-hub-nest = { path = "🧩️compositions/🪺️nest/📦️packages/🦀️rust" }
+semio-hub-nest-apps = { path = "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust" }
+semio-hub-nest-nest2d-registration = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust" }
+semio-hub-nest-nest2d-editor-app = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust" }
+semio-hub-nest-nest2d-viewer-app = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/👁️viewer/📦️packages/🦀️rust" }
+semio-s-artifact-nest-2d = { path = "../✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🦀️rust" }
 semio-hub-draw-editor-app = { path = "🧩️compositions/🖍️draw/🗃️apps/✏️editor/📦️packages/🦀️rust" }
 semio-hub-draw-viewer-app = { path = "🧩️compositions/🖍️draw/🗃️apps/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-fem-2d-editor-app = { path = "🧩️compositions/🏗️fem/🗃️apps/◻️2d/✏️editor/📦️packages/🦀️rust" }

@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/set-frame-prior/schema.json",
+  "title": "SetFramePrior",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "prior"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setFramePrior"
+    },
+    "prior": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/FramePrior",
+      "title": "FramePrior",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Capture Facts",
+          "de": "Aufnahmedaten"
+        },
+        "description": {
+          "en": "Everything the capture states about one frame; replaces an earlier record of that frame.",
+          "de": "Alles, was die Aufnahme zu einem Bild angibt; ersetzt einen früheren Eintrag dieses Bildes."
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

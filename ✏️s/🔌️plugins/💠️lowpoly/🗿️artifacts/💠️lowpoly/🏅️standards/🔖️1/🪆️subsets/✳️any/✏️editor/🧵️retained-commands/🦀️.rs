@@ -95,7 +95,6 @@ pub(super) const LOWPOLY_MIGRATED_TOOL_IDS: &[&str] = &[
     "fillHoles",
     "bridge",
     "recalculateNormals",
-    "selectAll",
     "selectNone",
     "selectInvert",
     "selectGrow",
@@ -142,7 +141,7 @@ pub(super) fn lowpoly_command_disposition(tool_id: &str) -> Option<LowpolyComman
     Some(match tool_id {
         "moveObjectOrder" | "setObjectTransform" | "alignObjects" | "distributeObjects" | "groupObjects" | "ungroupObjects" | "renameGroup" => LowpolyCommandDisposition::Artifact,
         "selectGroup" => LowpolyCommandDisposition::HostOnly,
-        "selectAll" | "selectNone" | "selectInvert" | "selectGrow" | "selectShrink" | "selectLoop" | "selectRing" | "selectLinked" | "selectSimilar" => LowpolyCommandDisposition::HostOnly,
+        "selectNone" | "selectInvert" | "selectGrow" | "selectShrink" | "selectLoop" | "selectRing" | "selectLinked" | "selectSimilar" => LowpolyCommandDisposition::HostOnly,
         "knife" | "knifePath" | "fillHoles" | "bridge" | "recalculateNormals" | "joinObjects" | "separateSelection" | "setObjectOrigin" | "applyTransform" => LowpolyCommandDisposition::ArtifactTransient,
         "patchObject" | "addPaintLayer" | "paintLayer" | "paintFill" | "fillBucket" | "translateSelection" | "rotateSelection" | "scaleSelection" => LowpolyCommandDisposition::Artifact,
         "extrude" | "inset" | "bevel" | "loopCut" | "subdivide" | "triangulate" | "mirror" | "decimate" | "flipFaces" | "merge" | "dissolve" | "snap" | "toggleSmooth" | "unwrapActive" | "markUvSeam" | "clearSeam" | "deleteSelection" => LowpolyCommandDisposition::ArtifactTransient,
@@ -205,7 +204,6 @@ pub(super) fn lowpoly_command_admitted(command: &LowpolyCommand, snapshot: &Lowp
             LowpolyCommand::FillHoles(_) => true,
             LowpolyCommand::Bridge(_) => true,
             LowpolyCommand::RecalculateNormals(_) => true,
-            LowpolyCommand::SelectAll(_) => true,
             LowpolyCommand::SelectNone(_) => true,
             LowpolyCommand::SelectInvert(_) => true,
             LowpolyCommand::SelectGrow(_) => true,
@@ -519,7 +517,6 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::FillHoles(payload) => threaded!(|doc, cfg, ctx| fill_holes::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::Bridge(payload) => threaded!(|doc, cfg, ctx| bridge::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::RecalculateNormals(payload) => threaded!(|doc, cfg, ctx| recalculate_normals::handle(payload, doc, cfg, ctx)),
-        LowpolyCommand::SelectAll(payload) => read_threaded!(|doc, cfg, ctx| select_all::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::SelectNone(payload) => read_threaded!(|doc, cfg, ctx| select_none::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::SelectInvert(payload) => read_threaded!(|doc, cfg, ctx| select_invert::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::SelectGrow(payload) => read_threaded!(|doc, cfg, ctx| select_grow::handle(payload, doc, cfg, ctx)),
@@ -804,6 +801,12 @@ impl ArtifactOwnedToolJobFactory for LowpolyImportJobFactory {
     ];
 }
 
+/// ⚖️ A tool without a publication contract stops the plugin at its start, so it stops the build here.
+const _: () = {
+    assert!(<LowpolyCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.len() == LOWPOLY_MIGRATED_TOOL_IDS.len(), "every retained tool states its publication lanes");
+    assert!(<LowpolyImportJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS.len() == LOWPOLY_IMPORT_TOOL_IDS.len(), "every import tool states its publication lanes");
+};
+
 impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
     type Owner = EditorApp<LowpolyPlayApp>;
     const TOOL_IDS: &'static [&'static str] = LOWPOLY_MIGRATED_TOOL_IDS;
@@ -840,7 +843,6 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "fillHoles", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "bridge", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "recalculateNormals", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "selectAll", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "selectNone", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "selectInvert", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "selectGrow", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
@@ -851,6 +853,12 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "selectSimilar", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleObjectHidden", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleObjectLocked", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "isolateSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "showAllObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "groupObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "ungroupObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "renameGroup", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "selectGroup", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "moveObjectOrder", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "joinObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "separateSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },

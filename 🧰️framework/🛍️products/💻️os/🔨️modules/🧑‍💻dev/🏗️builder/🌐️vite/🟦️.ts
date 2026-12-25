@@ -21,6 +21,7 @@ import { semioBlobVitePlugin } from "../../🔌️vite-plugins/🫧️blob-vite-
 import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVitePlugins } from "../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 import { semioAgentCredentialInstallVitePlugin } from "../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
+import { omittedEnginesV1, omittedEnginesVitePluginV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
 import {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
 export {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
@@ -35,10 +36,10 @@ const configDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const playDir = path.resolve(configDir, "../..");
 const repoRoot = path.resolve(playDir, "../../../../..");
 /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1 }) {
+export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
 const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
-const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
+const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
 const sourceEngineFacet=frameworkOsEngineFacetV1(options.browserSessionFactories);
 
 const renderer = process.env.SEMIO_RENDERER ?? "react";
@@ -52,9 +53,11 @@ if (options.sourceCut !== undefined && (sourceCut === undefined || options.sourc
 const cutDemand = sourceCut === undefined ? undefined : (await import(new URL("../../🔌️vite-plugins/🚀️activation-vite-plugin/📨️demand/🟦️.ts",import.meta.url).href)).requireCutDemandV1(semioRuntimeChannelV1("semio-component-demand-v1"));
 const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
 const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
-const productsRoot = sourceCut === undefined ? products : (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href)).sourceCutProductsRootV1(products, sourceCut);
+const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
+const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
 const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
-const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
+const omittedEngines=omittedEnginesV1(options.engines);
+const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
 const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
@@ -204,6 +207,7 @@ return {
     watch: null,
   },
   plugins: [
+      omittedEnginesVitePluginV1(omittedEngines),
       ...ownedSourceVitePlugins(repoRoot, process.env.SEMIO_OWNED_SOURCE_SNAPSHOT),
       ...(lazyPuzzle?[lazyPuzzle]:[]),
       managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
@@ -234,7 +238,7 @@ return {
     ...(command === "serve" && plugin === "layout" && profile === "release" && cutChannel && sourceCut ? [preparedLayoutListenerPluginV1(cutChannel.secret,{sourceDigest:sourceCut.sourceDigest,activation:activated ?? (()=>{throw Error("Layout activation receipt required");})(),...process.env.S_HUB_URL ? {hubOrigin:process.env.S_HUB_URL} : {}})] : []),
     ...(command === "serve" && process.env[OWNED_CAD_SERVE_NONCE_ENV_V1] ? [ownedCadServeReceiptPluginV1(process.env[OWNED_CAD_SERVE_NONCE_ENV_V1]!,renderer,activated ?? (()=>{throw Error("CAD activation receipt required");})())] : []),
     ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, extensionGate, playRoot: playDir, supportFontRoot: fontsDir, sharedReceiptDirectory: path.join(runtimeRoot, "activation"), moduleRoot: pluginModulesDir, ...(cutDemand && cutData ? {cutDemand,cutSourceRoot:cutData.sourceRoot} : {}), ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, mutate: work => extensionGate!.write(work), streams: devStreamMuxServer })] : []),
-    ...semioAssetsVitePlugin(repoRoot),
+    ...(options.referencedAssets ? semioReferencedAssetsVitePlugin(repoRoot) : semioAssetsVitePlugin(repoRoot)),
     ...(productionComponents ? [productionBrowserArtifactsVitePlugin(repoRoot, productionComponents)] : staticDirMountVitePlugins(repoRoot, [
       ...pluginModuleDirNames.map((name) => ({ kind: "static-dir" as const, route: `${MODULE_PLUGIN_ROUTE}/${name}`, root: path.relative(repoRoot, path.join(pluginModulesDir, name)) })),
       { kind: "static-dir", route: `${MODULE_PLUGIN_ROUTE}/${MODULE_VENDOR_DIRECTORY}`, root: path.relative(repoRoot, fontsDir) },

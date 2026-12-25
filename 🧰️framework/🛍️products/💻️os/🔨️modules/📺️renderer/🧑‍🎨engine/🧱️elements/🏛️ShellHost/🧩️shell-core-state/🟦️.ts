@@ -154,6 +154,10 @@ export type ShellForwardSlots = {
     exportDocumentArchive: () => Promise<void>;
     importDocumentArchive: () => Promise<void>;
     saveNaturalFile: () => Promise<void>;
+    newDocument: () => Promise<void>;
+    saveDocument: () => Promise<string | null>;
+    showDocuments: () => void;
+    renameCurrentDocument: () => Promise<void>;
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
     openNaturalFile: (dropped?: File) => Promise<void>;
     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
@@ -169,7 +173,7 @@ export type ShellForwardSlots = {
   tutorialClockRef: RefObject<TutorialClock | null>;
   isViewerReadOnlyFault: (error: unknown) => boolean;
   isMutationRejectedFault: (error: unknown) => boolean;
-  showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void;
+  showTransientNotice: (message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => void;
   showMutationRejectedNotice: (fault: Fault) => void;
 };
 
@@ -488,6 +492,7 @@ export function useShellCoreState({
   const contributorPassesRef = useRef<Map<string, symbol>>(new Map());
   const externalSlotNodesRef = useRef<Map<string, BuiltNode>>(new Map());
   const layoutSeedKeyRef = useRef<string | null>(null);
+  const layoutCarryRef = useRef<string | null>(null);
   const extraWindowCounterRef = useRef(0);
   const [shellContextMenu, setShellContextMenu] = useState<{ readonly x: number; readonly y: number; readonly items: readonly ContextMenuItem[] } | null>(null);
   const extraWindowInstancesRef = useRef<readonly ExtraWindowInstance[]>([]);
@@ -687,7 +692,7 @@ export function useShellCoreState({
     tutorialDeviated, uiNamedLayouts, commitUiPreferenceRef, syncBackboneUri, syncCardKind, syncDraftPath,
     syncStatusByDocumentId, mergePolicy, selectedConflictId, inferencePortRuntimeKey, inferencePort,
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
-    spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef,
+    spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef,
     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
     awaitOperationSettle, sessionWorkRef, documentLoadGateRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,

@@ -215,6 +215,14 @@ macro_rules! bim_label_rows_model {
     field_overhang: "Overhang", "Überstand";
     field_shape: "Shape", "Form";
     field_flight: "Flight", "Lauf";
+    field_flight_shape: "Flight shape", "Laufform";
+    field_flight_turn: "Turn side", "Drehrichtung";
+    field_flight_split: "Share of risers in the first flight", "Anteil der Steigungen im ersten Lauf";
+    field_flight_gap: "Well between the flights (m)", "Treppenauge zwischen den Läufen (m)";
+    choice_straight: "Straight", "Gerade";
+    choice_l_turn: "L turn", "Viertelgewendelt mit Podest";
+    choice_u_turn: "U turn", "Halbgewendelt mit Podest";
+    choice_spiral: "Spiral", "Wendeltreppe";
     field_post_spacing: "Post spacing", "Pfostenabstand";
     field_path: "Path", "Verlauf";
     field_landing_start: "Foot landing (m)", "Antrittspodest (m)";
@@ -233,6 +241,7 @@ macro_rules! bim_label_rows_model {
     field_compliant: "Complies with its limit", "Hält den Grenzwert ein";
     choice_left: "Left", "Links";
     choice_right: "Right", "Rechts";
+    field_color: "Colour", "Farbe";
     field_density: "Density", "Dichte";
     field_layers: "Layers", "Schichten";
     field_panes: "Panes", "Scheiben";

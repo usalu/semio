@@ -60,7 +60,7 @@ fn assert_settled(json: &str, what: &str) {
 /// 🧱️ Adds a solid of `size` metres square on the settled Demo, so its results own a mesh a few thousand tetrahedra large.
 async fn add_slab(app: &mut Fem3dApp, size: f64, mesh_size: f64) {
     let material = app.snapshot().expect("snapshot").materials[0].id.as_str().to_owned();
-    dispatch(app, Fem3dCommand::AddSolid(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 10.0, y: 0.0, width: size, depth: size, height: 1.0, material_id: material, base_z: None, layers: None, mesh_size: Some(mesh_size), axis: None })).await;
+    dispatch(app, Fem3dCommand::AddSolid(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { name: None, outline: None, holes: None, x: 10.0, y: 0.0, width: size, depth: size, height: 1.0, material_id: material, base_z: None, layers: None, mesh_size: Some(mesh_size), axis: None })).await;
 }
 
 /// 📏️ One session: the Forest baseline, then the Demo with a slab solved Static, Modal and Buckling, then the Forest again, then the Demo again. Answers the live owner MiB after each step, relative to the thread's heap before the app.

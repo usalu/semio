@@ -79,7 +79,6 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
     semio_plugin::ArtifactDeclaration::builder(definition()?)
         .schema(crate::schema::energy_model_artifact_schema_descriptor())
         .snapshot_inference::<crate::inferences::EnergyModelInference, _>(crate::inferences::energy_model_artifact_inference_descriptor())
-        .inference_services([semio_s_artifact_energy_model_session::energy_simulation_inference_service()])
         .composers(crate::io::io_registry::entries())
         .languages(pilot_languages())
         .document_codec_bare::<EnergyModelSnapshot, EnergyModelMutation>(ENERGY_MODEL_DOCUMENT_SCHEMA, Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") })

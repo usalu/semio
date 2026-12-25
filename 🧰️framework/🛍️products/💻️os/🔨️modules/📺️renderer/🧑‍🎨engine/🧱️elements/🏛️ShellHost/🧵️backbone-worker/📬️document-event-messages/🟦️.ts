@@ -2,6 +2,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
+import { guestEditReplaysV1 } from "../../🚑️guest-recovery/🟦️.ts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { decodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { DocumentArchiveFaultError } from "@semio-tech/framework/app-channel";
@@ -19,6 +20,7 @@ import { commandRejectionNoticeV1, appFaultNoticeV1, historyLaneNoticeV1, histor
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { reduceBootstrapUiState, type BootstrapUiState } from "../../🪪️host-bootstrap/🟦️.tsx";
+import { shownSyncStatusV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { canonicalSurfaceId, scopeRuntimeKey } from "../../🔐️identity-binding/🟦️.ts";
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
@@ -99,13 +101,20 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
   const entry = openDocumentSessionsRef.current.get(runtimeKey);
   if (!entry || entry.clientInstanceId !== message.clientInstanceId) return;
   const { event } = message;
-  if (event.kind === "documentArchiveHeld") return;
+  if (event.kind === "documentArchiveHeld" || event.kind === "documentArchiveReplaced") entry.heldArchive = event.archive;
+  if (event.kind === "status") {
+    entry.pendingMutations = event.pendingMutations;
+    entry.unwritten?.status(event.pendingMutations);
+  }
+  const replayUnwritten = (): void => guestEditReplaysV1.deliver(runtimeKey, (edit) => receiveDocumentBackbone(runtimeKey, entry, edit));
+  if (event.kind === "documentArchiveHeld") return guestEditReplaysV1.written(runtimeKey);
   if (event.kind === "status") {
     const status = event;
     notePendingEdits(runtimeKey, status.pendingMutations, status.remote.kind !== "detached");
     noteDocumentActivityV1(entry, { persisted: status.persisted, pendingMutations: status.pendingMutations, remote: status.remote, ...(status.writeFailure === undefined ? {} : { writeFailure: status.writeFailure }) });
     (window as unknown as { semioWgpuHubProjection?: { publishDocumentStatus: (documentKey: string, remote: typeof status.remote | null) => boolean } }).semioWgpuHubProjection?.publishDocumentStatus(runtimeKey, status.remote);
-    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.localOnly === undefined ? {} : { localOnly: event.localOnly }), ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) } });
+    entry.status = { persisted: event.persisted, pendingMutations: event.pendingMutations, remote: event.remote, ...(event.localOnly === undefined ? {} : { localOnly: event.localOnly }), ...(event.writeFailure === undefined ? {} : { writeFailure: event.writeFailure }), ...(event.payloadTransfer === undefined ? {} : { payloadTransfer: event.payloadTransfer }), ...(event.blobUpload === undefined ? {} : { blobUpload: event.blobUpload }) };
+    dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, entry.tooLarge) });
   } else if (event.kind === "presence") {
     const peers = entry.scope === undefined ? [] : scopedPresencePeersV1(message, entry.scope, entry.session.app.dialect ? canonicalSurfaceId(entry.session.app.dialect, entry.session.app.role) : null);
     setPresencePeersByRuntimeKey((current) => {
@@ -150,6 +159,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
         if (outcome === "cancelled" && held()) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
         if (outcome !== "held") return;
         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+        replayUnwritten();
         const discarded = rebootstrapDiscardedSessionsRef.current.get(runtimeKey);
         if (discarded) {
           rebootstrapDiscardedSessionsRef.current.delete(runtimeKey);
@@ -179,7 +189,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
       }
     })();
   } else if (event.kind === "documentArchiveAbsent") {
-    void entry.readBack.absent().catch(error => failDocumentBackbone(runtimeKey, entry, error));
+    void entry.readBack.absent().then(replayUnwritten).catch(error => failDocumentBackbone(runtimeKey, entry, error));
   } else if (event.kind === "commandOutcome") {
     if (event.outcome.kind === "rejected") {
       const notice = commandRejectionNoticeV1(event.outcome);

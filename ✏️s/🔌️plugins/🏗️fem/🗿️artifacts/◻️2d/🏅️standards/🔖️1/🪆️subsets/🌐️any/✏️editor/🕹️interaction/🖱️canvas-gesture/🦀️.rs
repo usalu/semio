@@ -389,7 +389,7 @@ pub fn boundary_pointer_down_mode(owner: (u32, &str), revision: [u8; 32], doc: &
                     distance = d;
                     ambiguous = false;
                     nearest = if topology {
-                        (points.len() > 3).then(|| (region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring, index: vertex, insert: false, point: *point, count: points.len(), previous: points[(vertex + points.len() - 1) % points.len()], next: points[(vertex + 1) % points.len()] })))
+                        (points.len() > 3).then(|| (region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring: ring as u32, index: vertex as u32, insert: false, point: *point, count: points.len() as u32, previous: points[(vertex + points.len() - 1) % points.len()], next: points[(vertex + 1) % points.len()] })))
                     } else {
                         Fem2dBoundaryPointEdit::new(region, ring, vertex, *point).map(|edit| (region.id.clone(), BoundaryGesture::Point(edit)))
                     };
@@ -419,7 +419,7 @@ pub fn boundary_pointer_down_mode(owner: (u32, &str), revision: [u8; 32], doc: &
                         distance = d;
                         ambiguous = false;
                         let inserted = [point[0] + t * (next[0] - point[0]), point[1] + t * (next[1] - point[1])];
-                        nearest = Some((region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring, index: vertex + 1, insert: true, point: inserted, count: points.len(), previous: *point, next })));
+                        nearest = Some((region.id.clone(), BoundaryGesture::Vertex(Fem2dBoundaryVertexEdit { ring: ring as u32, index: (vertex + 1) as u32, insert: true, point: inserted, count: points.len() as u32, previous: *point, next })));
                     } else if nearest.is_some() && (d - distance).abs() < 1e-9 { ambiguous = true; }
                 }
             }
@@ -465,7 +465,7 @@ pub fn boundary_pointer_up(owner: (u32, &str), camera: &Viewport2d, view: &ViewM
             (None, Some(edit))
         },
     };
-    let intent = CanvasBoundaryCommit { document_id: owner.1.to_string(), revision: revision.iter().map(|byte| format!("{byte:02x}")).collect(), change: ChangeRegion { id, patch: Default::default(), transform_boundary: false, boundary_point, boundary_vertex, opening_loop: None } };
+    let intent = CanvasBoundaryCommit { document_id: owner.1.to_string(), revision: revision.iter().map(|byte| format!("{byte:02x}")).collect(), change: ChangeRegion { id, patch: Default::default(), boundary_point, boundary_vertex } };
     Ok(Some(Emit { effects: vec![semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(151), action: "commitCanvasBoundary".into(), args: Some(semio_framework_value::ToValue::to_value(&intent)), delay_ms: 0 }], ..Default::default() }))
 }
 
@@ -562,7 +562,7 @@ pub fn fem2d_marquee_hits(doc: &Fem2dSnapshot, camera: &Viewport2d, method: &str
             let start_px = super::fem2d_layer_to_canvas(camera, start_layer, width, height);
             let end_px = super::fem2d_layer_to_canvas(camera, end_layer, width, height);
             if entity_in_marquee(&polygon, enclosing, start_px, Some((start_px, end_px))) {
-                push((FEM2D_GRANULARITY_LOAD, super::fem2d_load_target_id(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::load_id(load))?));
+                push((FEM2D_GRANULARITY_LOAD, super::fem2d_load_target_id(&case.id, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::load_id(load))?));
             }
         }
     }

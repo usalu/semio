@@ -176,6 +176,8 @@ class Interpreter:
         return "bool"
 
     def arithmetic_kind(self, op, left, right, right_node, path):
+        if op == "add" and left == right == "text":
+            return "text"
         for position, found in enumerate((left, right)):
             if found not in NUMERIC:
                 raise Failure("operand-kind", path, position=position)
@@ -271,6 +273,8 @@ class Interpreter:
 
     def arithmetic_value(self, op, left, right, right_node, path):
         (lk, x), (rk, y) = left, right
+        if op == "add" and lk == rk == "text":
+            return ("text", x + y)
         kind = binary_kind(op, lk, rk, literal_exponent(right_node))
         if op == "add":
             raw = x + y

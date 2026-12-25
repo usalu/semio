@@ -4,7 +4,6 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Bound::{Excluded, Included, Unbounded};
 
 use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
-use semio_framework_value_derive::{FromValue, ToValue};
 
 use crate::diagnose::{Diagnostic, DiagnosticCode};
 use crate::expression::finite;
@@ -25,13 +24,25 @@ impl Slot {
     }
 }
 
+/// 🧿️ The node fields a rule may or may not take into account: name, x, y, width, height.
+pub(crate) const FIELDS: usize = 5;
+
+fn field_hashes(node: &Node, content: u64) -> [u64; FIELDS] {
+    let mut name = DefaultHasher::new();
+    node.name.hash(&mut name);
+    let bits = |value: f64| if value == 0.0 { 0 } else { value.to_bits() };
+    [name.finish(), bits(node.x), bits(node.y), bits(node.width), bits(node.height)].map(|value| mix(&(content, value)))
+}
+
 /// 🌐️ Nodes and edges addressed by id.
 #[derive(Clone, Debug, Default)]
 pub struct PortGraph {
     nodes: BTreeMap<String, Slot>,
     edges: BTreeMap<String, Edge>,
     kinds: BTreeMap<String, BTreeSet<String>>,
+    edge_kinds: BTreeMap<String, usize>,
     hash: u64,
+    fields: [u64; FIELDS],
 }
 
 impl PartialEq for PortGraph {
@@ -76,8 +87,6 @@ fn bag_hash(bag: &Properties, state: &mut DefaultHasher) {
 fn node_content(node: &Node) -> u64 {
     let mut state = DefaultHasher::new();
     node.kind.hash(&mut state);
-    node.name.hash(&mut state);
-    [node.x, node.y, node.width, node.height].into_iter().for_each(|value| number(value, &mut state));
     let mut ports = 0_u64;
     for port in &node.ports {
         let mut each = DefaultHasher::new();
@@ -140,6 +149,7 @@ impl PortGraph {
         self.kinds.entry(node.kind.clone()).or_default().insert(node.id.clone());
         let slot = Slot { content: node_content(&node), node, ..Slot::default() };
         self.hash = self.hash.wrapping_add(slot.hash());
+        self.count_fields(&field_hashes(&slot.node, slot.content), true);
         self.nodes.insert(slot.node.id.clone(), slot);
         Ok(())
     }
@@ -163,6 +173,7 @@ impl PortGraph {
             return refuse(DiagnosticCode::NonFiniteNumber);
         }
         self.index(&edge, true);
+        *self.edge_kinds.entry(edge.kind.clone()).or_default() += 1;
         self.edges.insert(edge.id.clone(), edge);
         Ok(())
     }
@@ -195,6 +206,12 @@ impl PortGraph {
     fn remove_edge(&mut self, id: &str) -> Option<Edge> {
         let edge = self.edges.remove(id)?;
         self.index(&edge, false);
+        if let Some(count) = self.edge_kinds.get_mut(&edge.kind) {
+            *count -= 1;
+            if *count == 0 {
+                self.edge_kinds.remove(&edge.kind);
+            }
+        }
         Some(edge)
     }
 
@@ -204,6 +221,7 @@ impl PortGraph {
         }
         let slot = self.nodes.remove(id)?;
         self.hash = self.hash.wrapping_sub(slot.hash());
+        self.count_fields(&field_hashes(&slot.node, slot.content), false);
         if let Some(ids) = self.kinds.get_mut(&slot.node.kind) {
             ids.remove(id);
             if ids.is_empty() {
@@ -216,10 +234,15 @@ impl PortGraph {
     fn edit_node<T>(&mut self, id: &str, edit: impl FnOnce(&mut Node) -> T) -> Option<T> {
         let slot = self.nodes.get_mut(id)?;
         let (before, old, kind) = (slot.hash(), slot.content, slot.node.kind.clone());
+        let fields = field_hashes(&slot.node, old);
         let result = edit(&mut slot.node);
         slot.content = node_content(&slot.node);
         let new = slot.content;
         self.hash = self.hash.wrapping_sub(before).wrapping_add(slot.hash());
+        let changed = field_hashes(&slot.node, new);
+        for (sum, (old, new)) in self.fields.iter_mut().zip(fields.into_iter().zip(changed)) {
+            *sum = sum.wrapping_sub(old).wrapping_add(new);
+        }
         if kind != slot.node.kind {
             if let Some(ids) = self.kinds.get_mut(&kind) {
                 ids.remove(id);
@@ -246,6 +269,12 @@ impl PortGraph {
             }
         }
         Some(result)
+    }
+
+    fn count_fields(&mut self, hashes: &[u64; FIELDS], present: bool) {
+        for (sum, &hash) in self.fields.iter_mut().zip(hashes) {
+            *sum = if present { sum.wrapping_add(hash) } else { sum.wrapping_sub(hash) };
+        }
     }
 
     /// 🔧️ Applies one effect and returns the effect that undoes it.
@@ -376,8 +405,13 @@ impl PortGraph {
         self.nodes.get(node).map_or(0, |slot| slot.links.len())
     }
 
-    pub(crate) fn structural_hash(&self) -> u64 {
-        self.hash
+    /// 🧮️ An id-independent hash that counts the fields of the `counted` bit mask.
+    pub(crate) fn structural_hash(&self, counted: u8) -> u64 {
+        self.fields.iter().enumerate().filter(|(field, _)| counted & (1 << field) != 0).fold(self.hash, |hash, (field, &sum)| mix(&(hash, field, sum)))
+    }
+
+    pub(crate) fn edge_kind_count(&self, kind: &str) -> usize {
+        self.edge_kinds.get(kind).copied().unwrap_or(0)
     }
 
     pub(crate) fn node_hash(&self, id: &str) -> u64 {

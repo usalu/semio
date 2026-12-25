@@ -386,3 +386,23 @@ fn the_3d_window_frames_the_whole_model_and_stands_still_once_the_author_draws()
         assert_eq!(world_scene(&mut app, &armed_in(kind, "select")).await.camera_json, opened.camera_json, "a wall far outside does not move the camera");
     });
 }
+
+#[test]
+fn a_kept_3d_camera_that_misses_the_model_is_reframed_once_and_the_authors_own_is_kept() {
+    on_a_big_stack(|| async {
+        let windows = [("bim-world", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::WINDOW_KIND_ID)];
+        let select = ViewModel { active_utility_id: Some("select".into()), ..view(Locale::En, &windows, Some("bim-world")) };
+        let looking = |target: [f64; 3]| BimCommand::SetCamera(semio_s_artifact_bim_model_coordination::editor::bim::commands::set_camera::SetCamera { camera2d: None, camera3d: Some(store::Viewport3dOrbit { position: [target[0] + 10.0, target[1] - 10.0, 10.0], target, zoom: 1.0, up: None }) });
+        let fits = |scene: semio_plugin::World3dScene| scene.fit_json.expect("a fit lane").contains("\"enabled\":true");
+        let mut app = bim_app_with_demo().await;
+        dispatch_in(&mut app, looking([500.0, 500.0, 0.0]), &select).await;
+        assert!(fits(world_scene(&mut app, &select).await), "a kept camera beside the model is framed again");
+        dispatch_in(&mut app, looking([4.0, 2.0, 1.0]), &select).await;
+        assert!(!fits(world_scene(&mut app, &select).await), "the camera the host answers with stays");
+        dispatch_in(&mut app, looking([600.0, 0.0, 0.0]), &select).await;
+        assert!(!fits(world_scene(&mut app, &select).await), "the author's own pan away is never taken back");
+        let mut app = bim_app_with_demo().await;
+        dispatch_in(&mut app, looking([4.0, 2.0, 1.0]), &select).await;
+        assert!(!fits(world_scene(&mut app, &select).await), "a kept camera that looks at the model is kept");
+    });
+}

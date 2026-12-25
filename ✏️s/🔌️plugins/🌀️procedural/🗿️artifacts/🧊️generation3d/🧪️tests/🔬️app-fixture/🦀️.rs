@@ -42,3 +42,9 @@ pub(crate) async fn dispatch(app: &mut Generation3dAppFixture, command: Generati
 pub(crate) async fn render_body(app: &mut Generation3dAppFixture, body: &str) -> String {
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render json")
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Generation3dPlayApp>>(create_generation3d_app).await;
+}

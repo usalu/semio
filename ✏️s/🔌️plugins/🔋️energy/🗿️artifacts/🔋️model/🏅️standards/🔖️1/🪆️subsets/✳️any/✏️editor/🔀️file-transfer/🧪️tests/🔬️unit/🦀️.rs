@@ -1,5 +1,6 @@
 use super::*;
-use crate::editor_commands::{MODEL_EXPORT_FORMATS, RESULT_EXPORT_FORMATS};
+use crate::editor_commands::{localized, MODEL_EXPORT_FORMATS, RESULT_EXPORT_FORMATS};
+use crate::editor_impl::natural_file::decode;
 use semio_plugin::kernel::media_export_bytes;
 
 const ADDRESS_MODEL: &str = "600";
@@ -22,51 +23,44 @@ fn every_offered_format_is_a_declared_export_kind_and_every_declared_kind_is_off
 }
 
 #[test]
-fn every_lossless_format_comes_back_as_the_same_model_through_the_import_command() {
+fn every_lossless_format_opens_as_the_same_model() {
     let original = bestest();
     for (format, ..) in MODEL_EXPORT_FORMATS.iter().filter(|(format, ..)| matches!(*format, "json" | "txt" | "zip")) {
-        let (name, bytes) = download(&export_model(&original, "case 600", format).unwrap());
-        let (back, notes) = read_model(&name, &bytes).unwrap();
-        assert!(notes.is_empty(), "{format}: {notes:?}");
+        let (_, bytes) = download(&export_model(&original, "case 600", format, Some(Locale::En)).unwrap());
+        let (back, notice) = decode(&bytes).unwrap();
+        assert!(notice.is_none(), "{format}: {notice:?}");
         assert_eq!(semio_framework_pack_json::to_json_string(&back), semio_framework_pack_json::to_json_string(&original), "{format}");
     }
 }
 
 #[test]
-fn the_energyplus_formats_come_back_and_are_readable_by_third_party_readers() {
+fn the_energyplus_formats_open_and_are_readable_by_third_party_readers() {
     let original = bestest();
     let zones = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&original)).unwrap()["model"]["zones"].as_array().unwrap().len();
-    let (name, bytes) = download(&export_model(&original, "case 600", "epjson").unwrap());
+    let (_, bytes) = download(&export_model(&original, "case 600", "epjson", None).unwrap());
     let tree: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(tree["Zone"].as_object().unwrap().len(), zones);
-    assert!(read_model(&name, &bytes).is_ok());
-    let (name, bytes) = download(&export_model(&original, "case 600", "idf").unwrap());
+    assert!(decode(&bytes).is_ok());
+    let (_, bytes) = download(&export_model(&original, "case 600", "idf", None).unwrap());
     assert!(String::from_utf8(bytes.clone()).unwrap().contains("Version,"));
-    assert!(read_model(&name, &bytes).is_ok());
+    assert!(decode(&bytes).is_ok());
 }
 
 #[test]
 fn a_zip_export_is_a_zip_archive_to_a_third_party_reader() {
-    let (name, bytes) = download(&export_model(&bestest(), "case 600", "zip").unwrap());
+    let (name, bytes) = download(&export_model(&bestest(), "case 600", "zip", None).unwrap());
     assert!(name.ends_with(".zip"));
     assert!(::zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap().len() > 0);
 }
 
 #[test]
-fn a_data_url_import_loads_a_whole_document() {
-    let (name, bytes) = download(&export_model(&bestest(), "case 600", "json").unwrap());
-    let payload = format!("data:application/json;base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes));
-    let effects = import_model(&payload, &name).unwrap();
-    assert!(matches!(effects.first(), Some(Effect::LoadDocument { .. })), "{effects:?}");
-}
-
-#[test]
-fn files_that_are_no_model_are_refused_in_both_languages() {
-    for name in ["weather.epw", "house.ifc", "note.pdf"] {
-        let fault = read_model(name, b"x").unwrap_err();
-        let text = format!("{fault:?}");
-        assert!(text.contains(" / "), "{name}: {text}");
+fn a_refusal_is_told_in_one_language_and_has_a_declared_notice() {
+    let fault = export_results::<semio_framework_tool_run::payload_stream::ToolRunPayloadView<'static>>(None, &|_| String::new(), "m", "csv", None).unwrap_err();
+    assert_eq!(fault.message, "energy.export.no-run");
+    assert_eq!(localized(fault.clone(), Some(Locale::De)).message, "Es gibt noch keine Simulationsergebnisse. Zuerst die Simulation ausführen.");
+    assert_eq!(localized(fault.clone(), Some(Locale::En)).message, "There are no simulation results yet. Run the simulation first.");
+    let unknown = export_model(&bestest(), "m", "pdf", Some(Locale::En)).unwrap_err();
+    for code in [fault.code.0.as_str(), unknown.code.0.as_str(), "energy.export.not-utf8", "energy.export.model", "energy.export.refused"] {
+        assert!(crate::editor_impl::natural_file::fault_notices().iter().any(|(declared, _)| *declared == code), "{code}");
     }
-    let fault = export_results::<semio_framework_tool_run::payload_stream::ToolRunPayloadView<'static>>(None, &|_| String::new(), "m", "csv").unwrap_err();
-    assert!(format!("{fault:?}").contains("Zuerst die Simulation"));
 }

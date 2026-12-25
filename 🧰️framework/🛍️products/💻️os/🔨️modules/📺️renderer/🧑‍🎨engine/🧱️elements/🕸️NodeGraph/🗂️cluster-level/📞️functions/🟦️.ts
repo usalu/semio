@@ -3,13 +3,14 @@
  * 🧱️ Child module of {@link ../🟦️.ts | the cluster level}.
  */
 
+import { localizedTextsV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import type { FlowCatalogueSection } from "../../🪄️catalogue-spotlight/🟦️.tsx";
 import { calledFunction, type DocumentFunction } from "../🟦️.ts";
 import words from "./🔣️.json";
 
 /** 🔎️ One search section with a row per function; none without functions. */
 export function functionSections(functions: readonly DocumentFunction[], language: string): FlowCatalogueSection[] {
-  const text = words[language.startsWith("de") ? "de" : "en"];
+  const text = localizedTextsV1<keyof typeof words.en>(words, language);
   if (functions.length === 0) return [];
   return [{ id: "functions", title: text.section, items: functions.map((entry) => ({ kind: "call", neuronKind: entry.id, name: entry.name, abbreviation: entry.name.slice(0, 3), icon: "emoji:📞️", summary: text.summary.replace("{name}", () => entry.name) })) }];
 }

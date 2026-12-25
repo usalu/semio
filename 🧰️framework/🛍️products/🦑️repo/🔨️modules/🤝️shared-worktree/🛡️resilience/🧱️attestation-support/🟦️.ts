@@ -99,11 +99,11 @@ export type RoleClosureV1=Readonly<{files:readonly string[];holes:readonly SealH
 /** 🧭️ The closure of the code that a sidecar role runs (`entries`, `/` paths relative to `root`): every relative import that exists (static, dynamic and type-only) and every literal relative `new URL("./x.json", …)` read with one of `extensions` that exists, followed through the code files among them, as sorted `/` paths relative to `root`. A static import and a literal read that name a file the tree does not hold, and an entry the tree does not hold, are holes: such a role fails at its first import or its first read, so a tree with a hole is no place to run it from. Dynamic and type-only imports of absent files are optional and no hole, and so is a hole of a file that only an optional import reaches (it is carried when it exists); comments are not read and the tests directories are not entered. Rule: `SealRolesPolicy` of the resilience schema.
  * @see ../🧪️tests/🟦️.ts @see ../🧪️tests/🐍️.py @see ../../🩺️attest/🧬️code/🦀️.rs `role_closure` (the Rust twin) */
 export async function roleClosureV1(root:string,entries:readonly string[],extensions:readonly string[]):Promise<RoleClosureV1>{
- const scanned=new Map<string,Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined>();
- const scan=async(file:string):Promise<Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined>=>{
+ const scanned=new Map<string,Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|undefined>();
+ const scan=async(file:string):Promise<Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|undefined>=>{
   if(scanned.has(file))return scanned.get(file);
   const code=file.endsWith(".ts")||file.endsWith(".js")||file.endsWith(".mjs");
-  let text=(await stat(file).catch(()=>undefined))?.isFile()===true?(code?await readFile(file,"utf8").catch(()=>undefined):""):undefined,found:Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|null|undefined;
+  let text=(await stat(file).catch(()=>undefined))?.isFile()===true?(code?await readFile(file,"utf8").catch(()=>undefined):""):undefined,found:Readonly<{required:Set<string>;reads:Set<string>;optional:Set<string>}>|undefined;
   if(text===undefined)found=undefined;
   else{
    const required=new Set<string>(),reads=new Set<string>(),optional=new Set<string>();
@@ -136,7 +136,7 @@ export async function roleClosureV1(root:string,entries:readonly string[],extens
  const carried=new Set(needed),more=[...needed];
  for(let index=0;index<more.length;index++){
   const found=await scan(more[index]!);
-  if(found===null||found===undefined)continue;
+  if(found===undefined)continue;
   for(const target of new Set([...found.required,...found.reads,...found.optional])){
    if(carried.has(target)||skipped(target)||await scan(target)===undefined)continue;
    carried.add(target);more.push(target);

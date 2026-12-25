@@ -4,6 +4,7 @@ import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { awaitSavedV1, deriveSavedStateV1, guardDocumentCloseV1, type SavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1, type ClosePromptV1 } from "../../🚪️close-guard/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
+import { lastDocumentKeyV1, lastDocumentStoresV1, recallLastDocumentV1 } from "../../🗂️local-documents/🟦️.ts";
 import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding } from "@semio-tech/framework/backbone";
 import { syncAttachDocumentIdV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { requestBackboneFilePath, requestBackboneFolderPath } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -14,6 +15,10 @@ import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePo
 import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
 import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
 import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
+import { watchFirstDocumentEditV1 } from "../../🗃️browser-documents/🟦️.ts";
+import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { tellSyncAttachFailureV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
@@ -305,8 +310,10 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   }, [closeDocument, forgetLocalFolder, requestCloseDocument, syncBackboneUri]);
 
   /** 🪪️ The document identity the focused program holds, read once per program (retried while its channel comes up): the
-   * key a remembered folder binding is offered back under. */
+   * key a remembered folder binding is offered back under. It is not read while the program's boot example still loads, so a
+   * stored document is attached after the example and replaces it, and the example is never written over it. */
   const syncTargetProgram = resolveSyncTargetSession();
+  const [exampleLoadingProgram, setExampleLoadingProgram] = useState<string | null>(null);
   const [syncProgramRead, setSyncProgramRead] = useState<Readonly<{ program: string; identity: LocalFolderIdentityV1 }> | null>(null);
   const syncProgramKey = syncTargetProgram === null ? null : `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}#${syncTargetProgram.app.id}`;
   const syncProgramIdentity = localFolderProgramIdentityV1(syncProgramRead, syncProgramKey);
@@ -316,7 +323,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     const appId = syncTargetProgram?.app.id;
     const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === pluginId)?.handle;
     setSyncProgramRead(null);
-    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined) return;
+    if (pluginId === undefined || instanceId === undefined || appId === undefined || plugin === undefined || exampleLoadingProgram === `${pluginId}:${instanceId}`) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const read = (attempt: number): void => {
@@ -331,7 +338,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
       live = false;
       if (timer !== null) clearTimeout(timer);
     };
-  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins]);
+  }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins, exampleLoadingProgram]);
   /** 📂️ The remembered folder offered back for the focused program's document, while that document is not attached. */
   const folderReconnectOffer = useMemo(
     () => localFolderReconnectOfferV1(localFolderBindings, syncProgramIdentity, new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId))),
@@ -345,21 +352,36 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   }, [attachSyncTarget]);
 
   const autoPersistedRef = useRef(new Set<string>());
+  const lastDocumentReadRef = useRef(false);
+  const [editedProgram, setEditedProgram] = useState<string | null>(null);
   useEffect(() => {
+    if ((core.localDataDir !== undefined && !isBrowserFolderPathV1(core.localDataDir)) || syncTargetProgram === null || syncProgramKey === null) return;
+    const historyKey = programHistoryKeyV1(syncTargetProgram);
+    return watchFirstDocumentEditV1({
+      input: window,
+      editCount: () => programHistoryProjectionV1(core.historyStore.get(), historyKey, EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount,
+      subscribe: core.historyStore.subscribe,
+      edited: () => setEditedProgram(syncProgramKey),
+    });
+  }, [core.localDataDir, core.historyStore, syncProgramKey]);
+  const autoAttachLocalFolder = useCallback(() => {
     if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null) return;
     const key = `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}@${syncProgramIdentity.documentId}`;
     if (autoPersistedRef.current.has(key)) return;
     const attached = new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId));
     const holdsDocument = syncTargetProgram.documentInitialized === true;
-    const decision = localFolderAutoPersistenceV1(core.localDataDir, localFolderBindings, syncProgramIdentity, attached, holdsDocument);
+    const last = lastDocumentReadRef.current ? null : recallLastDocumentV1(lastDocumentStoresV1(scope), lastDocumentKeyV1(syncProgramIdentity.pluginId, syncProgramIdentity.appId));
+    lastDocumentReadRef.current = true;
+    const decision = localFolderAutoPersistenceV1(core.localDataDir, localFolderBindings, syncProgramIdentity, attached, holdsDocument, last);
     if (decision === null) return;
+    if (decision.kind === "attach" && isBrowserFolderPathV1(decision.path) && !holdsDocument && editedProgram !== syncProgramKey) return;
     autoPersistedRef.current.add(key);
     void attachSyncTarget(decision.kind === "reconnect" ? { kind: "folder", path: decision.binding.folder.path, documentId: decision.binding.documentId } : { kind: "folder", path: decision.path }, holdsDocument);
-  }, [core.hostMode, core.localDataDir, syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncProgramIdentity, localFolderBindings, syncBackboneUri, attachSyncTarget]);
+  }, [core.hostMode, core.localDataDir, syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncProgramIdentity, localFolderBindings, syncBackboneUri, attachSyncTarget, editedProgram]);
 
   const browseSyncBackbonePath = useCallback(async (kind: "file" | "folder") => {
     const path = kind === "folder" ? await requestBackboneFolderPath() : await requestBackboneFilePath();
     if (path) dispatch({ type: "SET_SYNC_DRAFT_PATH", value: path });
   }, []);
-  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath };
+  return { closeDocument, requestCloseDocument, closePrompt, forgetLocalFolder, attachSyncTarget, detachSyncBackbone, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, browseSyncBackbonePath, autoAttachLocalFolder, setExampleLoadingProgram, documentEdited: syncProgramKey !== null && editedProgram === syncProgramKey };
 }

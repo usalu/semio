@@ -193,6 +193,9 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
         .action_with(wfc3d_action("change-orbit", "Orbit Camera", "Kamera drehen", ActionKind::View))
         .action_with(wfc3d_action("change-camera", "Change Camera", "Kamera ändern", ActionKind::View))
         .action_with(wfc3d_action("change-active-tile", "Arm Tile", "Kachel aktivieren", ActionKind::View))
+        .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setCamera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::View) })
+        .action_interactive_job("setCamera", semio_framework::InteractiveJobClassification::Migrated)
+        .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
         .action_interactive_job("create-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("delete-tile", semio_framework::InteractiveJobClassification::Migrated)
         .action_interactive_job("change-tile-weight", semio_framework::InteractiveJobClassification::Migrated)
@@ -320,6 +323,10 @@ pub fn create_wfc3d_editor() -> semio_plugin::AppDefinition {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🎞️mounted-run/🦀️.rs"]
+mod mounted_run_laws;
 //#endregion 🧪️Tests
 
 //#region 🧩️ArtifactItems

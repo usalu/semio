@@ -163,3 +163,9 @@ fn natural_file_matches_the_independent_csv_oracle() {
     let expected_header: Vec<&str> = oracle["headerLines"].as_array().expect("header").iter().map(|line| line.as_str().expect("line")).collect();
     assert_eq!(header, expected_header);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<EpwEditor>>(create_epw_editor).await;
+}

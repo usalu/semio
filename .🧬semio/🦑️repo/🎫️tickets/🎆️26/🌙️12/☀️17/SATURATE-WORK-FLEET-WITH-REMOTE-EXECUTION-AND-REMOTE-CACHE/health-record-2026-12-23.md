@@ -40,3 +40,13 @@ Stage 2's bases are stage 1's results, so it applies cleanly once stage 1 has la
 - Restart reason: `restart` in the record, collected once per boot and cached in `machine-restart.json`. Alert for 24 h only when unclean (panic report, or a shutdown cause other than 5); otherwise `clean` or `unknown`.
 - On the hub, `last` lists no shutdown records and `log show` showed no shutdown cause for the boot of 16 Dec, so the verdict there is `unknown`. A restart like g1-m07's would raise an alert only with a panic report or a logged cause; its test case uses synthetic evidence.
 - machine-health tests 8/8 in a scratch overlay, live restart read 6 s. The quick check was not run after these two additions: a `repo land` (`cache-hits/stage-evening`) was still running after 65 min.
+
+## Update 2026-12-24
+- Both stages rebased on live `sidecar/🚦️ready`. Together: machine-health 9/9, system-daemons 8/8, fleet machine-health 1/1, daemon-refused 1/1, quick check 0 errors. Handed to the landing session. Stage 2 cannot be tested alone before stage 1 is live.
+- The quick check left open above (after external alerts and restart reason) is now done.
+
+## Layout for the soak report
+- Schema: `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩺️machine-health/🧬️schema/🔣️.json` (`Policy`, `Record`, `Sample`, `Process`, `Alert`, `Restart`, `External`).
+- Warden directory: `~/Library/Caches/semio/host-capacity/warden/` (`machine-health.json` latest `Record`, `machine-health.jsonl` one `Sample` per 5 min, `machine-restart.json`, `external-alerts/*.json`).
+- `Sample`: `{atMs, processes: [[key, pid, footprintMB, residentMB, compressedMB]], stopped, zombies, diskFreeMegabytes, swapUsedMegabytes}`. No pressure, compressor total, uptime, restart or alerts in the history.
+- Fleet store: `<store>/v1/origins/<origin>/machine-health.json`, latest `Record` only; the history stays on each machine.

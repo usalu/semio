@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-energy-model-diff = { workspace = true }
@@ -26,6 +27,10 @@ semio-s-artifact-energy-model-export = { workspace = true }
 semio-s-artifact-energy-model-import = { workspace = true }
 semio-s-artifact-energy-model-mutations = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-brep-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-model-snapshot = { workspace = true }
+semio-s-artifact-stdio-semio-table-model = { workspace = true }
 
 [dev-dependencies]
 semio-s-artifact-energy-model-examples = { workspace = true }

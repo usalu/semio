@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/gis/gismap/map-viewer-window/config/mutation/set-lod-mode/schema.json",
+  "title": "SetLodMode",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "value"
+  ],
+  "properties": {
+    "kind": {
+      "const": "set-lod-mode"
+    },
+    "value": {
+      "type": "string"
+    }
+  }
+}

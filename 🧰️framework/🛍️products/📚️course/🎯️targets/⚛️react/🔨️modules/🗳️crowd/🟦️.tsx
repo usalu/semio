@@ -24,7 +24,7 @@ import { CROWD_SCORE_BINS, challengeRules, placeBin, scoreBin, thinkingCrowd, va
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { formatNumber, formatQuantity, formatScore, withUnit } from "../📏️quantity/🟦️.ts";
 import { SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react/chrome";
-import { BodyButton, IconLabel, Missing, Records, TABLE } from "../🪟️chrome/🟦️.tsx";
+import { BodyButton, IconLabel, Missing, Records, TABLE, useMeasuredDevice } from "../🪟️chrome/🟦️.tsx";
 import { Column, columnShare, formatShare, peakOf } from "../📊️plot/🟦️.tsx";
 import { paintStyle, usePresenceView } from "../👥️presence/🟦️.tsx";
 
@@ -315,6 +315,9 @@ export function plotFold(tracks: number): number {
   return (9 + 3.5 * tracks) * 0.75;
 }
 
+/** 📲️ The width in rem below which a figure folds on a phone: more than any phone is wide, so it never scrolls sideways there. */
+export const PHONE_PLOT_FOLD = 48;
+
 /** 🖼️ The answers of one task as a figure named `name`: a table with a row per item and a column per category, place
  * or value; every cell says its share, count and marks in words and draws them as a column, its cap and the marks
  * under its baseline. `title` heads it (a matching's quantity), else "What everyone answered". Where its card is too
@@ -325,6 +328,7 @@ export function AnswerFigure(props: AnswerFigureInput & { readonly name: string;
   const { text, locale } = props;
   const figure = answerFigure(props);
   const sorting = figure.kind === "sorting";
+  const phone = useMeasuredDevice() === "mobile";
   const tracks = figure.columns.length + (sorting ? 1 : 0);
   const marked =(mark: (cell: AnswerCell) => boolean): boolean => figure.rows.some((row) => row.cells.some(mark));
   const legend: readonly (readonly [string, ReactNode, string])[] = [
@@ -335,7 +339,7 @@ export function AnswerFigure(props: AnswerFigureInput & { readonly name: string;
   return (
     <figure data-border-probe-art="" data-crowd-figure="answers" data-task={props.task.id} data-dimension={props.dimension} data-runs={figure.runs} data-thinkers={figure.thinkers} className="course-figure m-0 flex min-w-0 flex-col gap-single">
       <Caption title={`${props.title ?? text("course.crowd.title")}${figure.unit === undefined ? "" : ` (${figure.unit})`}`} facts={[text("course.crowd.runs", { count: figure.runs }), ...(figure.thinkers > 0 ? [text("course.crowd.thinking", { count: figure.thinkers })] : [])]} />
-      <Records fold={plotFold(tracks)}>
+      <Records fold={phone ? PHONE_PLOT_FOLD : plotFold(tracks)}>
         <table {...TABLE.table} className="course-plot" data-sparse={figure.kind === "matching" ? "" : undefined} aria-label={props.name} style={{ ["--course-plot-columns" as string]: String(tracks) }}>
           <thead {...TABLE.group}>
             <tr {...TABLE.row}>

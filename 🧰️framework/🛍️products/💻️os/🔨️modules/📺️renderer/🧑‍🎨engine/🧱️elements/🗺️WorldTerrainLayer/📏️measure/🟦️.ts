@@ -1,4 +1,5 @@
 /** 📏️ Point, distance and elevation-profile measurement on the embedded terrain grid: the sampling follows the drawn triangles, the state is ephemeral and local to one viewport. Schema: {@link ./🧬️schema/🔣️.json}. */
+import { terrainPointerInterrupts, terrainPointerSlop } from "../👆️pointer/🟦️.ts";
 
 export type TerrainMeasurePoint = readonly [longitude: number, latitude: number];
 
@@ -223,16 +224,26 @@ const CLICK_SLOP_PIXELS = 4;
 
 /** 🖱️ Tells a click from a camera drag: the press must end where it began, with no second pointer in between. */
 export class TerrainMeasurePress {
-  private press: { readonly pointer: number; readonly x: number; readonly y: number } | undefined;
+  private press: { readonly pointer: number; readonly x: number; readonly y: number; readonly type: string } | undefined;
 
-  begin(pointer: number, x: number, y: number, primary: boolean): void {
-    this.press = primary ? { pointer, x, y } : undefined;
+  begin(pointer: number, x: number, y: number, primary: boolean, type = "mouse"): void {
+    if (this.press && !terrainPointerInterrupts(this.press.type, type)) return;
+    this.press = primary ? { pointer, x, y, type } : undefined;
+  }
+
+  /** ✋️ A pointer that went down anywhere, or was cancelled, ends the press it does not belong to. */
+  interrupt(pointer: number, type: string): void {
+    if (this.press && this.press.pointer !== pointer && terrainPointerInterrupts(this.press.type, type)) this.press = undefined;
+  }
+
+  cancel(pointer: number): void {
+    if (this.press?.pointer === pointer) this.press = undefined;
   }
 
   finish(pointer: number, x: number, y: number): boolean {
     const press = this.press;
     if (!press || press.pointer !== pointer) return false;
     this.press = undefined;
-    return Math.hypot(x - press.x, y - press.y) <= CLICK_SLOP_PIXELS;
+    return Math.hypot(x - press.x, y - press.y) <= terrainPointerSlop(press.type, CLICK_SLOP_PIXELS);
   }
 }

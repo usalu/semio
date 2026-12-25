@@ -621,7 +621,7 @@ pub fn fault_notice(fault: &Fault, notices: &[FaultNoticeDefinition], terminolog
         .find_map(|candidate| if declared(candidate) { Some(candidate.to_string()) } else { refusal_notice_code(candidate).filter(|code| declared(code)) });
     let code = named.or_else(|| notices.iter().find(|notice| carrier && notice.code.ends_with(INTERNAL_FAULT_NOTICE_SUFFIX)).map(|notice| notice.code.clone()))?;
     let text = match framework(&code) {
-        Some((en, de)) => fill_fault_notice(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale), params),
+        Some((en, de)) => fill_fault_notice(semio_ui_locale::LocalizedLabel::native(en, de).resolve(terminology, locale), params, locale),
         None => fault_notice_text(notices, &code, params, terminology, locale),
     }?;
     Some(FaultNotice { code, text })
@@ -818,17 +818,23 @@ pub fn validate_fault_notices(notices: &[FaultNoticeDefinition]) -> Vec<FaultNot
 /// `faultNoticeText`.
 pub fn fault_notice_text(notices: &[FaultNoticeDefinition], code: &str, params: Option<&semio_framework_diagnostic::FaultParams>, terminology: Terminology, locale: Locale) -> Option<String> {
     let text = notices.iter().find(|notice| notice.code == code)?.label.resolve(terminology, locale);
-    fill_fault_notice(text, params)
+    fill_fault_notice(text, params, locale)
 }
 
-/// 🧵️ `text` with each `{name}` replaced by the value `params` names; `None` when one is missing or the text is malformed.
-pub fn fill_fault_notice(text: &str, params: Option<&semio_framework_diagnostic::FaultParams>) -> Option<String> {
+/// 🧵️ `text` with each `{name}` replaced by the value `params` names, its `name.en`/`name.de` variant of `locale` first;
+/// `None` when one is missing or the text is malformed.
+pub fn fill_fault_notice(text: &str, params: Option<&semio_framework_diagnostic::FaultParams>, locale: Locale) -> Option<String> {
+    let language = match locale {
+        Locale::En => "en",
+        Locale::De => "de",
+    };
     let mut filled = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(open) = rest.find('{') {
         let close = rest[open..].find('}')? + open;
         filled.push_str(&rest[..open]);
-        filled.push_str(params?.get(&rest[open + 1..close])?);
+        let (params, name) = (params?, &rest[open + 1..close]);
+        filled.push_str(params.get(&format!("{name}.{language}")).or_else(|| params.get(name))?);
         rest = &rest[close + 1..];
     }
     filled.push_str(rest);

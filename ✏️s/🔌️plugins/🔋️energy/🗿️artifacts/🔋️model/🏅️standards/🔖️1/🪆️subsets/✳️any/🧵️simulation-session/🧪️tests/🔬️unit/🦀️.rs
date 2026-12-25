@@ -28,7 +28,15 @@ fn scenario() -> (Arc<EnergyModelSnapshot>, SimulationConfig) {
     model.run_period.end_day = number(&period["endDay"]) as u8;
     let settings = &scenario["settings"];
     let template = SimulationConfig { zone_timestep_minutes: number(&settings["zoneTimestepMinutes"]) as u32, system_timestep_minutes: number(&settings["systemTimestepMinutes"]) as u32, warmup_days: number(&settings["warmupDays"]) as u32, ..SimulationConfig::default() };
-    (Arc::new(crate::snapshot::energy_snapshot_with_state(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA, &model, None)), template)
+    (document(&model), template)
+}
+
+fn document(model: &Model) -> Arc<EnergyModelSnapshot> {
+    Arc::new(EnergyModelSnapshot::from_model(model).expect("scenario document"))
+}
+
+fn plain_model(snapshot: &EnergyModelSnapshot) -> Model {
+    snapshot.to_reference().expect("the document projects to a plain model").model
 }
 
 fn identity() -> ToolRunIdentity {
@@ -283,8 +291,9 @@ fn the_pause_step_fuel_unit_is_one_computed_timestep() {
 #[test]
 fn run_job_results_and_final_readout_agree_with_the_batch_engine_oracle() {
     let (snapshot, template) = scenario();
-    let config = simulation_config_for(&template, &snapshot.model);
-    let oracle = crate::sim::testing::run_preborn(snapshot.model.clone(), config).expect("batch engine run");
+    let model = plain_model(&snapshot);
+    let config = simulation_config_for(&template, &model);
+    let oracle = crate::sim::testing::run_preborn(model, config).expect("batch engine run");
     let mut job = RunFixture::new(identity(), snapshot, template);
     let run = drive(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL);
     assert_eq!(run.settled, Stepped::Complete, "the streamed run completes");
@@ -325,8 +334,7 @@ fn a_model_beyond_numerical_admission_publishes_a_danger_step_before_the_fault()
     let (_, template) = scenario();
     let mut model = crate::examples::bestest_600::model();
     model.zones.clear();
-    let snapshot = Arc::new(crate::snapshot::energy_snapshot_with_state(crate::snapshot::ENERGY_MODEL_DOCUMENT_SCHEMA, &model, None));
-    let mut job = RunFixture::new(identity(), snapshot, SimulationConfig { warmup_days: 0, ..template });
+    let mut job = RunFixture::new(identity(), document(&model), SimulationConfig { warmup_days: 0, ..template });
     let run = drive(&mut job, 1);
     assert_eq!(run.settled, Stepped::Fault, "an unsimulatable model faults the run");
     let last = run.ticks.last().expect("the refusal travels in a tick before the fault");
@@ -341,13 +349,14 @@ fn a_model_beyond_numerical_admission_publishes_a_danger_step_before_the_fault()
 #[test]
 fn the_bounded_capture_reproduces_every_model_field_including_run_period_and_schedules() {
     let (snapshot, _) = scenario();
+    let view = snapshot.model.read();
     let mut census = CaptureCensus::new();
-    while !census.step_one(&snapshot.model).expect("census admits the case model") {}
+    while !census.step_one(&view).expect("census admits the case model") {}
     let mut capture = ModelCapture::new();
-    while !capture.step_one(&snapshot.model).expect("capture copies the case model") {}
+    while !capture.step_one(&view).expect("capture copies the case model") {}
     let captured = capture.finish();
     assert!(!captured.schedules.constants.is_empty() || !captured.schedules.daily.is_empty(), "the case model carries schedules");
-    assert_eq!(captured, snapshot.model, "the captured model equals the base document model field for field");
+    assert_eq!(captured, plain_model(&snapshot), "the captured model equals the base document model field for field");
 }
 
 #[test]
@@ -380,18 +389,21 @@ fn dynamic_record_capture_mutation_is_one_record_character_or_item_per_grant() {
         wind_exposed: true,
         multiplier: 1,
     });
+    let snapshot = document(&source);
+    let view = snapshot.model.read();
+    let row = view.surfaces.get(0).expect("received surface");
+    let items = row.name.capacity() + row.vertices_m.capacity();
+    let bytes = row.name.capacity() + row.vertices_m.capacity() * size_of::<[f64; 3]>();
     let mut census = CaptureCensus { lane: 5, index: 0, items: 0, bytes: 0 };
-    assert!(!census.step_one(&source).unwrap());
-    assert_eq!(census.items, 11);
-    assert_eq!(census.bytes, 8 + 3 * size_of::<[f64; 3]>());
-    assert!(!census.step_one(&source).unwrap());
-    assert_eq!(census.items, 12);
-    assert_eq!(census.bytes, 8 + 3 * size_of::<[f64; 3]>() + size_of::<crate::model::Surface>());
+    assert!(!census.step_one(&view).unwrap());
+    assert_eq!((census.items, census.bytes), (items, bytes));
+    assert!(!census.step_one(&view).unwrap());
+    assert_eq!((census.items, census.bytes), (items + 1, bytes + size_of::<crate::snapshot::state::StateSurface>()));
     let mut capture = ModelCapture::new();
     capture.lane = 5;
     for _ in 0..64 {
         let before = capture.model.surfaces.len() + capture.model.surfaces.first().map_or(0, |surface| surface.name.chars().count() + surface.vertices_m.len());
-        capture.step_one(&source).unwrap();
+        capture.step_one(&view).unwrap();
         let after = capture.model.surfaces.len() + capture.model.surfaces.first().map_or(0, |surface| surface.name.chars().count() + surface.vertices_m.len());
         assert!(after.saturating_sub(before) <= 1);
         if capture.lane > 5 {
@@ -403,7 +415,7 @@ fn dynamic_record_capture_mutation_is_one_record_character_or_item_per_grant() {
 
 #[test]
 fn admitted_capture_source_has_no_whole_record_clone_backdoor() {
-    let source = include_str!("../../🦀️.rs");
+    let source = include_str!("../../🧮️retained-input/🦀️.rs");
     for forbidden in [concat!("item", ".clone()"), concat!("airflow_network", ".clone()"), concat!("ground_temperature", ".clone()")] {
         assert!(!source.contains(forbidden), "whole record mutation survived: {forbidden}");
     }
@@ -416,7 +428,7 @@ fn partial_capture_closes_one_nested_character_or_item_per_grant() {
     capture.model.name = "Gebäude".into();
     capture.model.zones.push(crate::model::Zone { id: crate::model::EntityId(1), name: "Raum".into(), volume_m3: 1.0, multiplier: 1, conditioned: true, part_of_total_floor_area: true });
     let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::new(capture.finish()).unwrap_or_else(|_|panic!("captured Energy model supports original retirement"));
-    for index in 0..10000{if close.terminal_is_empty(){return}let d=close.selected_demand(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||close.step(g).unwrap());assert!(step.progress().fits(g));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(index<9999);}
+    for index in 0..10000{if close.terminal_is_empty(){return}let d=close.selected_demand(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};let(step,heap)=test_effect(g,|effect|crate::settled_step(close.step(4096,effect)).unwrap());let step=step.expect("admitted capture close");assert!(step.progress().fits(g));assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));assert!(index<9999);}
 
 }
 //#endregion 🧮️Capture
@@ -433,7 +445,7 @@ fn the_run_refreshes_exactly_the_three_d_model_and_simulation_window_bodies() {
 #[test]
 fn the_completing_publication_carries_the_surface_index_and_the_result_ledger() {
     let (snapshot, template) = scenario();
-    let surfaces = snapshot.model.surfaces.len() + snapshot.model.fenestrations.len();
+    let surfaces = snapshot.model.read().surfaces.len() + snapshot.model.read().fenestrations.len();
     let mut job = RunFixture::new(identity(), snapshot, template);
     let run = drive(&mut job, semio_framework_job::INTERACTIVE_LANE_FUEL);
     assert_eq!(run.settled, Stepped::Complete, "the streamed run completes");
@@ -474,7 +486,7 @@ fn the_completing_publication_carries_the_surface_index_and_the_result_ledger() 
 fn input_identity_progress_matches_neutral_bytes_unknown_total_and_original_counter(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🪪️input-identity/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let mut cursor=EnergyRunCursor::new();let mut writer=ToolRunTickWriter::new(identity());
  for row in fixture["progress"]["samples"].as_array().unwrap(){let live=EnergyJobCursor{input_identity_bytes:row[0].as_u64().unwrap()as usize,input_identity_ready:row[1].as_bool().unwrap(),stage:EnergyJobStage::Validate,tier:EnergyQualityTier::SteadyStateEstimate,warmup_hour:0,warmup_hours:0,timestep:0,total_timesteps:0,facility_electricity_kwh:0.0};let(activity,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.observe(live,&mut writer));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(activity,row[2].as_bool().unwrap());let progress=cursor.progress(identity(),ToolRunState::Running,EnergySimulationRunStage::Prepare);assert_eq!(progress.completed,0);assert!(progress.total.is_none());assert_eq!(progress.counters.len(),9);assert_eq!(progress.counters[4].counter,EnergySimulationRunCounter::InputIdentityBytes.index());assert_eq!(progress.counters[4].value,row[0].as_u64().unwrap());}
- let mut owner=ControlledRetirement::new(writer).unwrap_or_else(|_|panic!("original progress writer close"));while !owner.terminal_is_empty(){let demand=RetirementDemand{copy_bytes:owner.next_copy_byte_demand().unwrap(),capacity_bytes:owner.next_capacity_byte_demand(4096).unwrap(),release_bytes:owner.next_release_byte_demand().unwrap(),depth:owner.next_depth_demand().unwrap()};owner.step(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}).unwrap();}
+ let mut owner=ControlledRetirement::new(writer).unwrap_or_else(|_|panic!("original progress writer close"));while !owner.terminal_is_empty(){let demand=RetirementDemand{copy_bytes:owner.next_copy_byte_demand().unwrap(),capacity_bytes:owner.next_capacity_byte_demand(4096).unwrap(),release_bytes:owner.next_release_byte_demand().unwrap(),depth:owner.next_depth_demand().unwrap()};test_effect(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth},|effect|crate::settled_step(owner.step(4096,effect)).unwrap()).0.expect("admitted writer close");}
 }
 
 /// 🎟️ Authored nested work loans debit the same original source once and restore only the unused parent ceiling.
@@ -552,6 +564,10 @@ fn weather_link(uri: &str) -> store::ArtifactLink {
 
 /// 🚪️ Starts the fixture scenario through the one document path, with the given weather slot and linked reply.
 fn document_run(uri: Option<&str>, reply: Option<Vec<u8>>) -> Result<EnergySimulationRunJob, semio_framework::Fault> {
+    document_run_replied(uri, reply.map(Ok))
+}
+
+fn document_run_replied(uri: Option<&str>, reply: Option<Result<Vec<u8>, semio_framework::Fault>>) -> Result<EnergySimulationRunJob, semio_framework::Fault> {
     let (_, template) = scenario();
     let mut model = crate::examples::bestest_600::model();
     model.run_period.end_month = model.run_period.start_month;
@@ -567,7 +583,7 @@ fn document_run(uri: Option<&str>, reply: Option<Vec<u8>>) -> Result<EnergySimul
         let receiver = registry.for_instance(71).request_retained(waker, |req| semio_framework::kernel::Effect::LinkResolve { req, link: "law".into() })?;
         let requests = registry.drain();
         assert_eq!(requests.len(), 1, "a linked source asks the host exactly once");
-        let mut reply = reply.map(Ok);
+        let mut reply = reply;
         assert!(registry.resolve_original(semio_framework::kernel::RequestId(1), &mut reply));
         registry.release_completed(semio_framework::kernel::RequestId(1));
         Ok(receiver)
@@ -665,6 +681,18 @@ fn an_unreadable_linked_file_settles_with_its_own_reason() {
     let (settled, progress) = settle(document_run(law["linked"]["uri"].as_str(), Some(b"not a snapshot pack".to_vec())).expect("linked run"));
     assert_eq!(settled, Stepped::Fault);
     assert!(progress.steps.original_steps().iter().any(|step| step.reason == EnergySimulationRunReason::WeatherUnreadable.code()));
+}
+
+#[test]
+fn a_refused_weather_read_names_its_cause() {
+    let law = weather_law();
+    for row in law["unopened"].as_array().unwrap() {
+        let code = semio_framework::FaultCode::new(row["code"].as_str().unwrap().to_string());
+        let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Os, code, row["message"].as_str().unwrap().to_string());
+        let (settled, progress) = settle(document_run_replied(law["linked"]["uri"].as_str(), Some(Err(fault))).expect("linked run"));
+        assert_eq!(settled, Stepped::Fault);
+        assert!(progress.steps.original_steps().iter().any(|step| EnergySimulationRunReason::from_code(step.reason).is_some_and(|reason| reason.id() == row["reason"].as_str().unwrap())));
+    }
 }
 
 #[test]

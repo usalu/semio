@@ -44,7 +44,7 @@ pub(super) fn rank(value: FemDof) -> usize {
 pub(super) fn input(name: &str, bits: u64) -> Fem3dSnapshotValue {
     let mut source = Fem3dSnapshotValue::default();
     source.nodes = vec![FemNodeValue { id: "a".into(), x: 0., y: 0., z: 0. }, FemNodeValue { id: "b".into(), x: 2., y: 0., z: 0. }];
-    source.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. }];
+    source.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850., alpha: 0. }];
     source.sections = vec![FemSection { id: "section".into(), name: "Section".into(), area: 0.01, iy: 1e-5, iz: 2e-5, j: 3e-5 }];
     source.elements = vec![FemElement::Bar { id: "member".into(), start: "a".into(), end: "b".into(), material_id: "steel".into(), section_id: "section".into() }];
     source.load_cases = vec![FemLoadCase { id: "case".into(), name: "Case".into(), loads: vec![FemLoad::Nodal { id: "native-zero".into(), node_id: "b".into(), dof: dof(name), value: f64::from_bits(bits) }], self_weight: false }];

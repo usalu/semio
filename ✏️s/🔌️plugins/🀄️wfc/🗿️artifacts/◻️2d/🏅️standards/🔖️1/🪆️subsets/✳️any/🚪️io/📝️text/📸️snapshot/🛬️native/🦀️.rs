@@ -27,7 +27,7 @@ fn admit_record(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize
   match kind.as_str(){"Bitmap"=>add(&mut rows,array(field(value,"palette",c)?)?.len(),maximum)?,"Vector"=>{let paths=array(field(value,"paths",c)?)?;add(&mut rows,paths.len(),maximum)?;for path in paths{add(&mut rows,array(field(path,"segments",c)?)?.len(),maximum)?;for key in["fill","stroke"]{if field(path,key,c)?.is_some_and(|v|!matches!(v,DslValue::Null)){add(&mut rows,1,maximum)?;}}}},"Image"=>{},_=>return Err(invalid("wfc2d native media kind differs / Art des nativen wfc2d-Mediums weicht ab"))}
  }c.checkpoint()})
 }
-fn construct(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<Wfc2dSnapshot,ValueError>{
+pub(crate) fn construct(record:&RecordValue,c:&mut NativeDecodeControl<'_>,maximum:usize)->Result<Wfc2dSnapshot,ValueError>{
  admit_record(record,c,maximum)?;let parsed=Wfc2dSnapshotDsl::__dsl_from_record_controlled(record,c)?;
  let solver=solver_from_dsl(&parsed).map_err(|e|invalid(e.to_string()))?;
  let slots=c.scoped_stage(|c|->Result<Vec<Wfc2dSlot>,ValueError>{c.begin_stage(parsed.slots.len())?;let mut values=c.allocate_vec::<Wfc2dSlot>(parsed.slots.len())?;for slot in parsed.slots{values.push(Wfc2dSlot{id:slot.id,x:slot.x,y:slot.y,width:slot.width,height:slot.height,pinned_tile_id:slot.pinned_tile_id,allowed_tile_ids:slot.allowed_tile_ids});c.step()?;}c.checkpoint()?;Ok(values)})?;
@@ -46,7 +46,7 @@ fn rows(s:&Wfc2dSnapshot,c:&mut SqliteSnapshotControl<'_>)->Result<(),ValueError
 }
 fn optional_text(v:&Option<String>,c:&mut NativeEncodeControl<'_>)->Result<Option<String>,ValueError>{v.as_deref().map(|s|c.copy_text(s)).transpose()}
 fn copy_texts(v:&[String],c:&mut NativeEncodeControl<'_>)->Result<Vec<String>,ValueError>{let mut values=c.allocate_vec::<String>(v.len())?;for s in v{values.push(c.copy_text(s)?);}Ok(values)}
-fn project(s:&Wfc2dSnapshot,c:&mut NativeEncodeControl<'_>)->Result<RecordValue,ValueError>{
+pub(crate) fn project(s:&Wfc2dSnapshot,c:&mut NativeEncodeControl<'_>)->Result<RecordValue,ValueError>{
  let schema=c.copy_text(&s.schema)?;
  let slots=c.scoped_stage(|c|->Result<Vec<Wfc2dSlotDsl>,ValueError>{c.begin_stage(s.slots.len())?;let mut values=c.allocate_vec::<Wfc2dSlotDsl>(s.slots.len())?;for slot in &s.slots{values.push(Wfc2dSlotDsl{id:c.copy_text(&slot.id)?,x:slot.x,y:slot.y,width:slot.width,height:slot.height,pinned_tile_id:optional_text(&slot.pinned_tile_id,c)?,allowed_tile_ids:copy_texts(&slot.allowed_tile_ids,c)?});c.step()?;}c.checkpoint()?;Ok(values)})?;
  let edges=c.scoped_stage(|c|->Result<Vec<Wfc2dSlotEdgeDsl>,ValueError>{c.begin_stage(s.edges.len())?;let mut values=c.allocate_vec::<Wfc2dSlotEdgeDsl>(s.edges.len())?;for edge in &s.edges{values.push(Wfc2dSlotEdgeDsl{id:c.copy_text(&edge.id)?,from_slot_id:c.copy_text(&edge.from_slot_id)?,to_slot_id:c.copy_text(&edge.to_slot_id)?,relation:c.copy_text(&edge.relation)?});c.step()?;}c.checkpoint()?;Ok(values)})?;

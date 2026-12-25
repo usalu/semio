@@ -150,3 +150,9 @@ Whoever builds set 2 freezes it with `take-set.sh 2` and then runs only `node ac
 3. Emitter built once from the frozen source, note described with it again (no stamp set by hand), during the measurement if it does not disturb the numbers.
 4. `outside-members-apply.py` + their tests; `inbound-laws.sh rest`; test check; `run-laws.sh`; `fem-draw-solid/apply.py` (after the test check); members by head only if its law is green.
 5. `verify-set2.py --check` (every hunk in the copy) and a list of what the copy holds that the plan does not name; then `take-set.sh 2`, `accept-set.mjs`.
+
+## Parts in the build copy beyond the integration steps (2026-12-23 evening)
+
+- Guest (in the second note): `runtime-admission-reason` (guest log and `host-apply.py`), `runtime-succession` v2 (`apply.py`), process members, `fem-draw-solid`; the input loop is OUT (`every_item_grant_returns_each_call…` red: "actor input changed its original Source or borrowed wire"; loop-less crate: the three long tests pass in 3 s, 0 s, 1 s).
+- Gateway (host only): no per-command renewal (`no-renew-apply.py`; live keeps the call), `runtime-succession/host.py` v2, `load-stall-apply.py`, `head-reload-fix.py`, `head-on-load-apply.py` + its laws, `reload-trace-apply.py`, `outside-members-apply.py`. Not in: `load-line.py` (only if its check is green at the first try).
+- Laws run tonight: succession guest 16/16, wasm32 check of reactor-context green.

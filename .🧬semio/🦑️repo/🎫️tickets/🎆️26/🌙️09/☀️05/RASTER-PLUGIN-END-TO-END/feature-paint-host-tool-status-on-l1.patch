@@ -1,0 +1,151 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🔊️tool-status/🟦️.ts
+@@ -0,0 +1,9 @@
++/** 🔊️ The words of the active pixel tool for assistive technology, in English and German; no language is assumed. */
++import fixture from "./🧫️fixtures/🔣️.json";
++
++export function toolStatusText(utility: string, language: string | undefined): string | null {
++  const locale = language?.split("-")[0];
++  if (locale !== "en" && locale !== "de") return null;
++  const name = (fixture.tools as Record<string, { en: string; de: string }>)[utility];
++  return name ? `${fixture.prefix[locale]}: ${name[locale]}` : null;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🔊️tool-status/🟦️.tsx
+@@ -0,0 +1,9 @@
++/** 📢️ A polite live region naming the active pixel tool: it states the canvas state and speaks when the tool changes. */
++import { useTranslation } from "@semio-tech/ui-react";
++import { toolStatusText } from "./🟦️.ts";
++
++export function ToolStatus({ utility }: { utility: string }) {
++  const { i18n } = useTranslation();
++  const text = toolStatusText(utility, i18n.resolvedLanguage);
++  return text === null ? null : <p role="status" aria-live="polite" data-paint2d-tool="" className="sr-only">{text}</p>;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🔊️tool-status/🧪️tests/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🧪️ Tool status words against the raster tool table of the editor, with i18next as the independent interpolation. */
++import { expect, test } from "bun:test";
++import i18next from "i18next";
++import { toolStatusText } from "../🟦️.ts";
++import fixture from "../🧫️fixtures/🔣️.json";
++
++const source = (file: string) => Bun.file(new URL(`../../../../../../../../../../✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/${file}`, import.meta.url)).text();
++const editor = (await source("🎭️modes/✏️edit/🦀️.rs")) + (await source("🔌️app-assembly/🦀️.rs"));
++
++test("every name is the editor's", () => {
++  for (const [id, name] of Object.entries(fixture.tools)) expect(editor).toContain(id === "panCanvas" ? `UtilityDefinition::new("${id}", LocalizedLabel::native("${name.en}", "${name.de}")` : `("${id}", ["${name.en}", "${name.de}"]`);
++});
++
++test("English and German read like i18next, other languages stay silent", async () => {
++  const oracle = i18next.createInstance();
++  await oracle.init({ initAsync: false, showSupportNotice: false, lng: "en", resources: Object.fromEntries((["en", "de"] as const).map((locale) => [locale, { translation: { status: `${fixture.prefix[locale]}: {{name}}` } }])) });
++  for (const [id, name] of Object.entries(fixture.tools))
++    for (const locale of ["en", "de"] as const) expect(toolStatusText(id, `${locale}-CH`)).toBe(oracle.t("status", { lng: locale, name: name[locale], interpolation: { escapeValue: false } }));
++  expect(toolStatusText("paintBrush", "fr")).toBeNull();
++  expect(toolStatusText("paintBrush", undefined)).toBeNull();
++  expect(toolStatusText("unknown", "en")).toBeNull();
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🔊️tool-status/🧫️fixtures/🔣️.json
+@@ -0,0 +1,81 @@
++{
++ "description": "The status a screen reader hears for the active pixel tool. The names are those of the raster editor's tool table.",
++ "prefix": {
++  "en": "Tool",
++  "de": "Werkzeug"
++ },
++ "tools": {
++  "selectLayers": {
++   "en": "Select Layers",
++   "de": "Ebenen auswählen"
++  },
++  "panCanvas": {
++   "en": "Pan",
++   "de": "Verschieben"
++  },
++  "paintBrush": {
++   "en": "Brush",
++   "de": "Pinsel"
++  },
++  "paintPencil": {
++   "en": "Pencil",
++   "de": "Bleistift"
++  },
++  "paintEraser": {
++   "en": "Eraser",
++   "de": "Radiergummi"
++  },
++  "paintGradient": {
++   "en": "Gradient",
++   "de": "Verlauf"
++  },
++  "retouchClone": {
++   "en": "Clone Stamp",
++   "de": "Kopierstempel"
++  },
++  "retouchHeal": {
++   "en": "Healing Brush",
++   "de": "Reparaturpinsel"
++  },
++  "retouchSmudge": {
++   "en": "Smudge",
++   "de": "Verwischen"
++  },
++  "retouchDodge": {
++   "en": "Dodge",
++   "de": "Abwedeln"
++  },
++  "retouchBurn": {
++   "en": "Burn",
++   "de": "Nachbelichten"
++  },
++  "selectMarquee": {
++   "en": "Marquee Select",
++   "de": "Rahmenauswahl"
++  },
++  "selectEllipse": {
++   "en": "Ellipse Select",
++   "de": "Ellipsenauswahl"
++  },
++  "selectLasso": {
++   "en": "Lasso Select",
++   "de": "Lassoauswahl"
++  },
++  "selectWand": {
++   "en": "Wand Select",
++   "de": "Zauberstabauswahl"
++  },
++  "paintBucket": {
++   "en": "Bucket",
++   "de": "Farbeimer"
++  },
++  "paintMagicEraser": {
++   "en": "Magic Eraser",
++   "de": "Magischer Radierer"
++  },
++  "sampleColor": {
++   "en": "Sample Color",
++   "de": "Farbe aufnehmen"
++  }
++ }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -34,6 +34,7 @@
+ import { Paint2dImagePlaceholders } from "./⏳️image-loading/🟦️.tsx";
+ import { pixelLayers } from "./✍️editing/🟦️.ts";
+ import { PixelEditingOverlay } from "./✍️editing/🟦️.tsx";
++import { ToolStatus } from "./🔊️tool-status/🟦️.tsx";
+ import { ContentEditingOverlay } from "./✍️editing/🔤️content/🟦️.tsx";
+ import { contentTools } from "./✍️editing/🔤️content/🟦️.ts";
+ import { TransformOverlay, useTransformPreview } from "./✍️editing/🔄️transform/🟦️.tsx";
+@@ -848,6 +849,7 @@
+       }
+     }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
+       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender} />
++      {!isNavigator && !isViewer && <ToolStatus utility={scene.activeUtility} />}
+       {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}
+       {attachError ? (
+         <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">

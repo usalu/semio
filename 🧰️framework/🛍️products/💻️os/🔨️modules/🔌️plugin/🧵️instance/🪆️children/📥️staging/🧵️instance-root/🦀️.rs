@@ -9,6 +9,7 @@ use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
 use pack::snapshot::ArtifactPack;
 use crate::children_components::ChildComposition;
 use semio_plugin_decl_emission::Emit;
+use semio_plugin_command::CATALOGUE_EXAMPLE_ACTION_ID;
 use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
 use std::future::Future;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember};
@@ -30,14 +31,37 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
     }
 
-    /// 📥️ A command's whole-document load as it leaves this instance: stamped with the store identity and holding the
-    /// document it replaces as the undo target. A restored archive (an edit-free `spr`) already is both and passes as it is, as
+    /// 🧑️ Whether the document holds anybody's work: any edit in its own ledger (applied, undone or on another alternative),
+    /// an applied or undone edit of a member, a document a load already keeps for it, or content that arrived by any load
+    /// but an example open. A fresh boot and an untouched example hold none.
+    async fn holds_work<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> bool {
+        let store = &stores.store;
+        if self.document_incarnation != self.example_incarnation.load(std::sync::atomic::Ordering::Relaxed) || store.envelope().vcs.edits.iter().next().is_some() || store::os_store::text_format::kept_load_header(store.envelope().transitions.iter(), false).is_some() {
+            return true;
+        }
+        let (applied_tails, redoable) = self.child_history_tails().await;
+        redoable || !applied_tails.is_empty()
+    }
+
+    /// 📥️ A `verb`'s whole-document load as it leaves this instance: stamped with the store identity and holding the
+    /// document it replaces as the undo target. Opening or switching an example ([`CATALOGUE_EXAMPLE_ACTION_ID`]) over a
+    /// document that holds nobody's work ([`Self::holds_work`]) keeps nothing: the opened document starts a history of its
+    /// own and undo stops at what was opened. A restored archive (an edit-free `spr`) already is both and passes as it is, as
     /// does every effect that is no document load.
-    pub async fn keep_load_effect<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect) -> Result<Effect, Fault> {
+    pub async fn keep_load_effect<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect, verb: &str) -> Result<Effect, Fault> {
         match &effect {
-            Effect::LoadDocument { spr, .. } if spr.is_empty() => return Ok(effect),
+            Effect::LoadDocument { spr, .. } if spr.is_empty() => {
+                self.example_incarnation.store(u64::MAX, std::sync::atomic::Ordering::Relaxed);
+                return Ok(effect);
+            }
             Effect::LoadDocument { .. } => {}
             _ => return stores.stamp_load_document_identity(effect),
+        }
+        let untouched = verb == CATALOGUE_EXAMPLE_ACTION_ID && !self.holds_work(stores).await;
+        let opened = if verb == CATALOGUE_EXAMPLE_ACTION_ID { self.next_document_incarnation().unwrap_or(u64::MAX) } else { u64::MAX };
+        self.example_incarnation.store(opened, std::sync::atomic::Ordering::Relaxed);
+        if untouched {
+            return stores.stamp_load_document_identity(effect);
         }
         let Effect::LoadDocument { pack, spr } = stores.stamp_load_document_identity(effect)? else {
             return Err(plugin_sdk_fault("the identity stamp answered something other than a document load"));
@@ -55,8 +79,8 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
 
     /// 🫧️ [`Self::keep_load_effect`] for the publication step, which cannot wait: the export is polled once, and one that
     /// suspends refuses the load with a typed fault.
-    pub fn keep_load_effect_now<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect) -> Result<Effect, Fault> {
-        let mut kept = std::pin::pin!(self.keep_load_effect(stores, effect));
+    pub fn keep_load_effect_now<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect, verb: &str) -> Result<Effect, Fault> {
+        let mut kept = std::pin::pin!(self.keep_load_effect(stores, effect, verb));
         match kept.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
             std::task::Poll::Ready(kept) => kept,
             std::task::Poll::Pending => {
@@ -77,13 +101,13 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
 
     /// 🚪️ EVERY document load leaving this instance passes [`Self::keep_load_effect`]: the archive loader refuses a log
     /// without this store's identity, and a load that kept nothing could not be undone.
-    pub async fn keep_load_effects<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effects: Vec<Effect>) -> Result<Vec<Effect>, Fault> {
+    pub async fn keep_load_effects<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effects: Vec<Effect>, verb: &str) -> Result<Vec<Effect>, Fault> {
         if !effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
             return Ok(effects);
         }
         let mut kept = Vec::with_capacity(effects.len());
         for effect in effects {
-            kept.push(self.keep_load_effect(stores, effect).await?);
+            kept.push(self.keep_load_effect(stores, effect, verb).await?);
         }
         Ok(kept)
     }
@@ -98,7 +122,7 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
             if matches!(effect, Effect::LoadOperationDocument { .. }) {
                 continue;
             }
-            kept.push(match self.keep_load_effect(stores, effect).await {
+            kept.push(match self.keep_load_effect(stores, effect, "").await {
                 Ok(effect) => effect,
                 Err(fault) => Effect::Notify { message: fault.message },
             });

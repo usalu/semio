@@ -1,0 +1,152 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 15:56:08
+@@ -46,18 +46,19 @@
+   return { width, height, componentBlocks: sampling.map(([across, down]) => acrossUnits * across * downUnits * down) };
+ }
+ 
+-/** 🧱️ The blocks a decode holds. */
+-export function decodeBlocks(header: PictureHeader, rotated: boolean): number[] {
++/** 🧱️ The blocks held at once in each part of a decode; a rotated JPEG gives its planes back before the upright copy. */
++export function decodePhases(header: PictureHeader, rotated: boolean): number[][] {
+   const pixels = header.width * header.height * 4;
+-  const across = rotated ? Math.max(header.width, header.height) : header.width;
+-  return [...header.componentBlocks.flatMap((count) => [count * 256, count * 64]), pixels, ...(rotated ? [pixels] : []), across * TILE_SIDE * 4];
++  const band = (rotated ? Math.max(header.width, header.height) : header.width) * TILE_SIDE * 4;
++  const decode = [...header.componentBlocks.flatMap((count) => [count * 256, count * 64]), pixels];
++  return rotated ? [decode, [pixels, pixels, band]] : [[...decode, band]];
+ }
+ 
+-/** ⚖️ Admits a picture inside the tile format's size whose blocks and margin `hold` can reserve together. */
++/** ⚖️ Admits a picture inside the tile format's size whose every part, with the margin, `hold` can reserve at once. */
+ export function admit(header: PictureHeader, rotated: boolean, hold: (blocks: number[]) => boolean): Refusal | null {
+   const { width, height } = header;
+   if (width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || width * height > MAXIMUM_PIXELS) return { kind: "format", width, height };
+-  const blocks = decodeBlocks(header, rotated);
+-  const needed = blocks.reduce((sum, bytes) => sum + bytes, 0);
+-  return hold([...blocks, MARGIN_BYTES]) ? null : { kind: "memory", width, height, needed };
++  const phases = decodePhases(header, rotated);
++  const needed = Math.max(...phases.map((blocks) => blocks.reduce((sum, bytes) => sum + bytes, 0)));
++  return phases.every((blocks) => hold([...blocks, MARGIN_BYTES])) ? null : { kind: "memory", width, height, needed };
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 15:56:08
+@@ -77,30 +77,37 @@
+     Some(PictureHeader { width, height, component_blocks: sampling.iter().map(|&(across, down)| across_units * across * down_units * down).collect() })
+ }
+ 
+-/// 🧱️ The blocks a decode holds: four bytes per coefficient and one per sample of every JPEG block, the decoded
+-/// picture, its upright copy when the file is rotated, and one tile row on the way to the store.
+-pub fn decode_blocks(header: &PictureHeader, rotated: bool) -> Vec<u64> {
++/// 🧱️ The blocks held at once in each part of a decode: the coefficient and sample planes (four bytes and one byte per
++/// sample of every JPEG block) beside the decoded picture, and one tile row on the way to the store. A rotated JPEG
++/// gives its planes back before the upright copy, so it has two parts.
++pub fn decode_phases(header: &PictureHeader, rotated: bool) -> Vec<Vec<u64>> {
+     let pixels = u64::from(header.width) * u64::from(header.height) * 4;
+     let across = if rotated { header.width.max(header.height) } else { header.width };
+-    let mut blocks = header.component_blocks.iter().flat_map(|&count| [count * 256, count * 64]).collect::<Vec<_>>();
+-    blocks.push(pixels);
++    let band = u64::from(across) * u64::from(TILE_SIDE) * 4;
++    let mut decode = header.component_blocks.iter().flat_map(|&count| [count * 256, count * 64]).collect::<Vec<_>>();
++    decode.push(pixels);
+     if rotated {
+-        blocks.push(pixels);
++        return vec![decode, vec![pixels, pixels, band]];
+     }
+-    blocks.push(u64::from(across) * u64::from(TILE_SIDE) * 4);
+-    blocks
++    decode.push(band);
++    vec![decode]
+ }
+ 
+-/// ⚖️ Admits a picture inside the tile format's size whose blocks and margin `hold` can reserve together.
+-pub fn admit(header: &PictureHeader, rotated: bool, hold: impl FnOnce(&[u64]) -> bool) -> Result<(), Refusal> {
++/// ⚖️ Admits a picture inside the tile format's size whose every part, with the margin, `hold` can reserve at once.
++pub fn admit(header: &PictureHeader, rotated: bool, mut hold: impl FnMut(&[u64]) -> bool) -> Result<(), Refusal> {
+     let (width, height) = (header.width, header.height);
+     if width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
+         return Err(Refusal::Format { width, height });
+     }
+-    let mut blocks = decode_blocks(header, rotated);
+-    let needed = blocks.iter().sum();
+-    blocks.push(MARGIN_BYTES);
+-    if hold(&blocks) { Ok(()) } else { Err(Refusal::Memory { width, height, needed }) }
++    let mut phases = decode_phases(header, rotated);
++    let needed = phases.iter().map(|blocks| blocks.iter().sum::<u64>()).max().unwrap_or(0);
++    for blocks in &mut phases {
++        blocks.push(MARGIN_BYTES);
++        if !hold(blocks) {
++            return Err(Refusal::Memory { width, height, needed });
++        }
++    }
++    Ok(())
+ }
+ 
+ /// 🤲️ Reserves every block at once and gives all of them back.
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 15:56:08
+@@ -65,8 +65,8 @@
+     93750
+    ],
+    "rotated": true,
+-   "neededBytes": 375072000,
+-   "admittedInFreeBytes": false
++   "neededBytes": 276000000,
++   "admittedInFreeBytes": true
+   },
+   {
+    "name": "24 MP 4:4:4",
+@@ -91,7 +91,7 @@
+     375000
+    ],
+    "rotated": true,
+-   "neededBytes": 555072000,
++   "neededBytes": 456000000,
+    "admittedInFreeBytes": false
+   },
+   {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:56:08
+@@ -303,12 +303,12 @@
+   if self.admitted||self.started(){return Ok(())}
+   let Some(bytes)=bytes else{return Ok(())};
+   let Some(header)=admission::picture_header(bytes) else{return image_storage::admit_header(bytes)};
+-  admission::admit(&header,encoded_orientation(bytes)!=Orientation::NoTransforms,admission::hold).map_err(admission::Refusal::fault)?;
++  admission::admit(&header,!header.component_blocks.is_empty()&&encoded_orientation(bytes)!=Orientation::NoTransforms,admission::hold).map_err(admission::Refusal::fault)?;
+   self.admitted=true;
+   Ok(())
+  }
+  fn pixel_limit(&self)->usize{if self.admitted{semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize}else{MAX_IMAGE_PIXELS}}
+- fn foreign(&self)->bool{self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
++ fn foreign(&self)->bool{self.stored.is_some()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
+  pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
+  /// 📏️ RGBA8 bytes of the picture being decoded; `0` until its header is read.
+  pub fn decoded_bytes(&self)->u64{let pixels=if let Some(job)=self.job.as_ref(){job.progress().total_pixels}else if let Some(job)=self.jpeg.as_ref(){job.progress().total_pixels}else if let Some(job)=self.gif.as_ref(){job.progress().total_pixels}else{still_machine(&self.bmp,&self.tiff,&self.webp).map_or(0,|job|job.progress().total_pixels)};pixels as u64*4}
+@@ -479,10 +479,24 @@
+   if self.orientation==Orientation::NoTransforms{self.image=Some(image);self.phase=5;}else{self.stored=Some(image);self.phase=6;}
+   Ok(self.ready())
+  }
++ /// ♻️ Gives the JPEG decoder's coefficient and sample planes back before the upright copy is made; `true` once gone.
++ fn release_decoder(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.jpeg.is_none()&&self.retirement.is_empty(){return Ok(true)}
++  let body=cx.retained_grant().maximum_copy_bytes;
++  let demand=if self.retirement.is_empty(){self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)?}else{self.retirement.demands(body)?};
++  semio_framework_job::close_original_effect_step(cx,demand,|effect|{
++   let body=effect.grant().maximum_copy_bytes;
++   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
++   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{Ok(self.retirement.begin_granted(&mut self.jpeg,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))})();
++   RetirementPollExit::settle(effect,result)
++  })?;
++  Ok(false)
++ }
+  fn orient(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let(width,height)=self.stored.as_ref().map(|image|(image.width as usize,image.height as usize)).ok_or_else(||ValueError::invariant("Raster stored image is absent"))?;
+   let total=width*height;
+   if self.phase==6{
++   if !self.release_decoder(cx)?{return Ok(false)}
+    let phase=&mut self.phase;admit_original_construction_settled(cx,&mut self.construction,&mut self.upright,OriginalConstructionDemand{items:1,copy_bytes:size_of::<Vec<u8>>(),capacity_bytes:total*4,release_bytes:0,depth:1},1,|_,_|{let mut pixels=Vec::new();let result=match pixels.try_reserve_exact(total*4){Ok(())=>{*phase=7;let actual=pixels.capacity();Ok((pixels,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),retained_capacity_bytes:actual,..Default::default()}))},Err(_)=>Err(ValueError::invariant("Raster orientation allocation refused"))};RetainedWorkOutcome{result,work:1}})?;return Ok(false)
+   }
+   let done=self.upright.as_ref().map_or(0,Vec::len)/4;

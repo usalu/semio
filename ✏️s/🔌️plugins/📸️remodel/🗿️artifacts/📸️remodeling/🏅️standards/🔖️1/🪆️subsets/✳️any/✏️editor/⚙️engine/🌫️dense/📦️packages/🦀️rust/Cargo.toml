@@ -25,3 +25,4 @@ semio-s-artifact-remodel-remodeling-spatial = { workspace = true }
 
 [dev-dependencies]
 semio-s-artifact-remodel-remodeling-images = { workspace = true, features = ["testkit"] }
+serde_json = { workspace = true }

@@ -230,7 +230,7 @@ export function useExtensionCallbacks({ extensionStoreUrl, extensionFetchAbortRe
 
   /** 🚫️ Says why a package was refused. */
   const refuseExtension = useCallback((reason: string) => {
-    showTransientNoticeRef.current(extensionInstallRefusalTextV1(reason, uiLocaleRef.current === "de" ? "de" : "en"), "error", "extension.refused");
+    showTransientNoticeRef.current(extensionInstallRefusalTextV1(reason, uiLocaleRef.current), "error", "extension.refused");
   }, []);
 
   /** 📮️ Hands one package to the store; answers the installed record, or throws the store's reason. */

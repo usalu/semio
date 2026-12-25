@@ -2,7 +2,7 @@
 
 use crate::editor::wfc2d::collapse_view::{contradiction_words, marks, Wfc2dMark, Wfc2dCollapseView, Wfc2dSlotState, Wfc2dSlotView};
 use crate::editor::wfc2d::modes::edit::tools::fill::Wfc2dFillTickPayload;
-use crate::editor::wfc2d::panels::artifact::{WFC_2D_CONTROLLER_ID, WFC_2D_ENTITY_PREFIXES, WFC_2D_GRANULARITY_SLOT, WFC_2D_SLOT_DOMAIN};
+use crate::editor::wfc2d::panels::artifact::{target_of, WFC_2D_CONTROLLER_ID, WFC_2D_ENTITY_PREFIXES, WFC_2D_GRANULARITY_SLOT, WFC_2D_SLOT_DOMAIN};
 use crate::editor::wfc2d::slot_facts::{authored_candidates, neighbours, shared, supported};
 use crate::schema::snapshot::{Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dTile};
 use crate::Wfc2dSnapshot;
@@ -196,7 +196,7 @@ pub fn last_step(locale: Locale, states: &[&Wfc2dSlotView]) -> String {
 pub fn basis(locale: Locale, run: Option<&Wfc2dFillTickPayload>, state: &Wfc2dSlotView) -> &'static str {
     match state.state {
         Wfc2dSlotState::Pinned => word(locale, "The pin", "Die Anheftung"),
-        Wfc2dSlotState::Collapsed => word(locale, "Decided by the solve", "Von der Lösung festgelegt"),
+        Wfc2dSlotState::Collapsed => word(locale, "Decided by the solve", "Von der Lösung kollabiert"),
         _ if run.is_some_and(|run| !run.done || run.open.contains_key(&state.id)) => word(locale, "Search: after propagation over the graph", "Suche: nach Ausbreitung über den Graphen"),
         _ => word(locale, "This slot alone: neighbours not propagated", "Nur dieser Slot: Nachbarn nicht ausgebreitet"),
     }
@@ -233,7 +233,7 @@ fn entropy(document: &Wfc2dSnapshot, candidates: &[String]) -> f64 {
 fn pick_slot(slot_id: &str) -> UiAssemblyResult<(ActionId, Option<UiValue>)> {
     let targets = semio_framework_pack_json::to_string(&semio_framework_pack_json::array(vec![semio_framework_pack_json::object([
         ("granularity".into(), semio_framework_pack_json::Value::String(WFC_2D_GRANULARITY_SLOT.into())),
-        ("id".into(), semio_framework_pack_json::Value::String(slot_id.into())),
+        ("id".into(), semio_framework_pack_json::Value::String(target_of(slot_id))),
     ])]));
     let entries = vec![("domainId", text(WFC_2D_SLOT_DOMAIN)?), ("targets", text(targets)?), ("merge", text("replace")?), ("method", text("pick")?)];
     ActionFactory::new(WFC_2D_CONTROLLER_ID).action(INTERACTION_SELECT_ACTION_ID, Some(args(entries)?))

@@ -67,7 +67,17 @@ records! {
         pub view: ViewLane,
     }
 
-    /// 🎞️ Ephemeral local-only view of one viewport: the chosen colour field, the selected parameter track with its value (`None` is the track start), the play flag, the animation clock in seconds and the playback speed the unit system of the inspector (`si` or `engineering`, `None` is engineering), and whether the touch Edit menu is open, whether the camera frames the selection (a double tap toggles it) the selected combination or variant index (`None` follows the governing one) the check index a stepping shortcut selected (`None` follows the stored selection) and the traffic group index (`None` follows the active combination).
+    /// 🎥️ The camera of the view lane: a named preset (`None` is the configured one), the orbit in degrees and the pan in camera distances added to it, and the magnification (`None` is 1).
+    pub struct ViewCamera {
+        pub preset: Option<String>,
+        pub yaw: f64,
+        pub pitch: f64,
+        pub pan_x: f64,
+        pub pan_y: f64,
+        pub zoom: Option<f64>,
+    }
+
+    /// 🎞️ Ephemeral local-only view of one viewport: the chosen colour field, the selected parameter track with its value (`None` is the track start), the play flag, the animation clock in seconds and the playback speed the unit system of the inspector (`si` or `engineering`, `None` is engineering), and whether the touch Edit menu is open, what the camera frames (`selection`, `worst` or `all`; `None` frames a stepped check; a double tap toggles `selection`), the camera, the hidden layers, the colour ramp, the section height in metres, the deformation scale, the selected combination or variant index (`None` follows the governing one) the check index a stepping shortcut selected (`None` follows the stored selection) and the traffic group index (`None` follows the active combination).
     pub struct ViewLane {
         pub active_field: Option<String>,
         pub track: Option<String>,
@@ -80,8 +90,13 @@ records! {
         pub check: Option<u32>,
         pub group: Option<u32>,
         pub menu: bool,
-        pub frame: bool,
+        pub frame: Option<String>,
         pub scene_page: u32,
+        pub camera: ViewCamera,
+        pub hidden_layers: Vec<String>,
+        pub colour_map: Option<String>,
+        pub section: Option<f64>,
+        pub deformation_scale: Option<f64>,
     }
 
     /// 🖐️ The open drag of another user, mirrored from the shared presence for painting.
@@ -139,9 +154,15 @@ impl Default for NormTransient {
     }
 }
 
+impl Default for ViewCamera {
+    fn default() -> Self {
+        Self { preset: None, yaw: 0.0, pitch: 0.0, pan_x: 0.0, pan_y: 0.0, zoom: None }
+    }
+}
+
 impl Default for ViewLane {
     fn default() -> Self {
-        Self { active_field: None, track: None, value: None, playing: false, clock: 0.0, speed: 1.0, units: None, item: None, check: None, group: None, menu: false, frame: false, scene_page: 0 }
+        Self { active_field: None, track: None, value: None, playing: false, clock: 0.0, speed: 1.0, units: None, item: None, check: None, group: None, menu: false, frame: None, scene_page: 0, camera: ViewCamera::default(), hidden_layers: Vec::new(), colour_map: None, section: None, deformation_scale: None }
     }
 }
 

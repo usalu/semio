@@ -1,0 +1,31 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "kind": "Capsule J",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [],
+   "newKind": "Capsule L"
+  }
+ ],
+ "edges": [],
+ "assignments": [
+  {
+   "var": "c",
+   "property": "iconKind",
+   "expression": "'capsule_L'"
+  }
+ ],
+ "parameters": [],
+ "strategy": {
+  "mode": "all",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

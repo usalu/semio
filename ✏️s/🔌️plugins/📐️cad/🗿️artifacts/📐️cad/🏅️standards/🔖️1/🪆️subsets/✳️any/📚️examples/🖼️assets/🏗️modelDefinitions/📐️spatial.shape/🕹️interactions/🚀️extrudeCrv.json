@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "surface.extrudeCrv",
   "version": "1.0.0",
-  "label": {"native": {"en": "ExtrudeCrv", "de": "Kurve extrudieren"}, "reuse": {"en": "ExtrudeCrv", "de": "Kurve extrudieren"}},
+  "label": {"native": {"en": "Extrude Curve", "de": "Kurve extrudieren"}, "reuse": {"en": "Extrude Curve", "de": "Kurve extrudieren"}},
   "key": "ex",
   "produces": {"typology": "spatial.shape.surface.extrude-crv"},
   "definitions": [

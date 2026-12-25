@@ -230,26 +230,38 @@ fn grid(i: &mut Import<'_>, ifc: u64, args: &[Part21Value]) {
 
 /// 🏗️ Reads slabs, columns, beams, spaces and grids.
 pub async fn read(i: &mut Import<'_>) {
+    let mut slabs: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.slabs).into_entries().collect();
+    let mut columns: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.columns).into_entries().collect();
+    let mut beams: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.beams).into_entries().collect();
+    let mut spaces: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.spaces).into_entries().collect();
     for (index, (instance, args)) in i.doc.rows("IFCSLAB").into_iter().enumerate() {
         pace(index).await;
         slab(i, instance.id, args);
+        slabs.extend(std::mem::take(&mut i.model.slabs).into_entries());
     }
     for (index, (instance, args)) in i.doc.rows("IFCCOLUMN").into_iter().enumerate() {
         pace(index).await;
         column(i, instance.id, args);
+        columns.extend(std::mem::take(&mut i.model.columns).into_entries());
     }
     for (index, (instance, args)) in i.doc.rows("IFCBEAM").into_iter().enumerate() {
         pace(index).await;
         beam(i, instance.id, args);
+        beams.extend(std::mem::take(&mut i.model.beams).into_entries());
     }
     for (index, (instance, args)) in i.doc.rows("IFCSPACE").into_iter().enumerate() {
         pace(index).await;
         space(i, instance.id, args);
+        spaces.extend(std::mem::take(&mut i.model.spaces).into_entries());
     }
     for (index, (instance, args)) in i.doc.rows("IFCGRID").into_iter().enumerate() {
         pace(index).await;
         grid(i, instance.id, args);
     }
+    i.model.slabs = slabs.into_iter().collect();
+    i.model.columns = columns.into_iter().collect();
+    i.model.beams = beams.into_iter().collect();
+    i.model.spaces = spaces.into_iter().collect();
 }
 
 

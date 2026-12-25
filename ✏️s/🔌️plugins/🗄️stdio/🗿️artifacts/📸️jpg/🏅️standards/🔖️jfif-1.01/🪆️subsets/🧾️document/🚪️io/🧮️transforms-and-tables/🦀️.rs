@@ -40,6 +40,9 @@ pub const ZIGZAG_TO_NATURAL: [usize; 64] = [
 //#endregion ZigZag
 
 //#region Idct
+/// 🧮️ `cos((2x + 1) u π / 16)` for every sample `x` and frequency `u` of the inverse transform, evaluated once.
+static IDCT_COSINES: std::sync::LazyLock<[[f64; 8]; 8]> = std::sync::LazyLock::new(|| std::array::from_fn(|x| std::array::from_fn(|u| ((2.0 * x as f64 + 1.0) * u as f64 * std::f64::consts::PI / 16.0).cos())));
+
 /// 📐 Separable 1D IDCT-8 (ITU T.81 A.3.3), applied row-then-column for the
 /// 2D block transform — O(N^2) per axis instead of the O(N^4) direct sum.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -49,7 +52,7 @@ fn idct_1d(input: &[f64; 8]) -> [f64; 8] {
         let mut sum = 0f64;
         for (u, &sample) in input.iter().enumerate() {
             let cu = if u == 0 { std::f64::consts::FRAC_1_SQRT_2 } else { 1.0 };
-            sum += cu * sample * ((2.0 * x as f64 + 1.0) * u as f64 * std::f64::consts::PI / 16.0).cos();
+            sum += cu * sample * IDCT_COSINES[x][u];
         }
         *value = 0.5 * sum;
     }

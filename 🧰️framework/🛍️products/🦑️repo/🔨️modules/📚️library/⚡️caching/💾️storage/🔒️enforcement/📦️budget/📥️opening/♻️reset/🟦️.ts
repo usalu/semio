@@ -65,5 +65,7 @@ export async function openRepositoryCachePartitionV1(workspace:string,id:Reposit
  const open=()=>openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control));
  if(degraded===undefined)return open();
  announceDegradedImageV1(workspace,degraded);
- return withNativeStorageSelectionAtV1([repositoryCacheBudgetV1(workspace).partitions[id].directory],{platform:process.platform,backend:"directory-partition"},open);
+ const partition=repositoryCacheBudgetV1(workspace).partitions[id];
+ if(partition===undefined)throw degraded;
+ return withNativeStorageSelectionAtV1([partition.directory],{platform:process.platform,backend:"directory-partition"},open);
 }

@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "crate": "semio-native-build-component-pass",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "ok",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m21",
+ "atMs": 1798119824898,
+ "digest": ""
+}

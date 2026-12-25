@@ -66,7 +66,7 @@ pub fn render_with(document: &En1997Snapshot, report: &CheckReport, selection: &
     let scene = scene_of(document, report);
     let selected = selection.highlights(scene.entities.iter().map(|e| (e.entity.kind, e.entity.id.as_str())));
     let picked: Vec<EntityRef> = scene.entities.iter().filter(|e| selection.contains(&e.entity.id)).map(|e| e.entity.clone()).collect();
-    let view = ViewportView { lanes: LaneOverlays { handles: handles_of(document, &picked), peer_handles: peer_handles_of(document, &scene, &view.lanes.frame), palette: insert_specs().into_iter().map(|spec| PaletteEntry { id: spec.id, label_en: spec.label_en, label_de: spec.label_de }).collect(), frame: view.lanes.frame.clone(), focused: view.lanes.focused.clone(), prefs: view.lanes.prefs }, ..view.clone() };
+    let view = ViewportView { lanes: LaneOverlays { handles: handles_of(document, &picked), peer_handles: peer_handles_of(document, &scene, &view.lanes.frame), palette: insert_specs().into_iter().map(|spec| PaletteEntry { id: spec.id, label_en: spec.label_en, label_de: spec.label_de }).collect(), frame: view.lanes.frame.clone(), focused: view.lanes.focused.clone(), prefs: view.lanes.prefs, ..LaneOverlays::default() }.resting(document), ..view.clone() };
     render_viewport_panel(BODY_VIEWPORT, &scene, &view, &selected, &interaction_domain_id(crate::VARIANT), crate::CONTROLLER_ID, locale)
 }
 //#endregion 🔖️Render

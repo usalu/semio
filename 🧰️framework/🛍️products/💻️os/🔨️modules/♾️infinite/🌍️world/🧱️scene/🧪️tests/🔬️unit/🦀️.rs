@@ -764,7 +764,7 @@ fn the_mesh_style_table_is_reacts_whole_paint_table() {
     let (primary, secondary, tertiary) = (rgba(theme.celebrate[0]), rgba(theme.celebrate[1]), rgba(theme.celebrate[2]));
 
     let neutral = mesh_style_paint(&theme, MeshStyleKind::Neutral);
-    assert_eq!((neutral.fill, neutral.line, neutral.emissive_intensity, neutral.opacity), (rgba(theme.panel), rgba(theme.border_normal), 0.0, 1.0));
+    assert_eq!((neutral.fill, neutral.line, neutral.emissive_intensity, neutral.opacity), (ui_styling::color::oklab_mix(rgba(theme.text), rgba(theme.panel), 0.55), rgba(theme.border_normal), 0.0, 1.0));
     let hovered = mesh_style_paint(&theme, MeshStyleKind::Hovered);
     assert_eq!((hovered.fill, hovered.line, hovered.emissive_intensity, hovered.opacity), (rgba(theme.row_hover), rgba(theme.border_emphasized), 0.08, 1.0));
     let selected = mesh_style_paint(&theme, MeshStyleKind::Selected);

@@ -7,6 +7,9 @@ import type { Locator } from "playwright";
 import { matrix, session, type Verdict as SessionVerdict } from "./xlsx-window-model-harness.ts";
 import { fixture, keyPress, oracle, position, selectionText, type Delimited, type Expectation, type Locale } from "./xlsx-user-workbook.ts";
 
+/** 🧓️ What the shell says when the published stdio module is older than the descriptor contract. Only a run that names that module as stale
+ * (`XLSX_STALE_STDIO=1`, the pane publishes the office component alone) does not count this one line as a fault. */
+const STALE_STDIO = "program load failed stdio SemioFaultError: plugin.descriptor-invalid: malformed io entry declaration: IO contract fields do not match";
 /** 🗣️ The dialect whose apps a run drives; `XLSX_DIALECT=strict` seats the Strict editor. */
 const dialect = process.env.XLSX_DIALECT ?? "transitional";
 export const editorId = `s.stdio.xlsx@ecma-376/${dialect}#editor`;
@@ -44,7 +47,7 @@ async function seat(locale: Locale, journey: string, out: string) {
       for (const element of document.querySelectorAll('[data-semio-transient-notice][role="alert"]')) (window as unknown as { __journeyAlert: (line: string) => void }).__journeyAlert(`${element.getAttribute("data-notice-code") ?? ""}|${(element.textContent ?? "").trim().slice(0, 240)}`);
     }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
   });
-  page.on("console", message => { if (message.type() === "error" && !matrix.NOISE.test(message.text()) && !message.text().includes("[stallprobe]")) s.faults.push(`console.error: ${message.text().slice(0, 300)}`); });
+  page.on("console", message => { if (message.type() === "error" && !matrix.NOISE.test(message.text()) && !message.text().includes("[stallprobe]") && !(process.env.XLSX_STALE_STDIO === "1" && message.text().startsWith(STALE_STDIO))) s.faults.push(`console.error: ${message.text().slice(0, 300)}`); });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(target.url).origin });
 
   let shots = 0, seenFaults = 0;

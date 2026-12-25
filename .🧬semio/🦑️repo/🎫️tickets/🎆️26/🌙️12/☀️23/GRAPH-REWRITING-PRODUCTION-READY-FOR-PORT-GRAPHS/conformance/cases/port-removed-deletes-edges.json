@@ -1,0 +1,186 @@
+{
+ "name": "port-removed-deletes-edges",
+ "hand": "Removing port p deletes e1.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [
+     {
+      "id": "p",
+      "kind": "p",
+      "direction": "undirected",
+      "properties": {}
+     },
+     {
+      "id": "q",
+      "kind": "p",
+      "direction": "undirected",
+      "properties": {}
+     }
+    ],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "kind": "E",
+    "source": {
+     "node": "a",
+     "port": "p"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e2",
+    "kind": "E",
+    "source": {
+     "node": "a",
+     "port": "q"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [
+      {
+       "id": "p"
+      }
+     ],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [
+       {
+        "id": "q",
+        "kind": "p",
+        "direction": "undirected",
+        "properties": {}
+       }
+      ],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e2",
+      "kind": "E",
+      "source": {
+       "node": "a",
+       "port": "q"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

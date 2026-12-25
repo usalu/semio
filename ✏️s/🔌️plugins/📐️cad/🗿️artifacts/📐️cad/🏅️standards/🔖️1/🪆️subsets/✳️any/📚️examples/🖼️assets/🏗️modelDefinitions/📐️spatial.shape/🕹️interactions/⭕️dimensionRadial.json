@@ -4,11 +4,11 @@
   "version": "1.0.0",
   "label": {
     "native": {
-      "en": "Radius dimension",
+      "en": "Radius Dimension",
       "de": "Radiusbemaßung"
     },
     "reuse": {
-      "en": "Radius dimension",
+      "en": "Radius Dimension",
       "de": "Radiusbemaßung"
     }
   },

@@ -3,10 +3,13 @@
   "stallBoundMs": 5000,
   "cancelledFault": "plugin.command-cancelled",
   "stalledFaultCode": "plugin.command-stalled",
+  "noProgressBoundMs": 300000,
+  "noProgressFaultCode": "plugin.command-no-progress",
   "labels": {
     "band": { "en": "{program} has not answered “{command}” for {seconds} s — later input waits for it.", "de": "{program} antwortet seit {seconds} s nicht auf „{command}“ — spätere Eingaben warten darauf." },
     "interaction": { "en": "an interaction", "de": "eine Interaktion" },
     "stalledFault": { "en": "{program} accepted “{operation}” but made no progress, so the command was stopped. Nothing was changed.", "de": "{program} hat „{operation}“ angenommen, aber keinen Fortschritt gemacht; der Befehl wurde abgebrochen. Es wurde nichts verändert." },
+    "noProgressFault": { "en": "{program} kept working on “{operation}” for {seconds} s without any visible progress and was stopped at: {step}.", "de": "{program} hat {seconds} s lang ohne sichtbaren Fortschritt an „{operation}“ gearbeitet und wurde abgebrochen bei: {step}." },
     "progressPages": { "en": "Reading pages: {done} of {total}", "de": "Seiten werden gelesen: {done} von {total}" },
     "progressWork": { "en": "Working: {done} work units done", "de": "In Arbeit: {done} Arbeitseinheiten erledigt" },
     "cancel": { "en": "Cancel command", "de": "Befehl abbrechen" }

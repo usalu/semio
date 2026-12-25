@@ -80,6 +80,7 @@ impl SqliteDirectory {
                 tx.execute("DELETE FROM hub_document_descriptor WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
                 tx.execute("DELETE FROM hub_space_membership WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
                 tx.execute("DELETE FROM hub_space_invite WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
+                tx.execute("DELETE FROM hub_space_payload WHERE space_id = ?1", rusqlite::params![space_id]).map_err(backend)?;
                 tx.execute("DELETE FROM hub_space WHERE id = ?1", rusqlite::params![space_id]).map_err(backend)?;
             }
             DirectoryEventBody::MemberUpserted { space_id, user_id, role } => {

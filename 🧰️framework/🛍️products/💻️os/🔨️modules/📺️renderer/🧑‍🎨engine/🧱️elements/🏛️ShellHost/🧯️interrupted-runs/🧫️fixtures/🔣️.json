@@ -1,0 +1,678 @@
+{
+  "program": {
+    "pluginId": "remodel",
+    "appId": "remodeling-app",
+    "documentId": "doc-1"
+  },
+  "journal": [
+    {
+      "name": "a running run is kept while its instance lives",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "a"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": null
+    },
+    {
+      "name": "a reload leaves the run interrupted",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      }
+    },
+    {
+      "name": "the empty panel of the new instance keeps the interruption",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "b",
+          "runs": []
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      }
+    },
+    {
+      "name": "a finalized, aborted or failed run leaves no marker",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": []
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [],
+      "offer": null
+    },
+    {
+      "name": "starting again supersedes the interrupted run",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "b",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "b",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": null
+    },
+    {
+      "name": "dismissing forgets it",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "dismissInterruptedRun",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "label": "Reconstruction"
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [],
+      "offer": null
+    },
+    {
+      "name": "the open document is offered first",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-2",
+          "session": "b",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "c"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        },
+        {
+          "documentId": "doc-2",
+          "session": "b",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      }
+    },
+    {
+      "name": "an instance that switched document keeps no stale marker",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-2",
+          "session": "a",
+          "runs": []
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [],
+      "offer": null
+    },
+    {
+      "name": "another program is not told",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "other",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-1",
+          "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": null
+    }
+  ],
+  "restart": [
+    {
+      "name": "same document and tool",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      },
+      "documentId": "doc-1",
+      "ready": {
+        "label": "Rekonstruktion",
+        "toolId": "reconstruction",
+        "disabled": false
+      },
+      "offered": true
+    },
+    {
+      "name": "another document",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      },
+      "documentId": "doc-2",
+      "ready": {
+        "label": "Reconstruction",
+        "toolId": "reconstruction",
+        "disabled": false
+      },
+      "offered": false
+    },
+    {
+      "name": "another tool",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      },
+      "documentId": "doc-1",
+      "ready": {
+        "label": "Reconstruction",
+        "toolId": "fill",
+        "disabled": false
+      },
+      "offered": false
+    },
+    {
+      "name": "the document cannot run it yet",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      },
+      "documentId": "doc-1",
+      "ready": {
+        "label": "Reconstruction",
+        "toolId": "reconstruction",
+        "disabled": true
+      },
+      "offered": false
+    },
+    {
+      "name": "no tool id falls back to the label",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": null
+      },
+      "documentId": "doc-1",
+      "ready": {
+        "label": "Reconstruction",
+        "toolId": "reconstruction",
+        "disabled": false
+      },
+      "offered": true
+    },
+    {
+      "name": "no ready group",
+      "marker": {
+        "documentId": "doc-1",
+        "session": "a",
+        "label": "Reconstruction",
+        "toolId": "reconstruction"
+      },
+      "documentId": "doc-1",
+      "ready": null,
+      "offered": false
+    }
+  ],
+  "panels": [
+    {
+      "name": "ready",
+      "body": {
+        "key": "framework.toolRun",
+        "accessibility": {
+          "label": "Tool runs"
+        },
+        "bindings": [],
+        "disabled": false,
+        "children": [
+          {
+            "key": "framework.toolRun.ready",
+            "accessibility": {
+              "label": "Reconstruction"
+            },
+            "bindings": [],
+            "disabled": false,
+            "children": [
+              {
+                "key": "framework.toolRun.ready.actions",
+                "accessibility": {
+                  "label": ""
+                },
+                "bindings": [],
+                "disabled": false,
+                "children": [
+                  {
+                    "key": "framework.toolRun.ready.toolRunStart",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunStart",
+                          "version": 1
+                        },
+                        "args": {
+                          "toolId": "reconstruction"
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "labels": [],
+      "ready": "reconstruction"
+    },
+    {
+      "name": "running",
+      "body": {
+        "key": "framework.toolRun",
+        "accessibility": {
+          "label": "Tool runs"
+        },
+        "bindings": [],
+        "disabled": false,
+        "children": [
+          {
+            "key": "framework.toolRun.1",
+            "accessibility": {
+              "label": "Reconstruction"
+            },
+            "bindings": [],
+            "disabled": false,
+            "children": [
+              {
+                "key": "framework.toolRun.1.actions",
+                "accessibility": {
+                  "label": ""
+                },
+                "bindings": [],
+                "disabled": false,
+                "children": [
+                  {
+                    "key": "framework.toolRun.1.toolRunPause",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunPause",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  },
+                  {
+                    "key": "framework.toolRun.1.toolRunStep",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunStep",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  },
+                  {
+                    "key": "framework.toolRun.1.toolRunAbort",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunAbort",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  },
+                  {
+                    "key": "framework.toolRun.1.toolRunFinalize",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunFinalize",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "labels": [
+        "Reconstruction"
+      ],
+      "ready": null
+    },
+    {
+      "name": "terminal",
+      "body": {
+        "key": "framework.toolRun",
+        "accessibility": {
+          "label": "Tool runs"
+        },
+        "bindings": [],
+        "disabled": false,
+        "children": [
+          {
+            "key": "framework.toolRun.1",
+            "accessibility": {
+              "label": "Reconstruction"
+            },
+            "bindings": [],
+            "disabled": false,
+            "children": [
+              {
+                "key": "framework.toolRun.1.actions",
+                "accessibility": {
+                  "label": ""
+                },
+                "bindings": [],
+                "disabled": false,
+                "children": [
+                  {
+                    "key": "framework.toolRun.1.toolRunStart",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunStart",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  },
+                  {
+                    "key": "framework.toolRun.1.toolRunDismiss",
+                    "accessibility": {},
+                    "bindings": [
+                      {
+                        "trigger": "activate",
+                        "action": {
+                          "scope": "remodeling-app",
+                          "name": "toolRunDismiss",
+                          "version": 1
+                        },
+                        "args": {
+                          "runId": "1",
+                          "generation": 0
+                        }
+                      }
+                    ],
+                    "disabled": false,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "labels": [],
+      "ready": null
+    }
+  ]
+}

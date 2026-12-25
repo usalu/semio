@@ -80,7 +80,9 @@ async fn envelope(source: &Source) -> ArtifactEnvelope<DemoSnapshot, DemoMutatio
 }
 
 fn initializer(envelope: ArtifactEnvelope<DemoSnapshot, DemoMutation>) -> Initializer {
-    Initializer::new(envelope, SCHEMA, OperationId(7), Generation(3), ActorId(ACTOR.into()))
+    let mut initializer = Initializer::new(envelope, SCHEMA, OperationId(7), Generation(3), ActorId(ACTOR.into()));
+    initializer.turns_per_step = 1;
+    initializer
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,7 +121,9 @@ impl ReplayOriginal{
  fn new()->Self{Self::with_identity(OperationId(7),Generation(3))}
  fn with_stock_items(items:usize)->Self{Self::with_stock(OperationId(7),Generation(3),items)}
  fn with_identity(operation:OperationId,generation:Generation)->Self{Self::with_stock(operation,generation,1<<24)}
- fn with_stock(operation:OperationId,generation:Generation,items:usize)->Self{let stock=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};Self{caller:Some(semio_framework_job::OriginalJobFixtureCaller::admit(operation,generation,stock,||Some(1),u64::MAX,1<<24)),decoder:semio_framework_job::OriginalJobDecodeOwner::empty()}}
+ fn with_stock(operation:OperationId,generation:Generation,items:usize)->Self{Self::with_stock_on(operation,generation,items,||Some(1))}
+ fn with_clock(clock:fn()->Option<u64>)->Self{Self::with_stock_on(OperationId(7),Generation(3),1<<24,clock)}
+ fn with_stock_on(operation:OperationId,generation:Generation,items:usize,clock:fn()->Option<u64>)->Self{let stock=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};Self{caller:Some(semio_framework_job::OriginalJobFixtureCaller::admit(operation,generation,stock,clock,u64::MAX,1<<24)),decoder:semio_framework_job::OriginalJobDecodeOwner::empty()}}
  fn turn<T>(&mut self,grant:RetainedCloneGrant,advance:impl FnOnce(&mut StepContext<'_>)->Result<T,semio_framework_job::OriginalTurnFailure>)->Result<T,semio_framework_job::OriginalTurnFailure>{self.caller.as_mut().expect("replay retains its initiating source until close").turn_with_decoder(grant,&mut self.decoder,advance)}
  fn receipt(&self)->RetainedCloneProgress{self.caller.as_ref().unwrap().receipt()}
  fn finish(&mut self){while !self.decoder.terminal_is_empty(){self.caller.as_mut().unwrap().turn(WIDE,|cx|{self.decoder.close_on_source(cx)?;Ok(())}).unwrap();}self.caller.take().unwrap().retire(WIDE);}
@@ -232,6 +236,76 @@ async fn replay_equals_direct_application_under_every_funded_grant() {
     assert!(turns_by_grant[0] >= turns_by_grant[1] && turns_by_grant[1] >= turns_by_grant[2], "a smaller wallet never needs fewer turns: {turns_by_grant:?}");
     let mut whole = whole;
     retire_store(&mut whole);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_job_step_takes_many_turns_and_replays_the_same_store() {
+    let source = source("replay-batch-law", 24, &[(0, Some(10)), (5, Some(4))]).await;
+    let mut steps = Vec::new();
+    for turns_per_step in [1, semio_os_store_initialization_replay::ARTIFACT_STORE_REPLAY_TURNS_PER_STEP] {
+        let mut init = initializer(envelope(&source).await);
+        init.turns_per_step = turns_per_step;
+        let mut original = ReplayOriginal::new();
+        let (mut count, mut spent) = (0usize, RetainedCloneProgress::default());
+        loop {
+            assert!(count < 100_000, "the replay finishes, stuck at {:?}", init.phase);
+            let (outcome, ownership, _) = turn(&mut init, &mut original, WIDE);
+            count += 1;
+            spent = spent.checked_add(ownership).expect("cumulative receipts do not overflow");
+            if outcome == Outcome::Complete {
+                break;
+            }
+            assert!(matches!(outcome, Outcome::Yield | Outcome::Unaffordable), "unexpected {outcome:?}");
+        }
+        assert_eq!(ArtifactStoreInitializationAuthority::progress(&init), (source.operations as u64, source.operations as u64));
+        let mut candidate = ArtifactStoreInitializationAuthority::take_candidate(&mut init).expect("store");
+        let replayed = (candidate.snapshot_ref().n, candidate.applied_edit_ids().to_vec(), candidate.content_revision_now());
+        retire_store(&mut candidate);
+        drop(candidate);
+        close_initializer(&mut init, &mut original);
+        steps.push((count, spent, replayed));
+    }
+    let (single, batched) = (&steps[0], &steps[1]);
+    assert_eq!(batched.2, single.2, "the batched replay yields the same store");
+    assert_eq!((batched.1.retained_capacity_bytes, batched.1.released_bytes), (single.1.retained_capacity_bytes, single.1.released_bytes), "the same allocations are charged");
+    assert!(batched.1.copied_bytes <= single.1.copied_bytes && batched.1.copied_items <= single.1.copied_items, "batching charges no more: {:?} against {:?}", batched.1, single.1);
+    assert!(batched.0 * 10 <= single.0, "{} job steps against {} single turns", batched.0, single.0);
+}
+
+static TICKING_CLOCK_US: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn ticking_clock() -> Option<u64> {
+    Some(TICKING_CLOCK_US.fetch_add(100, std::sync::atomic::Ordering::SeqCst))
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_job_step_ends_at_its_time_slice_and_every_step_shows_progress() {
+    let source = source("replay-slice-law", 24, &[]).await;
+    let mut init = initializer(envelope(&source).await);
+    init.turns_per_step = semio_os_store_initialization_replay::ARTIFACT_STORE_REPLAY_TURNS_PER_STEP;
+    let mut original = ReplayOriginal::with_clock(ticking_clock);
+    let slice = semio_os_store_initialization_replay::ARTIFACT_STORE_REPLAY_STEP_SLICE_US;
+    let (mut folded, mut most_folded, mut moving_steps) = (0, 0, 0);
+    for step in 0.. {
+        assert!(step < 100_000, "the replay finishes, stuck at {:?}", init.phase);
+        let before = TICKING_CLOCK_US.load(std::sync::atomic::Ordering::SeqCst);
+        let (outcome, _, _) = turn(&mut init, &mut original, WIDE);
+        let elapsed = TICKING_CLOCK_US.load(std::sync::atomic::Ordering::SeqCst) - before;
+        assert!(elapsed <= 2 * slice, "a step ends once its slice passed: {elapsed} us");
+        let now = ArtifactStoreInitializationAuthority::progress(&init).0;
+        most_folded = most_folded.max(now - folded);
+        moving_steps += u64::from(now > folded);
+        folded = now;
+        if outcome == Outcome::Complete {
+            break;
+        }
+    }
+    assert_eq!(folded, source.operations as u64);
+    assert!(most_folded < folded && moving_steps > 2, "progress moves step by step: {most_folded} of {folded} at once, {moving_steps} moving steps");
+    let mut candidate = ArtifactStoreInitializationAuthority::take_candidate(&mut init).expect("store");
+    retire_store(&mut candidate);
+    drop(candidate);
+    close_initializer(&mut init, &mut original);
 }
 
 #[semio_framework_async_macros::async_test]

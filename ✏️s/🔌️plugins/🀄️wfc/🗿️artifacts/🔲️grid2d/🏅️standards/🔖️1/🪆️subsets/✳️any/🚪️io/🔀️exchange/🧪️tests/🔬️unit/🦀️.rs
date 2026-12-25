@@ -14,7 +14,7 @@ fn fixture() -> (Grid2dSnapshot, BTreeMap<(u32, u32), String>, serde_json::Value
 
 fn export(format: &str) -> ExportedFile {
     let (board, assignments, _) = fixture();
-    export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error}"))
+    export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error:?}"))
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn every_declared_export_kind_writes_a_file_and_names_what_it_lost() {
     let (board, assignments, expected) = fixture();
     for format in EXPORT_FORMATS {
         assert!(crate::schema::snapshot::WFC_GRID2D_EXPORT_STDIO_KINDS.contains(&format!("stdio.{format}").as_str()));
-        let file = export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error}"));
+        let file = export_file(&board, &assignments, format).unwrap_or_else(|error| panic!("{format}: {error:?}"));
         assert!(!file.bytes.is_empty(), "{format}");
         assert_eq!(file.name, format!("wfcgrid2d.{format}"));
         if !["json", "txt"].contains(&format) {
@@ -108,3 +108,36 @@ fn a_file_that_is_no_board_is_refused() {
     assert!(file.notices.iter().any(|notice| notice.code.as_str() == "export.wfc.unsolved"));
     assert!(export_file(&Grid2dSnapshot { width: 0, ..Grid2dSnapshot::default() }, &assignments, "svg").is_err(), "a grid without cells has no picture");
 }
+
+/// 🚫️ Every refused file of the fixture says why, by code, with its places, in each language alone and as data with both.
+#[test]
+fn a_refused_file_says_why_in_each_language() {
+    let value: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture parses");
+    for case in value["refused"].as_array().expect("refused cases") {
+        let code = case["code"].as_str().unwrap();
+        let bytes = match (&case["bytes"], case["text"].as_str()) {
+            (serde_json::Value::Array(bytes), _) => bytes.iter().map(|byte| byte.as_u64().unwrap() as u8).collect(),
+            (_, Some(text)) => text.as_bytes().to_vec(),
+            _ => {
+                let mut grid = value["grid"].clone();
+                for (key, row) in case["set"].as_object().unwrap() {
+                    grid[key] = row.clone();
+                }
+                grid.to_string().into_bytes()
+            }
+        };
+        let reason = import_file(case["name"].as_str().unwrap(), &bytes).expect_err(code);
+        assert_eq!(reason.code.as_str(), code, "{}", reason.text.en);
+        let template = REFUSALS.iter().find(|row| row.0 == code).expect("listed");
+        assert!(!reason.text.en.contains('{') && !reason.text.de.contains('{'), "{code}: an unfilled place");
+        assert_ne!(reason.text.en, reason.text.de, "{code}");
+        assert!(!template.1.contains(" / ") && !template.2.contains(" / "), "{code}");
+        for (name, expected) in case["params"].as_object().unwrap() {
+            let expected = expected.as_str().unwrap();
+            assert!(reason.text.en.contains(expected) && reason.text.de.contains(expected), "{code}: {name}");
+        }
+        let data: serde_json::Value = serde_json::from_str(&refusal_data(&reason)).expect("data");
+        assert_eq!((data["0"]["code"].as_str(), data["0"]["text"]["en"].as_str(), data["0"]["text"]["de"].as_str()), (Some(code), Some(reason.text.en.as_str()), Some(reason.text.de.as_str())));
+    }
+}
+

@@ -301,6 +301,8 @@ impl ShellState {
                 window_engagements: HashMap::new(),
                 utility_request_revisions: HashMap::new(),
                 window_measures_minted: HashMap::new(),
+                window_catalogues: HashMap::new(),
+                window_catalogue_queries: HashMap::new(),
                 utility_collection_expanded: HashMap::new(),
                 contributor_instances: HashMap::new(),
             },

@@ -5,7 +5,8 @@ use protocol::list_delta::RowPatch;
 
 pub fn inverse<Op: From<ChangeRegion>>(payload: &ChangeRegion, base: &Fem2dSnapshotValue) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok(base.regions.iter().find(|row| row.id == payload.id)
-        .filter(|row| payload.patch.candidate(row) != **row)
-        .map(|row| vec![Op::from(ChangeRegion { id: payload.id.clone(), patch: payload.patch.inverse(row) })])
+        .and_then(|row| Some((row, payload.effective_patch(row).ok()?)))
+        .filter(|(row, patch)| patch.candidate(row) != **row)
+        .map(|(row, patch)| vec![Op::from(ChangeRegion::fields(payload.id.clone(), patch.inverse(row)))])
         .unwrap_or_default())
 }

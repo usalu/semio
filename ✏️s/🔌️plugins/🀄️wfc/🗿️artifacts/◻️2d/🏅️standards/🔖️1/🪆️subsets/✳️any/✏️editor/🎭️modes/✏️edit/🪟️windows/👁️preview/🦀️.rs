@@ -29,10 +29,12 @@ use semio_plugin::WindowOptions;
 pub const WFC_2D_PREVIEW_WINDOW: &str = "wfc-2d-preview";
 pub const WFC_2D_PREVIEW_BODY: &str = "wfc.wfc2d.preview";
 const WFC_2D_PREVIEW_SURFACE: &str = "wfc.wfc2d.preview";
+/// 🧲️ The meta layer that asks the canvas host to draw a left drag as a rectangle itself and report it on release; panning and zooming stay the host's.
+const WFC_2D_PREVIEW_MARQUEE: &str = r#"{"id":"marquee","role":"meta","utility":"select","localDrag":"rectangle"}"#;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🧱️ Stitched into the editor manifest by `crate::editor::wfc2d::create_wfc2d_editor`. Nothing here is authored: the only gesture is picking.
+/// 🧱️ Stitched into the editor manifest by `crate::editor::wfc2d::create_wfc2d_editor`. Nothing here is authored: its gestures select, by a click or a rectangle.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
@@ -356,6 +358,17 @@ pub fn preview_pick(document: &Wfc2dSnapshot, x: f64, y: f64, zoom: f64) -> Opti
         .min_by(|left, right| left.0.total_cmp(&right.0))
         .map(|(_, edge)| format!("edge:{}", edge.id))
 }
+/// 🔲️ What a rectangle dragged between two canvas world points picks: every slot it touches, in document order.
+pub fn preview_pick_rect(document: &Wfc2dSnapshot, from: [f64; 2], to: [f64; 2]) -> Vec<String> {
+    let fit = preview_fit(document);
+    let (left, right, top, bottom) = (from[0].min(to[0]), from[0].max(to[0]), from[1].min(to[1]), from[1].max(to[1]));
+    document.slots.iter().filter(|slot| fit.x(slot.x) <= right && fit.x(slot.x + slot.width) >= left && fit.y(slot.y) <= bottom && fit.y(slot.y + slot.height) >= top).map(|slot| slot.id.clone()).collect()
+}
+
+/// 🪪️ Whether a canvas message comes from this pane's surface.
+pub fn owns_surface(surface_id: &str) -> bool {
+    surface_id == WFC_2D_PREVIEW_SURFACE || surface_id.ends_with(WFC_2D_PREVIEW_WINDOW)
+}
 //#endregion 🔖️Overlay
 
 /// 🖼️ The board's layer array: one bounds layer and its tile media per slot, in document order.
@@ -386,6 +399,7 @@ pub fn render_with_payload(document: &Wfc2dSnapshot, transient: &Wfc2dTransient,
     let view = collapse_view(document, transient, fill);
     let mut layers = tile_layers(document, &view);
     layers.extend(preview_overlay_layers(document, &view, selection, zoom));
+    layers.push(WFC_2D_PREVIEW_MARQUEE.to_string());
     scene_surface(WFC_2D_PREVIEW_SURFACE, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene::base(camera_x, camera_y, zoom, format!("[{}]", layers.join(","))), semio_plugin::surface_name(locale, "Preview", "Vorschau"), None)
 }
 //#endregion 🔖️Render

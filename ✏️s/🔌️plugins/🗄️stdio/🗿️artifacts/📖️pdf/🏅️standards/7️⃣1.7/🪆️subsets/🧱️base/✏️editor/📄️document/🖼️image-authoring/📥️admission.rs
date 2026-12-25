@@ -106,8 +106,8 @@ pub fn png_commands() -> [semio_plugin::CommandDefinition; 3] {
         definition
     };
     [
-        action(INSERT, "Insert PNG Image", "PNG-Bild einfügen", [vec![page()], geometry().to_vec()].concat()),
-        action(REPLACE, "Replace Image with PNG", "Bild durch PNG ersetzen", vec![page(), operator(), ActionArgDef::text("text", label("Revision", "Revision")).min_length(16).required()]).with_in_palette(false),
+        action(INSERT, "Insert PNG Image", "PNG-Bild einfügen", [vec![page()], geometry().to_vec()].concat()).describe(LocalizedLabel::native("Places an image of the given width and height at x and y, filled with a neutral gray placeholder of eight by eight pixels until a picture replaces it.", "Platziert ein Bild mit der angegebenen Breite und Höhe bei x und y, das mit einem neutral grauen Platzhalter von acht mal acht Bildpunkten gefüllt ist, bis ein Bild es ersetzt.")),
+        action(REPLACE, "Replace Image with PNG", "Bild durch PNG ersetzen", vec![page(), operator(), ActionArgDef::text("text", label("Revision", "Revision")).min_length(16).required()]).destructive().describe(LocalizedLabel::native("Asks the host for a PNG file and replaces the image at the addressed placement with it, provided the revision guard still matches.", "Fragt den Host nach einer PNG-Datei und ersetzt damit das Bild an der adressierten Stelle, sofern die Revisionsprüfung noch zutrifft.")).with_in_palette(false),
         action(IMPORT, "Import PNG Samples", "PNG-Bildpunkte importieren", [
             vec![page(), operator(),
                 ActionArgDef::text("revision", label("Revision", "Revision")).min_length(64).required(),
@@ -115,7 +115,7 @@ pub fn png_commands() -> [semio_plugin::CommandDefinition; 3] {
                 ActionArgDef::text("name", label("File name", "Dateiname")).min_length(1),
             ],
             geometry().to_vec(),
-        ].concat()).with_in_palette(false),
+        ].concat()).describe(LocalizedLabel::native("Decodes a picked PNG file and places it at the given rectangle on the addressed page, either as a new image or in place of an existing one, when the revision still matches.", "Dekodiert eine ausgewählte PNG-Datei und platziert sie im angegebenen Rechteck auf der adressierten Seite, entweder als neues Bild oder anstelle eines bestehenden, sofern die Revision noch passt.")).with_in_palette(false),
     ]
 }
 

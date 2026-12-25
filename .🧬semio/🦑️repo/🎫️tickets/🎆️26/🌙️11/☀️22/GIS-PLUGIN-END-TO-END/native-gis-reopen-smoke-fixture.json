@@ -1,0 +1,4 @@
+{
+  "s.gis.gismap": { "inferenceSchema": "s.gis.gismap.inference", "positionCounts": { "created": 152, "edited": 153, "editedAfterReopen": 154 } },
+  "s.gis.gisterrain": {}
+}

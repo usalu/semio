@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Plugin Original Turn Output Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-plugin-original-turn-output` (Cargo.toml) no longer compiles its tests check at revision stage-agent-mesh-20261224T044746-973aaa: E0433 cannot find module or crate `semio_framework` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🌀️turn-result.rs:494). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-plugin-tool-run-turns -p semio-plugin-operation -p semio-plugin-store-stage-laws -p semio-plugin-store-lifecycle -p semio-plugin-reactor-tasks -p semio-plugin-original-turn-output -p semio-plugin-reactor-context -p semio-plugin-runtime-instances -p semio-plugin-runtime-exchange -p semio-plugin-runtime-ops-raw-media -p semio-plugin-runtime-ops-document -p semio-plugin-runtime-ops -p semio-plugin-runtime-ops-surface -p semio-plugin-runtime-ops-wire -p semio-plugin-reactor-jobs -p semio-plugin-reactor-surfaces -p semio-plugin-reactor-core -p semio-plugin-reactor-lifecycle -p semio-plugin-reactor-receiving-source -p semio-plugin-reactor-staged-forms -p semio-plugin-reactor-receiving-completed -p semio-plugin-reactor-turn -p semio-plugin-reactor-extension-ingress -p semio-plugin-reactor-turn-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-24 10:05:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-plugin-original-turn-output` (Cargo.toml) no longer compiles its tests check at revision stage-agent-mesh-20261224T044746-973aaa: E0433 cannot find module or crate `semio_framework` in this scope (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🌀️turn-result.rs:494). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-plugin-tool-run-turns -p semio-plugin-operation -p semio-plugin-store-stage-laws -p semio-plugin-store-lifecycle -p semio-plugin-reactor-tasks -p semio-plugin-original-turn-output -p semio-plugin-reactor-context -p semio-plugin-runtime-instances -p semio-plugin-runtime-exchange -p semio-plugin-runtime-ops-raw-media -p semio-plugin-runtime-ops-document -p semio-plugin-runtime-ops -p semio-plugin-runtime-ops-surface -p semio-plugin-runtime-ops-wire -p semio-plugin-reactor-jobs -p semio-plugin-reactor-surfaces -p semio-plugin-reactor-core -p semio-plugin-reactor-lifecycle -p semio-plugin-reactor-receiving-source -p semio-plugin-reactor-staged-forms -p semio-plugin-reactor-receiving-completed -p semio-plugin-reactor-turn -p semio-plugin-reactor-extension-ingress -p semio-plugin-reactor-turn-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

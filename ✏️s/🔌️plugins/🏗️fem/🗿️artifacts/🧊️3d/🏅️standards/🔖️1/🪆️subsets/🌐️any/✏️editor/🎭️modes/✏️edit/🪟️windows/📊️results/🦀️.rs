@@ -9,6 +9,7 @@ pub mod config;
 #[path = "🫧️transient/🦀️.rs"]
 pub mod transient;
 
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemElementOrder, FemLoad};
 use self::config::Fem3dResultsWindowConfig;
 use semio_s_fem_app_surface::normalize_mode_shape;
 use semio_s_fem_app_surface::DisplayMode;
@@ -75,7 +76,7 @@ pub const FEM3D_BODY_RESULTS: &str = "fem3d.play.results";
 /// 👁️ Project persisted configuration from the addressed results window for rendering.
 pub fn config_result_display(cfg: &Fem3dResultsWindowConfig) -> ResultDisplay {
     let mode = cfg.result_mode.display(cfg.result_mode_index);
-    ResultDisplay { source_id: cfg.result_source_id.clone(), mode }
+    ResultDisplay { source_id: cfg.result_source_id.clone(), mode, contour_scalar: cfg.contour_scalar }
 }
 // #endregion 🔖️ConfigHelpers
 
@@ -276,35 +277,35 @@ fn playback_caption(animation: &semio_s_fem_app_surface::FemResultsAnimation, la
 /// 🎬️ One results frame: the scene deformed by `displacements` at `scale`, painted with the shared
 /// `fem3d` selection so a pick in the model window is visible here too, and bound to the domain so
 /// a pick HERE lands in the same selection.
-fn results_scene(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, displacements: Option<&HashMap<String, [f64; 6]>>, scale: f64, stress: Option<&HashMap<String, f64>>, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    results_scene_with_visual(doc, window, interaction, displacements, scale, stress, None, locale)
+fn results_scene(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, displacements: Option<&HashMap<String, [f64; 6]>>, scale: f64, stress: Option<&HashMap<String, f64>>, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    results_scene_with_visual(doc, window, interaction, displacements, scale, stress, None, locale, resources)
 }
 
-fn results_scene_with_visual(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, displacements: Option<&HashMap<String, [f64; 6]>>, scale: f64, stress: Option<&HashMap<String, f64>>, visual: Option<&semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dPageVisualLease>, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn results_scene_with_visual(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, displacements: Option<&HashMap<String, [f64; 6]>>, scale: f64, stress: Option<&HashMap<String, f64>>, visual: Option<&semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dPageVisualLease>, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let (meshes_json, instances_json) = fem3d_scene_parts(doc, displacements, scale, stress, locale).map_err(|_| semio_plugin::PluginAssemblyError::new("fem3d.scene-identity", "FEM3d scene target identity refused"))?;
     let gumball = semio_s_artifact_fem_3d_editor_model_window::editor::fem3d::modes::edit::windows::model::config::Fem3dGumballConfig { move_axes: false, move_planes: false, rotate: false, scale_axes: false, scale_uniform: false };
     let mut scene = semio_plugin::world3d_scene(semio_s_artifact_fem_3d_scene::viewport::scene_camera_json(&window.camera), meshes_json, instances_json, fem3d_selection_json(doc, interaction, false, &gumball), &semio_plugin::WorldSunConfig::default());
     scene.domain_id = Some(FEM3D_INTERACTION_DOMAIN.into());
     scene.domain_granularity_id = Some(FEM3D_GRANULARITY_NODE.into());
     scene.snapshot = visual.map(semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dPageVisualLease::snapshot);
-    semio_s_fem_app_surface::world_3d_surface(FEM3D_BODY_RESULTS, scene, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))
+    semio_s_fem_app_surface::world_3d_surface(FEM3D_BODY_RESULTS, scene, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"), resources)
 }
 
 /// ⚠️ A solve that failed still shows the structure: the undeformed scene under a caption naming
 /// the fault, instead of a blank pane the user cannot read the model from.
-fn failed(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, message: String, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    with_caption(results_scene(doc, window, interaction, None, doc.analysis.deformation_scale, None, locale)?, message)
+fn failed(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, message: String, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    with_caption(results_scene(doc, window, interaction, None, doc.analysis.deformation_scale, None, locale, resources)?, message)
 }
 
 /// 📊️ Results window dispatcher — picks the static/modal/buckling render based on the window's
 /// display selection, at the playback phase the window sits at.
-pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, animation: &semio_s_fem_app_surface::FemResultsAnimation, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let mut display = config_result_display(cfg);
     display.mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
     if doc.load_cases.is_empty() && display.source_id.is_none() && matches!(display.mode, DisplayMode::Static | DisplayMode::Buckling(_)) {
-        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale);
+        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale, resources);
     }
-    if operation.is_some() {
+    if operation.is_some() && !requires_cold_analysis(doc) {
         let mode = match display.mode { DisplayMode::Modal(index) => Some(index), _ => None };
         let mut request = result_request(doc, display.source_id.as_deref(), mode).map_err(|message| semio_plugin::PluginAssemblyError::new("fem3d.results-source", message))?;
         request.buckling = match display.mode { DisplayMode::Buckling(index) => Some(index), _ => None };
@@ -312,7 +313,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
         let deformation_scale = doc.analysis.deformation_scale;
         return live.with_result_fields(operation, doc, authority, request, &mut |fields| {
             let Some(fields) = fields else {
-                return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale);
+                return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale, resources);
             };
             let doc = fields.snapshot();
             let mut values = HashMap::with_capacity(fields.len());
@@ -333,41 +334,44 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
                     components
                 };
                 values.insert(id.to_owned(), values_of_node);
-                if let Some(stress) = fields.stress(index) { stresses.insert(id.to_owned(), stress); }
+                if display.contour_scalar == semio_s_fem_app_surface::ContourScalar::VonMises { if let Some(stress) = fields.stress(index) { stresses.insert(id.to_owned(), stress); } }
             }
             if display.mode.uses_mode_shape() && !mode_resolved {
-                return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale);
+                return render_pending(doc, cfg, interaction, operation, authority, live, labels, locale, resources);
             }
-            let scale = if display.mode.uses_mode_shape() { normalize_mode_shape(&mut values); mode_shape_scale(doc, cfg.animation.amplitude()) } else { deformation_scale * cfg.animation.amplitude() };
+            let scale = if display.mode.uses_mode_shape() { normalize_mode_shape(&mut values); mode_shape_scale(doc, animation.amplitude()) } else { deformation_scale * animation.amplitude() };
             let outcome = if display.mode.uses_mode_shape() && eigenvalue <= 0.0 { EigenOutcome::from_carrier(lowest) } else { EigenOutcome::Solved };
             let unavailable = outcome != EigenOutcome::Solved;
             let mut caption = match display.mode {
-                DisplayMode::Modal(index) if unavailable => format!("{}{}", outcome.caption(index, &eigen_caption_terms(labels, false)), playback_caption(&cfg.animation, labels)),
-                DisplayMode::Buckling(index) if unavailable => format!("{}{}", outcome.caption(index, &eigen_caption_terms(labels, true)), playback_caption(&cfg.animation, labels)),
-                DisplayMode::Modal(index) => format!("{} {}: {:.3} Hz{}", labels.mode_shape.as_str(), index + 1, display.mode.display_eigenvalue(eigenvalue).ok_or_else(||semio_plugin::PluginAssemblyError::new("fem3d.results-display","result display mode has no eigenvalue"))?, playback_caption(&cfg.animation, labels)),
-                DisplayMode::Buckling(index) => format!("{} {}: {} {:.3}{}", labels.buckling_mode.as_str(), index + 1, labels.factor.as_str(), display.mode.display_eigenvalue(eigenvalue).ok_or_else(||semio_plugin::PluginAssemblyError::new("fem3d.results-display","result display mode has no eigenvalue"))?, playback_caption(&cfg.animation, labels)),
-                DisplayMode::Static => format!("{}: {}{}", labels.case_caption.as_str(), display.source_id.as_deref().and_then(|identity| semio_s_fem_analyses_model::borrow_result_source_identity(identity).ok()).map(|source| source.id).or_else(|| doc.load_cases.first().map(|case| case.id.as_str())).unwrap_or("∅"), playback_caption(&cfg.animation, labels)),
+                DisplayMode::Modal(index) if unavailable => format!("{}{}", outcome.caption(index, &eigen_caption_terms(labels, false)), playback_caption(animation, labels)),
+                DisplayMode::Buckling(index) if unavailable => format!("{}{}", outcome.caption(index, &eigen_caption_terms(labels, true)), playback_caption(animation, labels)),
+                DisplayMode::Modal(index) => format!("{} {}: {:.3} Hz{}", labels.mode_shape.as_str(), index + 1, display.mode.display_eigenvalue(eigenvalue).ok_or_else(||semio_plugin::PluginAssemblyError::new("fem3d.results-display","result display mode has no eigenvalue"))?, playback_caption(animation, labels)),
+                DisplayMode::Buckling(index) => format!("{} {}: {} {:.3}{}", labels.buckling_mode.as_str(), index + 1, labels.factor.as_str(), display.mode.display_eigenvalue(eigenvalue).ok_or_else(||semio_plugin::PluginAssemblyError::new("fem3d.results-display","result display mode has no eigenvalue"))?, playback_caption(animation, labels)),
+                DisplayMode::Static => format!("{}: {}{}", labels.case_caption.as_str(), display.source_id.as_deref().and_then(|identity| semio_s_fem_analyses_model::borrow_result_source_identity(identity).ok()).map(|source| source.id).or_else(|| doc.load_cases.first().map(|case| case.id.as_str())).unwrap_or("∅"), playback_caption(animation, labels)),
             };
-            if !fields.current_revision() {
-                caption = if matches!(live_stage, Some("fem3d.failed" | "fem3d.cancelled")) { format!("{caption} · {}", progress_caption(live_stage, labels)) } else { format!("{} · {caption} · {}", labels.updating_results.as_str(), progress_caption(live_stage, labels)) };
+            if display.contour_scalar != semio_s_fem_app_surface::ContourScalar::VonMises && !display.mode.uses_mode_shape() {
+                caption = format!("{caption} · {}", labels.live_contour_unsupported.as_str());
             }
-            with_caption(results_scene(doc, cfg, interaction, Some(&values), scale, (!display.mode.uses_mode_shape()).then_some(&stresses), locale)?, caption)
+            if !fields.current_revision() {
+                caption = if matches!(live_stage, Some("fem3d.failed" | "fem3d.cancelled")) { format!("{caption} · {}", live_caption(doc, live_stage, labels)) } else { format!("{} · {caption} · {}", labels.updating_results.as_str(), live_caption(doc, live_stage, labels)) };
+            }
+            with_caption(results_scene(doc, cfg, interaction, Some(&values), scale, (!display.mode.uses_mode_shape()).then_some(&stresses), locale, resources)?, caption)
         });
     }
     let key = results_cache_key(operation);
     match display.mode {
-        DisplayMode::Static => render_static(doc, cfg, interaction, display.source_id.as_deref(), key, labels, locale),
-        DisplayMode::Modal(mode_index) => render_modal(doc, cfg, interaction, mode_index, key, labels, locale),
-        DisplayMode::Buckling(mode_index) => render_buckling(doc, cfg, interaction, display.source_id.as_deref(), mode_index, key, labels, locale),
+        DisplayMode::Static => render_static(doc, cfg, animation, interaction, display.source_id.as_deref(), display.contour_scalar, key, labels, locale, resources),
+        DisplayMode::Modal(mode_index) => render_modal(doc, cfg, animation, interaction, mode_index, key, labels, locale, resources),
+        DisplayMode::Buckling(mode_index) => render_buckling(doc, cfg, animation, interaction, display.source_id.as_deref(), mode_index, key, labels, locale, resources),
     }
 }
 
 /// ⏳️ Gestures and pending generations retain the last admitted visualization without solving.
-pub fn render_pending(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+pub fn render_pending(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
     let stage = result_request(doc, cfg.result_source_id.as_deref(), match mode { DisplayMode::Modal(index) => Some(index), _ => None }).ok().and_then(|mut request| { request.buckling = match mode { DisplayMode::Buckling(index) => Some(index), _ => None }; live.result_stage(operation, doc, authority, request) });
     live.with_live_visual(operation, &mut |visual| {
-        with_caption(results_scene_with_visual(doc, cfg, interaction, None, doc.analysis.deformation_scale, None, visual, locale)?, progress_caption(stage, labels).to_owned())
+        with_caption(results_scene_with_visual(doc, cfg, interaction, None, doc.analysis.deformation_scale, None, visual, locale, resources)?, live_caption(doc, stage, labels).to_owned())
     })
 }
 
@@ -381,6 +385,16 @@ pub fn eigen_caption_terms(labels: &Fem3dLabels, buckling: bool) -> EigenCaption
         not_converged: labels.eigen_not_converged.as_str(),
         beyond_available: labels.eigen_beyond_available.as_str(),
     }
+}
+
+/// 🚫️ Whether the document holds what only the full analysis solves: face, point, thermal and prescribed loads, quadratic elements, mesh controls or solver settings.
+fn requires_cold_analysis(doc: &Fem3dSnapshot) -> bool {
+    semio_s_artifact_fem_3d_engine::fem3d_engine::live_controls_unsupported(doc) || doc.mesh.as_ref().is_some_and(|mesh| mesh.order == FemElementOrder::Quadratic) || doc.load_cases.iter().flat_map(|case| case.loads.iter()).any(|load| !matches!(load, FemLoad::Nodal { .. } | FemLoad::MemberUdl { .. } | FemLoad::Area { .. }))
+}
+
+/// ⏳️ The progress caption of the live session, naming why it does not run for a document only the full analysis solves.
+fn live_caption<'a>(doc: &Fem3dSnapshot, stage: Option<&str>, labels: &'a Fem3dLabels) -> &'a str {
+    if requires_cold_analysis(doc) && stage == Some("fem3d.failed") { labels.live_unsupported.as_str() } else { progress_caption(stage, labels) }
 }
 
 fn progress_caption<'a>(stage: Option<&str>, labels: &'a Fem3dLabels) -> &'a str {
@@ -407,11 +421,11 @@ fn source_label(identity: &str) -> String {
 /// solved displacements read through the playback amplitude, solids additionally colored by
 /// nodal-averaged von Mises stress. `source_id` selects a `fem3d_solve_all` case/combination id,
 /// falling back to the first load case when `None`/unknown. Caption names the active case.
-fn render_static(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, source_id: Option<&str>, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn render_static(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, animation: &semio_s_fem_app_surface::FemResultsAnimation, interaction: &Fem3dInteractionSnapshot, source_id: Option<&str>, contour: semio_s_fem_app_surface::ContourScalar, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     if doc.load_cases.is_empty() {
-        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale);
+        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale, resources);
     }
-    let amplitude = cfg.animation.amplitude();
+    let amplitude = animation.amplitude();
     let frame = with_static_results(doc, key, |(results, stresses)| {
         let case_id = source_id.filter(|id| results.contains_key(*id)).map(str::to_string).or_else(|| doc.load_cases.first().and_then(|c| semio_s_fem_analyses_model::encode_result_source_parts("loadCase", &c.id).ok()));
         let Some(case_id) = case_id else {
@@ -421,22 +435,30 @@ fn render_static(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interactio
             return Err(format!("{}: {case_id}", labels.result_missing.as_str()));
         };
         let disp_map: HashMap<String, [f64; 6]> = result.displacements.iter().map(|d| (d.node_id.clone(), d.values)).collect();
-        Ok((case_id.clone(), results_scene(doc, cfg, interaction, Some(&disp_map), doc.analysis.deformation_scale * amplitude, stresses.get(&case_id), locale)))
+        let recovered = match contour {
+            semio_s_fem_app_surface::ContourScalar::VonMises => None,
+            other => semio_s_artifact_fem_3d_engine::fem3d_engine::mesh_preview::fem3d_nodal_stress_of(doc, result, other.stress_scalar()).ok(),
+        };
+        let stress = if contour == semio_s_fem_app_surface::ContourScalar::VonMises { stresses.get(&case_id) } else { recovered.as_ref() };
+        Ok((case_id.clone(), results_scene(doc, cfg, interaction, Some(&disp_map), doc.analysis.deformation_scale * amplitude, stress, locale, resources)))
     });
     match frame {
-        Ok(Ok((case_id, scene))) => with_caption(scene?, format!("{}: {}{}", labels.case_caption.as_str(), source_label(&case_id), playback_caption(&cfg.animation, labels))),
-        Ok(Err(message)) => failed(doc, cfg, interaction, message, locale),
-        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.analysis_error.as_str()), locale),
+        Ok(Ok((case_id, scene))) => {
+            let notice = key.filter(|_| requires_cold_analysis(doc)).map_or_else(String::new, |_| format!(" · {}", labels.live_unsupported.as_str()));
+            with_caption(scene?, format!("{}: {}{}{notice}", labels.case_caption.as_str(), source_label(&case_id), playback_caption(animation, labels)))
+        }
+        Ok(Err(message)) => failed(doc, cfg, interaction, message, locale, resources),
+        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.analysis_error.as_str()), locale, resources),
     }
 }
 
 /// 📊️ Modal mode-shape overlay: instances offset by the selected mode's shape, normalized to unit peak
 /// then scaled to `MODE_SHAPE_AMPLITUDE_RATIO` of the model's own extent, with a frequency caption.
-fn render_modal(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, mode_index: usize, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let amplitude = cfg.animation.amplitude();
-    match with_mode_values(doc, key, ModeKey::Modal(mode_index), |(freq_hz, shape)| (*freq_hz, results_scene(doc, cfg, interaction, Some(shape), mode_shape_scale(doc, amplitude), None, locale))) {
-        Ok((freq_hz, scene)) => with_caption(scene?, format!("{} {}: {freq_hz:.3} Hz{}", labels.mode_shape.as_str(), mode_index + 1, playback_caption(&cfg.animation, labels))),
-        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.modal_error.as_str()), locale),
+fn render_modal(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, animation: &semio_s_fem_app_surface::FemResultsAnimation, interaction: &Fem3dInteractionSnapshot, mode_index: usize, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let amplitude = animation.amplitude();
+    match with_mode_values(doc, key, ModeKey::Modal(mode_index), |(freq_hz, shape)| (*freq_hz, results_scene(doc, cfg, interaction, Some(shape), mode_shape_scale(doc, amplitude), None, locale, resources))) {
+        Ok((freq_hz, scene)) => with_caption(scene?, format!("{} {}: {freq_hz:.3} Hz{}", labels.mode_shape.as_str(), mode_index + 1, playback_caption(animation, labels))),
+        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.modal_error.as_str()), locale, resources),
     }
 }
 
@@ -444,14 +466,14 @@ fn render_modal(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction
 /// peak then scaled to `MODE_SHAPE_AMPLITUDE_RATIO` of the model's own extent. `source_id` selects the
 /// reference load case, falling back to the first load case when `None`. Caption names the mode and its
 /// load factor.
-fn render_buckling(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, source_id: Option<&str>, mode_index: usize, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn render_buckling(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, animation: &semio_s_fem_app_surface::FemResultsAnimation, interaction: &Fem3dInteractionSnapshot, source_id: Option<&str>, mode_index: usize, key: Option<ResultsCacheKey>, labels: &Fem3dLabels, locale: semio_plugin::Locale, resources: Option<&semio_plugin::WindowResourceRequests<'_>>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let Some(case_id) = source_id.map(source_label).or_else(|| doc.load_cases.first().map(|c| c.id.clone())) else {
-        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale);
+        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale, resources);
     };
-    let amplitude = cfg.animation.amplitude();
-    match with_mode_values(doc, key, ModeKey::Buckling(case_id, mode_index), |(factor, shape)| (*factor, results_scene(doc, cfg, interaction, Some(shape), mode_shape_scale(doc, amplitude), None, locale))) {
-        Ok((factor, scene)) => with_caption(scene?, format!("{} {}: {} {factor:.3}{}", labels.buckling_mode.as_str(), mode_index + 1, labels.factor.as_str(), playback_caption(&cfg.animation, labels))),
-        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.buckling_error.as_str()), locale),
+    let amplitude = animation.amplitude();
+    match with_mode_values(doc, key, ModeKey::Buckling(case_id, mode_index), |(factor, shape)| (*factor, results_scene(doc, cfg, interaction, Some(shape), mode_shape_scale(doc, amplitude), None, locale, resources))) {
+        Ok((factor, scene)) => with_caption(scene?, format!("{} {}: {} {factor:.3}{}", labels.buckling_mode.as_str(), mode_index + 1, labels.factor.as_str(), playback_caption(animation, labels))),
+        Err(error) => failed(doc, cfg, interaction, format!("{}: {error}", labels.buckling_error.as_str()), locale, resources),
     }
 }
 // #endregion 🔖️Render
@@ -462,14 +484,13 @@ fn render_buckling(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interact
 //#region 🪟️InstanceLookup
 /// 🪟️ The first results-window instance of the layout — the one the results panel addresses when
 /// the panel itself has no window context.
-pub fn results_window_instance_id(view_state: &semio_plugin::ViewModel) -> Option<String> {
+pub fn results_window_instance_id(view_state: &semio_plugin::ViewModel) -> Option<&str> {
     let is_results = |id: &str| view_state.window_instances.iter().any(|window| window.id == id && window.window_kind_id == FEM3D_WINDOW_RESULTS);
     view_state
         .window_id
         .as_deref()
         .filter(|id| is_results(id))
         .or_else(|| view_state.focused_window_id.as_deref().filter(|id| is_results(id)))
-        .map(str::to_string)
-        .or_else(|| view_state.window_instances.iter().find(|window| window.window_kind_id == FEM3D_WINDOW_RESULTS).map(|window| window.id.clone()))
+        .or_else(|| view_state.window_instances.iter().find(|window| window.window_kind_id == FEM3D_WINDOW_RESULTS).map(|window| window.id.as_str()))
 }
 //#endregion 🪟️InstanceLookup

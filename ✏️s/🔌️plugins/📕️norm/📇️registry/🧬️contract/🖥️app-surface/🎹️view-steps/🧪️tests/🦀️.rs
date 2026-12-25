@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::accessibility::focus_order::{Chord, Scope};
-use crate::{dispatch_shortcut, view_event, KeyCommand, NormTransient};
+use crate::{dispatch_shortcut, view_event, KeyCommand, NormTransient, VIEW_ACTION_LAYER, VIEW_ACTION_LOAD_CASE};
 use semio_s_plugin_norm_compliance::{AnnexChoice, LocalizedCopy, SubjectRef};
 use semio_s_plugin_norm_structural_scene::projection_kit::tracks::indexed;
-use semio_s_plugin_norm_structural_scene::{Aabb, LocalizedCopy as Text, SceneRevision, Vec3, SCENE_SCHEMA_ID};
+use semio_s_plugin_norm_structural_scene::{Aabb, Layer, LocalizedCopy as Text, SceneRevision, Vec3, SCENE_SCHEMA_ID};
 
 fn check(id: &str, entity: &str, utilization: f64, status: CheckStatus) -> CheckResult {
     CheckResult::assess(id, "ULS", ClauseId::new("EN 1993", "1-1", "6.2.9"), SubjectRef::new(entity, format!("members[{entity}].tM"), LocalizedCopy::new(format!("Member {entity}"), format!("Stab {entity}"))), LocalizedCopy::new(format!("check {id}"), format!("Nachweis {id}")))
@@ -126,4 +126,26 @@ fn a_viewer_steps_checks_and_combinations_without_any_edit() {
     assert_eq!((first.item, second.item, back.item), (Some(0), Some(1), Some(0)));
     assert_eq!(first.track.as_deref(), Some("combination"));
     assert_eq!(step_view(&first, ViewStep::Combination, true, &report(), || scene(1)), first, "a scene without a combination track leaves the lane unchanged");
+}
+
+#[test]
+fn an_unknown_layer_or_load_case_is_refused_with_the_valid_values_in_english_and_german() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🚫️unknown-view-targets.json")).expect("fixture");
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_owned();
+    let list = |name: &str| fixture[name].as_array().expect("list").clone();
+    let model = || {
+        let stops = list("loadCases").iter().map(|case| (text(&case["en"]), text(&case["de"]), None, None)).collect();
+        let layers = list("layers").iter().map(|id| Layer { id: text(id), name: Text::new("layer", "Ebene"), visible: true, locked: false }).collect();
+        StructuralScene { layers, tracks: indexed("combination", TrackKind::Combination, ("Combination", "Kombination"), stops).into_iter().collect(), ..scene(0) }
+    };
+    for row in list("rows") {
+        let (action, name) = row["layer"].as_str().map(|layer| (VIEW_ACTION_LAYER, layer)).unwrap_or_else(|| (VIEW_ACTION_LOAD_CASE, row["loadCase"].as_str().expect("a target")));
+        let event = view_event(action, Some(name), None).expect("a view event");
+        let refusal = unknown_view_target(&event, model);
+        assert_eq!(refusal.as_ref().map(|unknown| (unknown.code, unknown.valid.as_str())), row["refusal"]["code"].as_str().zip(row["refusal"]["valid"].as_str()), "{name}");
+        if let Some(unknown) = refusal {
+            let message = unknown.message();
+            assert!(message.starts_with("unknown ") && message.contains(" / Unbekannte") && message.matches(&unknown.valid).count() == 2 && message.contains(name), "{message}");
+        }
+    }
 }

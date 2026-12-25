@@ -6,6 +6,10 @@ use super::*;
 pub mod keys;
 
 // #region layout
+/// 🗂️ The id of the window measure group that is a window's catalogue: one child group per category, one toggle per row
+/// (label, icon, pressed, its chord as `text`, its action as `on_change`). An app whose manifest opts in with
+/// `AppScopes::window_catalogue` has these shown in the window's Actions panel and nowhere among its measures.
+pub const CATALOGUE_MEASURE_ID: &str = "catalogue";
 //#region 🔖️WindowEngagement
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
@@ -125,6 +129,9 @@ pub enum WindowEngagementControl {
     Ring { id: Option<String>, label: Option<String>, value: Option<String>, options: Vec<WindowEngagementRingOption>, disabled: Option<bool>, on_select: Option<ActionDescriptor> },
     ToggleGroup { id: Option<String>, label: Option<String>, value: Option<String>, options: Vec<WindowEngagementToggleGroupOption>, disabled: Option<bool>, on_select: Option<ActionDescriptor> },
     Select { id: Option<String>, label: Option<String>, value: Option<String>, placeholder: Option<String>, items: Vec<WindowEngagementSelectItem>, disabled: Option<bool>, on_change: Option<ActionDescriptor> },
+    /// 🗂️ What changes in a window's catalogue between its publications: the running row, the rows that cannot be used now
+    /// and why. The rows themselves travel once per change as the [`CATALOGUE_MEASURE_ID`] window measure.
+    CatalogueState { id: Option<String>, running: Option<String>, disabled: Vec<String>, reason: Option<String> },
 }
 
 /// 🎯️ The utility a committed editor state asks the window to switch to: the shell applies each `revision` once and never on first sight, so a commit can return its window to a utility without a one-shot host effect.

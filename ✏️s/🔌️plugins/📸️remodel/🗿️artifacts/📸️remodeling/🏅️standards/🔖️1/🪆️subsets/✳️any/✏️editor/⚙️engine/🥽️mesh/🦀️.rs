@@ -23,6 +23,8 @@ use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine:
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::BoundedHoleFillPreparation;
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::BoundedOrientPreparation;
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::BoundedRepairPreparation;
+use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::BoundedRimPreparation;
+use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::BoundedWeldPreparation;
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::HoleFillParams;
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::WatertightReport;
 use semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::clean_mesh;

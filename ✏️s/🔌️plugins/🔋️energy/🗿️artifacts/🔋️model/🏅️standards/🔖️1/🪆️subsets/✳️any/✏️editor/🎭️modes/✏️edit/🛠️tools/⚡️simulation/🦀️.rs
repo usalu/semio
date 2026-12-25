@@ -8,7 +8,7 @@ use semio_ui_locale::LocalizedLabel;
 use semio_plugin::ToolDefinition;
 
 //#region 🔖️Constants
-pub const TOOL_ID: &str = "energySimulation";
+pub const TOOL_ID: &str = crate::session::ENERGY_SIMULATION_TOOL_ID;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition

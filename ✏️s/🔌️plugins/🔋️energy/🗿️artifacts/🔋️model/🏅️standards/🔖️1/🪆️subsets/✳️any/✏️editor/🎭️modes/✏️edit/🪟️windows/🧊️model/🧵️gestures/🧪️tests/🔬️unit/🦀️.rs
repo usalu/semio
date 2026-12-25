@@ -3,7 +3,7 @@ use super::geometry::{self, P2};
 use super::plan::{self, Targets};
 use super::session::{self, Phase, Pointer, Tool};
 use crate::model::SurfaceClass;
-use crate::windows::model::transient::EnergyModelWindowTransient as State;
+use crate::transient::EnergyModelWindowTransient as State;
 use semio_ui_locale::Locale;
 use serde_json::Value;
 

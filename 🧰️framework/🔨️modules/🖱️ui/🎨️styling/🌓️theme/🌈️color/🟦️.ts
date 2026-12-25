@@ -152,7 +152,8 @@ function probeCssComputed(property: "color" | "backgroundColor", value: string):
   return out;
 }
 
-function cssPaintToHex(css: string, fallback: string): string {
+/** 🖌️ Any computed CSS colour as `#rrggbb`. */
+export function cssPaintToHex(css: string, fallback: string): string {
   if (!css || css === "rgba(0, 0, 0, 0)") {
     return fallback;
   }
@@ -187,7 +188,17 @@ function cssPaintToHex(css: string, fallback: string): string {
   if (typeof converted === "string" && /^rgba?\(/iu.test(converted)) {
     return cssPaintToHex(converted, fallback);
   }
-  return fallback;
+  return paintedPixelHex(ctx, css) ?? fallback;
+}
+
+/** 🎨️ The sRGB of a colour the canvas keeps in its own space (`oklab(…)`, `color(…)`, as a computed `color-mix` reads): paint one pixel and read it. */
+function paintedPixelHex(ctx: CanvasRenderingContext2D, css: string): string | undefined {
+  if (typeof ctx.getImageData !== "function" || ctx.fillStyle === "#000000") return undefined;
+  ctx.fillStyle = css;
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return a ? rgbToHex(r!, g!, b!) : undefined;
 }
 
 function resolvePaintExpressionHex(trimmed: string, fallback: string, onResolved?: (hex: string) => void): string {

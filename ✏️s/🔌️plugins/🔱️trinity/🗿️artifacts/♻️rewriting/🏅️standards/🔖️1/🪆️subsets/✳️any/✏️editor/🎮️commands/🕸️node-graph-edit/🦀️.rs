@@ -1,23 +1,17 @@
-//! 📜️ Trinity Rewriting app command — `node-graph-edit`. Every row of a `nodeGraphEdit` dispatch — the closed node-graph record
-//! vocabulary every renderer sends, decoded by the ONE shared decoder of `🛠️tool-machine` ([`node_graph_edit_rows`], design §13.3 of
-//! ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING) — becomes an intent leaf of the canvas it was drawn on. On the BEFORE canvas (the
-//! working graph) every leaf is a child-lane leaf of the composed `workingGraph` child in the shared `s.stdio.semio@v1/graph`
-//! vocabulary (design §20.15): a released drag is `drag-nodes`, a drawn wire `create-edge`, a cut wire `delete-edge`, a delete the
-//! `delete-edge`s of every incident wire then `delete-node`, followed by `delete-edge` for the wires it names apart from the deleted
-//! nodes'. On a rule side (LHS/RHS) a drag is `drag-rule-nodes` and a delete the clause deletions of its nodes; a rule wire is derived
-//! from its clauses, so it is cut with them and never drawn or cut alone. A batch that released a drag commits through the ONE
-//! node-drag machine ([`node_drag_emit`]) as ONE `ToolTransaction` — one edit, one history row; every other batch is one plain
-//! edit. The tool is never history; its leaves are. Inline sliders and variadic ports do not exist on these graphs, so those rows are
-//! refused by name, as is every row but a drag on a read-only canvas (a drag there moves nothing).
+//! 📜️ Trinity Rewriting app command — `node-graph-edit`. Every row of a `nodeGraphEdit` dispatch becomes the intent leaves of the
+//! canvas it was drawn on: the composed `workingGraph` child on the BEFORE canvas, the rule on the left and right canvases.
+//! A batch that released a drag commits as ONE tool transaction, so one gesture is one history row.
 
 use crate::standards::v1::subsets::any::schema::operations::apply_rewrite_rule_mutation;
 use crate::standards::v1::subsets::any::content::{admit, read, working_child_emit, WORKING_CHILD_SLOT};
-use crate::standards::v1::subsets::any::schema::mutations::drag_rule_nodes::drag_rule_nodes;
+use crate::editor::rewriting::commands::rule_edits::refused;
+use crate::editor::rewriting::rule_gestures;
+use crate::editor::rewriting::rule_views::RuleSide;
 use crate::standards::v1::subsets::any::schema::mutations::RewriteRuleMutation;
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_plugin::app::ChildContentView;
 use semio_plugin::{Emit, Fault, FaultCode, FaultOrigin, NoConfigMutation};
-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphEditRow};
+use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow};
 use {semio_s_artifact_stdio_semio_graph::schema::mutations::create_edge::CreateEdge, semio_s_artifact_stdio_semio_graph::schema::mutations::delete_edge::DeleteEdge, semio_s_artifact_stdio_semio_graph::schema::mutations::delete_node::DeleteNode, semio_s_artifact_stdio_semio_graph::schema::mutations::drag_nodes::DragNodes, semio_s_artifact_stdio_semio_graph::schema::mutations::SemioGraphMutation};
 use semio_s_artifact_stdio_semio_graph::schema::snapshot::{GraphEdgeId, GraphNodeId, SemioGraphSnapshot};
 
@@ -28,7 +22,7 @@ pub const TRINITY_REWRITING_EDITOR_APP_ID: &str = "s.trinity.rewriting@1/*#edito
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Canvas {
     Working,
-    Rule,
+    Rule(RuleSide),
     ReadOnly,
 }
 
@@ -36,7 +30,8 @@ impl Canvas {
     fn of(surface_id: &str) -> Self {
         match surface_id {
             crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_BEFORE => Self::Working,
-            crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_LHS | crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_RHS => Self::Rule,
+            crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_LHS => Self::Rule(RuleSide::Left),
+            crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_RHS => Self::Rule(RuleSide::Right),
             _ => Self::ReadOnly,
         }
     }
@@ -94,16 +89,22 @@ fn working_row(state: &RewritingSnapshot, work: &SemioGraphSnapshot, row: NodeGr
 }
 
 /// 🧮️ What ONE rule-canvas row means over the rule `state` the previous rows left: the drag records it releases and the parent
-/// leaves it makes.
-fn rule_row(state: &RewritingSnapshot, canvas: Canvas, row: NodeGraphEditRow) -> Result<(Vec<NodeDragRecord>, Vec<RewriteRuleMutation>), Fault> {
-    Ok(match (canvas, row) {
-        (_, NodeGraphEditRow::Move(record)) => (vec![record], Vec::new()),
-        (_, NodeGraphEditRow::SetSlider { widget_id, .. }) => return Err(refuse(format!("the graph has no inline slider {widget_id:?}"))),
-        (_, NodeGraphEditRow::InsertPort { node_id, .. }) => return Err(refuse(format!("node {node_id:?} has no variadic port"))),
-        (Canvas::Rule, NodeGraphEditRow::Delete { node_ids, .. }) if !node_ids.is_empty() => (Vec::new(), crate::editor::rewriting::delete_rule_clause::delete_rule_clauses(state, &node_ids)),
-        (Canvas::Rule, NodeGraphEditRow::Connect { .. } | NodeGraphEditRow::Disconnect { .. } | NodeGraphEditRow::Delete { .. }) => return Err(refuse("a rule wire is derived from its clauses: edit or delete the clause it joins")),
-        _ => return Err(refuse("the canvas is read-only")),
-    })
+/// leaves it makes. Gestures that the canvas cannot carry are refused by name.
+fn rule_row(state: &RewritingSnapshot, side: RuleSide, row: NodeGraphEditRow) -> Result<(Vec<NodeDragRecord>, Vec<RewriteRuleMutation>), Fault> {
+    let rule = &state.rule;
+    let port = |id: &str| id.rsplit_once('@').map_or_else(|| id.to_owned(), |(_, port)| port.to_owned());
+    let made = match row {
+        NodeGraphEditRow::Move(record) => return Ok((vec![record], Vec::new())),
+        NodeGraphEditRow::SetSlider { widget_id, .. } => return Err(refuse(format!("the graph has no inline slider {widget_id:?}"))),
+        NodeGraphEditRow::InsertPort { node_id, .. } => return Err(refuse(format!("node {node_id:?} has no variadic port"))),
+        NodeGraphEditRow::Connect { source_node_id, source_port_id, target_node_id, target_port_id } => rule_gestures::connect(rule, (&source_node_id, &port(&source_port_id)), (&target_node_id, &port(&target_port_id))).map_err(refused)?,
+        NodeGraphEditRow::Disconnect { synapse_id } => rule_gestures::delete(rule, side, &[], &[synapse_id]).map_err(refused)?,
+        NodeGraphEditRow::Delete { node_ids, synapse_ids } => rule_gestures::delete(rule, side, &node_ids, &synapse_ids).map_err(refused)?,
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::Insert { kind, x, y, .. }) => rule_gestures::insert_node(rule, Some(&kind), x, y),
+        NodeGraphEditRow::Author(NodeGraphAuthoringRow::InsertWired { x, y, node_id, port_id, from_output, .. }) => rule_gestures::insert_connected(rule, (&node_id, &port(&port_id)), from_output, None, x, y).map_err(refused)?,
+        NodeGraphEditRow::Author(row) => return Err(refuse(format!("a rule canvas has no operation {:?}", row.operation()))),
+    };
+    Ok((Vec::new(), made))
 }
 
 /// 🕹️ The emit of one working-canvas batch: every row is read on the working child the previous ones left and a leaf the child
@@ -136,16 +137,17 @@ fn working_graph_edit(state: &RewritingSnapshot, children: &ChildContentView, ro
 pub fn node_graph_edit(state: &RewritingSnapshot, children: &ChildContentView, surface_id: &str, operations_json: &str, authoring_seed: &str) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
     let operations = semio_framework_pack_json::parse(operations_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| refuse(format!("the operations are not JSON: {error}")))?;
     let rows = node_graph_edit_rows(&semio_framework_value::DslValue::object([("operations".into(), semio_framework_pack_json::to_dsl_value(&operations))])).map_err(refuse)?;
-    let canvas = Canvas::of(surface_id);
-    if canvas == Canvas::Working {
-        return working_graph_edit(state, children, rows, authoring_seed);
-    }
+    let side = match Canvas::of(surface_id) {
+        Canvas::Working => return working_graph_edit(state, children, rows, authoring_seed),
+        Canvas::Rule(side) => side,
+        Canvas::ReadOnly => return Err(refuse("the canvas is read-only")),
+    };
     let mut running = state.clone();
     let (mut records, mut leaves) = (Vec::new(), Vec::new());
     for row in rows {
-        let (released, made) = rule_row(&running, canvas, row)?;
-        let drags = released.iter().filter(|record| canvas == Canvas::Rule && record.moves()).map(|record| drag_rule_nodes(record.node_ids.clone(), record.dx, record.dy));
-        for leaf in drags.chain(made).collect::<Vec<_>>() {
+        let (released, made) = rule_row(&running, side, row)?;
+        let drags = released.iter().filter(|record| record.moves()).flat_map(|record| rule_gestures::move_nodes(&running, &record.node_ids, record.dx, record.dy)).collect::<Vec<_>>();
+        for leaf in drags.into_iter().chain(made) {
             if apply_rewrite_rule_mutation(&mut running, &leaf).is_ok() {
                 leaves.push(leaf);
             }

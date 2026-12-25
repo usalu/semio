@@ -8,7 +8,7 @@ import { flushMicrotasks, createPluginRuntimeSupport, type PluginRuntimeVitest, 
 
 export async function registerShardLossAndBootTests(vitest: PluginRuntimeVitest, dependencies: PluginRuntimeDependencies): Promise<void> {
   const { describe, expect, it } = vitest;
-  const { testState, buildShardClientOptions, fetchDescriptorManifest, handlePluginShardLost, forgetInstanceForRecovery, onPluginInstancesLost, PLUGIN_ACTOR_INSTANCE_LOST_FAULT, rememberInstanceForRecovery, loadPluginModulesInDependencyOrder, poolConcurrency } = dependencies;
+  const { testState, buildShardClientOptions, fetchDescriptorManifest, handlePluginShardLost, handlePluginActorDead, forgetInstanceForRecovery, onPluginInstancesLost, PLUGIN_ACTOR_INSTANCE_LOST_FAULT, rememberInstanceForRecovery, loadPluginModulesInDependencyOrder, poolConcurrency } = dependencies;
   const { fakeHandle } = createPluginRuntimeSupport(dependencies);
     describe("PluginRuntime shard-loss wiring (real restore, not just a console.error)", () => {
       it("handlePluginShardLost delegates to ActivationRegistry.handleShardLost for EXACTLY the affected actorIds", () => {
@@ -76,10 +76,30 @@ export async function registerShardLossAndBootTests(vitest: PluginRuntimeVitest,
         }
       });
 
+      it("a dead guest retires its instance, cancels its actor and announces it without a shard", () => {
+        const released: string[] = [], cancelled: string[] = [], announced: Array<{ readonly shardIndex: number | null; readonly lost: readonly { readonly instanceId: number }[] }> = [];
+        const previous = testState.sharedActivationRegistry;
+        testState.sharedActivationRegistry = { cancel: (actorId: string) => cancelled.push(actorId) } as unknown as ActivationRegistry;
+        const unsubscribe = onPluginInstancesLost((shardIndex, lost) => announced.push({ shardIndex, lost }));
+        rememberInstanceForRecovery({ pluginId: "bim", instanceId: 3, actorId: "bim#3", release: () => released.push("bim#3") });
+        try {
+          handlePluginActorDead("bim#3", "unreachable executed");
+          handlePluginActorDead("bim#3", "unreachable executed");
+          handlePluginActorDead("flow-extension-brep#request", "unreachable executed");
+          expect([released, cancelled]).toEqual([["bim#3"], ["bim#3"]]);
+          expect(announced).toEqual([{ shardIndex: null, lost: [{ pluginId: "bim", instanceId: 3, actorId: "bim#3" }] }]);
+        } finally {
+          unsubscribe();
+          forgetInstanceForRecovery("bim#3");
+          testState.sharedActivationRegistry = previous;
+        }
+      });
+
       it("buildShardClientOptions wires onShardLost to handlePluginShardLost (not a bare console.error) and sizes shardCount via poolConcurrency", () => {
         const fakeCreateWorker = () => ({ postMessage: () => {}, terminate: () => {}, onmessage: null, onerror: null }) as unknown as ShardWorkerLike;
         const options = buildShardClientOptions(fakeCreateWorker);
         expect(options.onShardLost).toBe(handlePluginShardLost);
+        expect(options.onActorDead).toBe(handlePluginActorDead);
         expect(options.shardCount).toBe(poolConcurrency());
         expect(options.createWorker).toBe(fakeCreateWorker);
       });

@@ -1,0 +1,5 @@
+{
+  "wrongExtension": { "en": "“{file}” is not a {extensions} file.", "de": "„{file}“ ist keine {extensions}-Datei." },
+  "sessionGone": { "en": "“{file}” was kept, but the editor that asked for it is closed. Choose it there again.", "de": "„{file}“ wurde behalten, aber der anfragende Editor ist geschlossen. Dort erneut wählen." },
+  "bindFailed": { "en": "“{file}” was kept but could not be assigned.", "de": "„{file}“ wurde behalten, konnte aber nicht zugewiesen werden." }
+}

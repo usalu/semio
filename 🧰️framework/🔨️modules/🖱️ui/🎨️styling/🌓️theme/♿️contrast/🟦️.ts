@@ -78,6 +78,9 @@ export type ThemeContrastPair = { readonly text: string; readonly surface: strin
 /** ⌨️ The share of `activeBase` in the focus stroke, the rest being `foreground` (`--focus-stroke`). */
 export const THEME_FOCUS_STROKE_SHARE = 0.75;
 
+/** ✒️ The share of `borderElement` in element ink (`--element-ink`), the colour of ordinary chrome text, the rest being `foreground`. */
+export const THEME_ELEMENT_INK_SHARE = 0.7;
+
 /** 🖌️ The measured paint of `pair`'s ink on `palette`, or `undefined` when the palette lacks a paint. */
 export function themeContrastInk(palette: Readonly<Record<string, Rgba8>>, pair: ThemeContrastPair): Rgba8 | undefined {
   const paint = palette[pair.text];
@@ -105,6 +108,7 @@ export const THEME_CHROME_CONTRAST_PAIRS: readonly ThemeContrastPair[] = [
   { text: "accentForeground", surface: "accent" },
   { text: "activeForeground", surface: "activeBase" },
   { text: "activeForeground", surface: "activeHover" },
+  ...["base", "panel", "muted"].map((surface) => ({ text: "borderElement", surface, inkShare: THEME_ELEMENT_INK_SHARE })),
   ...["base", "panel", "muted"].flatMap((surface) => [
     { text: "borderNormal", surface, minimum: WCAG_AA_LARGE_CONTRAST },
     { text: "borderElement", surface, minimum: WCAG_AA_LARGE_CONTRAST },

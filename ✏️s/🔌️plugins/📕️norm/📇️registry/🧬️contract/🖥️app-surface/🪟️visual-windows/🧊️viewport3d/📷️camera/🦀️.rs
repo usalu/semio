@@ -62,3 +62,17 @@ pub fn worst_entity(scene: &StructuralScene) -> Option<&str> {
 pub fn fit_worst(scene: &StructuralScene, preset: CameraPreset) -> CameraPose {
     fit_selection(scene, &worst_entity(scene).map(|id| vec![id.to_string()]).unwrap_or_default(), preset)
 }
+
+/// 🛰️ `pose` moved by the view camera: the orbit turns the eye around the target (yaw about the vertical axis, pitch towards the zenith, short of it), the pan shifts eye and target sideways and upwards by multiples of the camera distance, the zoom divides the distance.
+pub fn adjust(pose: CameraPose, yaw: f64, pitch: f64, pan_x: f64, pan_y: f64, zoom: f64) -> CameraPose {
+    let offset = sub(pose.position, pose.target);
+    let distance = len(offset).max(f64::EPSILON);
+    let heading = offset[1].atan2(offset[0]) + yaw.to_radians();
+    let limit = 89.9f64.to_radians();
+    let elevation = ((offset[2] / distance).clamp(-1.0, 1.0).asin() + pitch.to_radians()).clamp(-limit, limit);
+    let direction = [elevation.cos() * heading.cos(), elevation.cos() * heading.sin(), elevation.sin()];
+    let right = [-heading.sin(), heading.cos(), 0.0];
+    let up = [-elevation.sin() * heading.cos(), -elevation.sin() * heading.sin(), elevation.cos()];
+    let target = add(pose.target, add(mul(right, pan_x * distance), mul(up, pan_y * distance)));
+    CameraPose { position: add(target, mul(direction, distance / zoom.max(f64::EPSILON))), target, fov: pose.fov }
+}

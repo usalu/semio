@@ -81,6 +81,22 @@ pub fn fem3d_solid_top_point(solid: &FemSolid) -> Option<[f64; 3]> {
     };
     Some([centroid[0], centroid[1], top])
 }
+
+/// 🔲️ The world centre of one face of a solid: `0` the base, `1` the top, `2 + i` the side wall over footprint edge `i` (outline, then holes).
+pub fn fem3d_solid_face_point(solid: &FemSolid, face: usize) -> Option<[f64; 3]> {
+    let [x, y, offset] = match face {
+        0 | 1 => {
+            let count = solid.outline.len() as f64;
+            let sum = solid.outline.iter().fold([0.0, 0.0], |sum, point| [sum[0] + point[0], sum[1] + point[1]]);
+            [sum[0] / count, sum[1] / count, solid.base_z + solid.height * face as f64]
+        }
+        _ => {
+            let (a, b) = std::iter::once(&solid.outline).chain(solid.holes.iter()).flat_map(|ring| ring.iter().zip(ring.iter().cycle().skip(1))).nth(face - 2)?;
+            [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, solid.base_z + solid.height * 0.5]
+        }
+    };
+    (!solid.outline.is_empty()).then(|| solid.axis.to_world(x, y, offset))
+}
 //#endregion 🔖️Geometry
 
 //#region 🔖️Quaternions
@@ -199,6 +215,12 @@ fn arrow_instances(id_prefix: &str, interaction_id: &str, tip: [f64; 3], directi
     Ok(())
 }
 
+/// 🧭️ The unit vector of a force, `-Z` for a vanishing one so its glyph stays pickable.
+fn unit_or_down(force: [f64; 3]) -> [f64; 3] {
+    let magnitude = force.iter().map(|part| part * part).sum::<f64>().sqrt();
+    if magnitude > 1e-12 { force.map(|part| part / magnitude) } else { [0.0, 0.0, -1.0] }
+}
+
 /// 🧭️ The unit world direction a signed load along `dof` points in, or `None` for a moment.
 fn dof_direction(dof: FemDof, value: f64) -> Option<[f64; 3]> {
     let sign = if value < 0.0 { -1.0 } else { 1.0 };
@@ -244,8 +266,13 @@ pub fn fem3d_structural_instances(doc: &Fem3dSnapshot, displacements: Option<&Ha
 pub fn fem3d_support_instances(doc: &Fem3dSnapshot, displacements: Option<&HashMap<String, [f64; 6]>>, deform_scale: f64) -> Result<Vec<Value>, protocol::wire::ScopedIdentityError> {
     let mut instances = Vec::new();
     for support in &doc.supports {
-        let Some(node) = doc.nodes.iter().find(|node| node.id.as_str() == support.node_id.as_str()) else { continue };
-        let apex = fem3d_deformed_position([node.x, node.y, node.z], &node.id, displacements, deform_scale);
+        let anchor = if support.face.is_none() {
+            doc.nodes.iter().find(|node| node.id.as_str() == support.node_id.as_str()).map(|node| [node.x, node.y, node.z])
+        } else {
+            doc.solids.iter().find(|solid| solid.id == support.face.solid_id).and_then(|solid| fem3d_solid_face_point(solid, support.face.index))
+        };
+        let Some(anchor) = anchor else { continue };
+        let apex = fem3d_deformed_position(anchor, &support.node_id, displacements, deform_scale);
         let base = [apex[0], apex[1], apex[2] - SUPPORT_SIZE_3D];
         instances.push(instance(&support.id, FEM3D_GRANULARITY_SUPPORT, "cone", base, quat_y_to([0.0, 0.0, 1.0]), [SUPPORT_SIZE_3D, SUPPORT_SIZE_3D, SUPPORT_SIZE_3D], &support.id)?);
     }
@@ -279,6 +306,29 @@ pub fn fem3d_load_instances(doc: &Fem3dSnapshot, displacements: Option<&HashMap<
                         let tip = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
                         arrow_instances(&format!("{identity}#{index}"), &identity, tip, direction, LOAD_ARROW_LENGTH_3D * 0.7, id, &mut instances)?;
                     }
+                }
+                FemLoad::Face { solid_id, face, fx, fy, fz, .. } => {
+                    let Some(tip) = doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(|solid| fem3d_solid_face_point(solid, *face)) else { continue };
+                    arrow_instances(&identity, &identity, tip, unit_or_down([*fx, *fy, *fz]), LOAD_ARROW_LENGTH_3D, id, &mut instances)?;
+                }
+                FemLoad::Point { x, y, z, fx, fy, fz, .. } => {
+                    arrow_instances(&identity, &identity, [*x, *y, *z], unit_or_down([*fx, *fy, *fz]), LOAD_ARROW_LENGTH_3D, id, &mut instances)?;
+                }
+                FemLoad::Thermal { solid_id, delta_t, .. } => {
+                    let Some(tip) = doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(fem3d_solid_top_point) else { continue };
+                    arrow_instances(&identity, &identity, tip, [0.0, 0.0, if *delta_t < 0.0 { -1.0 } else { 1.0 }], LOAD_ARROW_LENGTH_3D * 0.7, id, &mut instances)?;
+                }
+                FemLoad::MemberThermal { element_id: target, delta_t, .. } => {
+                    let Some(element) = doc.elements.iter().find(|element| element_id(element) == target) else { continue };
+                    let (start, end) = fem3d_element_endpoints(element);
+                    let (Some(a), Some(b)) = (position(start), position(end)) else { continue };
+                    let tip = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5];
+                    arrow_instances(&identity, &identity, tip, [0.0, 0.0, if *delta_t < 0.0 { -1.0 } else { 1.0 }], LOAD_ARROW_LENGTH_3D * 0.7, id, &mut instances)?;
+                }
+                FemLoad::Prescribed { node_id, dof, value, .. } => {
+                    let Some(tip) = position(node_id) else { continue };
+                    let direction = dof_direction(*dof, *value).unwrap_or([0.0, 0.0, 1.0]);
+                    arrow_instances(&identity, &identity, tip, direction, LOAD_ARROW_LENGTH_3D * 0.7, id, &mut instances)?;
                 }
                 FemLoad::Area { solid_id, pressure, .. } => {
                     let Some(tip) = doc.solids.iter().find(|solid| &solid.id == solid_id).and_then(fem3d_solid_top_point) else { continue };

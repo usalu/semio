@@ -15,6 +15,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import {
   MEDIA_VIDEO_RENDER_CAPABILITY,
   type VideoRenderPath,
@@ -46,7 +47,7 @@ export const VIDEO_RENDER_EXPORT_TEXT_V1 = {
 
 /** 🌐️ One {@link VIDEO_RENDER_EXPORT_TEXT_V1} message in `locale` with its `{placeholders}` filled. */
 export function videoRenderExportTextV1(kind: keyof typeof VIDEO_RENDER_EXPORT_TEXT_V1, locale: string, values: Readonly<Record<string, string | number>>): string {
-  const template = locale === "de" ? VIDEO_RENDER_EXPORT_TEXT_V1[kind].de : VIDEO_RENDER_EXPORT_TEXT_V1[kind].en;
+  const template = localizedLabelTextV1(VIDEO_RENDER_EXPORT_TEXT_V1[kind], locale);
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
 }
 //#endregion 🌐️Labels

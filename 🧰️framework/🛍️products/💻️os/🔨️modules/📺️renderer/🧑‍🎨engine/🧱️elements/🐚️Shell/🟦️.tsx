@@ -15,6 +15,7 @@ import { createRoot } from "../⚛️react-port/🟦️.ts";
 import { bootstrapElementsSurfaceChromeDocument } from "@semio-tech/ui-react";
 import { createBrowserStoragePort, createMemoryStoragePort, type AppRole, type ShellBrand } from "@semio-tech/framework";
 import { FrameworkOsShell } from "../🏛️ShellHost/🟦️.tsx";
+import { ShellSiteContext, shellSiteNavigationItem, type ShellSiteNavigationV1 } from "../🧭️SiteNavigation/🟦️.tsx";
 import { readUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
 import { clearDurableShellStorage, type FrameworkOsDefaults, type FrameworkOsLocks, isEphemeralShellBrand, mergeShellLockSources, resolveBootAppRole, resolveShellDefaults, resolveShellLocks } from "./🔒️boot-and-locks/🟦️.ts";
 
@@ -41,6 +42,8 @@ export type FrameworkOsBootOptions = {
   readonly locks?: FrameworkOsLocks;
   readonly defaults?: FrameworkOsDefaults;
   readonly brand?: ShellBrand;
+  /** 🧭️ The pages of the static site this shell is one of; the navbar then leads back and across. */
+  readonly siteNavigation?: ShellSiteNavigationV1;
 };
 
 //#endregion 🔖️types
@@ -58,7 +61,7 @@ export async function bootFrameworkOs(options: FrameworkOsBootOptions, execution
   bootstrapElementsSurfaceChromeDocument(locks.appearance ?? readUiPreferences(storage).appearance ?? "system");
   const appRole = resolveBootAppRole(options.appRole);
   const mounted = createRoot(root);
-  mounted.render(<FrameworkOsShell catalog={composition.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={options.plugins ?? composition.boot.plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage />);
+  mounted.render(<ShellSiteContext.Provider value={options.siteNavigation}><FrameworkOsShell navbarTrailingItems={options.siteNavigation && [shellSiteNavigationItem(options.siteNavigation)]} catalog={composition.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={options.plugins ?? composition.boot.plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage /></ShellSiteContext.Provider>);
   return { dispose: () => mounted.unmount() };
 }
 //#endregion Boot

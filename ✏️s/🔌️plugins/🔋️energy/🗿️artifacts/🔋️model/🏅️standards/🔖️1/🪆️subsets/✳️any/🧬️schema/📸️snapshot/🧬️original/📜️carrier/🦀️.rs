@@ -38,6 +38,14 @@ impl EnergyModelSnapshot{
  pub fn encode_model_pack(model:&crate::model::Model,options:&PackEncodeOptions)->Result<Vec<u8>,PackError>{
   EnergyModelDocument::encode_pack(Self::document_value(model),options)
  }
+ /// 🌦️ The document value of one engine model whose weather slot names `weather`.
+ pub fn weathered_document_value(model:&crate::model::Model,weather:&crate::store::ArtifactLink)->DslValue{
+  DslValue::object([("schema".to_string(),DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.to_string())),("model".to_string(),model.to_value()),("referencedModel".to_string(),DslValue::Null),("weatherLink".to_string(),weather.to_value())])
+ }
+ /// 📦️ Encodes [`Self::weathered_document_value`] as the authored Energy Pack.
+ pub fn encode_weathered_model_pack(model:&crate::model::Model,weather:&crate::store::ArtifactLink,options:&PackEncodeOptions)->Result<Vec<u8>,PackError>{
+  EnergyModelDocument::encode_pack(Self::weathered_document_value(model,weather),options)
+ }
  /// 🛬️ Receives one canonical document value into the native persistent owner.
  pub fn from_document(document:DslValue)->Result<Self,ValueError>{receive_stepped(document)}
  /// 🏗️ Receives one engine model into the native persistent owner through its canonical document value.

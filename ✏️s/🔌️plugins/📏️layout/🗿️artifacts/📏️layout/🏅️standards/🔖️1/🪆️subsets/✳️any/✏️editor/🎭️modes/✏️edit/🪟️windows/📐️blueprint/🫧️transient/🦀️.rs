@@ -1,7 +1,6 @@
 //! 🫧️ Ephemeral Layout interaction state bound to one exact Blueprint or Preview window.
 
 use crate::canvas::gesture::LayoutPointerGesture;
-use crate::canvas::gesture::LayoutPointerGesture;
 use crate::modes::edit::tools::transform::LayoutTransformToolState;
 use semio_s_artifact_layout_layout_model::LayoutDropPreviewState;
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -158,7 +157,7 @@ semio_plugin::transient_root! {
     payload_schema: "layout.windowtransient",
     envelope: "s.layout.layout.windowtransient",
     extension: "layoutwindowtransient",
-    fields: { drop_preview: LayoutDropPreviewState, transform_tool: Option<Box<LayoutTransformToolState>>, export_report: Option<Box<LayoutExportReport>>, duplicate_run: Option<Box<LayoutDuplicateRun>>, pointer: Option<Box<LayoutPointerGesture>> },
+    fields: { drop_preview: LayoutDropPreviewState, transform_tool: Option<Box<LayoutTransformToolState>>, export_report: Option<Box<LayoutExportReport>>, duplicate_run: Option<Box<LayoutDuplicateRun>>, pointer: Option<Box<LayoutPointerGesture>>, text_edit: String },
 }
 
 semio_plugin::window_transient_owners! {

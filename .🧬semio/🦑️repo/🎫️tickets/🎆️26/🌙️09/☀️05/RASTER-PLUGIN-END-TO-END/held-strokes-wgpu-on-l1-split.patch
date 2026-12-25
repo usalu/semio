@@ -1,0 +1,83 @@
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+@@ -38,7 +38,7 @@
+ pub struct LayerPicture{pub named:String,pub shown:Option<String>}
+ 
+ /// 📎️ One finished stroke the surface still previews.
+-pub struct Held<P>{pub press:String,pub layer_id:String,pub target:PaintTarget,pub order:u64,seen:Option<String>,contained:bool,dispatched:bool,frames:u32,pub preview:P}
++pub struct Held<P>{pub press:String,pub layer_id:String,pub target:PaintTarget,pub order:u64,seen:Option<String>,contained:bool,frames:u32,pub preview:P}
+ 
+ /// 🗂️ The held previews of one surface in the order dispatched. Until a publication carries `presses`, a preview goes as
+ /// soon as its layer shows other pixels than at its press.
+@@ -67,14 +67,11 @@
+ 
+     pub fn add(&mut self,press:&str,layer_id:&str,target:PaintTarget,seen:Option<String>,preview:P){
+         let order=self.place(press);
+-        self.list.push(Held{press:press.to_owned(),layer_id:layer_id.to_owned(),target,order,seen,contained:false,dispatched:false,frames:0,preview});
++        self.list.push(Held{press:press.to_owned(),layer_id:layer_id.to_owned(),target,order,seen,contained:false,frames:0,preview});
+     }
+ 
+     /// 📤️ Notes that the edit of `press` left the host, whether it holds a preview or not.
+-    pub fn dispatched(&mut self,press:&str){
+-        self.place(press);
+-        for held in self.list.iter_mut().filter(|held|held.press==press){held.dispatched=true;}
+-    }
++    pub fn dispatched(&mut self,press:&str){self.place(press);}
+ 
+     fn take(&mut self,mut gone:impl FnMut(&mut Held<P>)->bool)->Vec<Held<P>>{
+         let mut removed=Vec::new();
+@@ -87,11 +84,11 @@
+     /// 🧯️ Ends the preview of a press whose dispatch failed.
+     pub fn remove(&mut self,press:&str)->Vec<Held<P>>{self.take(|held|held.press==press)}
+ 
+-    /// ⏳️ Counts one frame and ends the previews no publication can name after `limit` of them: every one before a guest
+-    /// published `presses`, afterwards only those whose edit never left the host.
++    /// ⏳️ Counts one frame and, before a guest ever published `presses`, ends the previews older than `limit` of them: no
++    /// publication can name them. With `presses`, a preview stays however late its commit comes.
+     pub fn expire(&mut self,limit:u32)->Vec<Held<P>>{
+         let listed=self.listed;
+-        self.take(|held|{held.frames=held.frames.saturating_add(1);(!listed||!held.dispatched)&&held.frames>limit})
++        self.take(|held|{held.frames=held.frames.saturating_add(1);!listed&&held.frames>limit})
+     }
+ 
+     /// 🔄️ Ends every preview because the guest lost its presses, and returns them with how many were not contained.
+@@ -102,8 +99,10 @@
+         (gone,lost)
+     }
+ 
+-    /// 🧺️ Ends the oldest previews while there are more than `count` or they cost more than `budget`; the newest stays.
++    /// 🧺️ Before a guest ever published `presses`, ends the oldest previews while there are more than `count` or they cost
++    /// more than `budget`; the newest stays. With `presses`, none goes before its commit, refusal or withdrawal.
+     pub fn evict(&mut self,budget:usize,count:usize,cost:impl Fn(&P)->usize)->Vec<Held<P>>{
++        if self.listed{return Vec::new();}
+         let mut total=self.list.iter().map(|held|cost(&held.preview)).sum::<usize>();
+         let mut drop=0;
+         while drop+1<self.list.len()&&(total>budget||self.list.len()-drop>count){total-=cost(&self.list[drop].preview);drop+=1;}
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs
+@@ -77,3 +77,23 @@
+     assert_eq!(render(None),bytes(&composite["views"][0]["rgba"]));
+     assert_eq!(render(composite["refused"]["press"].as_str()),bytes(&composite["refused"]["rgba"]));
+ }
++
++/// 🕰️ A late commit hides nothing: once the guest names presses, neither frames nor the memory bound end a preview, sent
++/// or not; only its commit, refusal or withdrawal does.
++#[test]
++fn a_preview_of_a_named_press_outlives_every_frame_and_memory_bound(){
++    let mut held=HeldPreviews::<usize>::default();
++    held.publish(published_presses(r#"{"presses":{}}"#));
++    for press in ["first","second","third"]{held.add(press,"p",PaintTarget::Pixels,Some("seen".into()),100);}
++    held.dispatched("first");
++    for _ in 0..10_000{
++        assert!(held.expire(1).is_empty());
++        assert!(held.evict(1,1,|cost|*cost).is_empty());
++    }
++    assert_eq!(held.entries().len(),3);
++    let mut unnamed=HeldPreviews::<usize>::default();
++    for press in ["first","second","third"]{unnamed.add(press,"p",PaintTarget::Pixels,Some("seen".into()),100);}
++    assert_eq!(unnamed.evict(200,8,|cost|*cost).len(),1);
++    assert!(unnamed.expire(1).is_empty());
++    assert_eq!(unnamed.expire(1).len(),2);
++}

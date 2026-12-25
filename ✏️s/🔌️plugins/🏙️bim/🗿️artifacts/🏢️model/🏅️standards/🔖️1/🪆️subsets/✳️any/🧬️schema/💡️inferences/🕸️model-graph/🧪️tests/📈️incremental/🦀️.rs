@@ -786,6 +786,7 @@ fn syncing_the_settled_revision_costs_the_same_for_a_small_and_a_large_model() {
 
 mod demand {
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelInferenceSession, ModelNode, NodeKind, SnapshotStamp};
+    use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::compute::take_hashed;
     use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
     use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Opening, Wall};
@@ -965,6 +966,33 @@ mod demand {
         session.record(first);
         assert!(session.has_rendered_revision(revision(2).0), "nothing is left to compute");
         assert_eq!(session.inference(), &ModelInference::infer(&again).expect("infers"));
+    }
+
+    /// 🧮️ A background run that stops at the checks never finishes the whole graph. A moved wall still hashes only what it reaches, exactly as on a session whose run did finish.
+    #[test]
+    fn one_wall_edit_after_an_unfinished_run_hashes_only_its_dependants() {
+        let house = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
+        let checks = Demand::checks();
+        let mut open = ModelInferenceSession::new();
+        take_hashed();
+        open.try_toward(Some(revision(0)), &house, &checks, usize::MAX).expect("checks");
+        let first = take_hashed();
+        assert!(open.open_progress().is_some(), "the drawings nobody shows stay open");
+        let mut whole = ModelInferenceSession::new();
+        whole.try_sync_at(Some(revision(0)), &house).expect("settles");
+        let mut snapshot = house;
+        for (at, shift) in [0.05, -0.05].into_iter().enumerate() {
+            let diff = moved(&snapshot, "w-g-cross", 0.0, shift);
+            snapshot = protocol::apply_diff_cold(&diff, &snapshot).expect("applies");
+            let hashed = [&mut open, &mut whole].map(|session| {
+                session.record(diff.clone());
+                take_hashed();
+                session.try_toward(Some(revision(at + 1)), &snapshot, &checks, usize::MAX).expect("checks");
+                take_hashed()
+            });
+            assert_eq!(hashed[0], hashed[1], "edit {at}");
+            assert!(hashed[0] < first, "edit {at}: {} of {first} hashed", hashed[0]);
+        }
     }
 
     /// 🧮️ One dragged wall of the example house: the plan window computes at most the walls within two touches and what hangs on them; the background run computes the rest once.

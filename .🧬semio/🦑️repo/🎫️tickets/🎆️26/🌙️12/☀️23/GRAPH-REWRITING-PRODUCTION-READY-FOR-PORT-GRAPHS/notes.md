@@ -77,3 +77,11 @@
 
 - `semio-os-infinite-board-dag-model` did not compile: `🔷️silhouette/🦀️.rs` had arrived, its mount in the crate root had not. Added the mount and its exports. Our own crates were not reached.
 - New `check-all.sh`: one slot checks all rewriting crates and the Puzzle 2D adapter with `--keep-going` and prints only errors. Use it instead of `schema/build.sh` and `editor/build.sh` until everything compiles, then run the tests.
+
+## Deployable site (24 Dec, 07:00)
+
+- The user wants a static build in `/Users/ueli/Documents/rewrite.semio-tech.com` (GitHub Pages, branch `⛳wip`, `CNAME` present). They commit and deploy it themselves: do not commit or push there.
+- Path: `check-all.sh` (crates, emitter, component), start `trinity-rewriting-react` once (stages session, engines, support), test, then `repo 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts build trinity-rewriting react <prototype|release>`, copy its output, serve the copy from a plain static server and test it. The bundler writes `index.html`, `404.html` and `.nojekyll` itself. No cross-origin isolation headers needed.
+- `.cache/b/p/m` is the mount point of a disk image; empty means not mounted.
+- Account usage was 88% of the weekly limit at 05:39, reset 30 December: few turns, no extra agents.
+- The derive session holds its fix until the site is exported. GIS withdrew its waiting jobs for us (06:57) and builds the emitter only if we do not.

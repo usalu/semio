@@ -50,3 +50,9 @@ fn natural_file_refuses_an_ifc4_schema_declaration() {
     let error = <Ifc2x3AnyEditor as ArtifactEditor>::decode_natural_file(text.as_bytes()).expect_err("the wrong schema is refused");
     assert!(error.to_string().to_lowercase().contains("ifc2x3"), "{error}");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Ifc2x3AnyEditor>>(create_ifc2x3_any_editor).await;
+}

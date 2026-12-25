@@ -16,13 +16,13 @@ import {
 const TEXTS = {
   en: {
     legend: "Terrain legend",
-    lowest: "lowest",
-    highest: "highest",
+    lowest: "lowest point",
+    highest: "highest point",
     slopes: ["flat", "gentle", "moderate", "steep", "very steep", "vertical"],
     directions: ["faces north", "faces east", "faces south", "faces west"],
     level: "flat, no direction",
     shades: ["in shadow", "half lit", "fully lit"],
-    sun: (azimuth: number, altitude: number) => `Sun from ${azimuth}°, ${altitude}° above the horizon`,
+    sun: (azimuth: string, altitude: string) => `Sun azimuth ${azimuth}°, sun altitude ${altitude}°`,
   },
   de: {
     legend: "Geländelegende",
@@ -32,7 +32,7 @@ const TEXTS = {
     directions: ["nach Norden geneigt", "nach Osten geneigt", "nach Süden geneigt", "nach Westen geneigt"],
     level: "eben, ohne Richtung",
     shades: ["im Schatten", "halb beleuchtet", "voll beleuchtet"],
-    sun: (azimuth: number, altitude: number) => `Sonne aus ${azimuth}°, ${altitude}° über dem Horizont`,
+    sun: (azimuth: string, altitude: string) => `Sonnenazimut ${azimuth}°, Sonnenhöhe ${altitude}°`,
   },
 } as const;
 
@@ -58,7 +58,7 @@ function legendIn(mode: TerrainDisplayMode, rampId: string, range: readonly [num
     return { title, entries: [...compass.map(([u, v], index) => entry(u, v, `${number.format(index * 90)}° ${texts.directions[index]}`)), entry(0.5, 0.5, texts.level)] };
   }
   if (mode === "hillshade") {
-    return { title, note: texts.sun(sun.azimuthDegrees, sun.altitudeDegrees), entries: [0, 0.5, 1].map((shade, index) => entry(0.5, shade, `${number.format(shade * 100)} % ${texts.shades[index]}`)) };
+    return { title, note: texts.sun(number.format(sun.azimuthDegrees), number.format(sun.altitudeDegrees)), entries: [0, 0.5, 1].map((shade, index) => entry(0.5, shade, `${number.format(shade * 100)} % ${texts.shades[index]}`)) };
   }
   if (!range) return { title, entries: [] };
   const [low, high] = range;

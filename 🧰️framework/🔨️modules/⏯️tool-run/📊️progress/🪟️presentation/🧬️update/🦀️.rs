@@ -18,7 +18,7 @@ live_accessors!(hold,hold_mut,Hold,Hold;clone,clone_mut,Clone,ToolRunProgressClo
 #[derive(semio_framework_value::RetireOwned)]
 #[value(boxed_original,send_only)]
 #[doc(hidden)]
-pub struct State{original:Option<ToolRunPresentation>,tick:ToolRunTick,end:u32,state:ToolRunState,rate:f32,conflicts:u32,capture:Option<ToolRunPresentation>,live:Live,progress:Option<ToolRunProgress>,counter_close:Option<ControlledRetirement<Vec<ToolRunCounter>>>,steps:VecDeque<ToolRunStep>,ring:Option<ToolRunStepRingInsert>,ring_close:Option<ControlledRetirement<ToolRunStepRingInsert>>,provenance_capture:Option<ToolRunEntityProvenance>,projected:Option<ToolRunEntityProvenance>,tool_id:Option<SealedShared<String>>,payload:Option<SealedShared<ToolRunPayloadStream>>,payload_phase:u8,output:Option<ToolRunPresentation>,step_sequence:u64,phase:u8,route:Option<u8>,cancelled:bool}
+pub struct State{original:Option<ToolRunPresentation>,tick:ToolRunTick,end:u32,state:ToolRunState,rate:f32,conflicts:u32,capture:Option<ToolRunPresentation>,live:Live,progress:Option<ToolRunProgress>,counter_close:Option<ControlledRetirement<Vec<ToolRunCounter>>>,steps:VecDeque<ToolRunStep>,ring:Option<ToolRunStepRingInsert>,ring_close:Option<ControlledRetirement<ToolRunStepRingInsert>>,provenance_capture:Option<ToolRunEntityProvenance>,projected:Option<ToolRunEntityProvenance>,tool_id:Option<SealedShared<String>>,payload:Option<SealedShared<ToolRunPayloadStream>>,latest:Option<SealedShared<ToolRunPayloadStream>>,payload_phase:u8,output:Option<ToolRunPresentation>,step_sequence:u64,phase:u8,route:Option<u8>,cancelled:bool}
 pub struct ToolRunPresentationUpdate{state:ManuallyDrop<Box<State>>,transferred:bool}
 fn control_demands<T:RetireOwned>(owner:&ControlledRetirement<T>,body:usize)->Result<RetirementDemand,ValueError>{if owner.terminal_is_empty(){return Ok(RetirementDemand{depth:1,..Default::default()});}owner.selected_demand(body)}
 fn item(d:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}}
@@ -32,7 +32,7 @@ macro_rules! close_child{($state:ident,$field:ident,$key:expr,$next:expr,$d:iden
 }}}
 impl ToolRunPresentationUpdate{
  pub fn birth_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<State>()+size_of::<ToolRunPresentation>()+size_of::<ToolRunTick>()+size_of::<Self>(),capacity_bytes:size_of::<State>(),depth:1,..Default::default()}}
- pub fn admit(original:ToolRunPresentation,tick:ToolRunTick,end:u32,state:ToolRunState,rate:f32,conflicts:u32,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(ValueError,ToolRunPresentation,ToolRunTick)>{let demand=Self::birth_demands();if !retained_clone_grant_admits(grant,demand){return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit,"original presentation update birth is not funded"),original,tick));}let step_sequence=original.body().progress.steps.newest().map_or(0,|step|step.sequence);let output=Self{state:ManuallyDrop::new(Box::write(Box::new_uninit(),State{original:Some(original),tick,end,state,rate,conflicts,capture:None,live:Live::Idle,progress:None,counter_close:None,steps:VecDeque::new(),ring:None,ring_close:None,provenance_capture:None,projected:None,tool_id:None,payload:None,payload_phase:0,output:None,step_sequence,phase:0,route:None,cancelled:false})),transferred:false};Ok((output,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))}
+ pub fn admit(original:ToolRunPresentation,tick:ToolRunTick,end:u32,state:ToolRunState,rate:f32,conflicts:u32,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(ValueError,ToolRunPresentation,ToolRunTick)>{let demand=Self::birth_demands();if !retained_clone_grant_admits(grant,demand){return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit,"original presentation update birth is not funded"),original,tick));}let step_sequence=original.body().progress.steps.newest().map_or(0,|step|step.sequence);let output=Self{state:ManuallyDrop::new(Box::write(Box::new_uninit(),State{original:Some(original),tick,end,state,rate,conflicts,capture:None,live:Live::Idle,progress:None,counter_close:None,steps:VecDeque::new(),ring:None,ring_close:None,provenance_capture:None,projected:None,tool_id:None,payload:None,latest:None,payload_phase:0,output:None,step_sequence,phase:0,route:None,cancelled:false})),transferred:false};Ok((output,RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()}))}
  pub fn complete(&self)->bool{self.state.phase==17&&!self.state.cancelled}
  pub fn cancel(&mut self){self.state.cancelled=true;if let Some(child)=self.state.live.clone_mut(){child.cancel();}if let Some(child)=self.state.ring.as_mut(){child.cancel();}if let Some(child)=self.state.live.edit_mut(){child.cancel();}}
  pub fn edit_capacity_bound(&self)->Result<usize,ValueError>{if let Some(child)=self.state.live.edit(){return child.edit_capacity_bound();}let count=self.state.original.as_ref().unwrap().body().provenance.marks().len().checked_add(self.state.tick.append_entities.len()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"presentation provenance cardinality overflow"))?;ToolRunEntityEdit::<u128>::capacity_bound_for(0,count).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"presentation provenance capacity overflow"))}
@@ -56,7 +56,7 @@ impl ToolRunPresentationUpdate{
    13=>quote=control_demands(state.live.close().unwrap(),body)?,
    14=>quote.copy_bytes=SealedShared::<String>::duplicate_copy_bytes(),
    15=>{quote=match state.payload_phase{
-    0=>RetirementDemand{copy_bytes:SealedShared::<ToolRunPayloadStream>::duplicate_copy_bytes(),depth:1,..Default::default()},
+    0|4=>RetirementDemand{copy_bytes:SealedShared::<ToolRunPayloadStream>::duplicate_copy_bytes(),depth:1,..Default::default()},
     1=>{let mut demand=ToolRunPayloadStreamUpdate::birth_demand();demand.copy_bytes+=size_of::<Option<ToolRunPayloadStreamUpdate>>();demand},
     2=>{let child=state.live.payload().unwrap();if child.complete(){child.take_demand()}else{child.demand(body)?}},
     3=>{let child=state.live.payload().unwrap();if child.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<Option<ToolRunPayloadStreamUpdate>>(),depth:1,..Default::default()}}else{child.close_demand(body)?}},
@@ -132,14 +132,21 @@ impl ToolRunPresentationUpdate{
    14=>settled(reply,duplicate_sealed(&state.original.as_ref().ok_or_else(||ValueError::invariant("original absent"))?.body().tool_id,effect).map(|(tool_id,progress)|{state.tool_id=Some(tool_id);state.phase=15;progress})),
    15=>match state.payload_phase{
     0=>{
-     let duplicated=match state.original.as_ref().ok_or_else(||ValueError::invariant("original absent"))?.body().payload.as_ref(){Some(payload)=>Some(duplicate_sealed(payload,effect)),None=>None};
+     let duplicated=state.original.as_ref().ok_or_else(||ValueError::invariant("original absent"))?.body().payload.as_ref().map(|payload|duplicate_sealed(payload,effect));
      let progress=match duplicated{Some(Ok((payload,mut progress)))=>{progress.copied_bytes=d.copy_bytes;state.payload=Some(payload);progress},Some(Err(error))=>return settled(reply,Err(error)),None=>Default::default()};
+     state.payload_phase=4;
+     settled(reply,Ok(progress))
+    },
+    4=>{
+     let body=state.original.as_ref().ok_or_else(||ValueError::invariant("original absent"))?.body();
+     let duplicated=body.assembling.as_ref().or(body.payload.as_ref()).map(|payload|duplicate_sealed(payload,effect));
+     let progress=match duplicated{Some(Ok((latest,mut progress)))=>{progress.copied_bytes=d.copy_bytes;state.latest=Some(latest);progress},Some(Err(error))=>return settled(reply,Err(error)),None=>Default::default()};
      if state.tick.payload.is_some(){state.payload_phase=1;}else{state.phase=16;}
      settled(reply,Ok(progress))
     },
-    1=>local_step(effect,d,1,reply,|effect|{let mut update=ToolRunPayloadStreamUpdate::empty();let progress=update.admit(&mut state.payload,&mut state.tick.payload,state.tick.identity,state.tick.payload_update.unwrap_or(ToolRunPayloadUpdate::Replace),effect.grant())?.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"funded original payload admission refused"))?;state.live=Live::Payload(update);state.payload_phase=2;Ok(RetainedCloneProgress{copied_bytes:d.copy_bytes,..progress})}),
+    1=>local_step(effect,d,1,reply,|effect|{let mut update=ToolRunPayloadStreamUpdate::empty();let progress=update.admit(&mut state.latest,&mut state.tick.payload,state.tick.identity,state.tick.payload_update.unwrap_or(ToolRunPayloadUpdate::Replace),effect.grant())?.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"funded original payload admission refused"))?;state.live=Live::Payload(update);state.payload_phase=2;Ok(RetainedCloneProgress{copied_bytes:d.copy_bytes,..progress})}),
     2=>if state.live.payload().unwrap().complete(){
-     local_step(effect,d,1,reply,|effect|{let child=state.live.payload_mut().unwrap();let(payload,progress)=child.take(effect.grant())?.unwrap();state.payload=Some(payload);child.begin_close();state.payload_phase=3;Ok(progress)})
+     local_step(effect,d,1,reply,|effect|{let child=state.live.payload_mut().unwrap();let(payload,progress)=child.take(effect.grant())?.unwrap();state.latest=Some(payload);child.begin_close();state.payload_phase=3;Ok(progress)})
     }else{
      let child=state.live.payload_mut().unwrap();let mut scope=reply.scope(&mut state.route,PAYLOAD)?;drop(if recover{child.recover_advance_into(body,effect,scope.borrow()?)}else{child.advance_into(body,effect,scope.borrow()?)}?);Ok(scope.forwarded())
     },
@@ -150,7 +157,7 @@ impl ToolRunPresentationUpdate{
     },
     _=>Err(route_fault("presentation payload phase is invalid")),
    },
-   16=>{let body=ToolRunPresentationBody{tool_id:state.tool_id.take().unwrap(),progress:state.progress.take().unwrap(),provenance:state.projected.take().unwrap(),payload:state.payload.take()};match ToolRunPresentation::admit(body,effect){Ok((output,progress))=>{state.output=Some(output);state.phase=17;settled(reply,Ok(progress))},Err((error,body))=>{state.tool_id=Some(body.tool_id);state.progress=Some(body.progress);state.projected=Some(body.provenance);state.payload=body.payload;settled(reply,Err(error))}}},
+   16=>{let(payload,assembling)=match state.latest.take(){Some(latest) if latest.get().complete()=>(Some(latest),None),latest=>(state.payload.take(),latest)};let body=ToolRunPresentationBody{tool_id:state.tool_id.take().unwrap(),progress:state.progress.take().unwrap(),provenance:state.projected.take().unwrap(),payload,assembling};match ToolRunPresentation::admit(body,effect){Ok((output,progress))=>{state.output=Some(output);state.phase=17;settled(reply,Ok(progress))},Err((error,body))=>{state.tool_id=Some(body.tool_id);state.progress=Some(body.progress);state.projected=Some(body.provenance);if state.payload.is_some(){state.latest=body.payload;}else{state.payload=body.payload;state.latest=body.assembling;}settled(reply,Err(error))}}},
    _=>Err(route_fault("pending presentation phase is invalid")),
   }
  }

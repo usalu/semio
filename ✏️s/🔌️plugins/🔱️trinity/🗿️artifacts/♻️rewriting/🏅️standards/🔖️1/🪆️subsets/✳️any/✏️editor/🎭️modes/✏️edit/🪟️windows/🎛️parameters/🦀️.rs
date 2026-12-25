@@ -1,13 +1,16 @@
 //! 🎛️ Trinity Rewriting app — Parameters window: the strategy and its limits, and one typed input per rule parameter. A number
 //! previews while it is dragged and commits once; text commits on blur or Enter.
 
+use crate::editor::rewriting::expression_editor::{self, Draft, ExpressionTarget};
+use crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_EXPRESSION;
 use crate::editor::rewriting::messages::Message;
 use crate::editor::rewriting::ui::{button, field, line, stack, stepper, switch};
 use crate::standards::v1::subsets::any::schema::rule::{ParameterKind, ParameterSpec, RuleDangling, RuleMode};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
-use semio_plugin::{BuiltNode, Locale, UiAssemblyResult};
-use semio_ui_contract::InputKind;
+use semio_s_artifact_stdio_semio_graph::schema::snapshot::SemioGraphSnapshot;
+use semio_plugin::{scene_surface, BuiltNode, Locale, TextEditorScene, UiAssemblyResult};
+use semio_ui_contract::{InputKind, SurfaceKind};
 
 const BODY: &str = "trinity-rewriting.parameters";
 
@@ -54,9 +57,30 @@ fn choices(state: &RewritingSnapshot, locale: Locale) -> UiAssemblyResult<Vec<Bu
     ])
 }
 
-/// 🖼️ The window body; `previews` holds the values being dragged.
-pub fn render(state: &RewritingSnapshot, previews: &semio_framework_graph_manifest::PropertyBag, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+/// 🧮️ The code editor of the drafted expression with its error mark, and the buttons that keep or drop it.
+fn expression(state: &RewritingSnapshot, graph: &SemioGraphSnapshot, draft: &Draft, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let text = draft.shown(&state.rule).to_owned();
+    let title = match &draft.target {
+        ExpressionTarget::Condition => Message::Condition.text(locale).to_owned(),
+        ExpressionTarget::Assignment { var, property } => format!("{var}.{property}"),
+    };
+    let diagnostics = expression_editor::error_span(&text).map(|(start, end)| semio_framework_pack_json::json!([{ "start": start, "end": end, "severity": "error", "message": Message::ExpressionAt.fill(locale, &[&expression_editor::marked(&text).unwrap_or_default()]) }]).to_string());
+    let selection = semio_framework_pack_json::json!({ "start": draft.cursor.0, "end": draft.cursor.1 }).to_string();
+    let completions = expression_editor::completions_json(&text, draft.cursor.1 as usize, &expression_editor::scope(&state.rule, graph));
+    let scene = TextEditorScene { diagnostics_json: diagnostics, selection_json: Some(selection), tokens_json: Some(expression_editor::tokens_json(&text)), completions_json: Some(completions), ..TextEditorScene::base(text, None, None) };
+    let changed = draft.text.is_some();
+    Ok(vec![
+        line(&format!("{BODY}.expression.title"), &title)?,
+        scene_surface(TRINITY_REWRITING_PLAY_SURFACE_EXPRESSION, SurfaceKind::TextEditor, &scene, &title, None)?,
+        button(&format!("{BODY}.expression.save"), Message::SaveExpression.text(locale), "check", changed, "commitExpression", &[])?,
+        button(&format!("{BODY}.expression.revert"), Message::RevertExpression.text(locale), "undo", changed, "revertExpression", &[])?,
+    ])
+}
+
+/// 🖼️ The window body; `previews` holds the values being dragged, `draft` the expression being typed.
+pub fn render(state: &RewritingSnapshot, graph: &SemioGraphSnapshot, previews: &semio_framework_graph_manifest::PropertyBag, draft: &Draft, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let mut children = choices(state, locale)?;
+    children.extend(expression(state, graph, draft, locale)?);
     children.push(line(&format!("{BODY}.heading"), if state.rule.parameters.is_empty() { Message::NoParameters.text(locale) } else { Message::Parameters.text(locale) })?);
     for spec in &state.rule.parameters {
         children.push(parameter(state, spec, previews.get(&spec.name), locale)?);

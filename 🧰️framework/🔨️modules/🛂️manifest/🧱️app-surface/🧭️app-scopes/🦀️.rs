@@ -60,12 +60,17 @@ pub struct AppScopes {
     #[serde(default)]
     #[value(default)]
     pub panel_slots: Vec<PanelSlotDefinition>,
+    /// 🗂️ Whether the windows' Actions panels show the grouped catalogue the app publishes as a window measure
+    /// (`CATALOGUE_MEASURE_ID`) instead of the declared action roster.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub window_catalogue: bool,
 }
 
 impl AppScopes {
     /// 🫙️ True while the app declares no scope at all.
     pub fn is_empty(&self) -> bool {
-        self.ambient_tools.is_empty() && self.interaction_owners.is_empty() && self.panel_slots.is_empty()
+        self.ambient_tools.is_empty() && self.interaction_owners.is_empty() && self.panel_slots.is_empty() && !self.window_catalogue
     }
 }
 

@@ -11,7 +11,7 @@ start op
 # entirely — modelled below as an optional group, never as a `none` placeholder keyword.
 # One production per variant, in `RemodelingMutation` declaration order.
 
-op = create-stream-op | delete-stream-op | change-stream-sync-op | add-stream-frame-op | remove-stream-frame-op | replace-stream-source-op | create-asset-op | delete-asset-op | create-camera-calibration-op | update-camera-calibration-op | delete-camera-calibration-op | create-rig-extrinsic-op | delete-rig-extrinsic-op | update-rig-extrinsic-op | create-gcp-op | delete-gcp-op | add-gcp-observation-op | remove-gcp-observation-op | update-ingest-params-op | update-feature-params-op | update-match-params-op | update-sfm-params-op | update-dense-params-op | update-mesh-params-op | update-motion-params-op | update-geo-params-op | replace-sparse-op | replace-dense-op | replace-mesh-result-op | replace-trajectory-op | replace-tracks-op | replace-geo-products-op | replace-qc-op | append-content-op | remove-content-op | commit-reconstruction-op
+op = create-stream-op | delete-stream-op | change-stream-sync-op | add-stream-frame-op | remove-stream-frame-op | replace-stream-source-op | create-asset-op | delete-asset-op | create-camera-calibration-op | update-camera-calibration-op | delete-camera-calibration-op | create-rig-extrinsic-op | delete-rig-extrinsic-op | update-rig-extrinsic-op | create-gcp-op | delete-gcp-op | add-gcp-observation-op | remove-gcp-observation-op | update-ingest-params-op | update-feature-params-op | update-match-params-op | update-sfm-params-op | update-dense-params-op | update-mesh-params-op | update-motion-params-op | update-geo-params-op | replace-sparse-op | replace-dense-op | replace-mesh-result-op | replace-trajectory-op | replace-tracks-op | replace-geo-products-op | replace-qc-op | append-content-op | remove-content-op | commit-reconstruction-op | set-frame-prior-op | discard-frame-prior-op | update-placement-op | update-region-op
 
 create-stream-op = "create-stream" "stream" "=" media-stream-block
 delete-stream-op = "delete-stream" "id" "=" name
@@ -49,6 +49,10 @@ replace-qc-op = "replace-qc" {"qc" "=" qc-block}?
 append-content-op = "append-content" "content-id" "=" name "kind" "=" content-kind {"mime" "=" name}? "width" "=" INT "height" "=" INT "first" "=" INT "chunks" "=" octet-list
 remove-content-op = "remove-content" "content-id" "=" name "from" "=" INT
 commit-reconstruction-op = "commit-reconstruction" {"sparse" "=" sparse-block}? {"trajectory" "=" trajectory-block}? {"mesh" "=" mesh-result-block}? {"geo" "=" geo-products-block}? {"qc" "=" qc-block}? "assets" asset-commit-header "{" asset-commit-row* "}"
+set-frame-prior-op = "set-frame-prior" "prior" "=" prior-block
+discard-frame-prior-op = "discard-frame-prior" "asset-id" "=" name
+update-placement-op = "update-placement" "placement" "=" placement-block
+update-region-op = "update-region" {"region" "=" region-block}?
 
 name = IDENT | TEXT
 num = INT | FLOAT
@@ -92,6 +96,20 @@ observations-header = "[" "stream-id" ":" "TEXT" "frame-index" ":" "UINT" "pixel
 observation-row = name INT pair
 observation-block = "{" observation-field+ "}"
 observation-field = "stream-id" "=" name | "frame-index" "=" INT | "pixel" "=" pair
+prior-block = "{" prior-part* "}"
+prior-part = "asset-id" "=" name | "file-name" "=" name | "captured-at-ms" "=" num | "pose" "=" pose-prior-block | "geo" "=" geo-fix-block | "depth" "=" depth-block | "mask" "=" mask-block
+pose-prior-block = "{" pose-prior-field+ "}"
+pose-prior-field = "position" "=" coord3 | "rotation-wxyz" "=" quad | "position-fixed" "=" BOOL | "rotation-fixed" "=" BOOL | "position-sigma-m" "=" num | "rotation-sigma-deg" "=" num
+geo-fix-block = "{" geo-fix-field+ "}"
+geo-fix-field = "latitude-deg" "=" num | "longitude-deg" "=" num | "altitude-m" "=" num | "horizontal-sigma-m" "=" num | "vertical-sigma-m" "=" num | "yaw-deg" "=" num | "pitch-deg" "=" num | "roll-deg" "=" num
+depth-block = "{" depth-field+ "}"
+depth-field = "asset-id" "=" name | "width" "=" INT | "height" "=" INT | "metres-per-unit" "=" num | "confidence-asset-id" "=" name
+mask-block = "{" mask-field+ "}"
+mask-field = "asset-id" "=" name | "width" "=" INT | "height" "=" INT
+placement-block = "{" placement-field+ "}"
+placement-field = "scale" "=" num | "rotation-wxyz" "=" quad | "translation" "=" coord3
+region-block = "{" region-field+ "}"
+region-field = "center" "=" coord3 | "rotation-wxyz" "=" quad | "half-extents" "=" num "," num "," num
 
 ingest-field = "frame-sample-stride" "=" INT | "max-frames" "=" INT | "downscale-long-edge-px" "=" INT | "min-sharpness" "=" num
 feature-field = "detector" "=" detector | "target-count" "=" INT | "octaves" "=" INT | "edge-threshold" "=" num

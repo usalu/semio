@@ -17,9 +17,10 @@ enum BoundedCleanPhase {
     Triangles,
     /// 🧩️ Union the welded triangles that share a manifold edge, one triangle per unit.
     ComponentUnion,
-    /// 🧩️ Accumulate each component's face count and bounding box, one triangle per unit.
+    /// 🧩️ Accumulate each component's face count, bounding box and supported area, one triangle per unit.
     ComponentMeasure,
-    /// 🧩️ Drop the components that are both too small and too tight, one triangle per unit.
+    /// 🧩️ Drop the components that are both too small and too tight, or a small share of the main one, one triangle
+    /// per unit.
     ComponentFilter,
     /// 🧩️ Renumber the surviving triangles onto the vertices they still use, one triangle per unit.
     Compact,
@@ -37,25 +38,28 @@ pub struct BoundedCleanPreparation {
     seen_triangles: BTreeSet<[u32; 3]>,
     minimum_component_faces: usize,
     minimum_component_bbox_fraction: f64,
-    /// 🏝️ Keep only the component with the most faces. The interactive pipeline has no
-    /// `close_voxel` re-voxelisation to merge islands with, and its watertight guarantee is one
-    /// closed solid: everything a carved surface net emits besides the principal shell is a
-    /// depth-noise bubble (an isolated negative voxel closes into an 8–12 face ball whose bounding
-    /// box, at one voxel, is well above the 2 % fraction the size rule alone would drop).
-    keep_largest_component: bool,
+    /// 🏝️ Least area times support a component keeps, as a share of the largest one's: genuine further parts stay,
+    /// depth-noise islands and floaters go.
+    minimum_component_share: f64,
+    /// ⚖️ Support per input vertex; empty weighs every vertex alike.
+    support: Vec<f32>,
+    /// ⚖️ Support per welded vertex.
+    vertex_support: Vec<f32>,
+    /// 🏝️ Largest supported area of a component.
+    largest_mass: f64,
     /// 🔌️ Face-connectivity of the welded triangles, for the small-component pass.
     components: Option<DisjointSet>,
     /// 🔗️ First face seen on each undirected edge, so the second one unions with it.
     edge_owner: BTreeMap<(u32, u32), u32>,
-    /// 🔩️ Per component root: face count and bounding box.
-    component_extents: BTreeMap<u32, (usize, [f64; 3], [f64; 3])>,
+    /// 🔩️ Per component root: face count, bounding box and supported area.
+    component_extents: BTreeMap<u32, (usize, [f64; 3], [f64; 3], f64)>,
     kept_triangles: Vec<[u32; 3]>,
     kept_positions: Vec<[f64; 3]>,
     kept_vertex_of: BTreeMap<u32, u32>,
 }
 
 impl BoundedCleanPreparation {
-    pub fn new(mesh: &TriMesh, minimum_component_faces: usize, minimum_component_bbox_fraction: f64, keep_largest_component: bool) -> Self {
+    pub fn new(mesh: &TriMesh, minimum_component_faces: usize, minimum_component_bbox_fraction: f64, minimum_component_share: f64) -> Self {
         Self {
             phase: BoundedCleanPhase::Vertices,
             cursor: 0,
@@ -66,7 +70,10 @@ impl BoundedCleanPreparation {
             seen_triangles: BTreeSet::new(),
             minimum_component_faces,
             minimum_component_bbox_fraction,
-            keep_largest_component,
+            minimum_component_share,
+            support: Vec::new(),
+            vertex_support: Vec::new(),
+            largest_mass: 0.0,
             components: None,
             edge_owner: BTreeMap::new(),
             component_extents: BTreeMap::new(),
@@ -74,6 +81,12 @@ impl BoundedCleanPreparation {
             kept_positions: Vec::new(),
             kept_vertex_of: BTreeMap::new(),
         }
+    }
+
+    /// ⚖️ Weighs each input vertex by how well the volume observed it.
+    pub fn with_support(mut self, support: Vec<f32>) -> Self {
+        self.support = support;
+        self
     }
 
     /// 📏️ Bounding-box diagonal of the welded working mesh, the scale the component test is
@@ -98,13 +111,14 @@ impl BoundedCleanPreparation {
         match self.phase {
             BoundedCleanPhase::Vertices => {
                 let end = self.cursor.saturating_add(budget).min(mesh.positions.len());
-                for &position in &mesh.positions[self.cursor..end] {
+                for (input, &position) in mesh.positions.iter().enumerate().take(end).skip(self.cursor) {
                     let key = position.map(f64::to_bits);
                     let vertex = if let Some(&vertex) = self.vertex_of.get(&key) {
                         vertex
                     } else {
                         let vertex = self.positions.len() as u32;
                         self.positions.push(position);
+                        self.vertex_support.push(self.support.get(input).copied().unwrap_or(1.0));
                         self.vertex_of.insert(key, vertex);
                         vertex
                     };
@@ -173,8 +187,11 @@ impl BoundedCleanPreparation {
                 for face in self.cursor..end {
                     let triangle = self.triangles[face];
                     let Some(root) = self.components.as_mut().map(|components| components.find(face as u32)) else { continue };
-                    let entry = self.component_extents.entry(root).or_insert((0, [f64::INFINITY; 3], [f64::NEG_INFINITY; 3]));
+                    let [a, b, c] = triangle.map(|vertex| self.positions[vertex as usize]);
+                    let support = triangle.iter().map(|&vertex| f64::from(self.vertex_support[vertex as usize])).sum::<f64>() / 3.0;
+                    let entry = self.component_extents.entry(root).or_insert((0, [f64::INFINITY; 3], [f64::NEG_INFINITY; 3], 0.0));
                     entry.0 += 1;
+                    entry.3 += norm3(cross3(sub3(b, a), sub3(c, a))) / 2.0 * support;
                     for vertex in triangle {
                         let position = self.positions[vertex as usize];
                         for axis in 0..3 {
@@ -186,18 +203,18 @@ impl BoundedCleanPreparation {
                 self.cursor = end;
                 if end == self.triangles.len() {
                     self.cursor = 0;
+                    self.largest_mass = self.component_extents.values().map(|extent| extent.3).fold(0.0, f64::max);
                     self.phase = BoundedCleanPhase::ComponentFilter;
                 }
             }
             BoundedCleanPhase::ComponentFilter => {
                 let diagonal = self.working_diagonal();
-                let principal = self.keep_largest_component.then(|| self.component_extents.iter().max_by_key(|(root, (faces, _, _))| (*faces, std::cmp::Reverse(**root))).map(|(root, _)| *root)).flatten();
                 let end = self.cursor.saturating_add(budget).min(self.triangles.len());
                 for face in self.cursor..end {
                     let triangle = self.triangles[face];
                     let Some(root) = self.components.as_mut().map(|components| components.find(face as u32)) else { continue };
-                    let Some(&(faces, lo, hi)) = self.component_extents.get(&root) else { continue };
-                    if principal.is_some_and(|principal| principal != root) {
+                    let Some(&(faces, lo, hi, mass)) = self.component_extents.get(&root) else { continue };
+                    if mass < self.minimum_component_share * self.largest_mass {
                         continue;
                     }
                     if faces < self.minimum_component_faces && norm3(sub3(hi, lo)) / diagonal < self.minimum_component_bbox_fraction {
@@ -236,6 +253,7 @@ impl BoundedCleanPreparation {
         }
         self.phase == BoundedCleanPhase::Done
     }
+
 
     pub fn finish(self) -> TriMesh {
         TriMesh { positions: self.kept_positions, triangles: self.kept_triangles }
@@ -498,10 +516,17 @@ impl BoundedOrientPreparation {
 enum BoundedHoleFillPhase {
     Edges,
     Boundary,
+    /// 🔗️ Gather the neighbours of the boundary vertices, one edge record per unit.
+    Neighbours,
     Walk,
     Fill,
+    /// 🪡️ Refine and fair the patch just triangulated (see [`PatchRefinement`]).
+    Refine,
     Done,
 }
+
+/// 🪡️ Longest boundary loop whose patch stays as triangulated: a smaller hole has no surface to speak of.
+const REFINEMENT_MINIMUM_LOOP: usize = 8;
 
 #[derive(semio_framework_value::RetireOwned)]
 pub struct BoundedHoleFillPreparation {
@@ -518,13 +543,18 @@ pub struct BoundedHoleFillPreparation {
     /// 🩹️ Undirected edges the fill added, so no two fill triangles and no fill triangle and mesh
     /// face share an edge more than a manifold allows.
     added: BTreeSet<(u32, u32)>,
+    /// 🔗️ Mesh neighbours of every boundary vertex, the surface a patch continues.
+    neighbours: BTreeMap<u32, Vec<u32>>,
+    /// 🩹️ First triangle and boundary loop of the hole being triangulated.
+    filling: Option<(usize, Vec<u32>)>,
+    patch: Option<PatchRefinement>,
     pub(super) max_boundary_verts: usize,
     exceeded: bool,
 }
 
 impl BoundedHoleFillPreparation {
     pub fn new(max_boundary_verts: usize) -> Self {
-        Self { phase: BoundedHoleFillPhase::Edges, edges: BoundedEdgePreparation::new(), boundary_key: None, remaining: BTreeSet::new(), current_loop: Vec::new(), start: None, current: None, pending: Vec::new(), added: BTreeSet::new(), max_boundary_verts, exceeded: false }
+        Self { phase: BoundedHoleFillPhase::Edges, edges: BoundedEdgePreparation::new(), boundary_key: None, remaining: BTreeSet::new(), current_loop: Vec::new(), start: None, current: None, pending: Vec::new(), added: BTreeSet::new(), neighbours: BTreeMap::new(), filling: None, patch: None, max_boundary_verts, exceeded: false }
     }
 
     pub fn advance(&mut self, mesh: &mut TriMesh, item_budget: usize) -> bool {
@@ -538,12 +568,28 @@ impl BoundedHoleFillPreparation {
                 }
                 BoundedHoleFillPhase::Boundary => {
                     let Some(key) = self.boundary_key else {
-                        self.phase = BoundedHoleFillPhase::Walk;
+                        self.boundary_key = self.edges.records.keys().next().copied();
+                        self.phase = BoundedHoleFillPhase::Neighbours;
                         continue;
                     };
                     let record = self.edges.records.get(&key).expect("bounded boundary edge");
                     if record.faces.len() == 1 {
                         self.remaining.insert((record.directed[0], record.directed[1]));
+                        for vertex in record.directed {
+                            self.neighbours.entry(vertex).or_default();
+                        }
+                    }
+                    self.boundary_key = self.edges.records.range((std::ops::Bound::Excluded(key), std::ops::Bound::Unbounded)).next().map(|(next, _)| *next);
+                }
+                BoundedHoleFillPhase::Neighbours => {
+                    let Some(key) = self.boundary_key else {
+                        self.phase = BoundedHoleFillPhase::Walk;
+                        continue;
+                    };
+                    for (vertex, other) in [(key.0, key.1), (key.1, key.0)] {
+                        if let Some(around) = self.neighbours.get_mut(&vertex) {
+                            around.push(other);
+                        }
                     }
                     self.boundary_key = self.edges.records.range((std::ops::Bound::Excluded(key), std::ops::Bound::Unbounded)).next().map(|(next, _)| *next);
                 }
@@ -601,9 +647,16 @@ impl BoundedHoleFillPreparation {
                         continue;
                     }
                     let n = polygon.len();
+                    if self.filling.is_none() {
+                        self.filling = Some((mesh.triangles.len(), polygon.clone()));
+                    }
                     if n == 3 {
                         mesh.triangles.push([polygon[2], polygon[1], polygon[0]]);
                         self.pending.pop();
+                        if let Some((start, boundary)) = self.filling.take().filter(|(_, boundary)| boundary.len() > REFINEMENT_MINIMUM_LOOP) {
+                            self.patch = Some(PatchRefinement::new(mesh, start, boundary));
+                            self.phase = BoundedHoleFillPhase::Refine;
+                        }
                         continue;
                     }
                     let taken = |a: u32, b: u32, records: &BTreeMap<(u32, u32), BoundedEdgeRecord>, added: &BTreeSet<(u32, u32)>| records.contains_key(&sorted_edge(a, b)) || added.contains(&sorted_edge(a, b));
@@ -619,6 +672,7 @@ impl BoundedHoleFillPreparation {
                         }
                     }
                     let Some((_, ear)) = best else {
+                        self.filling = None;
                         self.pending.pop();
                         continue;
                     };
@@ -626,6 +680,12 @@ impl BoundedHoleFillPreparation {
                     mesh.triangles.push([next, vertex, previous]);
                     self.added.insert(sorted_edge(previous, next));
                     polygon.remove(ear);
+                }
+                BoundedHoleFillPhase::Refine => {
+                    if self.patch.as_mut().is_none_or(|patch| patch.advance(mesh, &self.edges.records, &self.neighbours, &mut self.added)) {
+                        self.patch = None;
+                        self.phase = BoundedHoleFillPhase::Fill;
+                    }
                 }
                 BoundedHoleFillPhase::Done => return true,
             }

@@ -1,10 +1,14 @@
-//! 📋️ The keyboard and menu actions of the element clipboard: paste in place, duplicate, select all placed elements, select all of a type and copy to storeys. Each writes at most one
+//! 📋️ The keyboard and menu actions of the element clipboard: paste in place, duplicate (elements or library types), select all placed elements, select all of a type and copy to storeys. Each writes at most one
 //! history row and leaves its result selected.
 
 use semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::{self, placed_elements, visible, Clipping, Placed, Refused, EMPTY, STOREY_MISSING};
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::{fields_of, id_taken, kind_holding};
-use semio_s_artifact_bim_model_interaction::editor::bim::interaction::BIM_ELEMENT_DOMAIN;
+use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::type_copies::type_copy;
+use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+use semio_s_artifact_bim_model_mut_any_87::standards::v1::subsets::any::schema::mutations::set_element_property::SetElementProperty;
+use semio_s_artifact_bim_model_mut_any_88::standards::v1::subsets::any::schema::mutations::set_element_classification::SetElementClassification;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{select_effect, IdMint};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, world};
 use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::storey_of;
@@ -33,7 +37,9 @@ pub struct PasteInPlace {}
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[dsl(keyword = "duplicate-selection")]
-pub struct DuplicateSelection {}
+pub struct DuplicateSelection {
+    pub ids: Vec<String>,
+}
 
 #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[dsl(keyword = "select-placed")]
@@ -88,9 +94,53 @@ impl ClipboardAction for PasteInPlace {
     }
 }
 
+/// 🗐️ The library types among `ids`, each with its kind.
+fn types_among<'a>(snapshot: &ModelSnapshot, ids: &'a [String]) -> Vec<(&'static str, &'a String)> {
+    ids.iter().filter_map(|id| kind_holding(snapshot, id).filter(|row| row.kind.ends_with("-type")).map(|row| (row.kind, id))).collect()
+}
+
+/// 🗐️ Copies every type with all its authored values, property sets and classifications under a new id and name, as one undo step, and selects the copies.
+fn duplicate_types(doc: &ArtifactView<'_, ModelSnapshot>, ctx: &BimDispatchCtx, types: &[(&'static str, &String)]) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+    let snapshot = doc.snapshot;
+    let labels = ctx.labels();
+    let mut mint = IdMint::new(doc.operation_optional());
+    let (mut mutations, mut targets) = (Vec::new(), Vec::new());
+    for (kind, id) in types {
+        let copy = mint.mint(kind, |candidate| id_taken(snapshot, candidate));
+        let name = |original: &str, attempt: usize| {
+            let base = labels.map_or_else(|| original.to_string(), |labels| BimLabels::named(labels.name_copy, original));
+            if attempt == 0 && labels.is_some() { base } else { format!("{base} {}", attempt + 1) }
+        };
+        mutations.push(type_copy(snapshot, id, &copy, name).ok_or_else(|| clipboard::refusal(EMPTY))?);
+        for (pset, properties) in snapshot.properties.get(id.as_str()).into_iter().flatten() {
+            for (property, value) in properties {
+                mutations.push(ModelMutation::SetElementProperty(SetElementProperty { id: copy.clone(), pset: pset.clone(), property: property.clone(), value: value.clone() }));
+            }
+        }
+        for (system, code) in snapshot.classifications.get(id.as_str()).into_iter().flatten() {
+            mutations.push(ModelMutation::SetElementClassification(SetElementClassification { id: copy.clone(), system: system.clone(), code: code.clone() }));
+        }
+        targets.push((kind.to_string(), copy));
+    }
+    let mut emit = Emit::mutations(mutations);
+    emit.effects.push(select_effect(BIM_LIBRARY_DOMAIN, &targets, "replace"));
+    Ok(emit)
+}
+
 impl ClipboardAction for DuplicateSelection {
     fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
-        let clipping = Clipping::of(doc.snapshot, &visible(doc.snapshot, ctx, &ctx.selected)).map_err(clipboard::refusal)?;
+        let listed = ctx.named(&self.ids)?;
+        let chosen = match (listed.is_empty(), ctx.selected.is_empty()) {
+            (false, _) => &listed,
+            (true, false) => &ctx.selected,
+            (true, true) => &ctx.library_selected,
+        };
+        let types = types_among(doc.snapshot, chosen);
+        if !types.is_empty() {
+            return duplicate_types(doc, ctx, &types);
+        }
+        let elements = if listed.is_empty() { &ctx.selected } else { &listed };
+        let clipping = Clipping::of(doc.snapshot, &visible(doc.snapshot, ctx, elements)).map_err(clipboard::refusal)?;
         placed(clipboard::place(doc.snapshot, &clipping, DUPLICATE_OFFSET, &[None], &prefix(doc)))
     }
 }

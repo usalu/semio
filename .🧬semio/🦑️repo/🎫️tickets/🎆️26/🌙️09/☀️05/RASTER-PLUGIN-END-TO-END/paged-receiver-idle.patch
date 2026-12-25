@@ -1,0 +1,111 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+@@ -10,6 +10,12 @@
+ 
+ /// 🛑️ The most turns in a row a receiver may do nothing before the document is refused.
+ const IDLE_TURNS_MAXIMUM: u32 = 64;
++
++/// 🪫️ Whether a turn moved nothing: no receipt, no Work of the receiver's own, and no reason it was not allowed to run.
++/// The fuel an invocation costs is not progress, or a receiver that does nothing would never be found out.
++fn idle_turn(moved: bool, receiver_work: u64, ready: bool, interrupted: bool) -> bool {
++    !moved && receiver_work == 0 && !ready && !interrupted
++}
+ 
+ /// 🧾️ The smallest receipt that covers both.
+ fn covering(returned: RetainedCloneProgress, posted: RetainedCloneProgress) -> RetainedCloneProgress {
+@@ -30,11 +36,12 @@
+     digest: semio_framework_hash::Hasher,
+     hashed: usize,
+     idle: u32,
++    worked: u64,
+ }
+ 
+ impl<P> PagedArchiveParent<P> {
+     pub fn new(pages: DocumentArchiveParentPages, folder_identity: Option<FolderDocumentIdentity>) -> Self {
+-        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0 }
++        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0 }
+     }
+ 
+     /// 🗂️ Keeps command pages in the same Pack hydration lane as the command's contiguous form.
+@@ -64,7 +71,12 @@
+ 
+     pub fn take_initial(&mut self, initial: &mut Option<P>, grant: RetainedCloneGrant) -> Result<RetainedCloneProgress, ValueError> {
+         let receiver = self.receiver.as_mut().ok_or_else(|| ValueError::invariant("archive typed Pack receiver absent"))?;
+-        receiver.take_into(initial, grant)
++        let progress = receiver.take_into(initial, grant)?;
++        self.idle = if initial.is_some() { 0 } else { self.idle + 1 };
++        if self.idle < IDLE_TURNS_MAXIMUM {
++            return Ok(progress);
++        }
++        Err(ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its ready receiver handed nothing over in {IDLE_TURNS_MAXIMUM} turns under a grant of {grant:?}; {}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der fertige Empfänger hat in {IDLE_TURNS_MAXIMUM} Schritten nichts übergeben; es wurde nicht verändert", self.diagnostic())))
+     }
+ 
+     pub fn receiver_close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+@@ -129,11 +141,24 @@
+     }
+ }
+ 
++#[cfg(test)]
++mod idle_tests {
++    /// 🪫️ A turn that only paid for the invocation is idle; every other row is not.
++    #[test]
++    fn only_a_turn_that_moved_nothing_of_its_own_is_idle() {
++        let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🪫️receiver-idle/🔣️.json")).unwrap();
++        for row in rows.as_array().unwrap() {
++            let flag = |name: &str| row[name].as_bool().unwrap();
++            assert_eq!(super::idle_turn(flag("moved"), row["receiverWork"].as_u64().unwrap(), flag("ready"), flag("interrupted")), flag("idle"), "{row}");
++        }
++    }
++}
++
+ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> PagedArchiveParent<P> {
+-    /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor spends work for [`IDLE_TURNS_MAXIMUM`] turns
++    /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor does work of its own for [`IDLE_TURNS_MAXIMUM`] turns
+     /// is refused: it would otherwise stay unfinished without saying so.
+     pub fn advance(&mut self, inline: Option<&Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
+-        let fuel = cx.fuel_remaining();
++        self.worked = 0;
+         let before = cx.retained_progress();
+         let turn = self.advance_once(inline, cx);
+         let posted = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+@@ -144,7 +169,7 @@
+                 return Err(failure);
+             }
+         };
+-        if progress != RetainedCloneProgress::default() || cx.fuel_remaining() != fuel || self.receiver_ready() || cx.is_cancelled() || cx.should_yield() {
++        if !idle_turn(progress != RetainedCloneProgress::default(), self.worked, self.receiver_ready(), cx.is_cancelled() || cx.should_yield()) {
+             self.idle = 0;
+             return Ok(covering(progress, posted));
+         }
+@@ -152,7 +177,7 @@
+         if self.idle < IDLE_TURNS_MAXIMUM {
+             return Ok(covering(progress, posted));
+         }
+-        let mut failure: semio_framework_job::OriginalTurnFailure = ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its receiver made no progress in {IDLE_TURNS_MAXIMUM} turns under a grant of {:?}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der Empfänger kam in {IDLE_TURNS_MAXIMUM} Schritten nicht voran; es wurde nicht verändert", cx.retained_grant())).into();
++        let mut failure: semio_framework_job::OriginalTurnFailure = ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, format!("the stored document cannot be reopened: its receiver made no progress in {IDLE_TURNS_MAXIMUM} turns under a grant of {:?}; {}; it was not changed / das gespeicherte Dokument kann nicht wieder geöffnet werden: der Empfänger kam in {IDLE_TURNS_MAXIMUM} Schritten nicht voran; es wurde nicht verändert", cx.retained_grant(), self.diagnostic())).into();
+         failure.effects = covering(failure.effects, posted);
+         Err(failure)
+     }
+@@ -215,6 +240,6 @@
+         if scope.retained_output().is_some_and(|poll|poll.is_pending()){self.pending=Some((issued,body,work,demand,action,!scope.is_refused()));}
+         if scope.is_refused(){return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoderSource(scope),receipt_refusal:None,context_refusal:None,work_refusal:None})}
+         let poll=scope.call.expect("checked Source outcome").into_poll();
+-        match poll{RetainedWorkPoll::Pending{work}=>{cx.consume_work(work);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{self.pending=None;let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_work(turn.work);if let Err(failure)=turn.result{return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoder(failure),receipt_refusal:receipt.err(),context_refusal:None,work_refusal:None})}receipt?;Ok(progress)}}
+-    }
+-}
++        match poll{RetainedWorkPoll::Pending{work}=>{self.worked=work;cx.consume_work(work);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{self.worked=turn.work;self.pending=None;let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_work(turn.work);if let Err(failure)=turn.result{return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoder(failure),receipt_refusal:receipt.err(),context_refusal:None,work_refusal:None})}receipt?;Ok(progress)}}
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/🪫️receiver-idle/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/🪫️receiver-idle/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/🪫️receiver-idle/🔣️.json
+@@ -0,0 +1,7 @@
++[
++  { "moved": false, "receiverWork": 0, "ready": false, "interrupted": false, "idle": true },
++  { "moved": true, "receiverWork": 0, "ready": false, "interrupted": false, "idle": false },
++  { "moved": false, "receiverWork": 1, "ready": false, "interrupted": false, "idle": false },
++  { "moved": false, "receiverWork": 0, "ready": true, "interrupted": false, "idle": false },
++  { "moved": false, "receiverWork": 0, "ready": false, "interrupted": true, "idle": false }
++]

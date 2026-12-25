@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. The data rides the app catalogue.
  */
 
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { type AppCatalogue, type AppCatalogueText, type AppCatalogueTranslation } from "@semio-tech/framework";
 import type { FlowCatalogueGroup, FlowCatalogueSection } from "../🪄️catalogue-spotlight/🟦️.tsx";
 
@@ -10,7 +11,7 @@ export type CatalogueProblem = { readonly sectionId: string; readonly title: str
 
 /** 🌐️ The text in the language of the interface. */
 export function catalogueText(text: AppCatalogueText, language: string): string {
-  return language.toLowerCase().startsWith("de") ? text.de : text.en;
+  return localizedLabelTextV1({ en: text.en, de: text.de }, language);
 }
 
 /** 🗂️ Every installed extension's translations by operator, schema or template id. */

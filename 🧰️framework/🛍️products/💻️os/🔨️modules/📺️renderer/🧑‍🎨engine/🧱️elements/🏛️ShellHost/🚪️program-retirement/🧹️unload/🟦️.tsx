@@ -11,6 +11,7 @@ export function useShellProgramUnloadGuardV1(port: Readonly<{
   session: ActiveSession | null;
   attachments: ReadonlyMap<string, Readonly<{ plugin: PluginWasmHandle; session: ActiveSession }>>;
   statuses: Readonly<Record<string, ArtifactSyncStatus>>;
+  silent?: boolean;
 }>): boolean {
   let blocked = [...port.attachments.keys()].some(key => deriveSavedStateV1(port.statuses[key] ?? null).kind !== "saved");
   try {
@@ -18,6 +19,6 @@ export function useShellProgramUnloadGuardV1(port: Readonly<{
   } catch {
     blocked = true;
   }
-  useBeforeUnloadGuardV1(blocked);
+  useBeforeUnloadGuardV1(blocked && !port.silent);
   return blocked;
 }

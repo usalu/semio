@@ -175,8 +175,8 @@ impl ShellInputState {
     }
 
     /// 🎯️ Runs one key on the keyboard cursor of the canvas under `point`, `false` when it leaves the key to the app.
-    pub fn canvas_keyboard_under(&self, point: (f32, f32), key: &semio_ui_wgpu_input::KeyAction, shift: bool, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> bool {
-        self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::canvas_keyboard_key_at(&window_id, point.0 - body.x, point.1 - body.y, key, shift, input))
+    pub fn canvas_keyboard_under(&self, point: (f32, f32), key: &semio_ui_wgpu_input::KeyAction, modifiers: &semio_ui_wgpu_input::PointerModifiers, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> bool {
+        self.retained_context_menu_window(point.0, point.1).is_some_and(|(window_id, body)| semio_renderer_wgpu_ui_engine::scene_interaction::canvas_keyboard_key_at(&window_id, point.0 - body.x, point.1 - body.y, key, modifiers, input))
     }
 
     /// 📍️ The `x`/`y` drop position arguments of the canvas under `point`, in the surface's world units.

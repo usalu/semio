@@ -1,4 +1,4 @@
-//! 🧪️ Four authored root-link leaves run their actual generated diagnostics, sparse decision, full inverse and physical close.
+//! 🧪️ The authored root-link leaves of one mutation crate run their actual generated diagnostics, sparse decision, full inverse and physical close.
 use crate::snapshot::original::EnergyModelSnapshot;
 use crate::diff::original::EnergyModelDiff;
 use protocol::{RetainedMutationLeaf,RetainedMutationLeafPreparation,RetainedMutationAdvance,RetainedMutationDecision,RetainedMutationCloseContext};
@@ -6,13 +6,7 @@ use semio_framework_value::{DslValue,retirement::RetireOwned};
 #[path="../../../../📸️snapshot/🧳️state/🧪️tests/🧰️helpers/🦀️.rs"]mod helpers;
 use helpers::{receive,source,grant,observe,drain,denied_axes};
 use semio_framework_value_native_owned::native_decoding::NativeReceive;
-#[derive(Debug,semio_framework_value::ToValue,semio_framework_value::FromValue,semio_framework_value::RetireOwned)]
-#[value(tag="mutation",rename_all="camelCase")]
-pub(super) enum Operation{BindWeatherFile(crate::BindWeatherFile),UnbindWeatherFile(crate::UnbindWeatherFile),ConnectReferencedModel(crate::ConnectReferencedModel),DisconnectReferencedModel(crate::DisconnectReferencedModel)}
-macro_rules! from{($($name:ident),*)=>{$(impl From<crate::$name> for Operation{fn from(v:crate::$name)->Self{Self::$name(v)}})*}}
-from!(BindWeatherFile,UnbindWeatherFile,ConnectReferencedModel,DisconnectReferencedModel);
-impl protocol::Mutation<EnergyModelSnapshot> for Operation{type Diff=EnergyModelDiff;const DESCRIPTORS:&'static[protocol::MutationLeafDescriptor]=&[];fn descriptor(&self)->&'static protocol::MutationLeafDescriptor{panic!("actual authored link fixture directly calls its installed native leaf")}}
-impl Operation{fn link(&self)->Option<&protocol::ArtifactLink>{match self{Self::BindWeatherFile(p)=>Some(&p.link),Self::ConnectReferencedModel(p)=>Some(&p.link),Self::UnbindWeatherFile(_)|Self::DisconnectReferencedModel(_)=>None}}}
+use crate::link_operation::Operation;
 pub(super) fn run<L>(slot:&str,attach:bool)where L:RetainedMutationLeaf<EnergyModelSnapshot,Operation>+NativeReceive<DslValue>+RetireOwned+Sync{
  let law:serde_json::Value=serde_json::from_str(include_str!("../../../🧳️native-singletons/🔗️root/🧪️tests/🔣️.json")).unwrap();
  for case in law["cases"].as_array().unwrap().iter().filter(|c|c["slot"]==slot&&attach!=c["value"].is_null()){

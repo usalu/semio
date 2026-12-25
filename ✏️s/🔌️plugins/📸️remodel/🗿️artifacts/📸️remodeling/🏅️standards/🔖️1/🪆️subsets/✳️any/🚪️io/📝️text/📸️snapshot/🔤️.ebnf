@@ -14,7 +14,10 @@ snapshot part = assets map
      | params block
      | results block
      | streams table
-     | gcps table ;
+     | gcps table
+     | placement block
+     | region block
+     | frame priors table ;
 name = ident
      | text terminal ;
 num = int terminal
@@ -232,3 +235,19 @@ float buffer = '{', float buffer variant, '}' ;
 float buffer variant = 'inline', 'values', '=', '[', { num }, ']' | 'content', 'content-id', '=', name, 'chunk-count', '=', int terminal ;
 octets = text terminal ;
 octet list = '[', { octets }, ']' ;
+placement block = 'placement', '{', { placement field }, '}' ;
+region block = 'region', '{', { region field }, '}' ;
+frame priors table = 'frame-priors', frame priors header, '{', { frame prior row }, '}' ;
+frame priors header = '[', 'asset-id', ':', 'TEXT', 'file-name', ':', 'TEXT', 'captured-at-ms', ':', 'NUM', 'pose', ':', 'BLOCK', 'geo', ':', 'BLOCK', 'depth', ':', 'BLOCK', 'mask', ':', 'BLOCK', ']' ;
+frame prior row = name, name, (num | cell), (pose block | cell), (geo block | cell), (depth block | cell), (mask block | cell) ;
+pose block = '{', pose field, { pose field }, '}' ;
+geo block = '{', geo field, { geo field }, '}' ;
+depth block = '{', depth field, { depth field }, '}' ;
+mask block = '{', mask field, { mask field }, '}' ;
+pose field = 'position', '=', coord3 | 'rotation-wxyz', '=', quad | 'position-fixed', '=', BOOL | 'rotation-fixed', '=', BOOL | 'position-sigma-m', '=', num | 'rotation-sigma-deg', '=', num ;
+geo field = 'latitude-deg', '=', num | 'longitude-deg', '=', num | 'altitude-m', '=', num | 'horizontal-sigma-m', '=', num | 'vertical-sigma-m', '=', num | 'yaw-deg', '=', num | 'pitch-deg', '=', num | 'roll-deg', '=', num ;
+depth field = 'asset-id', '=', name | 'width', '=', INT | 'height', '=', INT | 'metres-per-unit', '=', num | 'confidence-asset-id', '=', name ;
+mask field = 'asset-id', '=', name | 'width', '=', INT | 'height', '=', INT ;
+placement field = 'scale', '=', num | 'rotation-wxyz', '=', quad | 'translation', '=', coord3 ;
+region field = 'center', '=', coord3 | 'rotation-wxyz', '=', quad | 'half-extents', '=', triple ;
+triple = num, ',', num, ',', num ;

@@ -11420,8 +11420,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -14307,10 +14309,9 @@ name = "semio-s-artifact-stdio-semio-brep-export"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-engine",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-tessellation",
  "semio-framework-artifact-reference",
  "semio-framework-async",
+ "semio-framework-diagnostic",
  "semio-framework-mesh-engine",
  "semio-framework-pack",
  "semio-framework-value",
@@ -14318,10 +14319,10 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
- "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-step",
 ]
 

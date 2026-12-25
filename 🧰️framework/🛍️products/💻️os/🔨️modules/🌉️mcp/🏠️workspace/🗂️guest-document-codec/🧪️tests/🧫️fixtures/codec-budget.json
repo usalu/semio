@@ -5,6 +5,9 @@
     { "class": "interpreted", "inputBytes": 0, "wallMicroseconds": 150000000 },
     { "class": "interpreted", "inputBytes": 536, "wallMicroseconds": 150053600 },
     { "class": "interpreted", "inputBytes": 1000000, "wallMicroseconds": 250000000 },
+    { "class": "job", "inputBytes": 0, "wallMicroseconds": 600000000 },
+    { "class": "job", "inputBytes": 536, "wallMicroseconds": 600000000 },
+    { "class": "job", "inputBytes": 4500000, "wallMicroseconds": 600000000 },
     { "class": "hub", "inputBytes": 536, "wallMicroseconds": 30000000 }
   ]
 }

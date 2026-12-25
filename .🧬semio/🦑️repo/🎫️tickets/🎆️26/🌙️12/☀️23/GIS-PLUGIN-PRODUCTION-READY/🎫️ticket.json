@@ -1,0 +1,20 @@
+{
+  "title": "GIS Plugin Production Ready",
+  "emoji": "🌍️",
+  "status": "open",
+  "description": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-GIS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 02:13:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""🐍️ `s.remodel.remodeling`'s second, independent implementation of all 36 of its mutation kinds.
+"""🐍️ `s.remodel.remodeling`'s second, independent implementation of all 40 of its mutation kinds.
 
 `s.remodel.remodeling` is a semio-NATIVE reconstruction project document — streams, calibrations,
 ground control points, the eight `ReconstructionParams` sub-records a pipeline runs under, the
@@ -41,7 +41,7 @@ frame, texture or geo product references, all earn `mutation.target-referenced` 
 collection is held in ascending key order, so a `create`/`add` puts a member back exactly where a
 `delete`/`remove` took it from. Together those make every kind's inverse a single step of this same
 vocabulary that restores the committed BEFORE-document exactly — this module needs no synthetic
-"move" step to state it, and it asserts that for all 136 committed vectors.
+"move" step to state it, and it asserts that for all 153 committed vectors.
 
 📦️ DURABLE CONTENT is ordinary document state. A reconstruction run publishes every sparse cloud, mesh
 and raster as bounded 4 KiB leaves through `append-content` (removed again by `remove-content`), and

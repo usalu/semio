@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/1/any/simulation.request.json",
+  "title": "EnergySimulationRequest",
+  "description": "The simulated building is the named artifact; these are the run's own inputs. A run is not resumable: there is no checkpoint.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "environment": { "enum": ["weatherRunPeriod", "heatingDesignDay", "coolingDesignDay"], "description": "Defaults to weatherRunPeriod, which needs weatherEpw." },
+    "weatherEpw": { "type": "string", "description": "The text of an EnergyPlus weather (EPW) file. A linked weather artifact is not resolved by this inference." },
+    "zoneTimestepMinutes": { "enum": [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60], "description": "Zone and system time step; defaults to 60." },
+    "warmupDays": { "type": "integer", "minimum": 0, "maximum": 365, "description": "Defaults to 7." },
+    "startMonth": { "type": "integer", "minimum": 1, "maximum": 12, "description": "First month simulated, from its first day; defaults to the model's run period." },
+    "endMonth": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Last month simulated, to its last day; defaults to the model's run period." }
+  }
+}

@@ -77,7 +77,7 @@ pub(crate) fn evaluate_fire(report: &mut CheckReport, doc: &En1994Snapshot, scop
         let eta_fi = if uls_e.m_nm > 1.0 { (fire_e.m_nm / uls_e.m_nm).clamp(0.02, 0.99) } else { 0.65 };
         let theta_cr = part_1_2::critical_temperature_c(eta_fi);
         let mut crit = head(a, format!("en1994.1-2.4.3.theta.{}", beam.id), "1994-1-2", "4.3", ins_ref(&beam.id), "Critical temperature method", "Kritische-Temperatur-Verfahren")
-            .utilization(temperature(theta_a), temperature(theta_cr))
+            .utilization(temperature_c(theta_a), temperature_c(theta_cr))
             .explanation(lc(format!("θ_g({t_min:.0} min) = {theta_g:.0} °C, θ_a = {theta_a:.0} °C (A_p/V = {am_v:.0} 1/m, board {:.0} mm), θ_cr = {theta_cr:.0} °C (η_fi = {eta_fi:.2}, {}).", doc.insulation_thickness_m * 1e3, fire_e.label_en), format!("θ_g({t_min:.0} min) = {theta_g:.0} °C, θ_a = {theta_a:.0} °C (A_p/V = {am_v:.0} 1/m, Platte {:.0} mm), θ_cr = {theta_cr:.0} °C (η_fi = {eta_fi:.2}, {}).", doc.insulation_thickness_m * 1e3, fire_e.label_de)));
         if theta_a > theta_cr {
             let need = insulation_for(|d| part_1_2::steel_temperature_c(rating, am_v, d) <= theta_cr, doc.insulation_thickness_m);

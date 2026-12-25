@@ -9,7 +9,8 @@ export type MapVertexOperation = "move" | "insert" | "delete";
 
 /** 🎯️ The selected routes and regions. */
 export function editableMapShapes(shapes: readonly MapOverlayShape[], selection: MapLayerIds): MapOverlayShape[] {
-  return shapes.filter((shape) => EDITABLE_COLLECTIONS.has(shape.layerId) && selection[shape.layerId]?.includes(shape.id));
+  const selected = new Map([...EDITABLE_COLLECTIONS.keys()].map((layerId) => [layerId, new Set(selection[layerId])]));
+  return shapes.filter((shape) => selected.get(shape.layerId)?.has(shape.id));
 }
 
 export const isClosedMapShape = (shape: MapOverlayShape): boolean => EDITABLE_COLLECTIONS.get(shape.layerId) === true;

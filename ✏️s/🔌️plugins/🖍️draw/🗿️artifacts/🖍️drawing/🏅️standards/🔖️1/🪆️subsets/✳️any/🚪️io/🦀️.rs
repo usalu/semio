@@ -3,8 +3,7 @@
 //! leaves under `📥️import/🧩️deserializers`/`📤️export/🧵️serializers`. Replaces the old hand-rolled
 //! `ArtifactComposition`/`ComposerEntry` dispatch chain (`derived_composition`/`io_registry`,
 //! deleted outright) — all io now goes exclusively through the `io_mechanism` registry (design.md
-//! rule 3). `import_stdio_kinds`/`export_stdio_kinds` (old, zero callers even before this pass)
-//! deleted alongside them.
+//! rule 3). `import_stdio_kinds`/`export_stdio_kinds` name the formats those leaves cover.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -31,6 +30,15 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas as Semio
 //#endregion 🔖️SemioBridge
 
 //#region 🔖️IoDeclaration
+/// 📥️ The stdio formats a drawing is read from.
+pub fn import_stdio_kinds() -> &'static [&'static str] {
+    &semio_s_artifact_draw_drawing_model::DRAWING_IMPORT_STDIO_KINDS
+}
+
+/// 📤️ The stdio formats a drawing is written to.
+pub fn export_stdio_kinds() -> &'static [&'static str] {
+    &semio_s_artifact_draw_drawing_model::DRAWING_EXPORT_STDIO_KINDS
+}
 //#endregion 🔖️IoDeclaration
 
 //#region 🧪️Tests

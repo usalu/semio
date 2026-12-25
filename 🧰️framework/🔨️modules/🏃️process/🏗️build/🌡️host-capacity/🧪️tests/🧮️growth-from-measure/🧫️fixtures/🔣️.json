@@ -1,0 +1,40 @@
+{
+ "_comment": "Measured 24 December: a running build of 3031 MB asks 3540 MB of growth for one test unit on a 16384 MB macOS host (floor 3276 MB) with 4000 MB of compressed pages. Nothing else runs, so the growth is admitted as soon as it fits above the floor; compressed pages are not charged on macOS.",
+ "totalMegabytes": 16384,
+ "floorMegabytes": 3276,
+ "compressedMegabytes": 4000,
+ "reservedMegabytes": 3031,
+ "growthMegabytes": 3540,
+ "cases": [
+  {
+   "name": "the measured moment, idle parent observed at 372 MB",
+   "availableMegabytes": 7480,
+   "observedMegabytes": 372,
+   "admitted": true
+  },
+  {
+   "name": "the measured moment, parent charged 628 MB",
+   "availableMegabytes": 7480,
+   "observedMegabytes": 628,
+   "admitted": true
+  },
+  {
+   "name": "exactly the floor and the growth",
+   "availableMegabytes": 6816,
+   "observedMegabytes": 372,
+   "admitted": true
+  },
+  {
+   "name": "one megabyte short of the floor and the growth",
+   "availableMegabytes": 6815,
+   "observedMegabytes": 372,
+   "admitted": false
+  },
+  {
+   "name": "a later moment without the room",
+   "availableMegabytes": 5993,
+   "observedMegabytes": 372,
+   "admitted": false
+  }
+ ]
+}

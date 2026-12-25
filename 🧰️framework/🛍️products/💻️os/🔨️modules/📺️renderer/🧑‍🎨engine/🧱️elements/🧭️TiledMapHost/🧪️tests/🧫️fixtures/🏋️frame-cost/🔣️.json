@@ -1,0 +1,11 @@
+{
+  "random": { "algorithm": "minstd", "multiplier": 48271, "modulus": 2147483647, "seed": 20261223 },
+  "camera": { "lon": 8.5, "lat": 47.4, "scale": 40000, "width": 800, "height": 600 },
+  "extent": { "lon": 1.2, "lat": 0.7 },
+  "points": 6000,
+  "routes": { "count": 2500, "vertices": 6, "step": 0.008 },
+  "regions": { "count": 1500, "vertices": 5, "step": 0.008 },
+  "frames": 15,
+  "selectedRoutes": 20,
+  "snap": { "queries": 200, "radius": 10 }
+}

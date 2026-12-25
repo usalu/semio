@@ -21,3 +21,9 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("unknown Space viewer body projection");
     assert!(json.contains("Unknown body"));
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<SpaceIndexViewer>>(create_space_index_viewer).await;
+}

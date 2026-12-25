@@ -70,11 +70,19 @@ export function UnsavedMarker(props: Readonly<{ saved: SavedStateV1; locale: str
   );
 }
 
+let unloadConfirmed = false;
+
+/** ✅️ The person already agreed to leave in the shell's own dialog; the browser does not ask a second time. */
+export function confirmUnloadV1(): void {
+  unloadConfirmed = true;
+}
+
 /** 🔒️ Asks the browser to confirm leaving the page while any document holds edits the store never acknowledged. */
 export function useBeforeUnloadGuardV1(unsaved: boolean): void {
   React.useEffect(() => {
     if (!unsaved) return undefined;
     const handler = (event: BeforeUnloadEvent): void => {
+      if (unloadConfirmed) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -92,7 +100,7 @@ export type ClosePromptV1 = Readonly<{ runtimeKey: string; name: string; phase: 
 export type UnsavedMarkerContextValueV1 = Readonly<{ saved: SavedStateV1; locale: string; onRetry?: () => void }>;
 
 /** 🔴️ Carries the focused document's acknowledged saved state to every window header without threading it through each window builder. */
-export const UnsavedMarkerContext = React.createContext<UnsavedMarkerContextValueV1>({ saved: { kind: "unknown" }, locale: "en" });
+export const UnsavedMarkerContext = React.createContext<UnsavedMarkerContextValueV1>({ saved: { kind: "unknown" }, locale: "" });
 
 /** 🔴️ The window-chrome unsaved marker of the focused document. */
 export function CurrentDocumentUnsavedMarker(): React.ReactElement | null {

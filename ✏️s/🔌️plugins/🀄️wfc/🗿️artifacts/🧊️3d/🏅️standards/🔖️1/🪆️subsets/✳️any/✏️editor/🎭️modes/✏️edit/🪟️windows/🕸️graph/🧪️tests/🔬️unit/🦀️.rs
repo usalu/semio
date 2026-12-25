@@ -71,10 +71,10 @@ fn the_scene_changes_between_the_steps_of_a_run() {
     let label = |run: &GraphRun, locale| graph_records(&TwoSlots, run, locale).0[0].label.clone().unwrap();
     assert_eq!(label(&open, Locale::En), "a · Candidates: 3");
     assert_eq!(label(&decided, Locale::En), "▶ a · Collapsed: roof · just decided");
-    assert_eq!(label(&decided, Locale::De), "▶ a · Festgelegt: roof · gerade entschieden");
+    assert_eq!(label(&decided, Locale::De), "▶ a · Kollabiert: roof · gerade entschieden");
     assert_eq!(graph_records(&TwoSlots, &open, Locale::De).0[1].label.as_deref(), Some("b · 📌 Angeheftet: wall"));
     assert_eq!(run_caption(&TwoSlots, &open, Locale::En), "Solving · Collapsed: 0 · Pinned: 1 · Slots: 2");
-    assert_eq!(run_caption(&TwoSlots, &decided, Locale::De), "Pausiert · Festgelegt: 1 · Angeheftet: 1 · Slots: 2 · zuletzt: a");
+    assert_eq!(run_caption(&TwoSlots, &decided, Locale::De), "Pausiert · Kollabiert: 1 · Angeheftet: 1 · Slots: 2 · zuletzt: a");
     assert_eq!(status_json(&open, Locale::En), None);
     assert!(status_json(&decided, Locale::En).is_some_and(|status| status.contains("computing")));
     let scene = |run: &GraphRun| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&TwoSlots, GraphCamera::default(), &[], run, Locale::En).expect("renders"))).expect("the fixture tree projects");

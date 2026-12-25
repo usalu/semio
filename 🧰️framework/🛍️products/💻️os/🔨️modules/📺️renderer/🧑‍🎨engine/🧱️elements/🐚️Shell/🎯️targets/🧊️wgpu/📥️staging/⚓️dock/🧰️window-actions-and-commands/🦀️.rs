@@ -20,7 +20,7 @@ impl ShellDockState {
     pub fn window_has_action_pane(&self, window_id: &str, docs: &DocumentState) -> bool {
         let Some(session) = docs.session.as_ref() else { return false };
         let Some(kind) = self.window_kind_of(session, window_id) else { return false };
-        semio_framework::resolve_window_actions(&session.app, kind).into_iter().any(|action| action.in_palette)
+        session.app.scopes.window_catalogue || semio_framework::resolve_window_actions(&session.app, kind).into_iter().any(|action| action.in_palette)
     }
 }
 

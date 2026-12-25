@@ -143,6 +143,11 @@ pub fn framing_camera(solids: &[(&String, &ElementSolid)]) -> store::Viewport3dO
     overview_orbit(world_bounds(solids.iter().map(|(_, solid)| *solid)))
 }
 
+/// 🧭️ Whether a kept camera still looks at what the window draws: its target lies within the bounds of the solids. None while nothing is drawn.
+pub fn looks_at(camera: &store::Viewport3dOrbit, solids: &[(&String, &ElementSolid)]) -> Option<bool> {
+    world_bounds(solids.iter().map(|(_, solid)| *solid)).map(|(minimum, maximum)| (0..3).all(|axis| (minimum[axis]..=maximum[axis]).contains(&camera.target[axis])))
+}
+
 /// ✂️ The section plane of the window: it removes everything beyond `offset` on `axis`, capped so the cut reads solid.
 pub fn section_options(config: &config::BimWorldWindowConfig) -> Option<semio_plugin::World3dModellingOptions> {
     if !config.section_enabled {

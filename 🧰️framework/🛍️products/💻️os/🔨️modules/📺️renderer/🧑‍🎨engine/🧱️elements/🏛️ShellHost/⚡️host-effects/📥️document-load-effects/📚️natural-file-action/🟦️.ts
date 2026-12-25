@@ -1,4 +1,6 @@
 /** 📚️ Hands the files an import action asked for to the guest as natural source pages, one file after the other. */
+import { SemioFaultError } from "@semio-tech/framework";
+import { TYPED_OPERATION_UNDECODABLE_FAULT } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import type { ActionDefinition, AppDefinition } from "@semio-tech/framework";
 import type { ShellNoticeV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -13,10 +15,19 @@ export type NaturalFileEntryV1 = Readonly<{ name: string; mediaType: string; byt
 
 const EXTENSIONS: Readonly<Record<string, readonly string[]>> = { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/gif": [".gif"], "image/webp": [".webp"], "image/svg+xml": [".svg"], "application/pdf": [".pdf"] };
 
+function declaredVerbs(app: AppDefinition): readonly Readonly<{ id: string; label?: ActionDefinition["label"]; args?: ActionDefinition["args"] }>[] {
+  return [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+}
+
+/** 🔎️ The first verb of `app` whose file declaration accepts `fileName`'s extension, for a file no editor opens. */
+export function naturalFileEntryV1(app: AppDefinition, fileName: string): Readonly<{ id: string; label?: ActionDefinition["label"] }> | null {
+  const extension = /\.[^.]*$/u.exec(fileName)?.[0].toLowerCase() ?? "";
+  return declaredVerbs(app).find((verb) => naturalFileActionV1(app, verb.id)?.accept.includes(extension)) ?? null;
+}
+
 /** 📚️ Reads an action's file declaration from its argument defaults `fileAccept`, `fileMediaType`, `fileMaximumBytes` and `fileMaximumCount`. */
 export function naturalFileActionV1(app: AppDefinition, actionId: string): NaturalFileActionV1 | null {
-  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
-  const defaults = new Map((verbs.find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
+  const defaults = new Map((declaredVerbs(app).find((candidate) => candidate.id === actionId)?.args ?? []).map((argument) => [argument.id, argument.default]));
   const accept = defaults.get("fileAccept");
   const mediaType = defaults.get("fileMediaType");
   const maximumBytes = defaults.get("fileMaximumBytes");
@@ -45,8 +56,12 @@ export function naturalFileToldV1(packed: unknown): NaturalFileToldV1 | null {
   }
 }
 
-/** 🧯️ The guest's words behind a failed file: the notice on its refusal, or what a refused actor action carried. */
-function refusalTold(error: unknown): NaturalFileToldV1 | null {
+/** 🧯️ The guest's words behind a failed file: its typed fault, the notice on its refusal, or what a refused actor action carried. */
+export function naturalFileRefusalV1(error: unknown): NaturalFileToldV1 | null {
+  if (error instanceof SemioFaultError) {
+    const { code, severity, message, params } = error.fault;
+    return code === TYPED_OPERATION_UNDECODABLE_FAULT ? null : { code, severity: severity === "fatal" ? "error" : severity, message, ...(params === undefined ? {} : { params }) };
+  }
   const carried = error instanceof Error ? /^action-guest-refused: ([a-z][a-z0-9_.-]*): (.*)$/su.exec(error.message) : null;
   return carried ? { code: carried[1]!, message: carried[2]! } : naturalFileToldV1((error as { fault?: unknown } | null)?.fault);
 }
@@ -111,7 +126,7 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, batchAr
       if (!task.signal.aborted) console.warn(`[os-shell] ${actionId} could not take ${name}`, error);
       if (task.signal.aborted) notify("import-cancelled", name);
       else {
-        const told = refusalTold(error);
+        const told = naturalFileRefusalV1(error);
         notify(failureNotice(error), name, told ? { detail: word(told).text } : undefined);
       }
       if (task.signal.aborted) return;

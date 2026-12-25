@@ -31,6 +31,10 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
     };
     let position_axis = |index: usize| args.and_then(|value| value.get("position")).and_then(semio_framework_value::DslValue::as_array).and_then(|array| array.get(index)).and_then(semio_framework_value::DslValue::as_f64);
     let revision = || f64_field("revision");
+    let vector = |key: &str| {
+        let sides = args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_array)?;
+        Some([sides.first()?.as_f64()?, sides.get(1)?.as_f64()?, sides.get(2)?.as_f64()?])
+    };
     Ok(match action {
         "setActiveExample" => CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_field("exampleId").unwrap_or_default() }),
         "setDislocateOption" => CadCommand::SetDislocateOption(set_dislocate_option::SetDislocateOption { pane: str_field("pane"), option: str_field("option").unwrap_or_default(), pressed: bool_field("pressed") }),
@@ -121,8 +125,8 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
         "startTool" => CadCommand::StartTool(start_tool::StartTool { tool: str_field("tool").unwrap_or_default(), pane: str_field("pane") }),
         "engagementRepeatLast" => CadCommand::EngagementRepeatLast(engagement_repeat_last::EngagementRepeatLast { pane: str_field("pane") }),
         "engagementAbort" => CadCommand::EngagementAbort(engagement_abort::EngagementAbort {}),
-        "worldPointerDown" => CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision(), units_per_pixel: f64_field("unitsPerPixel"), shift_key: bool_field("shiftKey"), ctrl_key: bool_field("ctrlKey"), alt_key: bool_field("altKey"), meta_key: bool_field("metaKey") }),
-        "worldPointerUp" => CadCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision(), units_per_pixel: f64_field("unitsPerPixel"), shift_key: bool_field("shiftKey"), ctrl_key: bool_field("ctrlKey"), alt_key: bool_field("altKey"), meta_key: bool_field("metaKey") }),
+        "worldPointerDown" => CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision(), units_per_pixel: f64_field("unitsPerPixel"), shift_key: bool_field("shiftKey"), ctrl_key: bool_field("ctrlKey"), alt_key: bool_field("altKey"), meta_key: bool_field("metaKey"), ray_origin: vector("rayOrigin"), ray_direction: vector("rayDirection") }),
+        "worldPointerUp" => CadCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: str_field("pane"), surface_id: str_field("surfaceId"), x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision(), units_per_pixel: f64_field("unitsPerPixel"), shift_key: bool_field("shiftKey"), ctrl_key: bool_field("ctrlKey"), alt_key: bool_field("altKey"), meta_key: bool_field("metaKey"), ray_origin: vector("rayOrigin"), ray_direction: vector("rayDirection") }),
         "worldToolPick" => CadCommand::WorldToolPick(world_tool_pick::WorldToolPick { pane: str_field("pane"), id: str_field("id"), x: position_axis(0), y: position_axis(1), z: position_axis(2) }),
         "worldPointerMove" => CadCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { x: position_axis(0), y: position_axis(1), z: position_axis(2), revision: revision(), units_per_pixel: f64_field("unitsPerPixel"), shift_key: bool_field("shiftKey"), ctrl_key: bool_field("ctrlKey"), alt_key: bool_field("altKey"), meta_key: bool_field("metaKey") }),
         "previewResult" => CadCommand::PreviewResult(preview_result::PreviewResult { window_id: str_field("windowId").unwrap_or_default() }),

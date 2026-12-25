@@ -1,0 +1,18 @@
+{
+  "imageSize": 64,
+  "focalPx": 100,
+  "cameraCentresX": [-0.6, -0.3, 0.0, 0.3, 0.6],
+  "surfaces": [
+    { "name": "background", "z": 6.0, "x": [-5.0, 5.0], "y": [-5.0, 0.7], "views": [0, 1, 2, 3, 4] },
+    { "name": "object", "z": 4.0, "x": [-0.5, 0.5], "y": [-0.45, 0.45], "views": [0, 1, 2, 3, 4] },
+    { "name": "fin", "z": 4.0, "x": [0.5, 0.72], "y": [-0.45, 0.45], "views": [1, 2] },
+    { "name": "seenByTwo", "z": 5.0, "x": [-0.8, 0.8], "y": [0.8, 1.5], "views": [1, 2] }
+  ],
+  "fusion": { "maxRelativeDepthDiff": 0.03, "maxNormalAngleDeg": 30, "minConsistentViews": [4, 2] },
+  "expected": {
+    "finBeyondX": 0.6,
+    "finViolationsAtLeast": 2,
+    "minimumObjectPoints": 1500,
+    "minimumSeenByTwoPoints": 150
+  }
+}

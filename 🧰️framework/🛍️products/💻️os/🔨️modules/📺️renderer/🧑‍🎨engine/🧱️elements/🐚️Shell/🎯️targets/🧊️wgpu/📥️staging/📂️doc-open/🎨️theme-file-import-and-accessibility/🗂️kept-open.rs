@@ -64,7 +64,7 @@ async fn read_kept_archive(request: &KeptFileRequest, cancel: &CancelToken) -> R
 #[cfg(not(target_arch = "wasm32"))]
 async fn read_kept_archive(request: &KeptFileRequest, cancel: &CancelToken) -> Result<Option<Vec<u8>>, String> {
     let storage = store_sync::sync::FolderEventLogStorage::new(std::path::PathBuf::from(&request.target));
-    let limit = protocol::channel::archive_reopen_route::DOCUMENT_ARCHIVE_CONTIGUOUS_REOPEN_MAXIMUM_BYTES;
+    let limit = protocol::channel::archive_schema::DOCUMENT_ARCHIVE_MAXIMUM_BYTES;
     let cancelled = || cancel.is_cancelled_now();
     let Some(mut source) = storage.open_archive_source(&request.document_id, &request.schema, limit, &cancelled).map_err(|error| error.to_string())? else {
         return Err("natural-file.kept-archive-unavailable".into());

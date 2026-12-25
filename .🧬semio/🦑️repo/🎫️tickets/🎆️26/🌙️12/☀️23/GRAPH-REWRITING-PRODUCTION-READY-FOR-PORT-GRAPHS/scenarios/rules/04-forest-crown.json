@@ -1,0 +1,151 @@
+{
+ "nodes": [
+  {
+   "var": "a",
+   "kind": "Hexagonal Cut Concrete Forest Left",
+   "role": "create",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "v8"
+    }
+   ]
+  },
+  {
+   "var": "b",
+   "kind": "Hexagonal Cut Concrete Forest Left",
+   "role": "create",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "v8"
+    }
+   ]
+  },
+  {
+   "var": "s",
+   "kind": "Hexagonal Cut Concrete Forest Left",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "v7"
+    },
+    {
+     "id": "v9"
+    }
+   ]
+  },
+  {
+   "var": "x",
+   "role": "forbid",
+   "group": "busyLeft",
+   "ensure": false,
+   "ports": []
+  },
+  {
+   "var": "y",
+   "role": "forbid",
+   "group": "busyRight",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [
+  {
+   "var": "f",
+   "role": "forbid",
+   "group": "busyLeft",
+   "ensure": false,
+   "directed": false,
+   "source": {
+    "node": "s",
+    "port": "v7"
+   },
+   "target": {
+    "node": "x"
+   }
+  },
+  {
+   "var": "g",
+   "role": "forbid",
+   "group": "busyRight",
+   "ensure": false,
+   "directed": false,
+   "source": {
+    "node": "s",
+    "port": "v9"
+   },
+   "target": {
+    "node": "y"
+   }
+  },
+  {
+   "var": "l",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "s",
+    "port": "v7"
+   },
+   "target": {
+    "node": "a",
+    "port": "v8"
+   }
+  },
+  {
+   "var": "r",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "s",
+    "port": "v9"
+   },
+   "target": {
+    "node": "b",
+    "port": "v8"
+   }
+  }
+ ],
+ "assignments": [
+  {
+   "var": "a",
+   "property": "x",
+   "expression": "s.x - $spread"
+  },
+  {
+   "var": "a",
+   "property": "y",
+   "expression": "s.y - $spread"
+  },
+  {
+   "var": "b",
+   "property": "x",
+   "expression": "s.x + $spread"
+  },
+  {
+   "var": "b",
+   "property": "y",
+   "expression": "s.y - $spread"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "spread",
+   "kind": "number",
+   "default": 60
+  }
+ ],
+ "strategy": {
+  "mode": "once",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

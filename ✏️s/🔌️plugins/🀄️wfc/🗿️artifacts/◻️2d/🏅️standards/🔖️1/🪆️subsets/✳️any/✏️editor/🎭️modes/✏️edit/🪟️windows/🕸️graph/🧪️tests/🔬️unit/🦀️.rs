@@ -66,8 +66,9 @@ fn render_produces_a_surface() {
 #[test]
 fn the_canvas_highlights_one_kind_of_pick() {
     let edge = TwoSlots.graph_edges().remove(0).id;
-    assert_eq!(graph_selection(&TwoSlots, &["a".into(), edge.clone()]), (vec!["a".to_string()], None));
-    assert_eq!(graph_selection(&TwoSlots, std::slice::from_ref(&edge)), (vec![edge], Some("edge")));
+    let picked = format!("edge:{edge}");
+    assert_eq!(graph_selection(&TwoSlots, &["a".into(), picked.clone()]), (vec!["a".to_string()], None));
+    assert_eq!(graph_selection(&TwoSlots, std::slice::from_ref(&picked)), (vec![edge], Some("edge")));
     assert_eq!(graph_selection(&TwoSlots, &["tile:x".into()]), (Vec::new(), None));
 }
 

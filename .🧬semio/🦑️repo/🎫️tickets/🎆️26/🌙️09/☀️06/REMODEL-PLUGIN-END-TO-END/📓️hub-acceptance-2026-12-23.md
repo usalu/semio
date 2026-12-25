@@ -7,6 +7,18 @@ State: prepared and unit-tested. **Nothing has run against a live Hub yet**; no 
 `sh T/🐍️hub-acceptance-run.sh` (resume: `SEMIO_ACCEPTANCE_FROM=os-hub|hub`; both languages: `SEMIO_ACCEPTANCE_LOCALES="en de"`; disk: `📓️hub-disk-plan-2026-12-23.md`).
 Per language it runs `a-<locale>` (two editors, then B on the viewer surface, then a cold profile) and `v-<locale>` (B is a real Spectator of the space). The first failure ends the run. Report, pictures, `dev-hub.log` and `playground.log` lie in `T/🗑️generated/<name>`.
 
+Steps in order: describe `space`, `os-hub`, catalogue and Hub (`🐍️hold-hub.ts`, keeps the data across restarts), API checks (`🐍️hub-api-probe.ts`), graceful restart, checks, crash, checks, playground session (`🐍️publish-session.ts`), playground, served components equal the published ones (`🐍️served-components.ts`), browser journeys. `SEMIO_ACCEPTANCE_UNTIL=os-hub|api` ends earlier. The builds wait for 5 GB of memory and for disk 3 GB above the floor.
+
+## Build attempts for `space`
+
+| Time | Result |
+| --- | --- |
+| 16:42 | refused by the memory guard, nothing compiled |
+| 16:50-17:50 | 921 units, then compile error: generated design tokens of 21 Dec in `~/.rb/pg`, newer `dag` board crate. Patch `🩹️dag-design-tokens-2026-12-23.patch`, applied 17:52, not yet compiled |
+| 19:10-19:42 | no memory, then stopped at the 6 GB disk floor, nothing compiled |
+
+After the patch, 24 crates of `space` that this build needs have never compiled; every name they import exists. `os-hub`'s crates differ from the tree in which it type-checks in 3 crates only.
+
 ## Defects found by reading and fixed
 
 | Defect | Fix |
@@ -36,9 +48,16 @@ Credential seeding, sign-in, cross-origin rules, space creation, sharing and rol
 
 `👥️two-human/🧩️opened` 12 of 12, remodel browser suite 22 of 22, program matrix pins 5 of 5, `🧪️head.test.ts` 3 of 3. `tsc` reports no error in the changed files (it does elsewhere).
 
+## Checked without a Hub
+
+- The probe's edit of 4 MB (17 payloads) survives the client and the server frame byte for byte; the first version of the probe would have failed here and is fixed.
+- `🐍️hold-hub.ts` launches and stops at the outdated `space` descriptor, as it must before the describe step.
+- `remodel-hub` session published; the served-component check ran against the `remodel` playground.
+
 ## Changed files
 
 - `🧑‍💻dev/🧪️tests/👥️two-human/`: `🟦️.ts`, `🧭️journeys/🟦️.ts`, `🧩️opened/🟦️.ts`, `🧩️opened/🔒️adapter/🟦️.ts`, `🧩️opened/🧬️schema/📏️policy.json`, `🧩️opened/🧪️tests/🟦️.ts`
 - `🧑‍💻dev/🧪️tests/🧮️program-matrix/🟦️.ts`, `…/🧮️reducers/🟦️.ts`, `🧑‍💻dev/🧪️tests/🧫️fixtures/🧮️program-matrix.json`, `🧑‍💻dev/🧬️schema/🔣️.json`
 - `✏️s/🔌️plugins/📸️remodel/🧪️tests/🌐️browser/`: `🟦️.ts`, `🧭️journey/🟦️.ts`, `📋️report/🟦️.ts`, `🧪️tests/🟦️.ts`, `🧫️fixtures/👁️viewer.json`, `🧬️schema/👁️viewer.json`
+- `T/🐍️hold-hub.ts`, `T/🐍️hub-api-probe.ts`, `T/🐍️publish-session.ts`, `T/🐍️served-components.ts`, `T/🐍️hub-laws.sh`, `T/🐍️hub-stage1-when-free.sh`, `T/🐍️build-os-hub.sh`, `T/🩹️dag-design-tokens-2026-12-23.patch`
 - `T/🐍️hub-acceptance-run.sh`, `T/📓️hub-disk-plan-2026-12-23.md`, this note

@@ -14,6 +14,9 @@ import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type ReactElement } from "../../⚛️react-port/🟦️.ts";
 import {
   AlwaysStencilFunc,
+  LineSegments,
+  BufferGeometry,
+  BufferAttribute,
   BackSide,
   DecrementWrapStencilOp,
   DoubleSide,
@@ -410,7 +413,7 @@ export function World3dAnnotationOverlay({ layer, store, locale, toneHex = resol
           const entry = byId.get(item.id);
           if (!entry?.visible) return null;
           return (
-            <g key={item.id} data-annotation-id={item.id} data-annotation-kind={item.kind} data-tone={item.tone} style={{ color: toneHex(item.tone) }} stroke="currentColor" strokeWidth={WORLD3D_ANNOTATION_METRICS.strokePx} fill="none">
+            <g key={item.id} data-annotation-id={item.id} data-annotation-kind={item.kind} data-tone={item.tone} style={{ color: item.color ?? toneHex(item.tone) }} stroke="currentColor" strokeWidth={WORLD3D_ANNOTATION_METRICS.strokePx} fill="none">
               {entry.lines.map((line, index) => (
                 <line key={index} x1={line[0]} y1={line[1]} x2={line[2]} y2={line[3]} />
               ))}
@@ -434,7 +437,7 @@ export function World3dAnnotationOverlay({ layer, store, locale, toneHex = resol
             data-slot="world-annotation-label"
             data-annotation-id={item.id}
             data-level={labelLevel} data-glass-chip="" className="ui-glass absolute whitespace-nowrap px-1 text-xs"
-            style={{ left: 0, top: 0, transform: `translate(${label.x}px, ${label.y}px) translate(${shift}, -50%)`, color: toneHex(item.tone) }}
+            style={{ left: 0, top: 0, transform: `translate(${label.x}px, ${label.y}px) translate(${shift}, -50%)`, color: item.color ?? toneHex(item.tone) }}
           >
             {resolveWorld3dText(item.text, language)}
           </span>
@@ -597,6 +600,42 @@ export class World3dSectionCapStencils {
   }
 }
 
+/** ✂️ The paint of a cap: a neutral cap is poché, between the face grey and the foreground in either theme; any other tone is itself. */
+export function world3dSectionCapExpression(tone: World3dTone): string {
+  return tone === "neutral" ? "color-mix(in oklab, var(--foreground) 70%, var(--panel))" : world3dToneColorExpression(tone);
+}
+
+/** ✂️ The thin outline of a cut: for every triangle the plane passes through, the segment where it does, in world coordinates. */
+export function world3dSectionOutline(solids: readonly Mesh[], plane: ThreePlane): Float32Array {
+  const points: number[] = [];
+  const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
+  for (const solid of solids) {
+    const position = solid.geometry.getAttribute("position");
+    if (!position) continue;
+    const index = solid.geometry.index;
+    solid.updateWorldMatrix(true, false);
+    const count = index?.count ?? position.count;
+    for (let start = 0; start + 2 < count; start += 3) {
+      corners.forEach((corner, offset) => {
+        const vertex = index ? index.getX(start + offset) : start + offset;
+        corner.set(position.getX(vertex), position.getY(vertex), position.getZ(vertex)).applyMatrix4(solid.matrixWorld);
+      });
+      const distances = corners.map((corner) => plane.distanceToPoint(corner));
+      const crossing: number[] = [];
+      for (let side = 0; side < 3; side += 1) {
+        const next = (side + 1) % 3;
+        const [from, to] = [distances[side]!, distances[next]!];
+        if (from > 0 === to > 0) continue;
+        const along = from / (from - to);
+        const [a, b] = [corners[side]!, corners[next]!];
+        crossing.push(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along, a.z + (b.z - a.z) * along);
+      }
+      if (crossing.length === 6) points.push(...crossing);
+    }
+  }
+  return new Float32Array(points);
+}
+
 /** ✂️ Clips every material of the instances group by the section plane and, with a cap, closes the cut with a stencilled plane of `capHex`.
  * Mounted inside the canvas; `groupRef` is the instances root. */
 export function World3dSectionClip({ section, groupRef, capHex, extent }: { readonly section: World3dSection; readonly groupRef: { readonly current: Object3D | null }; readonly capHex?: string; readonly extent: number }): ReactElement | null {
@@ -605,6 +644,8 @@ export function World3dSectionClip({ section, groupRef, capHex, extent }: { read
   const plane = useMemo(() => world3dSectionPlane(section), [section]);
   const stencils = useMemo(() => (section.cap ? new World3dSectionCapStencils(plane) : null), [plane, section.cap]);
   const capRef = useRef<Mesh | null>(null);
+  const outlineRef = useRef<LineSegments | null>(null);
+  const outlinedRef = useRef("");
   useEffect(() => {
     const previous = gl.localClippingEnabled;
     gl.localClippingEnabled = true;
@@ -621,15 +662,31 @@ export function World3dSectionClip({ section, groupRef, capHex, extent }: { read
     if (!root) return;
     applyWorld3dSectionClipping(root, [plane]);
     stencils?.sync(root);
+    const outline = outlineRef.current;
+    if (!outline || !stencils) return;
+    const solids = collectWorld3dSolidMeshes(root);
+    const signature = `${plane.normal.toArray().join()},${plane.constant};${solids.map((solid) => `${solid.geometry.uuid}:${solid.matrixWorld.elements.join()}`).join(";")}`;
+    if (signature === outlinedRef.current) return;
+    outlinedRef.current = signature;
+    const next = new BufferGeometry();
+    next.setAttribute("position", new BufferAttribute(world3dSectionOutline(solids, plane), 3));
+    outline.geometry.dispose();
+    outline.geometry = next;
+    invalidate();
   });
   const origin = useMemo(() => new Vector3(section.origin[0], section.origin[1], section.origin[2]), [section.origin]);
   const orientation = useMemo(() => new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), new Vector3(section.normal[0], section.normal[1], section.normal[2]).normalize()), [section.normal]);
   if (!section.cap) return null;
   return (
+    <>
     <mesh ref={capRef} position={origin} quaternion={orientation} renderOrder={2} raycast={() => null} userData={{ world3dSectionExempt: true, world3dSectionCap: true }} onAfterRender={(renderer: { clearStencil: () => void }) => renderer.clearStencil()}>
       <planeGeometry args={[extent * 2, extent * 2]} />
       <meshBasicMaterial color={capHex ?? "#808080"} side={DoubleSide} stencilWrite stencilRef={0} stencilFunc={NotEqualStencilFunc} stencilFail={ReplaceStencilOp} stencilZFail={ReplaceStencilOp} stencilZPass={ReplaceStencilOp} />
     </mesh>
+    <lineSegments ref={outlineRef} renderOrder={3} raycast={() => null} userData={{ world3dSectionExempt: true }}>
+      <lineBasicMaterial color={resolveWorld3dToneHex("neutral")} />
+    </lineSegments>
+    </>
   );
 }
 //#endregion ✂️Section

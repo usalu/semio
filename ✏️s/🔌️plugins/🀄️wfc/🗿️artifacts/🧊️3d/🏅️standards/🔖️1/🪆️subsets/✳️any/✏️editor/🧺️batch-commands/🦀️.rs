@@ -2,7 +2,7 @@
 //! the ids they are given, else the selected slots of the shared domain. See [`super`].
 
 use super::*;
-use crate::editor::wfc3d::modes::edit::tools::fill::problem::{Wfc3dRunScopes, Wfc3dShownAssignments};
+use crate::editor::wfc3d::modes::edit::tools::fill::problem::{Wfc3dClosingRuns, Wfc3dRunScope, Wfc3dRunScopes, Wfc3dShownAssignments};
 use crate::editor::wfc3d::modes::edit::windows::preview::scene::slot_target;
 use crate::editor::wfc3d::neighbourhood;
 use crate::mutations::restrict_slot;
@@ -11,6 +11,8 @@ use crate::schema::mutations::set_slot_restrictions::{restricting, KEEP_RESTRICT
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 const SELECT_HOP_REQUEST: u64 = 0x0077_fc3d_5e1e;
+/// ⏯️ The start above is refused while a run is live; this hop lets a paused one go on, and it takes the new request.
+const RESUME_HOP_REQUEST: u64 = 0x0077_fc3d_9e50;
 /// 🪜️ How many named ids or slots one step of a multi-slot edit reads.
 pub const WFC_3D_SLOT_EDIT_STEP: usize = 4_096;
 
@@ -18,10 +20,12 @@ pub const WFC_3D_SLOT_EDIT_STEP: usize = 4_096;
 #[derive(Clone, Debug, Default)]
 pub struct Wfc3dCommandScope {
     pub instance: u32,
+    pub revision: Vec<u8>,
     pub selected: Vec<String>,
     pub shown: BTreeMap<String, String>,
     pub stale: bool,
     pub window_id: Option<String>,
+    pub locale: Option<semio_ui_locale::Locale>,
 }
 
 impl Wfc3dCommandScope {
@@ -30,17 +34,28 @@ impl Wfc3dCommandScope {
     pub fn of(instance: u32, revision: &[u8; 32], selected: &[String]) -> Self {
         let shown = Wfc3dShownAssignments::get(instance, revision);
         let stale = shown.is_empty() && Wfc3dShownAssignments::is_stale(instance, revision);
-        Self { instance, selected: selected.to_vec(), shown, stale, window_id: None }
+        Self { instance, revision: revision.to_vec(), selected: selected.to_vec(), shown, stale, window_id: None, locale: None }
     }
 
-    /// 🪟️ The scope of a command dispatched from the window the view names, else the focused one.
+    /// 🪟️ The scope of a command dispatched by a person: their language, and the window its run belongs to, which is the
+    /// view's preview window from whichever window the command comes, so that one view has one run; without one, the
+    /// window the view names, else the focused one.
     pub fn in_window(mut self, view: Option<&semio_plugin::ViewModel>) -> Self {
-        self.window_id = view.and_then(|view| view.window_id.clone().or_else(|| view.focused_window_id.clone()));
+        self.window_id = view.and_then(|view| {
+            let preview = view.window_instances.iter().find(|window| window.window_kind_id == crate::editor::wfc3d::modes::edit::windows::preview::WFC_3D_PREVIEW_WINDOW);
+            preview.map(|window| window.id.clone()).or_else(|| view.window_id.clone()).or_else(|| view.focused_window_id.clone())
+        });
+        self.locale = view.map(|view| view.locale);
         self
     }
 
     fn run_effects(&self) -> Result<Vec<Effect>, Fault> {
-        self.window_id.as_deref().map(fill::start_fill_effects).ok_or_else(|| fault("wfc3d.window.required", "A fill run starts from a window."))
+        if Wfc3dClosingRuns::holds(self.instance) {
+            return Err(fault("wfc3d.run.closing", "The cancelled run is still closing. Try again in a moment."));
+        }
+        let window = self.window_id.as_deref().ok_or_else(|| fault("wfc3d.window.required", "A fill run starts from a window."))?;
+        let resume = Effect::DispatchAction { req: RequestId(RESUME_HOP_REQUEST), action: semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID.into(), args: None, delay_ms: 0 };
+        Ok(fill::start_fill_effects(window).into_iter().chain([resume]).collect())
     }
 
     fn slots(&self, document: &Wfc3dSnapshot, ids: &[String]) -> BTreeSet<String> {
@@ -289,12 +304,12 @@ pub fn batch_emit(command: &Wfc3dEditorCommand, document: &Wfc3dSnapshot, config
         Wfc3dEditorCommand::CollapseSelectedSlots { ids } => {
             let slots = targets(ids)?;
             let effects = scope.run_effects()?;
-            Wfc3dRunScopes::set(scope.instance, Some(slots));
+            Wfc3dRunScopes::set(scope.instance, Some(Wfc3dRunScope { slots: Some(slots), revision: scope.revision.clone(), held: scope.shown.clone() }));
             Emit { effects, ..Default::default() }
         }
         Wfc3dEditorCommand::Solve => {
             let effects = scope.run_effects()?;
-            Wfc3dRunScopes::set(scope.instance, None);
+            Wfc3dRunScopes::set(scope.instance, Some(Wfc3dRunScope { slots: None, revision: scope.revision.clone(), held: scope.shown.clone() }));
             Emit { effects, ..Default::default() }
         }
         Wfc3dEditorCommand::SelectNeighbours { ids } => Emit { effects: vec![select_effect(&neighbourhood::within(document, &targets(ids)?, Some(1)))], ..Default::default() },

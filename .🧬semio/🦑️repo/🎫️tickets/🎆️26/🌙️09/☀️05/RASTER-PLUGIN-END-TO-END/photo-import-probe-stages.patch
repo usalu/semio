@@ -1,0 +1,30 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+@@ -39,11 +39,24 @@
+         semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut host_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+         eprintln!("[probe {side}] chunk {} copied={}", chunk.chunk, copied(&mut app));
+     }
+-    let outcome = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx(), 1_000_000).await;
++    let outcome = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx(), 1_000_000).await;
+     let total = copied(&mut app);
+-    let turns = outcome.as_ref().map(|(_, turns)| *turns).ok();
++    let turns = outcome.as_ref().map(|(_, turns, _)| *turns).ok();
+     eprintln!("[probe-row] side={side} noise={noise} png={} payload={} turns={turns:?} copied={total} per_png_byte={:.1} per_payload_byte={:.1}", png.len(), payload.len(), total as f64 / png.len() as f64, total as f64 / payload.len() as f64);
+-    outcome.expect("retained PNG publication");
++    if let Ok((receipt, _, _)) = &outcome {
++        let mut stages = std::collections::BTreeMap::<(&str, &str), [usize; 4]>::new();
++        for turn in &receipt.turn_costs {
++            let row = stages.entry((turn.stage, turn.publication_stage)).or_default();
++            row[0] += 1;
++            row[1] += turn.copied_bytes;
++            row[2] += turn.publication_copied_bytes;
++            row[3] += turn.maintenance_copied_bytes;
++        }
++        for ((stage, publication_stage), [count, bytes, publication, maintenance]) in stages {
++            eprintln!("[probe-stage] side={side} stage={stage} publication_stage={publication_stage} turns={count} copied={bytes} in_publication={publication} in_maintenance={maintenance}");
++        }
++    }
++    assert!(matches!(outcome, Ok((_, _, true))), "retained PNG publication");
+     let current = app.snapshot().expect("the imported document");
+     assert_eq!(current.layers.len(), 1, "the photo is a layer");
+     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&current.layers[0]).to_owned();

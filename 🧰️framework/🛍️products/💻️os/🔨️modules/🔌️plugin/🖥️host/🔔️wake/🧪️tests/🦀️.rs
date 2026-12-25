@@ -4,7 +4,7 @@ fn observe<T>(body:impl FnOnce()->T)->(T,(usize,usize)){let(value,heap)=semio_fr
 include!("🌱️turns.rs");
 #[test]
 fn original_host_wake_ledger_keeps_actual_turn_exclusion_all_currencies_and_explicit_driver_return(){
- let(_,heap)=observe(||drop(vec![0u8;37]));assert_eq!(heap,(37,37));
+ let(_,heap)=observe(||drop(std::hint::black_box(vec![0u8;37])));assert_eq!(heap,(37,37));
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let p=&law["policy"];let grant=RetainedCloneGrant{maximum_items:p["items"].as_u64().unwrap()as usize,maximum_copy_bytes:p["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:p["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:p["release"].as_u64().unwrap()as usize,maximum_depth:p["depth"].as_u64().unwrap()as usize};let ledger=GuestRelayWakeReceiptLedger::new();let pointer=&ledger as*const GuestRelayWakeReceiptLedger;
  let(context,heap)=observe(||ledger.checkout(7,3).unwrap());assert!(context.is_none());assert_eq!(heap,(0,0));
  assert!(ledger.begin_turn(70,grant).unwrap());let context=ledger.checkout(7,3).unwrap().unwrap();let zero=GuestRelayWakeReceipt{epoch:context.epoch,slot:7,generation:3,grant:context.grant,progress:Default::default()};let(collected,heap)=observe(||ledger.collect(&zero).unwrap());assert!(collected);assert_eq!(heap,(0,0));let returned=ledger.take_turn(70).unwrap().unwrap();assert_eq!(returned.remaining,grant);assert_eq!(returned.spent,Default::default());let(replayed,heap)=observe(||ledger.begin_turn(70,grant));assert!(replayed.is_err());assert_eq!(heap,(0,0));

@@ -48,7 +48,7 @@ const ENERGY_TYPOLOGIES: &[&str] = &["energy.energy.hull", "energy.energy.basepl
 
 //#region 🔖️FaceAnalytics
 fn face_mesh_analytics(kernel: &Brep, face: &GeometryHandle) -> Option<(Vec3, Vec3)> {
-    let mesh = kernel.tessellate(face, 0.1).ok()?;
+    let mesh = kernel.tessellate(face, semio_s_artifact_cad_cad_model::geometry::shape_deflection(kernel, face, semio_s_artifact_cad_cad_model::geometry::DRAWN_DEFLECTION)).ok()?;
     let mut area_sum = 0.0;
     let mut centroid = [0.0, 0.0, 0.0];
     let mut normal = [0.0, 0.0, 0.0];

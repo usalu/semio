@@ -1,6 +1,8 @@
 import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
 import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, loadsOutsideEffectsV1, refusesAgentDirectLoadV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
+import { askSurfaceAnewV1, FRAMEWORK_SURFACE_CONTROLLER_ID } from "../../../🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts";
+import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
 import { appOwnsCommand, invocationPluginIdV1 } from "../../📨️window-invocation/🟦️.ts";
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
@@ -11,6 +13,7 @@ import { ownedCallerViewContextV1 } from "../../📨️program-invocation/🟦�
 import { shellDialogSessionIsCurrentV1, type ShellDialogOriginV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
 import { FRAMEWORK_SYNC_CONTROLLER_ID } from "@semio-tech/framework/backbone";
+import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
 import { spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1, programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { INPUT_IDENTITY_SETTLE_BOUND_MS_V1, inputAwaitsHubIdentityV1, inputIdentitySettleNoticeTextV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -21,6 +24,7 @@ import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-trave
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { appFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { documentTooLargeLabelV1, isViewOnlyV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
@@ -36,6 +40,7 @@ import type { ShellCoreAfterShellUriAndDocuments } from "../../🗄️shell-uri-
 import { handleFocusRowControlAction } from "./🎯️focus-row-control/🟦️.ts";
 import { handleFocusWindowAction } from "./🎯️focus-window/🟦️.ts";
 import { handleFitGraphAction } from "./🔲️fit-graph/🟦️.ts";
+import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
 import { handleSetActiveToolAction, handleSetActiveUtilityAction } from "./🧰️utility-and-tool-activation/🟦️.ts";
 import { handleRecoveryAction, handleSetActivePanelTabAction, handleSyncCardAction, handleWorldNavigationAction } from "./🔄️recovery-navigation-sync-and-panel-actions/🟦️.ts";
 import { buildDispatchViewState, resolveDispatchTarget, routeRemoteUndo } from "./🎯️dispatch-target-and-view-state/🟦️.ts";
@@ -264,6 +269,18 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
 
     completeIntroductionInteraction((interaction) => interaction.on.kind === "action" && interaction.on.id === action.action);
 
+    if (action.controllerId === FRAMEWORK_SURFACE_CONTROLLER_ID) {
+      const body = (action.args as { readonly body?: unknown } | undefined)?.body;
+      if (action.action === "reload") window.location.reload();
+      else if (action.action === "retry" && typeof body === "string" && session) {
+        askSurfaceAnewV1(body);
+        core.uiRefreshCacheRef.current.delete(`window:${body}`);
+        core.uiRefreshCacheRef.current.delete(`panel:${body}`);
+        void core.refreshUiRef.current?.(session, { kind: "full" })?.catch(logUnlessRetiredV1("[os-shell] retrying the view failed"));
+      } else return refuse("undeclared-action", `surface: ${action.action}`);
+      return applied();
+    }
+
     if (action.controllerId === FRAMEWORK_CHECKIN_CONTROLLER_ID) {
       if (action.action !== "submit") return refuse("undeclared-action", `check-in: ${action.action}`);
       dispatchCheckpointRef.current(checkinSubmitMessageV1(action.args));
@@ -323,9 +340,18 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   const targetSpawned = targetSpawnedId === null ? undefined : panel?.spawnedApps.find(entry => entry.id === targetSpawnedId);
   const targetWorkspace = targetSpawned ? core.spawnedWorkspacesRef.current.read(targetSpawned) : undefined;
   if (targetSpawnedId !== null && !targetWorkspace) return refuse("view-state-unresolved", `spawned workspace=${targetSpawnedId}`);
-  const { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances } = targetContributor
+  const { baseDispatchViewState, dispatchWindowId: requestedWindowId, dispatchExtraInstances } = targetContributor
     ? { baseDispatchViewState: targetSession.viewState, dispatchWindowId: "extension", dispatchExtraInstances: [{ id: "extension", windowKindId: targetSession.viewState.activeWindowKindId! }] }
-    : buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef: dispatchFocus, treeWindowSchedulerRef, mountedWindowIds: core.mountedWindowIdsRef.current, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows: targetWorkspace?.windows ?? null });
+    : buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef: dispatchFocus, mountedWindowIds: core.mountedWindowIdsRef.current, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows: targetWorkspace?.windows ?? null });
+  const dispatchWindowId = action.action !== TOOL_RUN_START_ACTION_ID ? requestedWindowId : toolRunStartWindowV1({
+    app: targetSession.app,
+    toolId: (action.args as { readonly toolId?: unknown } | undefined)?.toolId,
+    activeUtilityId: requestedWindowId === undefined ? undefined : baseDispatchViewState.activeUtilityByWindowId?.[requestedWindowId],
+    activeToolId: activeToolIdRef.current,
+    windows: baseDispatchViewState.windowInstances ?? [],
+    requested: requestedWindowId,
+    held: toolRunWindowsOfV1(plugin, targetSession.instanceId),
+  });
   const retainedViewState = hostArmedViewContext(baseDispatchViewState, activeToolIdRef.current, dispatchWindowId);
   const resolvedDispatchViewState = action.callerViewState && retainedViewState
     ? ownedCallerViewContextV1(action.callerViewState, retainedViewState, targetSpawnedId, spawnedIdsRef.current)
@@ -346,8 +372,9 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     if (!UNOWNED_WORLD_GESTURE_ACTION_IDS_V1.has(action.action)) console.error(undeclared.message, undeclared);
     return refuse("undeclared-action", undeclared.message);
   }
-  if (targetSession.app.role === "viewer" && (command?.kind === "mutation" || targetSession.app.windowKinds.some((kind) => resolveWindowActions(targetSession.app, kind).some((entry) => entry.id === action.action && entry.kind === "mutation")))) {
-    core.showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
+  const viewOnly = isViewOnlyV1(plugin, targetSession.instanceId);
+  if ((viewOnly || targetSession.app.role === "viewer") && (command?.kind === "mutation" || targetSession.app.windowKinds.some((kind) => resolveWindowActions(targetSession.app, kind).some((entry) => entry.id === action.action && entry.kind === "mutation")))) {
+    core.showTransientNotice(viewOnly ? documentTooLargeLabelV1("refused", "", uiLocale) : viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
     return refuse("viewer-read-only", undefined, true);
   }
 

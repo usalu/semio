@@ -1,0 +1,40 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+@@ -1,3 +1,11 @@
++/// 🪪️ The authoring identity a browser host drives the guest with: no Work lender of its own, so every hop that needs one
++/// has to be lent by the framework route that takes it.
++fn host_identity() -> semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'static> {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++    let observer: &'static mut Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    EntityIdentityAuthority::new(1usize << 24, observer).expect("host authoring identity admission")
++}
++
+ /// 🔎️ Probe: a photo is imported through the staged file command and then painted on, with the browser's stock of
+ /// 2^31 per axis, and the first retained sum a 32-bit guest could not hold stops the run with its operands and caller.
+ async fn probe_photo_import(side: u32, noise: bool) {
+@@ -28,10 +36,10 @@
+     eprintln!("[probe {side} noise={noise}] png={} payload={} chunks={} copied_at_start={}", png.len(), payload.len(), chunks.len(), copied(&mut app));
+     for chunk in chunks {
+         let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
+-        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut host_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+         eprintln!("[probe {side}] chunk {} copied={}", chunk.chunk, copied(&mut app));
+     }
+-    let outcome = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1_000_000).await;
++    let outcome = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx(), 1_000_000).await;
+     let total = copied(&mut app);
+     let turns = outcome.as_ref().map(|(_, turns)| *turns).ok();
+     eprintln!("[probe-row] side={side} noise={noise} png={} payload={} turns={turns:?} copied={total} per_png_byte={:.1} per_payload_byte={:.1}", png.len(), payload.len(), total as f64 / png.len() as f64, total as f64 / payload.len() as f64);
+@@ -40,7 +48,11 @@
+     assert_eq!(current.layers.len(), 1, "the photo is a layer");
+     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&current.layers[0]).to_owned();
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
+-    context::dispatch(&mut app, RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None })).await;
++    let mut stroke = semio_plugin::artifact_app_laws::meta("local");
++    stroke.view_state = Some(context::raster_view_state().into());
++    let command = RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None });
++    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &stroke, policy, &mut host_identity(), app.1.cx()).await.expect("stroke dispatch");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx()).await.expect("settle the stroke");
+     eprintln!("[probe {side}] stroked copied={}", copied(&mut app));
+ }
+ 

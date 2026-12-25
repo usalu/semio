@@ -3,16 +3,9 @@
  "crate": "semio-plugin-tests-01",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261219T1200",
- "origin": "g1-m03",
- "atMs": 1797720566497,
- "digest": "f8c5ccfaec4c93fd",
- "firstError": {
-  "code": "E0432",
-  "target": "lib:semio_plugin_tests_01",
-  "message": "unresolved import `semio_plugin_decl_tool_records`",
-  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍎️tests-01/../../🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/../../../../🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs",
-  "line": 3
- }
+ "status": "ok",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-server",
+ "atMs": 1798109433984,
+ "digest": ""
 }

@@ -42,6 +42,13 @@ describe("🪵️ pet perches", () => {
     for (const layout of COURSE_PET_LAYOUTS) expect(Number.parseFloat(layout.lane) * REM, `${layout.id} lane in px`).toBeGreaterThan(40);
   });
 
+  it("reserves the lane under the main area where the data says so and nowhere on a phone", () => {
+    const phone = /@media \(max-width: 767px\), \(pointer: coarse\) and \(max-height: 499px\) and \(max-width: 1023px\) \{[\s\S]*?\.course-app\.course-app\[data-bars\] > #course-main \{\s*margin-block-end: ([^;]+);/u.exec(footerCss)?.[1];
+    expect(phone).toBe("calc(-1 * var(--course-band-bottom))");
+    expect(footerCss).toMatch(/\.course-app\.course-app\[data-pets-lane\] > #course-main \{\s*margin-block-end: var\(--course-pets-lane\);/u);
+    for (const layout of COURSE_PET_LAYOUTS as readonly { readonly id: string; readonly to?: number; readonly reserved: boolean }[]) expect(layout.reserved, layout.id).toBe((layout.to ?? Infinity) > 767);
+  });
+
   it("hands the pets' layer the data's own floor, keep-outs and controls: the footer line is the one floor", () => {
     expect(COURSE_PET_SURFACES).toBe(plan.floor);
     expect(COURSE_PET_KEEPOUTS.split(", ")).toEqual(plan.keepouts);

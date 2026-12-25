@@ -9,12 +9,6 @@ pub mod standards {
             #[path = "."]
             pub mod any {
                 
-                #[path = "."]
-                pub mod io {
-                    
-                    #[path = "../../../../🚪️io/📥️import/🦀️.rs"]
-                    pub mod import;
-                }
             }
         }
     }

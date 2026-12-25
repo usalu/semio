@@ -2029,6 +2029,11 @@
       "de": "Grenze von {0} vorläufigen Änderungen erreicht, Lauf abgeschlossen"
     },
     {
+      "key": "acceptStalledStep",
+      "en": "Not accepted: the run did not catch up with your latest edit",
+      "de": "Nicht übernommen: Der Lauf hat deine letzte Änderung nicht eingeholt"
+    },
+    {
       "key": "turnRefusedStep",
       "en": "Stopped: a step needs more than the program can do at once",
       "de": "Angehalten: Ein Schritt braucht mehr, als das Programm auf einmal leisten kann"
@@ -2064,6 +2069,10 @@
     {
       "code": 65284,
       "label": "turnRefusedStep"
+    },
+    {
+      "code": 65285,
+      "label": "acceptStalledStep"
     }
   ],
   "templates": [

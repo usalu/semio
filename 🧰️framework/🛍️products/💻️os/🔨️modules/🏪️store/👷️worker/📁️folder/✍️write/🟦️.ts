@@ -11,7 +11,9 @@ import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { discardAtomicHubEdits } from "../../📦️atomic-hub-group/🟦️.ts";
 import { folderBinding, setStatus } from "../../🚦️document-status/🟦️.ts";
 import { atomicHubRows } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
-import { noteFolderImages, writeFolderImages } from "../🫧️images/🟦️.ts";
+import { folderImagePorts, noteFolderImages, writeFolderImages } from "../🫧️images/🟦️.ts";
+import { isBrowserFolderPathV1 } from "../🌐️browser/🟦️.ts";
+import { sharedBrowserFolderV1 } from "../🌐️browser/🗄️indexed-db/🟦️.ts";
 
 /** 🌉️ `fetchWithTimeout` only declares the structural subset every OTHER call site in this file
  * needs (`ok`/`status`/`headers.get`/`json`/`text`) so its own module never requires the ambient
@@ -22,6 +24,21 @@ export type BinaryFetchTimeoutResponse = FetchTimeoutResponse & { arrayBuffer():
 /** ✍️ Folder envelope writes: the envelope URL, the retirement of the held canonical bootstrap mirror and the archive write that every folder lane (watch, config facet, lifecycle) shares. */
 export function folderEnvelopeUrl(binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>, documentId: string): string {
   return `${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${binding.path}`)}&documentId=${encodeURIComponent(documentId)}`;
+}
+
+type FolderBinding = Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>;
+
+/** 🔀️ One folder request, answered by the server's folder route or, under the browser data folder, by browser storage. */
+export async function folderRequest(state: ArtifactState, binding: FolderBinding, init?: Readonly<{ method: "PUT"; headers: Record<string, string>; body: ArrayBuffer }>): Promise<BinaryFetchTimeoutResponse> {
+  const url = folderEnvelopeUrl(binding, state.config.documentId);
+  if (isBrowserFolderPathV1(binding.path)) return (await sharedBrowserFolderV1().request(url, init, state.openClientInstanceId)) as unknown as BinaryFetchTimeoutResponse;
+  return (await fetchWithTimeout(url, init, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
+}
+
+/** 🚨️ The save failure a refused write's status stands for. */
+export function folderWriteFailureCodeV1(error: unknown): "open-elsewhere" | "quota-exceeded" | "folder-write-failed" {
+  const message = error instanceof Error ? error.message : "";
+  return message.endsWith("(423)") ? "open-elsewhere" : message.endsWith("(507)") ? "quota-exceeded" : "folder-write-failed";
 }
 
 export async function retireCurrentFolderCanonicalBootstrapMirror(state: ArtifactState): Promise<void> {
@@ -40,11 +57,7 @@ export async function writeFolder(state: ArtifactState, binding: Extract<Persist
     emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
     return;
   }
-  const response = await fetchWithTimeout(
-    folderEnvelopeUrl(binding, state.config.documentId),
-    { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(bytes) },
-    { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
-  );
+  const response = await folderRequest(state, binding, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(bytes) });
   if (!response.ok) throw new Error(`folder backbone write failed (${response.status})`);
   await response.text();
   state.folderArchive = bytes;
@@ -89,14 +102,14 @@ async function drainArchiveWrites(state: ArtifactState, binding: Extract<Persist
         setStatus(state, { writeFailure: { code: "external-divergence" } });
         return;
       }
-      await writeFolderImages(state, state.docAbort.signal);
+      await writeFolderImages(state, state.docAbort.signal, folderImagePorts(binding.path, state.config.documentId));
       await writeFolder(state, binding, write.archive);
     } catch (error) {
       if (state.closed || state.docAbort.signal.aborted) return;
       console.error("[backbone-worker] folder write failed", state.config.documentId, error);
       queue.failures += 1;
       queue.next ??= write;
-      setStatus(state, { writeFailure: { code: "folder-write-failed" } });
+      setStatus(state, { writeFailure: { code: folderWriteFailureCodeV1(error) } });
       queue.retry = setTimeout(() => {
         queue.retry = null;
         const retained = queue.next;
@@ -168,7 +181,7 @@ export function discardUnsavedEdits(state: ArtifactState): void {
 /** 🔎️ Whether the folder holds an archive other than the one this document last read or wrote: its content changed under unsaved edits, so the write is refused instead of overwriting it. */
 async function folderDivergedFromHeld(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<boolean> {
   const held = state.folderArchive;
-  const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
+  const response = await folderRequest(state, binding);
   if (response.status === 204 || response.status === 404) {
     if (state.folderArchive !== held && state.folderArchive !== null) throw new Error("folder archive changed during preflight");
     state.folderArchive = null;

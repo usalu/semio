@@ -73,7 +73,7 @@ export interface FleetClientV1{
   hasBlob(hash:string,signal?:AbortSignal):Promise<boolean|undefined>;
  putBlob(hash:string,bytes:UploadBlobV1):Promise<boolean>;
   storeBlob(hash:string,bytes:UploadBlobV1,signal?:AbortSignal):Promise<FleetVerdictV1>;
- putResult(key:string,bytes:Uint8Array,slot:string):Promise<boolean|"diverged"|"stale">;
+ putResult(key:string,bytes:Uint8Array,slot:string,signal?:AbortSignal):Promise<boolean|"diverged"|"stale">;
   storeResult(key:string,bytes:Uint8Array,slot:string,signal?:AbortSignal):Promise<FleetVerdictV1>;
  claim(key:string,owner:string,ttlMilliseconds:number,expectedMilliseconds?:number):Promise<FleetClaimV1>;
   renew(key:string,owner:string,ttlMilliseconds:number,signal?:AbortSignal):Promise<"granted"|"lost"|"fault">;
@@ -189,8 +189,8 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   storeBlob,
   async putBlob(hash,bytes){return await storeBlob(hash,bytes)==="stored";},
   storeResult,
-  async putResult(key,bytes,slot){
-   const verdict=await storeResult(key,bytes,slot);
+  async putResult(key,bytes,slot,signal){
+   const verdict=await storeResult(key,bytes,slot,signal);
    return verdict==="diverged"||verdict==="stale"?verdict:verdict==="stored";
   },
   async claim(key,owner,ttlMilliseconds,expectedMilliseconds){

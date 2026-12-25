@@ -149,7 +149,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         if let Some(fault) = tool_transaction_shape_fault(verb, transaction.as_ref(), transaction_phase, !child_emits.is_empty(), !artifact_mutations.is_empty(), artifact_mutations.iter().any(Mutation::may_emit_foreign_steps)) {
             return Err(fault);
         }
-        let effects = self.child_composition.keep_load_effects(&*self.stores, effects).await?;
+        let effects = self.child_composition.keep_load_effects(&*self.stores, effects, verb).await?;
         debug_assert!(extension_invocations.is_empty(), "mint_extension_invocations drains the lane before destructuring");
 
         if !tasks.is_empty() {
@@ -354,8 +354,13 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         for (reference, entry) in child_refs.iter().zip(self.child_composition.children.entries_mut_physical()) {
             members.push((reference, &mut entry.member));
         }
+        let held = self.stores.store.hold_announcements();
         let report = if action == "undo" { CompositionCoordinator::undo_group(&parent_ref, &mut *self.stores.store, &mut members, group_id, identity).await } else { CompositionCoordinator::redo_group(&parent_ref, &mut *self.stores.store, &mut members, group_id, identity).await };
         drop(members);
+        let recorded = self.child_composition.publish_member_history(&mut *self.stores, &report.undone).await;
+        self.stores.store.release_announcements(held).map_err(|error| error.into_fault())?;
+        let _queued = self.stores.store.flush_outbound().await;
+        recorded?;
         self.history.invalidate_cache();
         for (reference, _) in report.undone.iter().filter(|(reference, _)| reference.artifact_id != parent_id) {
             let Some(key) = self.child_composition.children.keyed_entries().find(|(_, entry)| entry.reference.artifact_id == reference.artifact_id).map(|(key, _)| key.to_key()) else {
@@ -513,8 +518,9 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             self.child_composition.register_child(&mut *self.stores, slot, child_id, target.dialect, member, identity).await.map_err(|error| error.fault)?;
         }
 
-        let announced_lanes: Vec<(String, String)> = child_emits.iter().filter(|child_emit| !child_emit.ops.is_empty()).map(|child_emit| (child_emit.slot.clone(), child_emit.child_id.clone())).collect();
-        self.child_composition.announce_member_tail_edits(&mut *self.stores, &announced_lanes).await?;
+        let shares = child_emits.iter().map(|child_emit| (protocol::MemberEvent { owner: child_emit.owner.clone(), slot: child_emit.slot.clone(), child_id: child_emit.child_id.clone(), genesis: child_emit.genesis.as_ref().map(|genesis| genesis.initial_pack.clone()), ..Default::default() }, !child_emit.ops.is_empty())).collect();
+        self.child_composition.publish_member_events(&mut *self.stores, shares).await?;
+        let _queued = self.stores.store.flush_outbound().await;
 
         let invocation_id = InvocationId(receipt.invocation_id.clone());
         let mut member_edits: Vec<EditRef> = Vec::with_capacity(receipt.member_edits.len());

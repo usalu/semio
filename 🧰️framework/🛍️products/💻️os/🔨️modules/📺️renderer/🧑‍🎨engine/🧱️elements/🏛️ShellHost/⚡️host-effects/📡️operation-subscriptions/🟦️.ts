@@ -1,6 +1,7 @@
 /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
  *
  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
+import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
 import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
 import { useEffect } from "../../../⚛️react-port/🟦️.ts";
@@ -147,6 +148,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
       }));
       const app = loaded?.manifest.apps.find(candidate => candidate.id === instance.appId);
       disposers.push(plugin.subscribeOperationFaults(instance.instanceId, error => {
+        if (backgroundWorkOvertakenV1(error.fault.code)) { console.debug(`[os-shell] background work overtaken by a newer document: ${error.fault.message}`); return; }
         const notice = settledFaultNoticeV1(error.fault, app, uiTerminologyRef.current);
         showTransientNoticeRef.current(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
       }));

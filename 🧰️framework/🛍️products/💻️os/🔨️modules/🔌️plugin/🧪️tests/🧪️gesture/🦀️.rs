@@ -44,12 +44,16 @@ use semio_plugin_time_travel as time_travel;
 use semio_framework::*;
 use semio_framework_tool_machine::{GesturePhase, GestureState, GestureTool, ToolAbortReason, ToolRefusal, ToolStep};
 
+#[cfg(test)]
+#[path = "✊️tool-run-live-edits/🦀️.rs"]
+mod tool_run_live_edits;
+
 fn gesture_bank()->(semio_framework_value::retained_clone::RetainedCloneGrant,semio_framework_value_testing_effect_bank::EffectBank){
  use semio_framework_value::{retained_clone::RetainedCloneGrant,shared_issuance::SealedShared};
  let grant=RetainedCloneGrant{maximum_items:4,maximum_copy_bytes:4096,maximum_capacity_bytes:4*SealedShared::<GestureSlot<TestMutation>>::birth_bytes(),maximum_depth:4,..Default::default()};
  (grant,semio_framework_value_testing_effect_bank::EffectBank::new(semio_framework_value_testing_effect_bank::Wallet::new(grant,1024)))
 }
-fn admit_gesture(app:&mut ToyApp,operation:u64,base:&[u8;32],meta:&ActionMeta)->Result<GestureCapture<TestMutation>,Fault>{
+fn admit_gesture<A:ArtifactApp<Mutation=TestMutation>,M:semio_os_kernel::ReferenceSpaceMember+semio_os_kernel::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,operation:u64,base:&[u8;32],meta:&ActionMeta)->Result<GestureCapture<TestMutation>,Fault>{
  use semio_framework_value::{RetainedWorkOutcome,RetainedWorkPoll};
  let(grant,mut bank)=gesture_bank();
  let(poll,_)=bank.run(grant,1024,|effect|{let result=app.render_ctx().admit_gesture_slot(operation,base,meta,effect).map(|(capture,_)|capture);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})});

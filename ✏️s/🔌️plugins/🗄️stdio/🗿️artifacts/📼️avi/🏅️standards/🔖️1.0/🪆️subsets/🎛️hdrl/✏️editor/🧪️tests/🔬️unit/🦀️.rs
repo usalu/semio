@@ -181,3 +181,9 @@ async fn cut_range_plans_one_removal_run_at_a_stable_index_and_refuses_everythin
     }
     assert_eq!(cut_frames_command().id, CUT_FRAMES_ACTION_ID);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<AviEditor>>(create_avi_editor).await;
+}

@@ -65,6 +65,8 @@ export type AppToolDefinition = Omit<GeneratedToolDefinition, "iconId"> & { read
 export type AppCommandDefinition = Omit<GeneratedCommandDefinition, "iconId"> & { readonly iconId?: IconName };
 export type AppWindowKindDefinition = Omit<GeneratedWindowKindDefinition, "iconId"> & { readonly iconId: IconName };
 export type AppDefinition = Omit<GeneratedAppDefinition, "defaultLayout" | "namedLayouts" | "iconId" | "tutorials" | "faultNotices"> & {
+  /** 🧭️ The app's scope declarations; `windowCatalogue` makes its windows' Actions panels show the published catalogue. */
+  readonly scopes?: { readonly windowCatalogue?: boolean };
   /** 📢️ The app's published fault notices, each label the full terminology × locale matrix (design §20.12). */
   readonly faultNotices: readonly FaultNoticeDefinition[];
   readonly defaultLayout?: WindowLayout;

@@ -44,7 +44,7 @@ fn tool_window_bodies() -> Vec<String> {
 pub fn checked() -> UiDirtyScope {
     UiDirtyScope::Partial {
         window_bodies: vec![schedule::BODY_KEY.to_string()],
-        panel_bodies: [diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, properties::BODY_KEY, families::BODY_KEY].map(String::from).to_vec(),
+        panel_bodies: [outliner_panel::BODY_KEY, diagnostics::BODY_KEY, coordination::CLASHES_KEY, coordination::RULES_KEY, properties::BODY_KEY, families::BODY_KEY].map(String::from).to_vec(),
         utilities: false,
         tools: false,
         engagements: true,

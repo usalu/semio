@@ -12,7 +12,7 @@ pub mod seed;
 pub mod slot;
 
 #[derive(semio_framework_value::RetireOwned)]
-pub struct ToolRunPresentationBody{pub tool_id:SealedShared<String>,pub progress:ToolRunProgress,pub provenance:ToolRunEntityProvenance,pub payload:Option<SealedShared<semio_framework_tool_run::payload_stream::ToolRunPayloadStream>>}
+pub struct ToolRunPresentationBody{pub tool_id:SealedShared<String>,pub progress:ToolRunProgress,pub provenance:ToolRunEntityProvenance,pub payload:Option<SealedShared<semio_framework_tool_run::payload_stream::ToolRunPayloadStream>>,pub assembling:Option<SealedShared<semio_framework_tool_run::payload_stream::ToolRunPayloadStream>>}
 #[derive(semio_framework_value::RetireOwned)]
 pub struct ToolRunPresentation{body:SealedShared<ToolRunPresentationBody>}
 #[derive(Clone,Copy)]
@@ -45,7 +45,7 @@ impl ToolRunPresentation{
     let provisional_entities = if state.is_terminal() { &*EMPTY_ENTITIES } else { body.provenance.entities() };
     let payload = match state {
         ToolRunState::Aborted | ToolRunState::Faulted => None,
-        _ => body.payload.as_ref().and_then(|payload| payload.get().borrowed_view(identity)),
+        _ => body.payload.as_ref().or(body.assembling.as_ref()).and_then(|payload| payload.get().borrowed_run_view(identity.id)),
     };
     ToolRunView { tool_id: body.tool_id.get(), identity, state, provisional_entities, progress: &body.progress, payload }
  }

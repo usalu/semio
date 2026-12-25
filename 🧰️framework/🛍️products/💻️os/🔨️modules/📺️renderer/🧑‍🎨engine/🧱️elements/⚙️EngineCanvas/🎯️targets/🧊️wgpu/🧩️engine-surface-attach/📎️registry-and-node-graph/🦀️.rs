@@ -260,6 +260,26 @@ fn node_graph_apply_hover(engine: &mut NodeGraphEngine, ports: &FlowPortAddresse
     }
 }
 
+/// 🏷️ Installs a flow scene's marks, port targets translated to the engine's channel codes, and its opted-in rows.
+fn node_graph_apply_declarations(dag: &mut flow::dag::DagHost, ports: &FlowPortAddresses, graph: &semio_ui_declaration::ui::NodeGraphScene) -> bool {
+    dag.pointer.drop_rows = if graph.editable != Some(false) { drop_rows(graph.capabilities_json.as_deref()) } else { Default::default() };
+    let engine_target = |target: &str| {
+        let (widget, port) = target.split_once('@')?;
+        let (code, _) = ports.raw(widget, port).or_else(|| ports.raw(widget, target))?;
+        Some(format!("{widget}@{code}"))
+    };
+    let mut marks = serde_json::to_value(&graph.marks).unwrap_or_default();
+    for mark in marks.as_array_mut().into_iter().flatten() {
+        if let Some(target) = mark.get("target").and_then(Value::as_str).and_then(engine_target) {
+            mark["target"] = Value::String(target);
+        }
+    }
+    let marks = flow::dag::DagMarks::from_json(&marks.to_string());
+    let changed = dag.paint.marks != marks;
+    dag.set_marks(marks);
+    changed
+}
+
 /// 🎯️ Restores scene selection by its declared graph granularity.
 fn node_graph_apply_selection(engine: &mut NodeGraphEngine, ports: &FlowPortAddresses, granularity: &str, selection: &[String]) {
     let domains = match granularity {
@@ -355,6 +375,9 @@ pub(super) fn sync_node_graph_engine(engine: &mut NodeGraphEngine, cache: &mut N
         }
     }
     cache.editable = graph.editable.unwrap_or(true);
+    if let NodeGraphEngine::Flow(host) = engine {
+        changed |= node_graph_apply_declarations(&mut host.dag, &cache.flow_ports, graph);
+    }
     cache.evaluation = graph_evaluation(graph.capabilities_json.as_deref(), graph.status_json.as_deref());
     cache.provisional = provisional_nodes(graph.capabilities_json.as_deref());
     let selection_moved = cache.selection.as_ref() != Some(&graph.selection);

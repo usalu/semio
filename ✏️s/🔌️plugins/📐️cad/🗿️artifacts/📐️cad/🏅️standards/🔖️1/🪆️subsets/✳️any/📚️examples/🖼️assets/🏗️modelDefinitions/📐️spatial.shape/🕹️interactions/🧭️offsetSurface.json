@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "feature.offsetSurface",
   "version": "1.0.0",
-  "label": {"native": {"en": "OffsetSurface", "de": "Fläche versetzen"}, "reuse": {"en": "OffsetSurface", "de": "Fläche versetzen"}},
+  "label": {"native": {"en": "Offset Surface", "de": "Fläche versetzen"}, "reuse": {"en": "Offset Surface", "de": "Fläche versetzen"}},
   "key": "o",
   "produces": {"typology": "spatial.shape.feature.offset-surface"},
   "definitions": [

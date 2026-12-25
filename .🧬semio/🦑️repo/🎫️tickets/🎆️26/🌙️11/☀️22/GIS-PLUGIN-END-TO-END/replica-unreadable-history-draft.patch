@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -489,7 +489,13 @@
+                     _ if fs::symlink_metadata(self.settings.worktree.join(".git")).is_err() => None,
+                     Some(None) => {
+                         let touched = touched_paths.get_or_insert_with(|| committed_paths(&Process, &self.settings.worktree, &ancestry_policy().refs, std::time::Duration::from_millis(blind_put_policy("replayTimeoutMilliseconds")), &|| false));
+-                        match touched { Err(Committed::NoGit) => None, Err(_) => { report.retry.push(path.clone()); continue; } Ok(set) if !set.contains(path.as_str()) => None, Ok(_) => Some(None) }
++                        match touched {
++                            Err(Committed::NoGit) => None,
++                            Err(_) if !history::journal_readable(&self.settings.store) || history::path_journal(&self.settings.store, &mut path_history, path).1.is_some_and(|newest| newest.sha256 != sha256 && hlc_origin(&newest.hlc) != self.settings.origin) => { report.retry.push(path.clone()); continue; }
++                            Err(_) => None,
++                            Ok(set) if !set.contains(path.as_str()) => None,
++                            Ok(_) => Some(None),
++                        }
+                     }
+                     other => other,
+                 };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -5463,6 +5463,25 @@
+     assert_eq!(sent, vec![Some(semio_framework_hash::sha256_hex(b"newer work\n")[..8].to_owned())], "a deliberate restore on the applied head names the head as its base");
+ }
+ 
++#[test]
++fn a_new_file_publishes_while_the_committed_history_cannot_be_read_and_nothing_of_another_origin_is_overwritten() {
++    let cases: Value = serde_json::from_str(include_str!("🆕️unreadable-history.json")).unwrap();
++    for case in cases["cases"].as_array().unwrap() {
++        let (store, time, sc, mut c) = replay_world();
++        put(&sc.worktree, "kept/file.txt", "kept\n", 1_600_000_000);
++        git_in(&sc.worktree, &["add", "-A"]);
++        git_in(&sc.worktree, &["commit", "-q", "-m", "tree"]);
++        let tree = std::process::Command::new("git").args(["rev-parse", "HEAD:kept"]).current_dir(&sc.worktree).output().unwrap();
++        let tree = String::from_utf8(tree.stdout).unwrap();
++        let (fan, rest) = tree.trim().split_at(2);
++        fs::remove_file(sc.worktree.join(".git").join("objects").join(fan).join(rest)).unwrap();
++        let path = case["path"].as_str().unwrap();
++        put(&sc.worktree, path, case["content"].as_str().unwrap(), time.get() / 1_000 + 1);
++        c.publish_paths(&[path.to_owned()]).unwrap();
++        assert_eq!(sent_of(&store, "c", path).len() as u64, case["published"].as_u64().unwrap(), "{}", case["name"]);
++    }
++}
++
+ fn sent_head(store: &Path) -> (String, String, u64) {
+     let directory = store.join("v1").join("origins").join("a").join("segments");
+     for segment in fs::read_dir(directory).into_iter().flatten().flatten() {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🆕️unreadable-history.json
+@@ -0,0 +1,6 @@
++{
++  "cases": [
++    { "name": "a created file in a created folder", "path": "made/now/new.rs", "content": "fn new() {}\n", "published": 1 },
++    { "name": "a file over the head of another origin stays held", "path": "x.ts", "content": "an old committed version\n", "published": 0 }
++  ]
++}

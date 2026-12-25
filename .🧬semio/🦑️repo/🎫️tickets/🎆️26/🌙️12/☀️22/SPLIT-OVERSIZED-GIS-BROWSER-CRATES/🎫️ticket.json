@@ -1,0 +1,19 @@
+{
+  "title": "Split Oversized GIS Browser Crates",
+  "emoji": "✂️",
+  "status": "open",
+  "description": "Prepare, in a stage folder, splits for Rust crates in the GIS2D and GIS3D browser build that exceed the 262144-byte source boundary, measured with the rule's own code, without compiling.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-GIS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 22:17:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Prepare, in a stage folder, splits for Rust crates in the GIS2D and GIS3D browser build that exceed the 262144-byte source boundary, measured with the rule's own code, without compiling.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

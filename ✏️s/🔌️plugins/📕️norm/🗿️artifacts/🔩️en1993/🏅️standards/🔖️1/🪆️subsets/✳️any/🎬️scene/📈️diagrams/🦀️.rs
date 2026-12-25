@@ -10,7 +10,7 @@ extern crate semio_s_artifact_norm_en1993_scene_members_projection as projection
 
 use checks::{part_1_1, part_1_2, part_1_9, AnnexParams};
 use model::{En1993Snapshot, FatigueDetail, FireExposure, SteelJoint, SteelMaterial, SteelMember, SteelSection};
-use norm::{AnnexChoice, CheckReport, CheckResult};
+use norm::{AnnexChoice, CheckReport, CheckResult, UnitId};
 use projection::{detail_sketches, fatigue_views};
 use scene::diagram_kit::{curves, interaction_polygon, sn_curves, Xy};
 use scene::projection_kit::diagram_parts::{column, stroke, axis};
@@ -332,7 +332,7 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_a,cr", "Kritisch θ_a,cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
             Series::Limit { id: "rating".into(), label: loc(&format!("Rating R{minutes:.0}"), &format!("Feuerwiderstand R{minutes:.0}")), axis: AxisRef::X, value: minutes, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) },
         ],
-        markers: vec![Marker { id: "steel-at-rating".into(), at: Vec2::new(minutes, theta_end), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("θ_a = {theta_end:.0} °C at R{minutes:.0}"), &format!("θ_a = {theta_end:.0} °C bei R{minutes:.0}")), utilisation: Some(theta_end / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: "steel-at-rating".into(), at: Vec2::new(minutes, theta_end), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("θ_a = {theta_end:.0} °C at R{minutes:.0}"), &format!("θ_a = {theta_end:.0} °C bei R{minutes:.0}")), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
@@ -358,7 +358,7 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
     let utilisation = {
         let curve: Vec<Xy> = history.iter().step_by(6).map(|(t, theta)| [t / 60.0, (exposure.mu0 / part_1_2::k_y_theta(*theta).max(1e-3)).min(UTILISATION_CAP)]).collect();
         let failure = checks::clauses::fatigue_fire::time_to_temperature(&history, theta_cr).map(|t| t / 60.0);
-        let mut markers = vec![Marker { id: "utilisation-at-rating".into(), at: Vec2::new(minutes, (exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)).min(UTILISATION_CAP)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("μ0/k_y,θ = {:.2} at R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)), &format!("μ0/k_y,θ = {:.2} bei R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3))), utilisation: Some(theta_end / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: None }];
+        let mut markers = vec![Marker { id: "utilisation-at-rating".into(), at: Vec2::new(minutes, (exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)).min(UTILISATION_CAP)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("μ0/k_y,θ = {:.2} at R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)), &format!("μ0/k_y,θ = {:.2} bei R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3))), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }];
         if let Some(t) = failure {
             markers.push(Marker { id: "critical-time".into(), at: Vec2::new(t, 1.0), shape: MarkerShape::Diamond, tone: utilisation_tone(minutes / t.max(1e-9)), label: loc(&format!("θ_a,cr reached after {t:.1} min"), &format!("θ_a,cr erreicht nach {t:.1} min")), utilisation: Some(minutes / t.max(1e-9)), bound_check: check.map(|c| c.id.clone()), binding: None });
         }

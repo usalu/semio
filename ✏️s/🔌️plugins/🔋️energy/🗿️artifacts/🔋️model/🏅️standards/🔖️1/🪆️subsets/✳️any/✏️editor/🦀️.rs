@@ -48,6 +48,7 @@ extern crate semio_s_artifact_energy_model_mut_glazing as glazing_mutations;
 extern crate semio_s_artifact_energy_model_mut_material as material_mutations;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_mut_model as model_mutations;
+extern crate semio_s_artifact_energy_model_mut_model_weather as model_weather_mutations;
 extern crate semio_s_artifact_energy_model_mut_model_simulation as model_simulation_mutations;
 extern crate semio_s_artifact_energy_model_mutations as mutations;
 extern crate semio_s_artifact_energy_model_mut_run as run_mutations;
@@ -73,17 +74,19 @@ extern crate semio_s_artifact_energy_model_mut_surface as surface_mutations;
 extern crate semio_s_artifact_energy_model_mut_surface_properties as surface_properties_mutations;
 extern crate semio_s_artifact_energy_model_mut_thermostat as thermostat_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer as window_layer_mutations;
+extern crate semio_s_artifact_energy_model_mut_window_layer_gas as window_layer_gas_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer_optics as window_layer_optics_mutations;
 extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_layer_optics_visible_mutations;
 extern crate semio_s_artifact_energy_model_mut_zone as zone_mutations;
 
-use crate::editor_commands::{ASSIGN_SURFACE_CONSTRUCTION_ACTION_ID, CREATE_SURFACE_ACTION_ID, CREATE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, DELETE_ZONE_ACTION_ID, ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS, ENERGY_MODEL_RETAINED_TOOL_IDS, EnergyModelEditorCommand, RENAME_ZONE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, SET_CELL_ACTION_ID, SET_CONSTRUCTION_PROPERTY_ACTION_ID, SET_FENESTRATION_PROPERTY_ACTION_ID, SET_GAS_MATERIAL_PROPERTY_ACTION_ID, SET_LOAD_PROPERTY_ACTION_ID, SET_SHADING_PROPERTY_ACTION_ID, SET_HVAC_PROPERTY_ACTION_ID, SET_SPACE_PROPERTY_ACTION_ID, SET_GLAZING_MATERIAL_PROPERTY_ACTION_ID, SET_MATERIAL_PROPERTY_ACTION_ID, SET_NODE_ACTION_ID, SET_RUN_PERIOD_ACTION_ID, SET_SITE_ACTION_ID, SET_SURFACE_PROPERTY_ACTION_ID, SET_THERMOSTAT_SETPOINTS_ACTION_ID, SET_ZONE_PROPERTY_ACTION_ID, inspector_action_definitions};
+use crate::editor_commands::{localized, refusal, ASSIGN_SURFACE_CONSTRUCTION_ACTION_ID, CREATE_SURFACE_ACTION_ID, CREATE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, DELETE_ZONE_ACTION_ID, ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS, ENERGY_MODEL_RETAINED_TOOL_IDS, EnergyModelEditorCommand, RENAME_ZONE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, SET_CELL_ACTION_ID, SET_CONSTRUCTION_PROPERTY_ACTION_ID, SET_FENESTRATION_PROPERTY_ACTION_ID, SET_GAS_MATERIAL_PROPERTY_ACTION_ID, SET_LOAD_PROPERTY_ACTION_ID, SET_SHADING_PROPERTY_ACTION_ID, SET_HVAC_PROPERTY_ACTION_ID, SET_SPACE_PROPERTY_ACTION_ID, SET_GLAZING_MATERIAL_PROPERTY_ACTION_ID, SET_MATERIAL_PROPERTY_ACTION_ID, SET_NODE_ACTION_ID, SET_RUN_PERIOD_ACTION_ID, SET_SITE_ACTION_ID, SET_SURFACE_PROPERTY_ACTION_ID, SET_THERMOSTAT_SETPOINTS_ACTION_ID, SET_ZONE_PROPERTY_ACTION_ID, inspector_action_definitions};
 use crate::editor_config::{ChangeResultField, ChangeSimulationSettings, EnergyModelConfig, EnergyModelConfigMutation};
 use crate::editor_edit::tools;
 use crate::editor_interaction::{EnergyModelInteractionSnapshot, ENERGY_MODEL_INTERACTION_DOMAIN};
 use crate::editor_panels::artifact as artifact_panel;
 use crate::editor_panels::inspection as inspection_panel;
-use crate::editor_edit::windows::{model as model_window, simulation, structure, zones};
+use crate::editor_edit::windows::{model as model_window, results as results_window, simulation, structure, zones};
+use semio_s_plugin_energy_engine_results::ledger as results_ledger;
 use crate::session::EnergySimulationRunJob;
 use crate::model::{EntityId, Material, OutsideBoundary, SurfaceClass, Zone};
 use crate::schedule::ScheduleId;
@@ -143,6 +146,9 @@ use store_preparation::*;
 
 #[path = "🔀️file-transfer/🦀️.rs"]
 pub mod file_transfer;
+
+#[path = "🧵️gesture-reduce/🦀️.rs"]
+mod gesture_reduce;
 
 #[path = "🖥️editor-impl/🦀️.rs"]
 mod editor_impl;

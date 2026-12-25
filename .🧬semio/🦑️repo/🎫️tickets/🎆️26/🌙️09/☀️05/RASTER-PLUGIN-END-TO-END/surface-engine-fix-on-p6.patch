@@ -1,0 +1,91 @@
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 👣️ A retouch stroke in flight: the released kernels run on a copy of the layer's pixels, and that copy stands in the
+ //! layer's image buffer, so the compositor draws it with every blend mode, mask and group of the stack.
+ use super::super::{LayerNode,RasterHost};
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+ use semio_framework_surface_paint_stroke::held_previews::patch::{Patch,PatchBlend,PatchPixels};
+ use semio_framework_surface_paint_stroke::EditParams;
+ use semio_framework_pixels::RasterImage as PixelImage;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+@@ -4,6 +4,7 @@
+ //! holds the patched view while the picture itself is kept aside. A preview never outlives its stroke: a failed edit is
+ //! sent once more (`📮️resend`), and what is lost for good drops its preview and is counted for the shell to tell.
+ use super::super::{LayerNode,RasterHost};
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+ use semio_framework_surface_paint_stroke::held_previews::{patch::{Gradient,Patch,PatchPixels},Held,HeldPreviews,LayerPicture};
+ use semio_framework_surface_paint_stroke::live_stroke::LiveStroke;
+ use semio_framework_surface_paint_stroke::resend::{Resends,Style};
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -8,6 +8,7 @@
+ //! edit — never cancels it.
+ use super::{affine_from_json,rollover_stroke,Affine,LayerNode,MaskState,Point,RasterHost,STROKE_POINT_CAP};
+ use std::sync::atomic::{AtomicU64,Ordering};
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+ use semio_framework_surface_paint_stroke::{compaction,live_stroke,EditParams,PaintEditCommand,PaintTarget};
+ 
+ #[path = "👣️retouch-preview/🦀️.rs"]
+@@ -89,7 +90,7 @@
+ }
+ 
+ /// 🔁️ The inverse of a pixel grid placement, `None` when it is degenerate.
+-fn inverted(matrix:Affine)->Option<Affine>{
++pub(super) fn inverted(matrix:Affine)->Option<Affine>{
+     let [a,b,c,d,e,f]=matrix.as_coeffs();let determinant=a*d-b*c;
+     (determinant.is_finite()&&determinant.abs()>=1e-12).then(||Affine::new([d/determinant,-b/determinant,-c/determinant,a/determinant,(c*f-d*e)/determinant,(b*e-a*f)/determinant]))
+ }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! vocabulary and pure functions are the `semio-framework-surface-paint-pixel-keys` crate.
+ use super::{cursor_announcement, gradient_announcement, keyboard_camera_step, keyboard_marquee, keyboard_stamp_path, source_announcement, step_keyboard_cursor};
+ use super::{gesture, Affine, Point, PaintTarget, PixelCursor, PixelExtent, PixelKeyInput, PixelKeyOutcome, PixelKeyTool, PixelMarquee, RasterHost};
++use semio_framework_surface_paint_stroke::{EditParams,PaintEditCommand};
+ 
+ const REPEAT_STRIDE: u32 = 8;
+ const CAMERA_SCREEN_STRIDE: f64 = 40.0;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs
+@@ -88,7 +88,7 @@
+         let tool = stroke_tool(&self.active_utility).filter(|tool| *tool != "gradient")?;
+         let from = self.stroke_end(tool)?;
+         let (placement, _) = gesture::target(self, &self.document.layers, self.selected_ids.first()?, Affine::IDENTITY, true)?;
+-        let to = placement.inverse() * self.pixel_tools.hover?;
++        let to = gesture::inverted(placement)? * self.pixel_tools.hover?;
+         Some((from, [to.x, to.y]))
+     }
+ 
+@@ -161,8 +161,8 @@
+         if let (Some(from), Some(start)) = (from, start) {
+             let mut end = world;
+             if matches!(gesture.command.params, EditParams::Retouch { .. }) {
+-                if let Some((placement, _)) = gesture::target(self, &self.document.layers, &gesture.command.layer_id, Affine::IDENTITY, false) {
+-                    let local = placement.inverse() * end;
++                if let Some((placement, back)) = gesture::target(self, &self.document.layers, &gesture.command.layer_id, Affine::IDENTITY, false).and_then(|(placement, _)| Some((placement, gesture::inverted(placement)?))) {
++                    let local = back * end;
+                     let [x, y] = gesture::straight_retouch_end(from, [local.x, local.y], f64::from(self.brush_size));
+                     end = placement * Point::new(x, y);
+                 }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs
+@@ -107,7 +107,7 @@
+     /// While Ctrl or Cmd is held nothing snaps.
+     pub fn snapper(&self, exclude: &[String]) -> Snapper {
+         let aids = &self.view_aids;
+-        if !aids.settings.snapping || self.transform.modifiers.ctrl {
++        if !aids.settings.snapping || self.transform.modifiers().ctrl {
+             return Snapper::off();
+         }
+         let mut layers = Vec::new();
+@@ -140,7 +140,7 @@
+         let mut snapper = self.snapper(&[]);
+         if let Some(index) = drag.index {
+             let guides: Vec<Guide> = self.view_aids.guides.iter().enumerate().filter(|(at, _)| *at != index).map(|(_, guide)| *guide).collect();
+-            if self.view_aids.settings.snapping && !self.transform.modifiers.ctrl {
++            if self.view_aids.settings.snapping && !self.transform.modifiers().ctrl {
+                 let mut layers = Vec::new();
+                 layer_boxes(&self.document.layers, Affine::IDENTITY, &[], &mut layers);
+                 snapper = Snapper::new(&SnapScene { canvas: self.view_aids.canvas, guides: &guides, layers: &layers, grid: self.view_aids.settings.grid.then(|| f64::from(self.view_aids.settings.grid_spacing)) }, self.camera.zoom);

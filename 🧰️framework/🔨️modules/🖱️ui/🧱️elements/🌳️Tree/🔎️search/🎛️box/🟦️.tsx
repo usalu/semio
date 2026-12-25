@@ -31,7 +31,7 @@ export function TreeSearchBox({ query, hits, onChange, onEnterRows }: { readonly
           }
         }}
       />
-      <div role="status" aria-live="polite" className="sr-only">
+      <div role="status" aria-live="polite" data-slot="tree-search-status" className={hits === 0 && query.trim() !== "" ? "px-single pt-single text-xs" : "sr-only"}>
         {query.trim() === "" || hits === undefined ? "" : hits === 0 ? none : count({ count: hits })}
       </div>
     </div>

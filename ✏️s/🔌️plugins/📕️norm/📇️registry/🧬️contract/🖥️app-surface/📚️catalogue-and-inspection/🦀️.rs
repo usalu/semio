@@ -89,6 +89,7 @@ pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSe
         Realisation::Data(_) => CatalogueCell::localized("Data", "Daten"),
         Realisation::DesignCase(_) => CatalogueCell::localized("Design case", "Bemessungsfall"),
         Realisation::NotModelled(_) => CatalogueCell::localized("Not modelled", "Nicht modelliert"),
+        Realisation::OutOfScope { .. } => CatalogueCell::localized("Out of scope", "Außerhalb des Geltungsbereichs"),
     };
     let columns = vec![
         CatalogueColumn { id: "id", label_en: "Spec id", label_de: "Spezifikations-Id", unit: None },
@@ -118,6 +119,7 @@ pub fn spec_trace_section_tables(trace: &SpecTraceTable, sections: &[SpecTraceSe
                         Realisation::DesignCase(entry) => CatalogueCell::DesignCase(entry),
                         Realisation::NotModelled(reason) => CatalogueCell::Unmodelled(reason),
                         Realisation::Data(path) => CatalogueCell::text(path),
+                        Realisation::OutOfScope { edition, reason, .. } => CatalogueCell::localized(format!("{edition} · {}", reason.en), format!("{edition} · {}", reason.de)),
                     },
                     CatalogueCell::SpecDescription { en: item.description.en, de: item.description.de },
                 ],

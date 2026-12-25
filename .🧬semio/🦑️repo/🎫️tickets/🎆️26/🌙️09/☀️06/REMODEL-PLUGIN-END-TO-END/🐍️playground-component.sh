@@ -16,7 +16,7 @@ if [ "$SEMIO_PLAYGROUND_REFRESH" != off ]; then python3 "$ticket/🐍️playgrou
 python3 -I "$ticket/🐍️playground-crates.py" "$copy" || exit 3
 cd "$copy" || exit 2
 export PATH="$(dirname "$bun"):$PATH" SEMIO_WORKSPACE_ROOT="$copy" BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 SEMIO_LANGUAGE=en
-export SEMIO_UNIT_CACHE_REMOTE=off SEMIO_FLEET_FETCH=off SEMIO_REPO_SELF_REINSTALL=off SEMIO_MACHINE_STATE_DIRECTORY=/Volumes/SemioBuild/state
+export SEMIO_UNIT_CACHE_REMOTE=off SEMIO_FLEET_FETCH=off SEMIO_OFFLOAD=never SEMIO_REPO_SELF_REINSTALL=off SEMIO_MACHINE_STATE_DIRECTORY=/Volumes/SemioBuild/state
 . "$ticket/🐍️build-store.sh"
 # 🔬️ SEMIO_PLUGIN_SYMBOLS=1 would keep function names, but the compiler-argument policy still refuses its `-C strip=none`, so it is off.
 export SEMIO_PLUGIN_SYMBOLS="${SEMIO_PLUGIN_SYMBOLS:-0}"

@@ -239,6 +239,7 @@ mod archive_stall_policy_laws{
         let ceilings=&cases()["ceilings"];
         assert_eq!(DOCUMENT_ARCHIVE_WAIT_CEILING_US,ceilings["waitUs"].as_u64().unwrap());
         assert_eq!(DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS,ceilings["waitPolls"].as_u64().unwrap());
+        assert_eq!(semio_plugin_document_media::STALL_WAIT_CREDIT_US,ceilings["creditUs"].as_u64().unwrap());
         let mut tracker=ArchiveStallTracker::default();
         for poll in 1..DOCUMENT_ARCHIVE_WAIT_CEILING_POLLS{assert!(!tracker.observe_poll(Some(1),7,true).expired,"poll {poll}")}
         assert!(!tracker.observe_poll(Some(1),8,true).expired,"a changed `completed` restarts the count");

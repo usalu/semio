@@ -162,7 +162,11 @@ pub fn publish_world3d_terrain_edit(plan: &WorldInteractionPlan, action: WorldFl
     builder.string(Some("surfaceId"), surface)?;
     builder.string(Some("operation"), operation)?;
     for (field, value) in fields.into_iter().zip(action.numbers) {
-        builder.integer(Some(field), value as i64)?;
+        if field == "value" {
+            builder.number(Some(field), value)?;
+        } else {
+            builder.integer(Some(field), value as i64)?;
+        }
     }
     if samples.len() > 1 {
         builder.begin_array(Some(stroke_key))?;

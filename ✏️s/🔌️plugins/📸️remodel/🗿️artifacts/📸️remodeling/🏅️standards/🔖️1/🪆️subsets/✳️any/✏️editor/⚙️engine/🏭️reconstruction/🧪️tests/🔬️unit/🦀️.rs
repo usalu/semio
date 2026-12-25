@@ -18,6 +18,9 @@ mod orbit_diagnostics;
 #[path = "📷️uncalibrated-orbit/🦀️.rs"]
 mod uncalibrated_orbit;
 
+#[path = "🎥️mixed-cameras/🦀️.rs"]
+mod mixed_cameras;
+
 #[path = "🧠️memory-budget/🦀️.rs"]
 mod memory_budget;
 
@@ -27,3 +30,6 @@ use dense_replay::*;
 
 #[path = "🏎️sparse-speed/🦀️.rs"]
 mod sparse_speed;
+
+#[path = "🌆️realistic-capture/🦀️.rs"]
+mod realistic_capture;

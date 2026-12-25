@@ -1,0 +1,9 @@
+{
+  "start": { "documentId": "start-0001", "pluginId": "s.test", "appId": "s.test.editor", "schema": "s.test", "content": "drawn" },
+  "names": [
+    { "name": "a kept document has its kept name", "kept": [["a", "House"]], "current": "a", "untitled": "Untitled", "shown": "House" },
+    { "name": "a document not kept yet has the name saving would give it", "kept": [["a", "Untitled"]], "current": "b", "untitled": "Untitled", "shown": "Untitled 2" },
+    { "name": "a document nothing can keep has no name", "kept": [], "current": "b", "untitled": null, "shown": null },
+    { "name": "no document has no name", "kept": [], "current": null, "untitled": "Untitled", "shown": null }
+  ]
+}

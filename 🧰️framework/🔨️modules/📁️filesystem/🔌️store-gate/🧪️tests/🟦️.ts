@@ -1,4 +1,4 @@
-/** 🔌️ Contract: every consumer of the shared fleet store asks `storeGateV1` before a synchronous touch, so a volume whose opens are held (macOS waits for a consent prompt for network volumes), that does not answer or is gone is skipped at once and the reason is typed and given in English and German; a gate that ended `ok` lets the touch through.
+/** 🔌️ Contract: every consumer of the shared fleet store asks `storeGateV1` before a synchronous touch, so a volume whose opens are held (a loaded server, or a system that holds them), that does not answer or is gone is skipped at once and the reason is typed and given in English and German; a gate that ended `ok` lets the touch through.
  * @see ./🧫️fixtures/🔣️.json the cases
  * @see ./🐍️.py the independent oracle */
 import {afterAll,expect,test} from "bun:test";

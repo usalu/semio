@@ -77,6 +77,7 @@ armed! {
     ArmPaste => "arm-paste", "paste";
     ArmCorner => "arm-corner", "corner";
     ArmMatch => "arm-match", "match";
+    ArmFillet => "arm-fillet", "fillet";
     ArmDimension => "arm-dimension", "dimension";
     ArmTag => "arm-tag", "tag";
     ArmTextNote => "arm-text-note", "text-note";

@@ -1,0 +1,381 @@
+{
+  "tones": [
+    "focused",
+    "forbidden",
+    "removed",
+    "added",
+    "matched",
+    "kept",
+    "muted"
+  ],
+  "scene": {
+    "nodes": [
+      {
+        "id": "focused",
+        "label": "FOCUSED",
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "forbidden",
+        "label": "FORBIDDEN",
+        "x": 240,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "removed",
+        "label": "REMOVED",
+        "x": 480,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "added",
+        "label": "ADDED",
+        "x": 720,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "matched",
+        "label": "MATCHED",
+        "x": 960,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "kept",
+        "label": "KEPT",
+        "x": 1200,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      },
+      {
+        "id": "muted",
+        "label": "MUTED",
+        "x": 1440,
+        "y": 0,
+        "width": 180,
+        "height": 80,
+        "inputs": [
+          {
+            "id": "in",
+            "label": "in"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out",
+            "label": "out"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "wire",
+        "sourceNodeId": "focused",
+        "sourcePortId": "out",
+        "targetNodeId": "forbidden",
+        "targetPortId": "in"
+      }
+    ],
+    "viewport": {
+      "x": 720,
+      "y": 0,
+      "zoom": 1
+    },
+    "marks": [
+      {
+        "target": "focused",
+        "tone": "focused",
+        "label": "focused node"
+      },
+      {
+        "target": "forbidden",
+        "tone": "forbidden",
+        "label": "forbidden node"
+      },
+      {
+        "target": "removed",
+        "tone": "removed",
+        "label": "removed node"
+      },
+      {
+        "target": "added",
+        "tone": "added",
+        "label": "added node"
+      },
+      {
+        "target": "matched",
+        "tone": "matched",
+        "label": "matched node"
+      },
+      {
+        "target": "kept",
+        "tone": "kept",
+        "label": "kept node"
+      },
+      {
+        "target": "muted",
+        "tone": "muted",
+        "label": "muted node"
+      },
+      {
+        "target": "wire",
+        "tone": "removed",
+        "label": "removed wire"
+      },
+      {
+        "target": "added@out",
+        "tone": "added"
+      }
+    ]
+  },
+  "refusals": [
+    {
+      "marks": [
+        {
+          "target": "a",
+          "tone": "deleted"
+        }
+      ]
+    },
+    {
+      "marks": [
+        {
+          "tone": "added"
+        }
+      ]
+    },
+    {
+      "marks": [
+        {
+          "target": "",
+          "tone": "added"
+        }
+      ]
+    },
+    {
+      "marks": [
+        {
+          "target": "a",
+          "tone": "added",
+          "colour": "red"
+        }
+      ]
+    },
+    {
+      "editRows": {
+        "insertWired": {}
+      }
+    },
+    {
+      "editRows": {
+        "connect": true
+      }
+    }
+  ],
+  "resolution": {
+    "marks": [
+      {
+        "target": "a",
+        "tone": "muted",
+        "label": "old"
+      },
+      {
+        "target": "a",
+        "tone": "focused",
+        "label": "here"
+      },
+      {
+        "target": "b",
+        "tone": "kept"
+      },
+      {
+        "target": "a",
+        "tone": "removed",
+        "label": "old"
+      },
+      {
+        "target": "b",
+        "tone": "forbidden",
+        "label": "never"
+      }
+    ],
+    "expected": [
+      {
+        "target": "a",
+        "tone": "focused",
+        "label": "here; old"
+      },
+      {
+        "target": "b",
+        "tone": "forbidden",
+        "label": "never"
+      }
+    ]
+  },
+  "editRows": {
+    "insert": true,
+    "insertWired": {
+      "neuronKind": "node",
+      "inputPortId": "in",
+      "outputPortId": "out"
+    },
+    "delete": true
+  },
+  "palette": [
+    {
+      "payload": "{\"kind\":\"atom\"}",
+      "row": {
+        "operation": "insert",
+        "kind": "atom",
+        "neuronKind": "",
+        "x": 12,
+        "y": -4
+      }
+    },
+    {
+      "payload": "{\"kind\":\"neuron\",\"neuronKind\":\"math.add\"}",
+      "row": {
+        "operation": "insert",
+        "kind": "neuron",
+        "neuronKind": "math.add",
+        "x": 12,
+        "y": -4
+      }
+    },
+    {
+      "payload": "atom",
+      "row": {
+        "operation": "insert",
+        "kind": "atom",
+        "neuronKind": "",
+        "x": 12,
+        "y": -4
+      }
+    },
+    {
+      "payload": "{\"pluginId\":\"p\",\"appId\":\"a\"}",
+      "row": null
+    }
+  ],
+  "wires": [
+    {
+      "direction": "output",
+      "row": {
+        "operation": "insertWired",
+        "neuronKind": "node",
+        "x": 12,
+        "y": -4,
+        "nodeId": "n",
+        "portId": "p",
+        "direction": "output",
+        "newPortId": "in"
+      }
+    },
+    {
+      "direction": "input",
+      "row": {
+        "operation": "insertWired",
+        "neuronKind": "node",
+        "x": 12,
+        "y": -4,
+        "nodeId": "n",
+        "portId": "p",
+        "direction": "input",
+        "newPortId": "out"
+      }
+    }
+  ],
+  "deletion": {
+    "operation": "delete",
+    "nodeIds": [
+      "n"
+    ],
+    "synapseIds": [
+      "wire"
+    ]
+  }
+}

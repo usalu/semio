@@ -1,0 +1,103 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs
+@@ -30,3 +30,10 @@
+     crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("fixture authoring identity admission")
+         .with_work_lender(Box::new(FixtureIdentityWork(semio_framework_value::native_encoding::OriginalWorkAuthority::new(FixtureWork))))
+ }
++
++/// 🪪️ The identity a guest turn is handed: it holds no Work loan. A law that drives a turn through it fails wherever
++/// production code authors through the handed identity, which [`fixture_identity`] cannot show.
++pub fn bare_identity() -> crate::control::EntityIdentityAuthority<'static> {
++    let observer: &'static mut crate::control::Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    crate::control::EntityIdentityAuthority::new(1usize << 24, observer).expect("bare authoring identity admission")
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs
+@@ -437,7 +437,7 @@
+     }
+ }
+ 
+-pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::fixture_identity;
++pub use semio_os_kernel::os_vcs::io::binary::entity_identity::testing::{bare_identity, fixture_identity};
+ 
+ /// 🛬️ The archive operation a law's whole-document load runs under: bit 61 alone, below the restore (62) and cold-pair
+ /// (63) namespaces.
+@@ -627,7 +627,7 @@
+ }
+ 
+ /// 🔬️ Observes each polled load and its original Work delta before its terminal owner is acknowledged.
+-pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
++pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, _identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
+     let mut polls = LawDocumentLoadPolls::default();
+     let fresh = OriginalFixtureCaller::turn_fuel();
+     let (fresh_grant, _) = cx.original_turn_ceiling();
+@@ -638,7 +638,7 @@
+         fixture_renew_turn(cx, fresh, fresh_grant)?;
+         cx.consume_fuel(1);let grant=cx.retained_grant();PluginApp::maintenance_step(app,cx,grant)?;
+         let stage = cx.stage();
+-        let status = PluginApp::poll_document_archive_load(app, operation, identity,cx).await?;
++        let status = PluginApp::poll_document_archive_load(app, operation, &mut bare_identity(),cx).await?;
+         observe(app, stage, cx.original_work_units_spent().checked_sub(work_before).expect("original Work ledger remains cumulative across fixture turns"));
+         let running = law_load_running(&status, &mut polls).map_err(|fault| semio_framework::Fault::from(format!("{} [{}]", fault.message, super::fixture_document_load_diagnostic(app, cx))))?;
+         if !running {
+@@ -723,7 +723,7 @@
+     plugin_exchange_idle(runtime,instance_id,identity,cx).await?;
+     let cell=semio_plugin_runtime_ops::ops_wire_limits::runtime_instance_cell(runtime,instance_id)?;
+     {let mut instance=cell.host_instance().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"document load maintenance requires its exact available instance"))?;let grant=cx.retained_grant();instance.app.maintenance_step(cx,grant)?;}
+-    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, identity,cx).await.map_err(Into::into)
++    semio_plugin_runtime_ops::ops_document::plugin_poll_document_archive_load(runtime, instance_id, LAW_DOCUMENT_LOAD_OPERATION, &mut bare_identity(),cx).await.map_err(Into::into)
+ }
+ 
+ /// 📜️ [`plugin_load_document`] for a text pair typed by `S`/`Mutation`: parsed and printed to the pack and SPR the archive
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -296,11 +296,7 @@
+             Ok(())
+         })
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: the funded cleanup failed: {failure:?}"));
+-        let status = if door.is_none() {
+-            poll_as_the_reactor(&mut app, cx)
+-        } else {
+-            PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::fixture_identity(), cx).await
+-        }
++        let status = PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::bare_identity(), cx).await
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
+         match status.state {
+             DocumentArchiveLoadState::Ready => {
+@@ -395,33 +391,3 @@
+         }
+     }
+ }
+-
+-/// 🧾️ A host that admits every native allocation.
+-struct OpenAllocation;
+-
+-impl semio_framework_value::native_decoding::NativeAllocationAuthorityPort for OpenAllocation {
+-    type Context<'a, 'b> = () where 'b: 'a;
+-    fn validate_context<'a, 'b>(&self, _: &()) -> Result<(), semio_framework_value::ValueError> where 'b: 'a { Ok(()) }
+-    fn source_turn<'a, 'b>(&self, _: &()) -> Option<semio_framework_value::native_encoding::OriginalSourceTurnIdentity> where 'b: 'a { None }
+-    fn receive<'r, 'a, 'b>(&mut self, _: &mut (), _: semio_framework_value::native_encoding::NativeAllocationEvent, reply: semio_framework_value::native_decoding::NativeAllocationReply<'r>) -> Result<semio_framework_value::native_decoding::NativeAllocationReplyComplete<'r>, semio_framework_value::ValueError> where 'b: 'a { Ok(reply.complete(Ok(()))) }
+-    fn recover<'r, 'a, 'b>(&mut self, _: &mut (), _: semio_framework_value::native_encoding::NativeAllocationEvent, reply: semio_framework_value::native_decoding::NativeAllocationReply<'r>) -> Result<semio_framework_value::native_decoding::NativeAllocationReplyComplete<'r>, semio_framework_value::ValueError> where 'b: 'a { Ok(reply.pending()) }
+-}
+-
+-/// 📊️ One status poll as the reactor makes it: under a forwarded identity, which holds no Work loan of its own.
+-fn poll_as_the_reactor(app: &mut impl semio_plugin::PluginApp, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_os_kernel::os_spr::channel::DocumentArchiveLoadStatus, semio_framework::Fault> {
+-    use semio_framework_value::native_encoding::NativeEncodeProgress;
+-    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
+-
+-    let mut allocation = semio_framework_value::native_decoding::NativeAllocationAuthority::new(OpenAllocation);
+-    let mut progress = |_: NativeEncodeProgress| true;
+-    let status = allocation
+-        .with_send_loan(&mut (), |loan| {
+-            let mut identity = EntityIdentityAuthority::new_forwarded(1 << 24, &mut progress as &mut Observer<'_>, loan).expect("a forwarded identity");
+-            let status = semio_framework_async::poll::resolve_ready(semio_plugin::PluginApp::poll_document_archive_load(app, semio_plugin::artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION, &mut identity, cx));
+-            drop(identity.pause_forwarded().unwrap_or_else(|_| panic!("the forwarded receipt returns")));
+-            status
+-        })
+-        .expect("the forwarded allocation loan");
+-    assert!(allocation.into_port().is_ok(), "the forwarded allocation owner settles");
+-    status
+-}

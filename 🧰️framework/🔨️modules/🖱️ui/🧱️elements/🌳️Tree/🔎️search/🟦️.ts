@@ -25,7 +25,7 @@ function nodeText(node: ReactNode): string {
 }
 
 function rowText(row: TreeDataItem): string {
-  return treeSearchText([nodeText(row.label), row.ariaLabel ?? "", nodeText(row.description)].join(" "));
+  return treeSearchText([nodeText(row.label), row.ariaLabel ?? "", nodeText(row.description), row.keywords ?? ""].join(" "));
 }
 
 export function treeRowCount(sections: readonly TreeDataSection[]): number {

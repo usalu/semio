@@ -1,0 +1,185 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -132,3 +132,160 @@
+         artifact_app_laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("close the reopened Demo");
+     }
+ }
++
++/// 🪫️ The browser's path under the same starvation: the Demo arrives page by page, large, small and late, is received by
++/// the paged receiver, and every cleanup turn runs out of retained items and of fuel at a step boundary.
++#[semio_framework_async_macros::async_test]
++async fn demo_paged_load_survives_late_pages_and_a_grant_that_runs_out() {
++    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
++    let number = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
++    let files = demo_archive_files().await;
++    let whole = load_demo_paged(&files, 4096, 1, None).await;
++    for pages in fixture["pages"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, number(&pages["bytes"]), number(&pages["every"]), None).await, whole, "{pages}");
++    }
++    for items in fixture["pagedItems"].as_array().unwrap() {
++        assert_eq!(load_demo_paged(&files, 4096, 1, Some(number(items))).await, whole, "{items} retained items per cleanup turn");
++    }
++}
++
++/// 📜️ The version-1 memberless folder archive a host stores: a version octet, the framed Pack and SPR, no member.
++fn folder_archive(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles) -> Vec<u8> {
++    let mut bytes = vec![1u8];
++    for field in [&files.pack, &files.spr] {
++        let mut length = field.len();
++        while length >= 128 {
++            bytes.push((length & 127) as u8 | 128);
++            length >>= 7;
++        }
++        bytes.push(length as u8);
++        bytes.extend_from_slice(field);
++    }
++    bytes.push(0);
++    bytes
++}
++
++/// 🪟️ One whole paged load: `page` bytes arrive every `every` turns; `items` bounds each cleanup turn's retained items,
++/// and the turn's fuel is taken at a step boundary its number chooses. Every fifth ingress and admission turn has no item.
++/// A funded turn follows each starved one, as the host's next turn does.
++async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, page: usize, every: usize, items: Option<usize>) -> (u64, u64, String) {
++    use semio_framework_value::RetainedCloneGrant;
++    use semio_os_kernel::os_spr::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, FolderDocumentIdentity, PagedDocumentArchiveIngress};
++    use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
++    use semio_plugin::artifact_app_laws::{self, fixture_next_host_turn, OriginalFixtureCaller, OriginalFixtureScope, LAW_DOCUMENT_LOAD_OPERATION};
++    use semio_plugin::{EditorApp, PluginApp};
++    use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterPlayApp};
++
++    let at = format!("{page} bytes every {every} turns, {items:?} items");
++    let policy = raster_mounted_owner_policy();
++    let mut scope = OriginalFixtureScope::admit();
++    let mut app = artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(context::raster_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut artifact_app_laws::fixture_identity()).await;
++    app.bind_instance_id(1).await;
++    let cx = scope.cx();
++    artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, cx).expect("the cancellation issuer");
++    let starved = |turn: usize, grant: RetainedCloneGrant| RetainedCloneGrant { maximum_items: if turn % 5 == 4 { 0 } else { grant.maximum_items }, ..grant };
++
++    let bytes = folder_archive(files);
++    let seal = DocumentArchiveIngressSeal { bytes: bytes.len(), sha256: semio_framework_hash::Sha256::digest(&bytes) };
++    let mut ingress = PagedDocumentArchiveIngress::new(seal, DocumentArchiveIngressLimits { archive_bytes: bytes.len(), pack_bytes: files.pack.len(), spr_bytes: files.spr.len() }).expect("the archive ingress");
++    let mut verified = None;
++    let mut turn = 0;
++    while verified.is_none() {
++        turn += 1;
++        assert!(turn < OriginalFixtureCaller::maximum_turns() * every, "{at}: the pages were never verified, {} of {}", ingress.accepted(), bytes.len());
++        fixture_next_host_turn(cx).expect("an ingress turn");
++        if !ingress.ready() && turn % every != 0 {
++            continue;
++        }
++        let grant = starved(turn, cx.retained_grant());
++        if ingress.ready() {
++            if let Some((transfer, work)) = cx.with_original_effect(grant, |_, effect| ingress.take_verified(effect)).expect("take the verified pages") {
++                cx.consume_work(work);
++                if let Some((taken, progress)) = transfer.expect("the verified pages") {
++                    verified = Some(taken);
++                    cx.consume_retained(progress).expect("the transfer receipt");
++                }
++            }
++            continue;
++        }
++        let accepted = ingress.accepted();
++        let fragment = &bytes[accepted..bytes.len().min(accepted + page)];
++        let outcome = cx.with_original_effect(grant, |_, effect| if accepted < bytes.len() { ingress.step(accepted, fragment, effect) } else { ingress.finish(effect) }).expect("an ingress effect");
++        if let Some((turn, work)) = outcome {
++            cx.consume_work(work);
++            cx.consume_retained(turn.result.unwrap_or_else(|failure| panic!("{at}: the ingress refused a page: {failure:?}"))).expect("the page receipt");
++        }
++    }
++
++    let document = PluginApp::document_identity(&app).expect("the document identity");
++    let witness = PluginApp::document_witness_state(&app).expect("the document witness");
++    let folder = FolderDocumentIdentity::from_label(&document, witness).expect("a folder identity");
++    let mut bound = false;
++    for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        fixture_next_host_turn(cx).expect("a binding turn");
++        let grant = starved(turn, cx.retained_grant());
++        let Some((binding, work)) = cx.with_original_effect(grant, |_, effect| verified.as_mut().expect("verified pages").bind_folder_identity(&folder, effect)).expect("bind the identity") else { continue };
++        cx.consume_work(work);
++        if let Some(progress) = binding.expect("the identity") {
++            cx.consume_retained(progress).expect("the binding receipt");
++            bound = true;
++            break;
++        }
++    }
++    assert!(bound, "{at}: the identity was never bound");
++    let mut admitted = false;
++    for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        fixture_next_host_turn(cx).expect("an admission turn");
++        let grant = starved(turn, cx.retained_grant());
++        cx.with_retained_loan(grant, |cx| {
++            admitted = PluginApp::begin_paged_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut verified, cx)?;
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{at}: admission failed: {failure:?}"));
++        if admitted {
++            break;
++        }
++    }
++    assert!(admitted, "{at}: the paged load was never admitted");
++
++    let mut finished = None;
++    let (mut counts, mut unmoved) = ((0, 0), 0);
++    for turn in 0..OriginalFixtureCaller::maximum_turns() {
++        fixture_next_host_turn(cx).expect("a cleanup turn");
++        let narrowed = RetainedCloneGrant { maximum_items: items.unwrap_or(cx.retained_grant().maximum_items), ..cx.retained_grant() };
++        let spent_after = items.map(|items| turn % (items + 2));
++        cx.with_retained_loan(narrowed, |cx| {
++            for pass in 0..32 {
++                if spent_after == Some(pass) {
++                    cx.consume_fuel(cx.fuel_remaining());
++                }
++                let grant = cx.retained_grant();
++                PluginApp::maintenance_step(&mut app, cx, grant)?;
++            }
++            Ok(())
++        })
++        .unwrap_or_else(|failure| panic!("{at}, turn {turn}: cleanup failed: {failure:?}"));
++        fixture_next_host_turn(cx).expect("a poll turn");
++        cx.consume_fuel(1);
++        let grant = cx.retained_grant();
++        PluginApp::maintenance_step(&mut app, cx, grant).unwrap_or_else(|failure| panic!("{at}, turn {turn}: the funded cleanup failed: {failure:?}"));
++        let status = PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::fixture_identity(), cx).await.unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
++        match status.state {
++            DocumentArchiveLoadState::Ready => {
++                finished = Some((status.completed, status.total));
++                break;
++            }
++            DocumentArchiveLoadState::Running | DocumentArchiveLoadState::Pending => {}
++            state => panic!("{at}, turn {turn}: the load ended {state:?} at {}/{}: {}", status.completed, status.total, String::from_utf8_lossy(&status.fault)),
++        }
++        unmoved = if (status.completed, status.total) == counts { unmoved + 1 } else { 0 };
++        counts = (status.completed, status.total);
++        assert!(unmoved <= STANDSTILL_TURNS, "{at}, turn {turn}: the load stands at {counts:?}: {}", artifact_app_laws::fixture_document_load_diagnostic(&app, cx));
++    }
++    let (completed, total) = finished.unwrap_or_else(|| panic!("{at}: the paged Demo load never finished"));
++    PluginApp::acknowledge_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION).expect("acknowledge the Demo archive");
++    let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++    let shown = artifact_app_laws::render_registered_fixture_app(&mut app, body, &context::raster_view_state(), cx).await.expect("render the reopened Demo");
++    artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("close the reopened Demo");
++    (completed, total, shown)
++}
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json
+@@ -1,3 +1,5 @@
+ {
+-  "items": [0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24]
++  "items": [0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24],
++  "pages": [{ "bytes": 4096, "every": 1 }, { "bytes": 512, "every": 1 }, { "bytes": 37, "every": 1 }, { "bytes": 4096, "every": 7 }],
++  "pagedItems": [1, 2, 3, 8, 16, 17, 64]
+ }
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ semio-framework-async = { workspace = true }
+ semio-framework-async-macros = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
++semio-framework-hash = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
+ semio-framework-pack-json = { workspace = true }

@@ -10,7 +10,7 @@ import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-cont
 import { EMPTY_APP_LABELS_OVERLAY, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { applyFrameworkLayoutSeed, loadPluginModuleResilient, pluginInstallProgressTotalV1, pluginModuleStoreNoticeTextV1, pluginShouldEstablishSession, type PluginInstallOutcome } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { buildSpacePanelState, panelJsonFromState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { onPluginInstancesLost, pluginActorTraps, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+import { pluginActorTraps, PluginBootShardLostError, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
 import { streamMuxWatchV1 } from "@semio-tech/framework/io/stream-mux";
 import type { HubPluginSourceV1 } from "@semio-tech/framework/plugin-module/hub-source/port";
@@ -175,23 +175,6 @@ export function usePluginLifecycleState({ core }: { readonly core: ShellCoreAfte
 
   useEffect(() => pluginActorTraps.subscribe(({ pluginId }) => dispatch({ type: "SET_PLUGIN_SUPERVISOR", pluginId, value: "crashed" })), [dispatch]);
 
-  useEffect(() => {
-    return onPluginInstancesLost((_shardIndex, lost) => {
-      const session = sessionRef.current;
-      if (!session) return;
-      const ours = lost.find((entry) => entry.pluginId === session.pluginId && entry.instanceId === session.instanceId);
-      if (!ours) return;
-      const handle = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === ours.pluginId)?.handle;
-      if (!handle) {
-        dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
-        return;
-      }
-      void establishPrimaryWithShardRetry(handle).catch((error: unknown) => {
-        console.error(`ShellHost: could not re-establish ${ours.pluginId} after a worker loss`, error);
-        dispatch({ type: "SET_ERROR", value: shellLabel("ui.common.workerLost") });
-      });
-    });
-  }, [establishPrimaryWithShardRetry]);
   return { pluginOpInFlightRef, loadedPluginsRef, hubPluginSource, registry, pluginSource, dispatch, pluginInstallAbortsRef, notePluginInstallProgress, pluginModuleUrlByIdRef, recordPluginArtifactRebuiltAt, primaryPluginId, sessionRef, establishPrimaryWithShardRetry, appId, pluginStatusById, pluginInstallProgressById, extensionRegistry, directoryHomeOwnerRef, backboneWorkerRef, retireDirectoryHomeOwner, contributorInstancesRef, hostMode, establishPrimarySession, pluginArtifactRebuiltAtRef, catalog, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, extensionStoreUrl, extensionFetchAbortRef, extensionRoute, shellPluginCanvasStatus };
 }
 

@@ -54,10 +54,25 @@ semio-s-artifact-wfc-bitmap-snapshot = { path = "../../../🧬️schema/📸️s
 semio-s-artifact-wfc-bitmap-tests-shrinks-output-pin = { path = "../../../🧬️schema/🧬️mutations/🖼️resize-output/🧪️tests/🖼️shrinks/📦️packages/🦀️rust" }
 semio-s-artifact-wfc-bitmap-transient = { path = "../../🫧️transient/📦️packages/🦀️rust" }
 semio-s-plugin-wfc-engine = { workspace = true }
+semio-s-artifact-stdio-png = { workspace = true }
+semio-s-artifact-stdio-jpg = { workspace = true }
+semio-s-artifact-stdio-gif = { workspace = true }
+semio-s-artifact-stdio-bmp = { workspace = true }
+semio-s-artifact-stdio-tiff = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-image = { workspace = true }
+semio-s-artifact-stdio-semio-image-import = { workspace = true }
+semio-s-artifact-stdio-semio-image-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
+semio-s-artifact-stdio-semio-drawing-pdf-export = { workspace = true }
+base64_codec = { workspace = true }
 
 [dev-dependencies]
-png = "0.18.1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff"] }
+png = "0.18"
+usvg = { version = "0.45", default-features = false }
+lopdf = { version = "0.44", default-features = false }
 semio-s-artifact-wfc-bitmap-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" , features = ["testkit"] }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }

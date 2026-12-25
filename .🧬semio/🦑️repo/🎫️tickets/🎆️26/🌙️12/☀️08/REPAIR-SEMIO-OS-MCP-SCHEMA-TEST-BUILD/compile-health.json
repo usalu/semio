@@ -3,9 +3,16 @@
  "crate": "semio-os-mcp-schema",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "ok",
- "revision": "OPS1c-20261208T120747-79edd9",
- "origin": "g1-m04",
- "atMs": 1796752283582,
- "digest": ""
+ "status": "broken",
+ "revision": "tree-20261224T1200",
+ "origin": "g1-m07",
+ "atMs": 1798125377118,
+ "digest": "22fa11bf474a1d49",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_os_mcp_schema",
+  "message": "expected an `FnMut()` closure, found `&std::vec::Vec<(std::string::String, std::vec::Vec<u8>)>`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📐️schema-contract/../🧬️schema/📄️artifact-tool-schemas/🦀️.rs",
+  "line": 239
+ }
 }

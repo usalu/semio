@@ -1,0 +1,219 @@
+{
+  "dialect": "s.stdio.epw@energyplus/*",
+  "cases": [
+    {
+      "name": "bind",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": "Denver.epw",
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": true,
+        "published": true,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": {
+          "action": "select-weather-file",
+          "args": {
+            "value": "doc-new!s.stdio.epw@energyplus/*"
+          }
+        },
+        "returnedToInvoker": true,
+        "userNotified": false
+      }
+    },
+    {
+      "name": "bind-uppercase-extension",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": "DENVER.EPW",
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": true,
+        "published": true,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": {
+          "action": "select-weather-file",
+          "args": {
+            "value": "doc-new!s.stdio.epw@energyplus/*"
+          }
+        },
+        "returnedToInvoker": true,
+        "userNotified": false
+      }
+    },
+    {
+      "name": "bind-without-tabs",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": "Denver.epw",
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": false,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": true,
+        "published": false,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": {
+          "action": "select-weather-file",
+          "args": {
+            "value": "doc-new!s.stdio.epw@energyplus/*"
+          }
+        },
+        "returnedToInvoker": false,
+        "userNotified": false
+      }
+    },
+    {
+      "name": "picker-cancelled",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": null,
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": false,
+        "published": false,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": null,
+        "returnedToInvoker": false,
+        "userNotified": false
+      }
+    },
+    {
+      "name": "wrong-extension",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": "notes.txt",
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": false,
+        "published": false,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": null,
+        "returnedToInvoker": false,
+        "userNotified": true
+      }
+    },
+    {
+      "name": "invoking-session-gone",
+      "args": {
+        "bindAction": "select-weather-file",
+        "extensions": ".epw"
+      },
+      "pickedName": "Denver.epw",
+      "documentId": "doc-new",
+      "invokingSessionAlive": false,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": [
+          ".epw"
+        ],
+        "documentKept": true,
+        "published": true,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": null,
+        "returnedToInvoker": false,
+        "userNotified": true
+      }
+    },
+    {
+      "name": "plain-open",
+      "args": {},
+      "pickedName": "Denver.epw",
+      "documentId": "doc-new",
+      "invokingSessionAlive": true,
+      "tabs": true,
+      "expected": {
+        "offeredExtensions": null,
+        "documentKept": true,
+        "published": true,
+        "attachmentClosed": false,
+        "appDestroyed": false,
+        "dispatched": null,
+        "returnedToInvoker": false,
+        "userNotified": false
+      }
+    }
+  ],
+  "openLinked": [
+    {
+      "name": "open-kept-in-tabs",
+      "args": {
+        "documentId": "doc-new",
+        "thenAction": "read-weather-station"
+      },
+      "kept": true,
+      "tabs": true,
+      "expected": [
+        "kept:doc-new:shown",
+        "returned",
+        "then:read-weather-station"
+      ]
+    },
+    {
+      "name": "open-kept-without-tabs",
+      "args": {
+        "documentId": "doc-new",
+        "thenAction": "read-weather-station"
+      },
+      "kept": true,
+      "tabs": false,
+      "expected": [
+        "kept:doc-new:unseen",
+        "then:read-weather-station"
+      ]
+    },
+    {
+      "name": "open-shared-in-tabs",
+      "args": {
+        "documentId": "doc-new",
+        "thenAction": "read-weather-station"
+      },
+      "kept": false,
+      "tabs": true,
+      "expected": [
+        "router",
+        "returned",
+        "then:read-weather-station"
+      ]
+    }
+  ]
+}

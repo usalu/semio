@@ -129,7 +129,7 @@ fn actions_naming_an_unknown_entity_are_refused_with_localized_notices_2d() {
     let beam = |start: &str, end: &str, material: &str, section: &str| add_beam::handle(&add_beam::AddBeam { start: start.into(), end: end.into(), material_id: material.into(), section_id: section.into() }, &doc, &cfg).err();
     let bar = |start: &str, end: &str| add_bar::handle(&add_bar::AddBar { start: start.into(), end: end.into(), material_id: material.clone(), section_id: section.clone() }, &doc, &cfg).err();
     let cases = vec![
-        (add_support::handle(&add_support::AddSupport { node_id: "ghost".into(), fixed: Vec::new() }, &doc, &cfg).err(), "fem2d.reference.node-unknown", "ghost"),
+        (add_support::handle(&add_support::AddSupport { node_id: "ghost".into(), fixed: Vec::new(), spring_tx: None, spring_ty: None, spring_rz: None }, &doc, &cfg).err(), "fem2d.reference.node-unknown", "ghost"),
         (add_nodal_load::handle(&AddNodalLoad { node_id: "ghost".into(), dof: FemDof::Ty, value: 1.0, case_id: None }, &doc, &cfg).err(), "fem2d.reference.node-unknown", "ghost"),
         (add_nodal_load::handle(&AddNodalLoad { node_id: node.clone(), dof: FemDof::Ty, value: 1.0, case_id: Some("ghost".into()) }, &doc, &cfg).err(), "fem2d.reference.load-case-unknown", "ghost"),
         (add_member_udl::handle(&add_member_udl::AddMemberUdl { element_id: "ghost".into(), wx: 0.0, wy: 1.0, case_id: None }, &doc, &cfg).err(), "fem2d.reference.element-unknown", "ghost"),

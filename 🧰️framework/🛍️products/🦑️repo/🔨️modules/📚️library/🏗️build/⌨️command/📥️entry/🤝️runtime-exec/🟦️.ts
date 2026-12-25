@@ -6,15 +6,16 @@ import {requireIssuedScriptInvocationV1,withScriptInvocationSignalV1,type Script
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {readHeldBindingProjectionV1} from "./🔗️binding/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const;
 type Facts=Readonly<{origin:string;executionRoot:string;runtimeDigest:string;signal:AbortSignal;device:bigint;inode:bigint}>;
-type Frame=Readonly<{parent:number;nonce:string;runtimeDigest:string;device:string;inode:string}>;
+type Frame=Readonly<{parent:number;nonce:string;runtimeDigest:string;bindingDigest:string;device:string;inode:string}>;
 const received=new WeakMap<ScriptInvocation,Facts>();
 export const heldExecChannelEnvironmentV1=protocol.environment;
 
 /** 🧾️ Requires one closed frame to agree with its actual parent, nonce and physical receipt. */
-export function readHeldExecFrameV1(value:unknown,expected:Frame):Frame{
+export function readHeldExecFrameV1(value:unknown,expected:Omit<Frame,"bindingDigest">):Frame{
  if(validateJsonSchemaSubset(schema.$defs.Frame,value).length)throw Error("Closed held exec frame required");const frame=value as Frame;
  if(frame.parent!==expected.parent||frame.nonce!==expected.nonce||frame.runtimeDigest!==expected.runtimeDigest||frame.device!==expected.device||frame.inode!==expected.inode)throw Error("Exact held exec parent frame required");return Object.freeze({...frame});
 }
@@ -43,7 +44,7 @@ export async function withReceivedExecRuntimeV1<T>(original:ScriptInvocation,bod
  const root=resolve(authority.codeRoot),identity=lstatSync(root,{bigint:true});if(root===resolve(authority.repositoryRoot)||realpathSync(root)!==root||!identity.isDirectory()||identity.isSymbolicLink())throw Error("Exact held exec runtime identity required");
  const receiptPath=join(root,".snapshot.json"),receiptFile=lstatSync(receiptPath);if(!receiptFile.isFile()||receiptFile.isSymbolicLink()||receiptFile.size>65536)throw Error("Physical held exec runtime receipt required");const receipt=JSON.parse(readFileSync(receiptPath,"utf8")) as {origin?:unknown;digest?:unknown};if(receipt.origin!==authority.repositoryRoot||typeof receipt.digest!=="string")throw Error("Exact held exec runtime receipt required");const frame=readHeldExecFrameV1(value,{parent:process.ppid,nonce,runtimeDigest:receipt.digest,device:String(identity.dev),inode:String(identity.ino)}),previous=process.env[protocol.environment];delete process.env[protocol.environment];
  try{const id=checkoutSnapshotIdV1(frame.runtimeDigest),source=join(checkoutSnapshotBaseV1(authority.repositoryRoot),id);return await withExistingCheckoutSnapshotV1(authority.repositoryRoot,source,AbortSignal.any([original.control.signal,signal]),async snapshot=>{
-  if(snapshot.digest!==frame.runtimeDigest)throw Error("Exact retained exec runtime required");const proof=await verifyCheckoutSnapshotV1(root,{strictLinks:true,boundDependencies:true,signal:AbortSignal.any([original.control.signal,signal]),onProgress:files=>{if(files%16384===0)process.stderr.write("[exec:runtime-proof] verified "+files+" files\n");}});if(!proof.ok||proof.digest!==frame.runtimeDigest||proof.extra.length)throw Error("Exact bound exec runtime required");
+  if(snapshot.digest!==frame.runtimeDigest)throw Error("Exact retained exec runtime required");const proof=await verifyCheckoutSnapshotV1(root,{strictLinks:true,bindingProjection:readHeldBindingProjectionV1(root,frame.bindingDigest),signal:AbortSignal.any([original.control.signal,signal]),onProgress:files=>{if(files%16384===0)process.stderr.write("[exec:runtime-proof] verified "+files+" files\n");}});if(!proof.ok||proof.digest!==frame.runtimeDigest||proof.extra.length)throw Error("Exact bound exec runtime required");
   const {requirePinnedWorkspaceBindingsV1}=await import("../../../../🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🟦️.ts");requirePinnedWorkspaceBindingsV1(authority.repositoryRoot,root);
   return withScriptInvocationSignalV1(original,signal,async invocation=>{const facts=Object.freeze({origin:authority.repositoryRoot,executionRoot:root,runtimeDigest:frame.runtimeDigest,signal:invocation.control.signal,device:identity.dev,inode:identity.ino});received.set(invocation,facts);try{return await body(invocation);}finally{received.delete(invocation);}});
  });}finally{if(previous!==undefined)process.env[protocol.environment]=previous;}

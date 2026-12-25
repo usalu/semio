@@ -10,6 +10,9 @@ pub fn export_stdio_kinds() -> &'static [&'static str] {
     crate::schema::snapshot::WFC_BITMAP_EXPORT_STDIO_KINDS
 }
 
+#[path = "🌉️hubs/🦀️.rs"]
+pub mod hubs;
+
 #[path = "🎨️raster/🦀️.rs"]
 pub mod raster;
 
@@ -99,9 +102,6 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
     }
 }
 //#endregion 🔖️IoDeclaration
-
-#[path = "🌉️hubs/🦀️.rs"]
-pub mod hubs;
 
 pub mod binary {
     pub use semio_s_artifact_wfc_bitmap_tests_shrinks_output_pin::standards::v1::subsets::any::io::binary::*;

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "stage",
+  "lane": "agent",
+  "title": "",
+  "bases": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs": "9007517d22c810850b71799408363be516231950c8deb673fe83b89f8d47a3ae",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🦀️.rs": "772f4b462034e3aa0b50f23a17f6f0b398731671f6ffc12c4363520face28721",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs": "c29afad39e16bf29c37efe148e0b32420424a21302b900d2baa4812f3321cb94",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🟦️.ts": "946aadd09fbe320aeb1adb05c4b6872c101ee339f40b8978d21753e2ff9901cb",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs": "1c1533e41286cbbb81b3cab85f67b72c5058cc03d6050596def36e89cb6ea96a",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🦀️.rs": "607003c17db6fcc6ddee0bab81c31a7ff097c60eb2e40a250ad441f60b66c085",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧱️channel-record/🦀️.rs": "7e3dcd38e8768ff3a18f1c5f2d006d140db82c090d1fd917ab73c07ff09e7fb4",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🦀️.rs": "e3e7ee422521bac42b93ba59bfe8ec3d388cb17e4d05401196c72add66e0d539",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀️.rs": "dcb2849493c60652f5fde7ba1d49e8057ccecf1623069c8043dda6da3857a98b",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🔬️probe-documents/🦀️.rs": "756319471b3029cbe378de6a7368e3016348daf34054f16d88bd95950eed0ac6",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️long/🦀️.rs": "78afb43a0d41d6cc642dd853f0d0b12492dd02e05ad84a1b97e83fe0c9b82ec8",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/schema.json": "93dbe10fda202d6d0b0712c456f32282bf45c7eea4f841b82e6b32a975090a19"
+  },
+  "deletes": []
+}

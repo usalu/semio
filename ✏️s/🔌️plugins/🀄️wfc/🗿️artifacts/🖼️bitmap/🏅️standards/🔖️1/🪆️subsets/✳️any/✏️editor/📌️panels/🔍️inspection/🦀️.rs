@@ -434,7 +434,7 @@ fn problem_sections(facts: &Facts<'_>) -> Vec<Section> {
     }
     let legend = LEGEND.iter().map(|row| Row::new(format!("legend.{}", row.key), facts.text(row.shape[0], row.shape[1]), facts.text(row.meaning[0], row.meaning[1]))).collect();
     let mut sections = vec![("problem", facts.text("Problem", "Aufgabe").to_owned(), problem), ("patterns", facts.text("Extracted patterns", "Extrahierte Muster").to_owned(), patterns), (LEGEND_SECTION, facts.text("Reading the grid", "Das Raster lesen").to_owned(), legend)];
-    if decided > 0 && !facts.contradiction {
+    if facts.search.as_ref().map_or(decided, |search| search.decided) > 0 && !facts.contradiction {
         sections.insert(0, ("actions", facts.text("Actions", "Aktionen").to_owned(), vec![keep_row(facts)]));
     }
     sections

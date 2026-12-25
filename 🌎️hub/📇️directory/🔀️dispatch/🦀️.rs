@@ -337,6 +337,22 @@ impl AgentDelegationDirectory for HubDirectories {
 }
 
 impl SpaceDirectory for HubDirectories {
+    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
+        match self {
+            Self::Sqlite(inner) => inner.bind_space_payload(space_id, hash).await,
+            Self::Postgres(inner) => inner.bind_space_payload(space_id, hash).await,
+            Self::Neo4j(inner) => inner.bind_space_payload(space_id, hash).await,
+        }
+    }
+
+    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
+        match self {
+            Self::Sqlite(inner) => inner.space_holds_payload(space_id, hash).await,
+            Self::Postgres(inner) => inner.space_holds_payload(space_id, hash).await,
+            Self::Neo4j(inner) => inner.space_holds_payload(space_id, hash).await,
+        }
+    }
+
     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
         match self {
             Self::Sqlite(inner) => inner.get_space(space_id).await,

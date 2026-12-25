@@ -600,8 +600,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to extrude the line into a surface", "de": "Enter drücken, um die Linie zur Fläche zu extrudieren"},
-              "reuse": {"en": "Press Enter to extrude the line into a surface", "de": "Enter drücken, um die Linie zur Fläche zu extrudieren"}
+              "native": {"en": "Click or press Enter to extrude the line into a surface", "de": "Klicken oder Enter drücken, um die Linie zur Fläche zu extrudieren"},
+              "reuse": {"en": "Click or press Enter to extrude the line into a surface", "de": "Klicken oder Enter drücken, um die Linie zur Fläche zu extrudieren"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           }
@@ -615,8 +615,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to loft the curves", "de": "Enter drücken, um die Kurven zu loften"},
-              "reuse": {"en": "Press Enter to loft the curves", "de": "Enter drücken, um die Kurven zu loften"}
+              "native": {"en": "Click or press Enter to loft the curves", "de": "Klicken oder Enter drücken, um die Kurven zu loften"},
+              "reuse": {"en": "Click or press Enter to loft the curves", "de": "Klicken oder Enter drücken, um die Kurven zu loften"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           }

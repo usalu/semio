@@ -1,0 +1,87 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+@@ -37,11 +37,12 @@
+     hashed: usize,
+     idle: u32,
+     worked: u128,
++    advanced: bool,
+ }
+ 
+ impl<P> PagedArchiveParent<P> {
+     pub fn new(pages: DocumentArchiveParentPages, folder_identity: Option<FolderDocumentIdentity>) -> Self {
+-        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0 }
++        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0, advanced: false }
+     }
+ 
+     /// 🗂️ Keeps command pages in the same Pack hydration lane as the command's contiguous form.
+@@ -111,6 +112,8 @@
+     }
+ 
+     pub fn has_receiver(&self) -> bool { self.receiver.is_some() }
++    /// 📈️ Whether the last [`Self::advance`] moved something of the receiver's own.
++    pub fn advanced(&self) -> bool { self.advanced }
+     /// 🔭️ Where the receiving of the paged Pack stands, for the live stall report; reads no document.
+     pub fn diagnostic(&self) -> String {
+         let pending = self.pending.map(|(issued, body, work, demand, _, confirmed)| (issued, body, work, demand, confirmed));
+@@ -169,6 +172,7 @@
+                 return Err(failure);
+             }
+         };
++        self.advanced = progress != RetainedCloneProgress::default() || self.worked != 0;
+         if !idle_turn(progress != RetainedCloneProgress::default(), self.worked, self.receiver_ready(), cx.is_cancelled() || cx.should_yield()) {
+             self.idle = 0;
+             return Ok(covering(progress, posted));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -341,7 +341,9 @@
+                         let command_backing = parent.is_command_backing();
+                         if !parent.receiver_ready() {
+                             let inline=if command_backing{Some(&active.archive.as_ref().ok_or_else(||missing("paged archive parent input owner is absent"))?.parent_pack)}else{None};
+-                            return Ok(PluginLifecycleStep::Progress(parent.advance(inline,cx)?));
++                            let progress = parent.advance(inline,cx)?;
++                            if parent.advanced() { active.note_hydration_work(); }
++                            return Ok(PluginLifecycleStep::Progress(progress));
+                         }
+                         let history = active.decoded_history.as_ref().ok_or_else(|| missing("paged archive parent history was not decoded"))?;
+                         let current = stores.store.envelope();
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -40,7 +40,7 @@
+ 
+ /// 🛬️ One whole load and what it shows: the archive's counts and the rendered composite. `items` bounds the retained items
+ /// of each turn's live cleanup pass; the poll that follows is funded, as the host's next plain poll is.
+-async fn load_demo(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, items: Option<usize>, host: Option<semio_framework_value::RetainedCloneGrant>) -> (u64, u64, String) {
++async fn load_demo(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, items: Option<usize>, host: Option<semio_framework_value::RetainedCloneGrant>) -> (bool, String) {
+     use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
+     use semio_plugin::artifact_app_laws::{self, fixture_renew_turn, plugin_admit_document_load, plugin_poll_document_load, OriginalFixtureCaller, OriginalFixtureScope};
+     use semio_plugin::plugin_runtime::{plugin_destroy_app, plugin_step_close_cleanup, plugin_step_live_cleanup, PluginRuntime, RuntimeAppCell, LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN};
+@@ -108,7 +108,7 @@
+         fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the close turn");
+         plugin_step_close_cleanup(&runtime, cx).expect("close the instance");
+     }
+-    (completed, total, shown)
++    (completed == total, shown)
+ }
+ 
+ /// 🪟️ A host reopens a document through the paged receiver, which the load above never enters: the Demo must come back
+@@ -181,7 +181,7 @@
+ /// 🪟️ One whole load through a folder door (`page` bytes every `every` turns) or the command door (`None`); `items` bounds
+ /// each cleanup turn's retained items, and the turn's fuel is taken at a step boundary its number chooses. Every fifth
+ /// ingress, decode and admission turn has no item. Cleanup runs on the mounted maintenance loan, as in the browser.
+-async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, door: Option<(usize, usize)>, items: Option<usize>) -> (u64, u64, String) {
++async fn load_demo_paged(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, door: Option<(usize, usize)>, items: Option<usize>) -> (bool, String) {
+     use semio_framework_value::RetainedCloneGrant;
+     use semio_os_kernel::os_spr::channel::archive_ingress::{DocumentArchiveIngressLimits, DocumentArchiveIngressSeal, FolderDocumentIdentity, PagedDocumentArchiveIngress};
+     use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
+@@ -315,7 +315,7 @@
+     let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
+     let shown = artifact_app_laws::render_registered_fixture_app(&mut app, body, &context::raster_view_state(), cx).await.expect("render the reopened Demo");
+     artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("close the reopened Demo");
+-    (completed, total, shown)
++    (completed == total, shown)
+ }
+ 
+ /// 🎟️ The loan a mounted app's maintenance runs on: its policy's ceiling on every axis, never more than the turn holds.

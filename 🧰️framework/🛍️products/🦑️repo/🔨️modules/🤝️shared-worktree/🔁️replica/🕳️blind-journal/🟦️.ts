@@ -10,7 +10,7 @@ export type BlindOutcomeV1=Readonly<{verdict:"adopt"|"publish"|"stale"|"hold";ol
 export type BlindItemV1=Readonly<{path:string;sha256:string;base:string|null;executable:boolean|null}>;
 
 type Newest={hlc:string;sha:string|null;bytes:number;executable:boolean};
-type Row={newest:Newest;events:[string,string|null,string|null?][]};
+type Row={newest:Newest;events:[string,string|null,(string|null)?][]};
 type Index={rows:Map<string,Row>;cursors:Map<string,FleetCursorV1>;building:Promise<void>|undefined;idleTimer:ReturnType<typeof setTimeout>|undefined};
 
 const indexes=new Map<string,Index>(),prefix=16,idleMilliseconds=600_000,segmentsPerRead=8,eventsPerRead=20_000;

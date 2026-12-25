@@ -124,6 +124,7 @@
     "budgetMs": 300000,
     "projectFile": "📋️project.json",
     "projectLocations": [".", "📦️packages/🟦️typescript"],
+  "targetLocations": ["🎯️targets/⚛️react/📦️packages/🟦️typescript", "🎯️targets/🧊️wgpu/📦️packages/🟦️typescript", "🎯️targets/⚛️5d-react/📦️packages/🟦️typescript"],
     "declaration": "vitestConfigs",
     "foreignProjects": ["✏️s/🧑‍💻dev/📐️cad/📦️packages/🟦️typescript", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🟦️typescript"]
   },

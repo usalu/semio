@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️discard-frame-prior",
+  "semanticKind": "discard-frame-prior",
+  "displayName": "Discard Frame Prior",
+  "emoji": "🧽️",
+  "aggregateVariant": "DiscardFramePrior",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "discard-frame-prior",
+  "binaryTag": 37,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

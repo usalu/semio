@@ -198,7 +198,7 @@ fn a_wall_with_a_missing_type_is_skipped_with_a_note_instead_of_failing() {
     let mut model = house();
     model.walls.get_mut("w-free").expect("the free wall").wall_type = "missing".into();
     let (document, notes) = model_to_part21(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, &model).expect("the model exports");
-    assert!(notes.iter().any(|note| note.starts_with("wall w-free")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.kind == "wall" && note.subject == "w-free"), "{notes:?}");
     assert!(!tags(&document, "IFCWALLSTANDARDCASE").contains(&"w-free".to_string()));
 }
 

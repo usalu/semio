@@ -24,6 +24,9 @@ mod component;
 #[cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
 pub use component::*;
 
+// 🌍️ The `world` facade re-exports producer crates the manifest declares for every target but `wasm32-wasip2`, and no component
+// guest uses it, so the mount follows the manifest.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 #[path = "../../🌍️world/🦀️.rs"]
 pub mod world;
 

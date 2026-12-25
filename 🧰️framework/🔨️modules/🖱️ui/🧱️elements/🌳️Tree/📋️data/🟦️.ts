@@ -73,6 +73,8 @@ export interface TreeDataItem {
   labelId?: string;
   /** ♿️ Accessible name authored by the host when the visible label is not the row's name. */
   ariaLabel?: string;
+  /** 🔎️ Further words the tree's search finds the row by, never shown or announced: an alias, a command name. */
+  keywords?: string;
   icon?: React.ReactNode;
   description?: React.ReactNode;
   /** 🎛️ Inline control rendered in a property-style tree row. */

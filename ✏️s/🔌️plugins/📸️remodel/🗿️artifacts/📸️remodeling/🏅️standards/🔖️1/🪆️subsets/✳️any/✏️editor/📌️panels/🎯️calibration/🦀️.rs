@@ -52,6 +52,9 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &T
         .window_section(windows, "remodeling-calibration.cameras", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.cameras_calibrated.as_str())?), true, &scene.calibration.cameras, |camera| {
             tree_item(format!("remodeling-calibration.camera.{}", camera.id), format!("{} ({}): fx {:.1} fy {:.1}", camera.label, camera.model, camera.fx, camera.fy))
         })?
+        .window_section(windows, "remodeling-calibration.captures", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.capture_data.as_str())?), true, &scene.streams, |stream| {
+            tree_item(format!("remodeling-calibration.capture.{}", stream.id), format!("{}: {}", stream.name, super::media::capture_line(scene, stream, labels).unwrap_or_else(|| "–".to_string())))
+        })?
         .window_section(windows, "remodeling-calibration.lenses", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.measured_lenses.as_str())?), true, &lens_estimates(scene), |lens| {
             tree_item(format!("remodeling-calibration.lens.{}", lens.stream_id), lens_line(scene, lens))
         })?

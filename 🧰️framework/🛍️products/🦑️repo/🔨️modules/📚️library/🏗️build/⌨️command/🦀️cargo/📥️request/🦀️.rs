@@ -237,7 +237,7 @@ pub fn component_profile(root: &std::path::Path, configuration: &str, cargo: &[S
     let Some(owner) = package_manifest::workspace_owner(root, &compositions) else { return Ok(cargo.to_vec()) };
     let refuse = |reason: String| message("profileSelectors", &[("configuration", configuration.to_owned()), ("reason", reason)]);
     let request = semio_repo_build_profile::Request::new(configuration, &target, "artifact", "build").with_compositions(compositions);
-    let rendered = semio_repo_build_profile::render(&request, &owner, semio_repo_build_profile::Kind::Repository).map_err(&refuse)?;
+    let rendered = semio_repo_build_profile::render(&request, &owner, semio_repo_build_profile::Kind::Repository, &package_manifest::compute_packages(root, &owner)).map_err(&refuse)?;
     let profile = policy()["profiles"][configuration].as_str().unwrap_or(configuration);
     semio_repo_build_profile::append_profile_selectors(cargo, profile, &semio_repo_build_profile::session_selectors(&rendered)).map_err(refuse)
 }

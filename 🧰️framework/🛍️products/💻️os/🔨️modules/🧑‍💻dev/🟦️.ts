@@ -11,19 +11,21 @@ import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️r
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
 import { resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
+import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
 export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
 const renderer = import.meta.env.VITE_SEMIO_RENDERER ?? import.meta.env.SEMIO_RENDERER ?? "react";
 const rows = admitPluginCatalogV1(options.catalogRows, options.admission), catalog = pluginCatalogV1(rows);
-const variant = options.variant;
+const site = typeof document === "undefined" ? undefined : readEmbeddedSiteV1(document);
+const variant = selectPlaygroundVariantV1({ built: options.variant, playgrounds: catalog.playgrounds, search: typeof window === "undefined" ? "" : window.location.search, site });
 const boot = resolvePlaygroundBoot(catalog, variant);
 if (variant && boot.plugins.length === 0) throw new Error(`plugin-catalog-invalid: selected variant ${variant} is absent`);
 const pluginFilter = boot.variant;
 /** 📌️ Pinned app: the serve passes `VITE_SEMIO_APP_ID` as `""` when the playground row declares no
  * `app`, and ShellHost treats any defined `appId` as a pin it must find in the primary manifest — so an
  * empty value must fall through to the playground default, never reach the shell as a pin. */
-const appId = import.meta.env.VITE_SEMIO_APP_ID || boot.defaultAppId;
+const appId = (variant === options.variant && import.meta.env.VITE_SEMIO_APP_ID) || boot.defaultAppId;
 
 /** 👁️✏️ Per-server default surface role (contract §5): `VITE_SEMIO_APP_ROLE` is
  * `"viewer"`|`"editor"`, UNSTATED by default so the pinned app id names the role. Mirrors
@@ -62,7 +64,7 @@ if (typeof document !== "undefined" && document.getElementById("root") != null )
       import("@semio-tech/framework-renderer-react"),
       import("./🪝️host-ports/🟦️.ts"),
     ]);
-    return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }) }).catch((error) => {
+    return bootFrameworkOs({ catalog: rows, plugin: pluginFilter, plugins, surfaceSessionFactories: options.surfaceSessionFactories, appId, appRole, locks, defaults, brand, siteNavigation: site && siteNavigationV1(site) }, { backboneWorkerFactory: options.backboneWorkerFactory, documentServices: options.documentServices, hostPorts: createFrameworkOsHostPortsV1(options.formatCatalog === undefined ? {} : { formatCatalog: options.formatCatalog }) }).catch((error) => {
       console.error("[TRACE] os-dev react boot failed", error);
       throw error;
     });

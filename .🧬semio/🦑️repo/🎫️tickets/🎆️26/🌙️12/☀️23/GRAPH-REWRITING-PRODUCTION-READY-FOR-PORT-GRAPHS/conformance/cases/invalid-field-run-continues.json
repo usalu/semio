@@ -1,0 +1,171 @@
+{
+ "name": "invalid-field-run-continues",
+ "hand": "Three steps: n counts 0 to 3 while the ignored write warns once.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "T",
+    "name": "keep",
+    "x": 10,
+    "y": 20,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "n": 0
+    }
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "condition": {
+   "binary": {
+    "operator": "less",
+    "left": {
+     "property": {
+      "var": "x",
+      "property": "n"
+     }
+    },
+    "right": {
+     "literal": 3.0
+    }
+   }
+  },
+  "conditionText": "x.n < 3",
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "x",
+    "value": {
+     "literal": "left"
+    },
+    "text": "'left'"
+   },
+   {
+    "var": "x",
+    "property": "n",
+    "value": {
+     "binary": {
+      "operator": "add",
+      "left": {
+       "property": {
+        "var": "x",
+        "property": "n"
+       }
+      },
+      "right": {
+       "literal": 1.0
+      }
+     }
+    },
+    "text": "x.n + 1"
+   }
+  ],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 3,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [
+    {
+     "code": "invalid-field-value",
+     "element": "x",
+     "severity": "warning"
+    }
+   ],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "T",
+      "name": "keep",
+      "x": 10,
+      "y": 20,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "n": 3.0
+      }
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

@@ -1,0 +1,69 @@
+{
+  "documentId": "01-walls",
+  "blank": {
+    "documentId": "demo",
+    "content": ""
+  },
+  "rows": [
+    {
+      "name": "a saved document comes back from its folder",
+      "stored": "two walls",
+      "held": null,
+      "outcome": "rebound",
+      "program": {
+        "documentId": "01-walls",
+        "content": "two walls"
+      },
+      "folder": "two walls",
+      "unloadable": false
+    },
+    {
+      "name": "the held archive adds what the folder lacks",
+      "stored": "two walls",
+      "held": "three walls",
+      "outcome": "rebound",
+      "program": {
+        "documentId": "01-walls",
+        "content": "three walls"
+      },
+      "folder": "three walls",
+      "unloadable": false
+    },
+    {
+      "name": "a start document never written is restored from the held archive",
+      "stored": null,
+      "held": "one wall",
+      "outcome": "rebound",
+      "program": {
+        "documentId": "01-walls",
+        "content": "one wall"
+      },
+      "folder": "one wall",
+      "unloadable": false
+    },
+    {
+      "name": "with no archive anywhere nothing is attached and no blank document is written",
+      "stored": null,
+      "held": null,
+      "outcome": "nothing-stored",
+      "program": {
+        "documentId": "demo",
+        "content": ""
+      },
+      "folder": null,
+      "unloadable": false
+    },
+    {
+      "name": "an archive the program cannot load is taken back, and the folder keeps it",
+      "stored": "two walls",
+      "held": null,
+      "outcome": "other-document",
+      "program": {
+        "documentId": "demo",
+        "content": ""
+      },
+      "folder": "two walls",
+      "unloadable": true
+    }
+  ]
+}

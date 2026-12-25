@@ -3,7 +3,7 @@
 use crate::{GraphEdgeId, GraphError, GraphExchange, GraphNodeId, Imported, Notice, SemioGraphEdge, SemioGraphNode, SemioGraphPort, SemioGraphPortKind, SemioGraphSnapshot, SemioPoint2, SemioValue, SemioValueEntry};
 use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
 use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlDeclaration, XmlDocument, XmlNode};
-use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::{xml_document_from_text, xml_document_to_text_checked};
+use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_text, xml_document_to_text_checked};
 use std::collections::{HashMap, HashSet};
 
 const NAMESPACE: &str = "http://graphml.graphdrawing.org/xmlns";

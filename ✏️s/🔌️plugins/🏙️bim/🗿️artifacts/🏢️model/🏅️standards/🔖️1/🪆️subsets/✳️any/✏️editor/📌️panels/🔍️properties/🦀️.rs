@@ -73,6 +73,19 @@ fn common(snapshot: &ModelSnapshot, read: fn(&ModelSnapshot, &str) -> Option<Str
 //#endregion 🔖️Selection
 
 //#region 🔖️Rows
+/// 🔢️ The label of each choice: its name, and where several choices of one list share a name a running number in list order; never the id.
+pub fn choice_labels(choices: &[(String, String)]) -> Vec<(String, String)> {
+    let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+    choices
+        .iter()
+        .map(|(choice, name)| {
+            let position = seen.entry(name.as_str()).and_modify(|count| *count += 1).or_insert(1);
+            let shared = *position > 1 || choices.iter().filter(|(_, other)| other == name).nth(1).is_some();
+            (choice.clone(), if shared { format!("{name} ({position})") } else { name.clone() })
+        })
+        .collect()
+}
+
 fn control_row(row_id: &str, label: &str, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
     ui::tree_item(ui_label(label)?).try_id(row_id).map_err(|_| ui_capacity_error())?.try_child(control).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())
 }
@@ -80,7 +93,8 @@ fn control_row(row_id: &str, label: &str, control: BuiltNode) -> UiAssemblyResul
 fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapshot, field: &FieldRow, ids: &[&str], labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
     let id = format!("{ROOT}.{}", field.key);
     let label = (field.label)(labels);
-    let value = common(snapshot, field.read, ids).flatten();
+    let shared = common(snapshot, field.read, ids).flatten();
+    let value = if field.input == InputKind::Color { shared.or_else(|| ids.first().and_then(|id| (field.read)(snapshot, id))) } else { shared };
     if field.write.is_none() {
         let shown = value.unwrap_or_else(|| if ids.len() > 1 { labels.field_mixed.as_str().to_string() } else { String::new() });
         return tree_item_desc(&id, ui_label(label.as_str())?, Some(shown));
@@ -88,10 +102,10 @@ fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapsho
     let args = ui_value_map([("field", ui_value_text(field.key)?), ("ids", ui_value_list(ids.iter().map(|id| ui_value_text(id)).collect::<UiAssemblyResult<Vec<_>>>()?)?)])?;
     let (action, args) = bim_action("setField", Some(args))?;
     let args = args.ok_or_else(ui_capacity_error)?;
-    let choices = field.choices.map(|choices| choices(snapshot, labels));
+    let choices = field.choices.map(|choices| choice_labels(&choices(snapshot, labels)));
     if let Some(choices) = choices.as_ref().filter(|choices| choices.len() >= REFERENCE_SELECT_ITEMS_MAX) {
         let mut options = vec![(String::new(), labels.choice_none.as_str().to_string())];
-        options.extend(choices.iter().map(|(choice, name)| (choice.to_string(), format!("{name} ({choice})"))));
+        options.extend(choices.iter().cloned());
         return reference_picker_item(windows, &id, ui_label(label.as_str())?, value.as_deref().unwrap_or(""), &options, |option| {
             bim_action("setField", Some(ui_value_map([("field", ui_value_text(field.key)?), ("ids", ui_value_list(ids.iter().map(|id| ui_value_text(id)).collect::<UiAssemblyResult<Vec<_>>>()?)?), ("value", ui_value_text(option)?)])?))
         });
@@ -103,7 +117,7 @@ fn authored_row(windows: &semio_plugin::TreeWindows<'_>, snapshot: &ModelSnapsho
         }
         select = select.try_item(ui_text("")?, ui::Label(ui_text(labels.choice_none.as_str())?)).map_err(|_| ui_capacity_error())?;
         for (choice, name) in &choices {
-            select = select.try_item(ui_text(choice)?, ui::Label(ui_text(&format!("{name} ({choice})"))?)).map_err(|_| ui_capacity_error())?;
+            select = select.try_item(ui_text(choice)?, ui::Label(ui_text(name)?)).map_err(|_| ui_capacity_error())?;
         }
         let control = select.try_on_with(Trigger::Change, action, args).map_err(|_| ui_capacity_error())?.try_build().map_err(|_| ui_capacity_error())?;
         return control_row(&id, label.as_str(), control);
@@ -187,6 +201,14 @@ fn wall_rows(snapshot: &ModelSnapshot, ids: &[&str], selected: &[String], labels
     rows
 }
 
+/// 🗐️ The duplicate row of a selection of types.
+fn type_rows(row: &EntityKind, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
+    if !row.kind.ends_with("-type") {
+        return Vec::new();
+    }
+    vec![ids_args(ids).and_then(|args| tree_item_with_icon(format!("{ROOT}.action.duplicate-type"), Label::data(labels.action_duplicate_type.as_str().to_string()), "copy", bim_action("duplicateSelection", Some(args))))]
+}
+
 /// 📍️ The place-at row of a placed selection: the reference point of the first element, to be typed over.
 fn place_rows(snapshot: &ModelSnapshot, ids: &[&str], labels: &BimLabels) -> Vec<UiAssemblyResult<BuiltNode>> {
     let reference = ids.first().and_then(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(snapshot, id)).and_then(|placement| semio_s_artifact_bim_model_commands::editor::bim::commands::place_elements::reference_of(&placement));
@@ -262,13 +284,14 @@ pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, elements: &[
     if !inferred.is_empty() {
         builder = builder.section(format!("{ROOT}.inferred"), Some(ui_label(labels.section_inferred.as_str())?), true, ui_node_list(inferred)?)?;
     }
+    let mut actions = type_rows(row, &ids, labels);
     if !row.library {
-        let mut actions = wall_rows(snapshot, &ids, elements, labels);
+        actions.extend(wall_rows(snapshot, &ids, elements, labels));
         actions.extend(place_rows(snapshot, &ids, labels));
         actions.extend(conditions_rows(snapshot, &ids, labels));
-        if !actions.is_empty() {
-            builder = builder.section(format!("{ROOT}.actions"), Some(ui_label(labels.section_actions.as_str())?), true, ui_node_list(actions)?)?;
-        }
+    }
+    if !actions.is_empty() {
+        builder = builder.section(format!("{ROOT}.actions"), Some(ui_label(labels.section_actions.as_str())?), true, ui_node_list(actions)?)?;
     }
     if let [only] = ids.as_slice() {
         if snapshot.components.contains_key(*only) {

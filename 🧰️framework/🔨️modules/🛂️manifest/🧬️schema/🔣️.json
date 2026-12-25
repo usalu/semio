@@ -730,6 +730,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "windowCatalogue": {
+          "type": "boolean",
+          "description": "The windows' Actions panels show the grouped catalogue the app publishes with its engagements."
+        },
         "ambientTools": {
           "type": "array",
           "items": {

@@ -20,7 +20,7 @@ pub mod surface_tools;
 pub mod edits;
 
 pub use semio_s_artifact_cad_cad_interaction_scene::{annotations, construct, curves, hosts, measures, operands, parts, quantities, refusal, results, scene, solids, transforms, wires, work_plane};
-pub use semio_s_artifact_cad_cad_interaction_scene::{context_ids, distance, parse_vec3, target_id, vec3_json, CommitOutcome, CommitRefusal, CommitScene, CreatedObject, Measurement, Quantity, RefusalReason, Replacement, Request};
+pub use semio_s_artifact_cad_cad_interaction_scene::{context_ids, distance, parse_vec3, target_id, vec3_json, CommitOutcome, CommitRefusal, CommitScene, Copied, CreatedObject, Measurement, Quantity, RefusalReason, Replacement, Request};
 
 /// 📏️ The shortest length the kernel builds a solid or an arc from, metres.
 const SMALLEST_SIZE: f64 = 1e-6;

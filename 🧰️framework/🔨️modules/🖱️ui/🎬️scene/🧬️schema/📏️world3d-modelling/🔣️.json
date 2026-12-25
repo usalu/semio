@@ -39,6 +39,11 @@
       "description": "A theme colour token. neutral resolves to the foreground, the others to the palette token of the same name, so every theme and dark mode customises it.",
       "enum": ["neutral", "primary", "secondary", "tertiary", "success", "warning", "danger", "info"]
     },
+    "color": {
+      "description": "An authored colour that replaces the tone, for content that has one of its own, such as a CAD layer.",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
     "id": { "type": "string", "minLength": 1 },
     "dimension": {
       "description": "A linear dimension between two world points, drawn displaced by offset with arrowheads and text of screen-constant size.",
@@ -50,7 +55,8 @@
         "to": { "$ref": "#/$defs/vec3" },
         "offset": { "$ref": "#/$defs/vec3" },
         "text": { "$ref": "#/$defs/text" },
-        "tone": { "$ref": "#/$defs/tone", "default": "neutral" }
+        "tone": { "$ref": "#/$defs/tone", "default": "neutral" },
+        "color": { "$ref": "#/$defs/color" }
       },
       "required": ["kind", "id", "from", "to", "offset", "text"],
       "additionalProperties": false
@@ -66,7 +72,8 @@
         "directionB": { "$ref": "#/$defs/vec3" },
         "radiusPx": { "type": "number", "minimum": 16, "maximum": 256, "default": 48 },
         "text": { "$ref": "#/$defs/text" },
-        "tone": { "$ref": "#/$defs/tone", "default": "neutral" }
+        "tone": { "$ref": "#/$defs/tone", "default": "neutral" },
+        "color": { "$ref": "#/$defs/color" }
       },
       "required": ["kind", "id", "vertex", "directionA", "directionB", "text"],
       "additionalProperties": false
@@ -81,7 +88,8 @@
         "shape": { "enum": ["dot", "cross", "ring"], "default": "dot" },
         "axis": { "$ref": "#/$defs/vec3", "description": "When present the marker is a drag handle: the non-zero world direction its pointer drag slides along. The host solves the drag parameter s along this axis from the marker position and dispatches the node's delta, commit and abort bindings with handle, s, origin, modifiers and at." },
         "text": { "$ref": "#/$defs/text" },
-        "tone": { "$ref": "#/$defs/tone", "default": "neutral" }
+        "tone": { "$ref": "#/$defs/tone", "default": "neutral" },
+        "color": { "$ref": "#/$defs/color" }
       },
       "required": ["kind", "id", "position", "text"],
       "additionalProperties": false
@@ -95,7 +103,8 @@
         "anchor": { "$ref": "#/$defs/vec3" },
         "labelOffsetPx": { "$ref": "#/$defs/vec2" },
         "text": { "$ref": "#/$defs/text" },
-        "tone": { "$ref": "#/$defs/tone", "default": "neutral" }
+        "tone": { "$ref": "#/$defs/tone", "default": "neutral" },
+        "color": { "$ref": "#/$defs/color" }
       },
       "required": ["kind", "id", "anchor", "labelOffsetPx", "text"],
       "additionalProperties": false

@@ -1,4 +1,4 @@
-//! 🔧️ remodeling parameter mutations: the eight update-*-params leaves (part 3).
+//! 🔧️ remodeling parameter mutations: the update-*-params, update-placement and update-region leaves (part 3).
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -33,6 +33,26 @@ pub mod standards {
                             #[path = "../🏎️update-motion-params/🔺️diff/🦀️.rs"]
                             pub mod diff;
                             #[path = "../🏎️update-motion-params/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod update_placement {
+                            #[path = "../📍️update-placement/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../📍️update-placement/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../📍️update-placement/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod update_region {
+                            #[path = "../🔲️update-region/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../🔲️update-region/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../🔲️update-region/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
                     }

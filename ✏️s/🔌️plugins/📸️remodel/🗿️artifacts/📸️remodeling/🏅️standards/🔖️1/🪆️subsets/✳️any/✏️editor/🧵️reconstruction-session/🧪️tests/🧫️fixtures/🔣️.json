@@ -78,10 +78,10 @@
         "warning:matchAmbiguous",
         "warning:matchAmbiguous"
       ],
-      "verdicts": 46319,
+      "verdicts": 52763,
       "counters": {
         "cameras": 8,
-        "densePoints": 28475,
+        "densePoints": 34919,
         "framesAccepted": 8,
         "framesRejected": 0,
         "keypoints": 4616,
@@ -101,12 +101,12 @@
         "texturing",
         "products"
       ],
-      "appendContentOps": 10,
+      "appendContentOps": 11,
       "commitReconstructionOps": 1,
       "registeredFrameRatio": 1,
       "lastStep": {
         "args": [
-          30
+          31
         ],
         "kind": "success",
         "reason": "resultReady"

@@ -113,6 +113,7 @@ fn running(app_instance_id: u32) -> semio_framework_tool_run::ToolRunId {
     let tick = BitmapFillPayload { width: document.output.width, height: document.output.height, revision: 1, cells: encode_base64(&pack_records(cells)), wave: vec![0], backtrack: vec![1], conflict: Some(2), ..Default::default() };
     BitmapFillFolds::take(id, &tick);
     BitmapFillFolds::paint(id, [(0, [0b10, 0, 0, 0]), (1, [0b11, 0, 0, 0]), (2, [0, 0, 0, 0])].into_iter().collect());
+    BitmapFillFolds::view(id, u64::MAX);
     id
 }
 
@@ -140,7 +141,12 @@ fn the_running_search_follows_the_selection_in_both_languages() {
     assert_eq!((value(&empty, "search.state"), value(&empty, "search.step")), (Some("Contradicted"), Some("⚠ no colour fits")));
     let several = values(run, &[0, 1, 2], Locale::En);
     assert_eq!([value(&several, "search.decided"), value(&several, "search.open"), value(&several, "search.contradicted")], [Some("1"), Some("1"), Some("1")]);
+    let document = BitmapSnapshot::reference_scene();
+    let rewound = BitmapFillPayload { width: document.output.width, height: document.output.height, revision: 2, base: 1, conflict: Some(2), ..Default::default() };
+    BitmapFillFolds::take(run, &rewound);
     BitmapFillFolds::paint(run, [(2, [0b11, 0, 0, 0])].into_iter().collect());
+    assert_eq!(value(&values(run, &[2], Locale::En), "search.state"), Some("Contradicted"), "a tick no reader holds yet changes nothing");
+    BitmapFillFolds::view(run, 2);
     let restored = values(run, &[2], Locale::En);
     assert_eq!((value(&restored, "search.state"), value(&restored, "search.step")), (Some("Open"), Some("⚠ contradicted, taken back · 2 possible again")));
     assert_eq!(value(&values(run, &[2], Locale::De), "search.step"), Some("⚠ Widerspruch, zurückgenommen · 2 wieder möglich"));

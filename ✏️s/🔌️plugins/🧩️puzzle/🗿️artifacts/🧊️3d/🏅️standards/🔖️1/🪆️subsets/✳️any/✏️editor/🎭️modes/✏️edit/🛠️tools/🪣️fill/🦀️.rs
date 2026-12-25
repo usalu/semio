@@ -135,9 +135,14 @@ pub fn abort_action(tool_run: Option<ToolRunPollView<'_>>) -> Option<ActionDescr
 
 //#region 🔖️Jobs
 /// 🧵️ Builds the fill run (`Run`) or finalize revalidation (`Revalidate`) job for the framework ledger as a
-/// retargetable job; `None` for any other tool. Revalidated placements take their trace keys from the run's
+/// retargetable job; `None` for any other tool.
+pub fn build_run_job<A: Puzzle3dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Puzzle3dConfig, semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dPlaySnapshot, semio_s_artifact_puzzle_3d_mutations::Puzzle3dMutation>>>, Fault> {
+    Ok(fill_run_job(request)?.map(|job| Box::new(job) as Box<dyn ToolRunRetargetableJob<Puzzle3dConfig, semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dPlaySnapshot, semio_s_artifact_puzzle_3d_mutations::Puzzle3dMutation>>))
+}
+
+/// 🪣️ The unboxed job behind [`build_run_job`]. Revalidated placements take their trace keys from the run's
 /// allocator.
-pub fn build_run_job<A: Puzzle3dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Puzzle3dConfig>>>, Fault> {
+pub fn fill_run_job<A: Puzzle3dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Puzzle3dFillToolRunJob>, Fault> {
     if request.tool_id != PUZZLE3D_FILL_TOOL_ID {
         return Ok(None);
     }
@@ -153,7 +158,7 @@ pub fn build_run_job<A: Puzzle3dEditor>(request: ToolRunJobRequest<'_, EditorApp
             FillToolRunTarget::Revalidate(fill_run_placements(request.provisional, &lane, keys.start).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("puzzle3d.fill.provisional-unreadable"), "the fill run's provisional ops do not decode to whole placements"))?)
         }
     };
-    Ok(Some(Box::new(Puzzle3dFillToolRunJob::new(request.identity, scene, lane, target, FillRunInputs::of(config)))))
+    Ok(Some(Puzzle3dFillToolRunJob::new(request.identity, scene, lane, target, FillRunInputs::of(config))))
 }
 
 /// 🧮️ The config a fill run's `inputs` digest reads besides the count: a reconfigure that changes any of them
@@ -260,17 +265,31 @@ impl Puzzle3dFillToolRunJob {
     }
 }
 
-/// 🎯️ The fill job retargets in place: a rebind restamps whatever phase is live, and a reconfigure that only moves
-/// the count retargets the planner (or the preparation's target) without a rebuild or a replay. A changed overlap
-/// budget or weight declines, so the framework rebuilds the run over its new inputs.
-impl ToolRunRetargetableJob<Puzzle3dConfig> for Puzzle3dFillToolRunJob {
-    fn rebind(&mut self, identity: ToolRunIdentity) {
+impl Puzzle3dFillToolRunJob {
+    /// 🪪️ Restamps whatever phase is live.
+    pub fn rebind_identity(&mut self, identity: ToolRunIdentity) {
         match &mut self.phase {
             FillToolRunPhase::Preparing(preparation) => preparation.identity = identity,
             FillToolRunPhase::Run(job) => job.rebind(identity),
             FillToolRunPhase::Revalidate(job) => job.rebind(identity),
             FillToolRunPhase::Closed => {}
         }
+    }
+}
+
+/// 🎯️ The fill job retargets in place: a rebind restamps it, its appended placements holding on any base, and a
+/// reconfigure that only moves the count retargets the planner (or the preparation's target) without a rebuild or a
+/// replay. A changed overlap budget or weight declines, so the framework rebuilds the run over its new inputs. An
+/// open user interaction does not steer the planner.
+impl ToolRunRetargetableJob<Puzzle3dConfig, semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dPlaySnapshot, semio_s_artifact_puzzle_3d_mutations::Puzzle3dMutation> for Puzzle3dFillToolRunJob {
+    fn rebind(&mut self, identity: ToolRunIdentity, _base: Arc<semio_s_artifact_puzzle_3d_editor_snapshot::Puzzle3dPlaySnapshot>) {
+        self.rebind_identity(identity);
+    }
+
+    fn hold(&mut self, _held: &[&semio_s_artifact_puzzle_3d_mutations::Puzzle3dMutation]) {}
+
+    fn restating(&self) -> bool {
+        false
     }
 
     fn reconfigure(&mut self, identity: ToolRunIdentity, config: Arc<Puzzle3dConfig>) -> bool {

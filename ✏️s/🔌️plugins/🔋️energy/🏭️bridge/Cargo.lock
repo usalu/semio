@@ -10141,6 +10141,7 @@ name = "semio-s-artifact-energy-model-session"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-artifact-reference",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -10158,7 +10159,6 @@ dependencies = [
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-results",
  "semio-s-plugin-energy-engine-schedule",
@@ -15642,7 +15642,6 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-value",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-output",
  "semio-s-plugin-energy-engine-results",
@@ -15657,7 +15656,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-precompute",
  "semio-s-plugin-energy-engine-sim-retirement",

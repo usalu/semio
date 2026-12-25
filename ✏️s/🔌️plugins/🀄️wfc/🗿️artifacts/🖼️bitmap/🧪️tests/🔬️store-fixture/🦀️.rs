@@ -30,7 +30,7 @@ fn a_committed_example_takes_a_whole_edit_session_and_inverts_it() {
     }
     assert_ne!(snapshot, base, "the session really moved the document");
     for steps in inverses.iter().rev() {
-        for step in steps {
+        for step in steps.iter().rev() {
             vcs::apply_mutation(&snapshot, step).map(|(applied_state, _)| { snapshot = applied_state; }).expect("inverse applies");
         }
     }

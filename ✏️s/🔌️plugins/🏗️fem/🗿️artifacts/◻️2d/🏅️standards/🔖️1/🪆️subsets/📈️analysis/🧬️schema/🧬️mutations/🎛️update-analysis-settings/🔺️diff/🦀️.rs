@@ -18,12 +18,7 @@ pub fn diff(payload: &UpdateAnalysisSettings, base: &Fem2dSnapshotValue) -> prot
     if payload.settings == base.analysis {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "Analysis settings are unchanged.".to_string());
     }
-    let settings = &payload.settings;
-    let patch = Fem2dAnalysisPatch {
-        modal_count: (settings.modal_count != base.analysis.modal_count).then_some(settings.modal_count),
-        buckling_count: (settings.buckling_count != base.analysis.buckling_count).then_some(settings.buckling_count),
-        deformation_scale: (settings.deformation_scale != base.analysis.deformation_scale).then_some(settings.deformation_scale),
-    };
+    let patch = Fem2dAnalysisPatch::between(&base.analysis, &payload.settings);
     protocol::MutationOutcome::new(Fem2dDiff { analysis: Some(patch), ..Default::default() })
 }
 //#endregion 🔖️Diff

@@ -1,0 +1,714 @@
+{
+ "model": {
+  "materials": [
+   {
+    "id": 10,
+    "name": "Insulation"
+   }
+  ],
+  "fenestrations": [
+   {
+    "id": 50,
+    "name": "South: left",
+    "surface_id": 30,
+    "u_value_w_m2k": 3.0,
+    "shgc": 0.7,
+    "vlt": 0.7,
+    "area_m2": 6.0,
+    "height_m": 2.0,
+    "sill_height_m": 0.2,
+    "frame_conductance_w_k": 0.0,
+    "divider_conductance_w_k": 0.0,
+    "overhang_depth_m": 0.0,
+    "overhang_offset_m": 0.0,
+    "fin_depth_m": 0.0,
+    "fin_offset_m": 0.0,
+    "glazing_construction_id": null
+   },
+   {
+    "id": 51,
+    "name": "Stacked",
+    "surface_id": 30,
+    "u_value_w_m2k": 3.0,
+    "shgc": 0.7,
+    "vlt": 0.7,
+    "area_m2": 1.0,
+    "height_m": 1.0,
+    "sill_height_m": 0.2,
+    "frame_conductance_w_k": 0.0,
+    "divider_conductance_w_k": 0.0,
+    "overhang_depth_m": 0.0,
+    "overhang_offset_m": 0.0,
+    "fin_depth_m": 0.0,
+    "fin_offset_m": 0.0,
+    "glazing_construction_id": 20
+   }
+  ],
+  "infiltrations": [
+   {
+    "id": 60,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "method": "ScheduledAch",
+    "design_flow_ach": 0.5,
+    "flow_per_exterior_area_m3_s_m2": 0.0,
+    "effective_leakage_area_m2": 0.0,
+    "discharge_coefficient": 0.0,
+    "stack_height_m": 0.0,
+    "constant_term_coefficient": 0.0,
+    "temperature_term_coefficient": 0.0,
+    "velocity_term_coefficient": 0.0,
+    "velocity_squared_term_coefficient": 0.0
+   }
+  ],
+  "lighting": [
+   {
+    "id": 70,
+    "zone_id": 1,
+    "schedule_id": 1,
+    "watts_per_area": 8.0,
+    "radiant_fraction": 0.4,
+    "visible_fraction": 0.2,
+    "return_air_fraction": 0.0
+   }
+  ],
+  "equipment": []
+ },
+ "cases": [
+  {
+   "name": "admissible",
+   "axes": [
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "values": [
+      0.05,
+      0.2
+     ]
+    },
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "values": [
+      0.3,
+      0.5,
+      0.6
+     ]
+    },
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "values": [
+      90
+     ]
+    }
+   ],
+   "faults": [],
+   "runs": 7
+  },
+  {
+   "name": "allAxesOnOneObject",
+   "axes": [
+    {
+     "parameter": "infiltrationRate",
+     "target": null,
+     "values": [
+      0.1,
+      1
+     ]
+    },
+    {
+     "parameter": "lightingPower",
+     "target": null,
+     "values": [
+      4
+     ]
+    }
+   ],
+   "faults": [],
+   "runs": 3
+  },
+  {
+   "name": "noAxis",
+   "axes": [],
+   "faults": [
+    [
+     null,
+     "axisCount"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "fourAxes",
+   "axes": [
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "values": [
+      1
+     ]
+    },
+    {
+     "parameter": "lightingPower",
+     "target": null,
+     "values": [
+      1
+     ]
+    },
+    {
+     "parameter": "infiltrationRate",
+     "target": null,
+     "values": [
+      1
+     ]
+    },
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "values": [
+      0.1
+     ]
+    }
+   ],
+   "faults": [
+    [
+     null,
+     "axisCount"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "duplicateAndOverlap",
+   "axes": [
+    {
+     "parameter": "lightingPower",
+     "target": 70,
+     "values": [
+      1
+     ]
+    },
+    {
+     "parameter": "lightingPower",
+     "target": null,
+     "values": [
+      2
+     ]
+    }
+   ],
+   "faults": [
+    [
+     1,
+     "duplicateAxis"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "materialWithoutTarget",
+   "axes": [
+    {
+     "parameter": "materialThickness",
+     "target": null,
+     "values": [
+      0.1
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "targetRequired"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "unknownTarget",
+   "axes": [
+    {
+     "parameter": "materialConductivity",
+     "target": 99,
+     "values": [
+      0.1
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "unknownTarget"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "noEquipment",
+   "axes": [
+    {
+     "parameter": "equipmentPower",
+     "target": null,
+     "values": [
+      1
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "nothingToVary"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "glazedWindowAmongAll",
+   "axes": [
+    {
+     "parameter": "windowUValue",
+     "target": null,
+     "values": [
+      1.1
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "ineffective"
+    ]
+   ],
+   "runs": 2
+  },
+  {
+   "name": "badValues",
+   "axes": [
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "values": [
+      1.5,
+      0.2,
+      0.2
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "valueOutOfRange"
+    ],
+    [
+     0,
+     "duplicateValue"
+    ]
+   ],
+   "runs": 4
+  },
+  {
+   "name": "noValues",
+   "axes": [
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "values": []
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "valueCount"
+    ]
+   ],
+   "runs": 1
+  },
+  {
+   "name": "tooManyRuns",
+   "axes": [
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "values": [
+      0,
+      90,
+      180,
+      270
+     ]
+    },
+    {
+     "parameter": "lightingPower",
+     "target": null,
+     "values": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   ],
+   "faults": [
+    [
+     null,
+     "runCount"
+    ]
+   ],
+   "runs": 17
+  },
+  {
+   "name": "nineValues",
+   "axes": [
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   ],
+   "faults": [
+    [
+     0,
+     "valueCount"
+    ]
+   ],
+   "runs": 10
+  }
+ ],
+ "matrix": [
+  [],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.05
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.3
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.05
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.5
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.05
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.6
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.2
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.3
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.2
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.5
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ],
+  [
+   {
+    "parameter": "materialThickness",
+    "target": 10,
+    "value": 0.2
+   },
+   {
+    "parameter": "windowShgc",
+    "target": 50,
+    "value": 0.6
+   },
+   {
+    "parameter": "northAxis",
+    "target": null,
+    "value": 90
+   }
+  ]
+ ],
+ "labels": [
+  {
+   "settings": [],
+   "en": "Baseline",
+   "de": "Ausgangsvariante"
+  },
+  {
+   "settings": [
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "value": 0.05
+    },
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "value": 0.3
+    },
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "value": 90
+    }
+   ],
+   "en": "Layer thickness Insulation 0.05 m · Window solar heat gain coefficient South  left 0.3 · Building rotation 90 °",
+   "de": "Schichtdicke Insulation 0,05 m · Fenster-g-Wert South  left 0,3 · Gebäudedrehung 90 °"
+  },
+  {
+   "settings": [
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "value": 0.2
+    },
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "value": 0.6
+    },
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "value": 90
+    }
+   ],
+   "en": "Layer thickness Insulation 0.2 m · Window solar heat gain coefficient South  left 0.6 · Building rotation 90 °",
+   "de": "Schichtdicke Insulation 0,2 m · Fenster-g-Wert South  left 0,6 · Gebäudedrehung 90 °"
+  }
+ ],
+ "applications": [
+  {
+   "settings": [
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "value": 0.05
+    },
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "value": 0.3
+    },
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "value": 90
+    }
+   ],
+   "after": {
+    "northAxisDeg": 90,
+    "thicknessM": 0.05,
+    "conductivity": 0.04,
+    "windows": [
+     [
+      3.0,
+      0.3
+     ],
+     [
+      3.0,
+      0.7
+     ]
+    ],
+    "infiltrationAch": [
+     0.5
+    ],
+    "lightingWPerM2": [
+     8.0
+    ]
+   }
+  },
+  {
+   "settings": [
+    {
+     "parameter": "materialThickness",
+     "target": 10,
+     "value": 0.2
+    },
+    {
+     "parameter": "windowShgc",
+     "target": 50,
+     "value": 0.6
+    },
+    {
+     "parameter": "northAxis",
+     "target": null,
+     "value": 90
+    }
+   ],
+   "after": {
+    "northAxisDeg": 90,
+    "thicknessM": 0.2,
+    "conductivity": 0.04,
+    "windows": [
+     [
+      3.0,
+      0.6
+     ],
+     [
+      3.0,
+      0.7
+     ]
+    ],
+    "infiltrationAch": [
+     0.5
+    ],
+    "lightingWPerM2": [
+     8.0
+    ]
+   }
+  },
+  {
+   "settings": [
+    {
+     "parameter": "infiltrationRate",
+     "target": null,
+     "value": 0.1
+    },
+    {
+     "parameter": "lightingPower",
+     "target": null,
+     "value": 4
+    }
+   ],
+   "after": {
+    "northAxisDeg": 0.0,
+    "thicknessM": 0.1,
+    "conductivity": 0.04,
+    "windows": [
+     [
+      3.0,
+      0.7
+     ],
+     [
+      3.0,
+      0.7
+     ]
+    ],
+    "infiltrationAch": [
+     0.1
+    ],
+    "lightingWPerM2": [
+     4
+    ]
+   }
+  },
+  {
+   "settings": [
+    {
+     "parameter": "materialConductivity",
+     "target": 10,
+     "value": 0.03
+    },
+    {
+     "parameter": "windowUValue",
+     "target": 50,
+     "value": 0.9
+    }
+   ],
+   "after": {
+    "northAxisDeg": 0.0,
+    "thicknessM": 0.1,
+    "conductivity": 0.03,
+    "windows": [
+     [
+      0.9,
+      0.7
+     ],
+     [
+      3.0,
+      0.7
+     ]
+    ],
+    "infiltrationAch": [
+     0.5
+    ],
+    "lightingWPerM2": [
+     8.0
+    ]
+   }
+  }
+ ],
+ "parsed": [
+  {
+   "text": "0.05; 0.1 0,2",
+   "values": [
+    0.05,
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "text": "  ",
+   "values": []
+  },
+  {
+   "text": "1;x",
+   "values": null
+  },
+  {
+   "text": "inf",
+   "values": null
+  }
+ ]
+}

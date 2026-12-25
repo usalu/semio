@@ -55,7 +55,7 @@ fn every_declared_action_is_migrated_so_it_can_actually_be_dispatched() {
 
 #[test]
 fn the_grid_declares_one_whole_artifact_command_per_document_verb() {
-    assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pick-cell", grid::ACTION_WORLD_SELECT, "set-active-tile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "set-camera", "solve"].contains(&action.id.as_str())));
+    assert!(grid::definition().actions.iter().all(|action| action.kind != semio_plugin::ActionKind::Mutation || ["pick-cell", grid::ACTION_WORLD_SELECT, "set-active-tile", grid::ACTION_SET_HOVER, grid::ACTION_WORLD_PICK, "solve"].contains(&action.id.as_str())));
     let commands = grid::commands();
     let ids: Vec<&str> = commands.iter().map(|command| command.id.as_str()).collect();
     for verb in ["change-seed", "resize-grid", "change-cell-sizes", "change-periodicity", "change-solver", "create-tile", "delete-tile", "change-tile-weight", "change-tile-color", "change-tile-label", "rename-tile", "change-tile-shape", "change-rule", "create-rule", "delete-rule", "pin-cells", "restrict-cells", "release-cells", "mask-cells", "unmask-cells", "keep-preview", "collapse-selected"] {
@@ -99,7 +99,13 @@ fn every_command_maps_onto_a_real_mutation_builder() {
 #[test]
 fn every_declared_action_bridges_to_the_command_it_names() {
     let definition = create_grid3d_editor();
-    let staged = |args: &[semio_plugin::ActionArgDef]| semio_framework::effective_action_args(args, &semio_framework_value::DslValue::Object(Vec::new()), None);
+    let staged = |args: &[semio_plugin::ActionArgDef]| {
+        let chosen = args.iter().filter(|arg| arg.required).filter_map(|arg| match &arg.schema {
+            semio_plugin::ArgSchema::String { options, .. } => options.first().map(|option| (arg.id.clone(), semio_framework_value::DslValue::String(option.value.clone()))),
+            _ => None,
+        });
+        semio_framework::effective_action_args(args, &semio_framework_value::DslValue::Object(chosen.collect()), None)
+    };
     let arguments: std::collections::BTreeMap<&str, semio_framework_value::DslValue> = [
         ("change-seed", semio_framework_pack_json::parse(r#"{"seed":7}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("resize-grid", semio_framework_pack_json::parse(r#"{"width":2,"height":2,"depth":2}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
@@ -112,6 +118,7 @@ fn every_declared_action_bridges_to_the_command_it_names() {
         ("delete-rule", semio_framework_pack_json::parse(r#"{"id":"r"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("restrict-cells", semio_framework_pack_json::parse(r#"{"tileIds":"air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("commit-fill", Ok(semio_framework::dsl_value!({"payloadJson":"{}"}))),
+        ("importMediaFile", Ok(semio_framework::dsl_value!({"name":"grid3d.json","payload":"{}"}))),
         ("change-tile-label", semio_framework_pack_json::parse(r#"{"tileId":"air","label":"Air"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("rename-tile", semio_framework_pack_json::parse(r#"{"tileId":"air","newId":"gas"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
         ("change-tile-shape", semio_framework_pack_json::parse(r#"{"tileId":"air","shape":"wedge"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value))),
@@ -338,6 +345,24 @@ fn every_authored_action_argument_is_exposed_by_its_form() {
         let actual: serde_json::Value = serde_json::from_str(&encoded).expect("serialized command");
         let expected: serde_json::Value = serde_json::from_str(case["commandJson"].as_str().expect("expected command")).expect("oracle command");
         assert_eq!(actual, expected, "{action} keeps every supplied value");
+    }
+}
+
+/// 📷️ The camera form the world host publishes reads into the window's camera, for either window.
+#[test]
+fn the_shell_camera_form_reads_into_the_camera_command() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️action-arguments/🔣️.json")).expect("action argument fixture");
+    for case in fixture["cameras"].as_array().expect("cameras") {
+        let args = semio_framework_pack_json::parse(&case["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).map(|value| semio_framework_pack_json::to_dsl_value(&value)).expect("argument bag");
+        let command = command_from_action("setCamera", Some(&args)).expect("the shell form bridges");
+        let encoded = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&command)));
+        let actual: serde_json::Value = serde_json::from_str(&encoded).expect("serialized command");
+        let expected: serde_json::Value = serde_json::from_str(case["commandJson"].as_str().expect("expected command")).expect("oracle command");
+        assert_eq!(actual, expected);
+    }
+    let definition = create_grid3d_editor();
+    for window in &definition.window_kinds {
+        assert!(semio_framework::resolve_window_actions(&definition, window).into_iter().any(|action| action.id == "setCamera"), "{} publishes its camera", window.id);
     }
 }
 
@@ -914,3 +939,22 @@ fn every_published_step_agrees_on_the_contradiction_mark_and_the_count() {
     assert!(marked > 0, "an odd ring of two alternating tiles runs into a contradiction");
     driver.close(&mut job);
 }
+
+/// 📥️ An opened file is one edit, and undoing it restores the whole earlier document.
+#[test]
+fn undoing_an_import_restores_the_document() {
+    use semio_s_artifact_wfc_grid3d_snapshot::standards::v1::subsets::any::io::exchange::export_file;
+    let document = crate::examples::blocks::snapshot();
+    let mut opened = document.clone();
+    opened.seed += 1;
+    opened.pinned.clear();
+    let file = export_file(&opened, &Default::default(), "json").expect("json exports");
+    let import = Grid3dEditorCommand::ImportMediaFile { name: file.name, payload: String::from_utf8(file.bytes).expect("utf-8") };
+    let emit = selected_emit(&document, &import, &[], None);
+    let [step] = emit.artifact_mutations.as_slice() else { panic!("one edit") };
+    let imported = applied(&document, &emit.artifact_mutations);
+    assert_eq!(imported, opened);
+    let inverse = crate::mutations::inverse_grid3d_mutation(&document, step).expect("an import inverts");
+    assert_eq!(applied(&imported, &inverse), document);
+}
+

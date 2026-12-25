@@ -51,6 +51,7 @@ semio-s-artifact-bim-model-authored = { path = "../../../../📏️authored/📦
 semio-s-artifact-bim-model-components = { path = "../../../🪑️components/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-examples = { path = "../../../../../📚️examples/🏡️house/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-plan-drawing = { path = "../../🖍️drawing/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-quantities = { path = "../../../🧮️quantities/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-ramp-runs = { path = "../../../🛝️ramp-runs/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
@@ -68,7 +69,7 @@ semio-s-artifact-stdio-svg-snapshot = { path = "../../../../../../../../../../..
 semio-s-artifact-bim-model-formula = { path = "../../../../📏️authored/📝️formula/📦️packages/🦀️rust" }
 
 [features]
-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit"]
+testkit = ["semio-s-artifact-bim-model-plan-drawing/testkit", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-diff/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-spaces/testkit", "semio-s-artifact-bim-model-components/testkit", "semio-s-artifact-bim-model-quantities/testkit"]
 
 [dev-dependencies]
 serde.workspace = true

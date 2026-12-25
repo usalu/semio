@@ -1,4 +1,4 @@
-/** 🎯️ Keyboard focus of the grips, TypeScript twin of `./🦀️.rs` and of the grip keys of `NormShellHooks::handle_key`: which grip of the open artifact has the keyboard, and how Tab, Shift+Tab and Ctrl/Cmd+Arrow move it. The state is ephemeral and local to this user (never persisted, never shared). Enter starts the walk; with a grip focused a plain arrow nudges it by the schema step (Alt fine, Shift large), Enter opens its value field and applies it, Escape cancels and returns the keyboard to the viewport.
+/** 🎯️ Keyboard focus of the grips, TypeScript twin of `./🦀️.rs` and of the grip keys of `NormShellHooks::handle_key`: which grip of the open artifact has the keyboard, and how Tab, Shift+Tab and Ctrl/Cmd+Arrow move it. The state is ephemeral and local to this user (never persisted, never shared). Enter starts the walk; with a grip focused a plain arrow nudges it by the schema step (Alt fine, Shift large) through one `setFields`, Escape cancels and returns the keyboard to the viewport.
  *
  * 🧫️ Replayed on `🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json` (`walks`, `registry`, `keys`) by both implementations. The chord table is the grip subset of `shortcuts()`: chords outside it are answered `ignored`. */
 
@@ -69,13 +69,12 @@ export class GripFocusRegistryV1 {
 /** ⌨️ A key press as the plugin shell hook sees it: the window id as scope, the key name the DOM spells and the modifiers. */
 export type GripKeyEventV1 = Readonly<{ scope: string; key: string; ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }>;
 
-/** ⌨️ What the hook did with a key: nothing, took it, or asks the shell to run a host action by id. */
-export type GripKeyOutcomeV1 = Readonly<{ type: "ignored" }> | Readonly<{ type: "consumed" }> | Readonly<{ type: "action"; action: string }>;
+/** ⌨️ What the hook did with a key: nothing, took it, or asks the shell to run a host action by id, without or with text arguments. */
+export type GripKeyOutcomeV1 = Readonly<{ type: "ignored" }> | Readonly<{ type: "consumed" }> | Readonly<{ type: "action"; action: string }> | Readonly<{ type: "verb"; action: string; args: Readonly<Record<string, string>> }>;
 
 type ScopeV1 = "global" | "viewport" | "handle";
 
 const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] as const;
-const KEBAB: Readonly<Record<string, string>> = { ArrowLeft: "arrow-left", ArrowRight: "arrow-right", ArrowUp: "arrow-up", ArrowDown: "arrow-down" };
 const KNOWN_KEYS: readonly string[] = ["Enter", "Escape", "Tab", ...ARROWS];
 
 /** 🪟️ The domain and role of a window id (`norm-en1998-viewport` is the `viewport` of `norm.en1998`); `undefined` for a window the grips do not live in. */
@@ -91,7 +90,7 @@ function scopeOf(event: GripKeyEventV1, registry: GripFocusRegistryV1): ScopeV1 
   return event.scope.includes("handle") ? "handle" : event.scope.includes("viewport") ? "viewport" : "global";
 }
 
-/** ⌨️ Handles one key of the grip walk like `NormShellHooks::handle_key`: Enter starts the walk, Tab and Ctrl/Cmd+Arrow move it, plain arrows nudge (`norm.handle.arrow-right.normal`, Alt `fine`, Shift `large`), Enter confirms and Escape cancels the focused grip. */
+/** ⌨️ Handles one key of the grip walk like `NormShellHooks::handle_key`: Enter starts the walk, Tab and Ctrl/Cmd+Arrow move it, Escape releases the focused grip and clears the preview (`clearPreview`), an arrow (with Shift or Alt for the step size) moves the focused grip (`setFields`), Enter on a focused grip is left to the shell. */
 export function handleGripKeyV1(registry: GripFocusRegistryV1, event: GripKeyEventV1): GripKeyOutcomeV1 {
   const key = KNOWN_KEYS.find((known) => known.toLowerCase() === event.key.toLowerCase());
   if (key === undefined) return { type: "ignored" };
@@ -101,7 +100,7 @@ export function handleGripKeyV1(registry: GripFocusRegistryV1, event: GripKeyEve
   const { alt, shift } = event;
   if (scope === "viewport" && key === "Enter" && !ctrl && !alt && !shift) {
     if (registry.focusedGrip(domain) === null && registry.walkFocus(domain, "forward").kind !== "nothing") return { type: "consumed" };
-    return { type: "action", action: "norm.shortcut.enter-handles" };
+    return { type: "ignored" };
   }
   if (scope !== "handle") return { type: "ignored" };
   if (key === "Tab" && !ctrl && !alt) {
@@ -113,11 +112,13 @@ export function handleGripKeyV1(registry: GripFocusRegistryV1, event: GripKeyEve
     const forward = key === "ArrowRight" || key === "ArrowDown";
     return registry.walkFocus(domain, forward ? "forwardInEntity" : "backwardInEntity").kind === "nothing" ? { type: "ignored" } : { type: "consumed" };
   }
+  const focused = registry.focusedGrip(domain);
+  if (arrow && !ctrl && !(alt && shift) && focused !== null) {
+    return { type: "verb", action: "setFields", args: { handle: focused, nudge: key, ...(shift ? { shift: "true" } : {}), ...(alt ? { alt: "true" } : {}) } };
+  }
   if (key === "Escape" && !ctrl && !alt && !shift) {
     registry.setFocusedGrip(domain, null);
-    return { type: "action", action: "norm.handle.escape.normal" };
+    return { type: "action", action: "clearPreview" };
   }
-  if (key === "Enter" && !ctrl && !alt && !shift) return { type: "action", action: "norm.handle.enter.normal" };
-  if (arrow && !ctrl && !(alt && shift)) return { type: "action", action: `norm.handle.${KEBAB[key]}.${alt ? "fine" : shift ? "large" : "normal"}` };
   return { type: "ignored" };
 }

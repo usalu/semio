@@ -314,6 +314,33 @@ pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
     }
 }
 
+/// 🔔️ The latest collapse asked of a live run, keyed by app instance and run. Ephemeral local-only.
+static REQUESTS: std::sync::Mutex<BTreeMap<(u32, u64), (u64, Option<Vec<u32>>)>> = std::sync::Mutex::new(BTreeMap::new());
+
+/// 🙋️ Asks the live run `run` of an app instance to collapse `scope` instead; `None` is the whole grid.
+pub fn request(instance: u32, run: u64, scope: Option<Vec<u32>>) {
+    if let Ok(mut requests) = REQUESTS.lock() {
+        requests.retain(|key, _| key.0 != instance || key.1 >= run);
+        let entry = requests.entry((instance, run)).or_default();
+        *entry = (entry.0 + 1, scope);
+    }
+}
+
+/// 📬️ How often the run was asked, and for what last.
+fn requested(instance: u32, run: u64) -> (u64, Option<Vec<u32>>) {
+    REQUESTS.lock().ok().and_then(|requests| requests.get(&(instance, run)).cloned()).unwrap_or_default()
+}
+
+/// ⏯️ `toolRunResume` effect that lets the paused primary run take its new request.
+pub fn resume_effect() -> semio_framework::kernel::Effect {
+    semio_framework::kernel::Effect::DispatchAction {
+        req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
+        action: semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID.into(),
+        args: None,
+        delay_ms: 0,
+    }
+}
+
 /// 💾 `commit-fill` effect that lands the finished cache in `solve_json`.
 pub fn commit_effect(document: &Grid2dSnapshot, commit: &Grid2dInferenceCommit, source_revision: [u8; 32]) -> semio_framework::kernel::Effect {
     let cache = Grid2dCachedSolve::pack(document, commit, source_revision);
@@ -448,10 +475,11 @@ pub enum FillReason {
     Fault,
     BacktrackBudget,
     Attempts,
+    KeptContradiction,
 }
 
 impl FillReason {
-    pub const ALL: [Self; 6] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudget, Self::Attempts];
+    pub const ALL: [Self; 7] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::BacktrackBudget, Self::Attempts, Self::KeptContradiction];
 
     pub fn code(self) -> u16 {
         self as u16
@@ -474,13 +502,14 @@ impl FillReason {
             Self::Fault => "fault",
             Self::BacktrackBudget => "backtrack-budget-exhausted",
             Self::Attempts => "attempts-exhausted",
+            Self::KeptContradiction => "kept-contradiction",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
-            Self::Cancelled | Self::BacktrackBudget | Self::Attempts => ToolRunVerdict::Warning,
+            Self::Cancelled | Self::BacktrackBudget | Self::Attempts | Self::KeptContradiction => ToolRunVerdict::Warning,
             Self::Fault => ToolRunVerdict::Danger,
         }
     }
@@ -493,6 +522,7 @@ impl FillReason {
             Self::Fault => LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen."),
             Self::BacktrackBudget => LocalizedLabel::native("The search gave up after too many backtracks; {0} decided cells are kept. Raise the backtrack limit or relax the rules.", "Die Suche wurde nach zu vielen Rücksprüngen abgebrochen; {0} festgelegte Zellen bleiben erhalten. Rücksprunggrenze erhöhen oder Regeln lockern."),
             Self::Attempts => LocalizedLabel::native("Every attempt ran into a contradiction; {0} decided cells are kept. Allow more attempts or relax the rules.", "Jeder Versuch endete in einem Widerspruch; {0} festgelegte Zellen bleiben erhalten. Mehr Versuche erlauben oder Regeln lockern."),
+            Self::KeptContradiction => LocalizedLabel::native("Contradiction: keeping the shown cells may be the reason. Solve again to start without them.", "Widerspruch: Die beibehaltenen gezeigten Zellen können der Grund sein. Erneut lösen, um ohne sie zu beginnen."),
         }
     }
 }
@@ -560,6 +590,9 @@ pub struct Grid2dFillRunJob {
     trace: VecDeque<Grid2dFillTraceEvent>,
     scope: Option<Vec<u32>>,
     stopped: Option<FillReason>,
+    request: u64,
+    held: Vec<(u32, u32)>,
+    retired: Vec<Box<wfc::job::WfcJob<wfc::grid2d::Grid2dTopology>>>,
 }
 
 impl Grid2dFillRunJob {
@@ -577,6 +610,8 @@ impl Grid2dFillRunJob {
         for index in inside {
             records.set(index, &none);
         }
+        let (request, asked) = requested(identity.id.app_instance_id, identity.id.run);
+        let scope = if request > 0 { asked } else { scope };
         Self {
             identity,
             window_id: window_id.into(),
@@ -614,7 +649,51 @@ impl Grid2dFillRunJob {
             trace: VecDeque::new(),
             scope,
             stopped: None,
+            request,
+            held: Vec::new(),
+            retired: Vec::new(),
         }
+    }
+
+    /// 🔁️ Searches anew for `scope`, holding every cell decided so far; the old engine job closes with the run.
+    fn restart(&mut self, scope: Option<Vec<u32>>) {
+        let width = self.snapshot.width.max(1);
+        let pinned: HashSet<u32> = self.snapshot.pinned.iter().map(|cell| cell.y * width + cell.x).collect();
+        let decided = self.records.singletons();
+        let mut records = cells::DomainRecords::new(self.snapshot.tiles.len());
+        let mut one = wfc::bitset::PatternSet::new_empty(self.snapshot.tiles.len());
+        for (x, y) in &self.masked {
+            records.set(y * width + x, &one);
+        }
+        for (cell, tile) in &decided {
+            let pattern = wfc::ids::PatternId::from_index(*tile as usize);
+            one.set(pattern, true);
+            records.set(*cell, &one);
+            one.set(pattern, false);
+        }
+        self.held = decided.into_iter().filter(|(cell, _)| !pinned.contains(cell)).collect();
+        self.records = records;
+        if let Some(mut child) = self.child.take() {
+            InteractiveJob::begin_close(&mut child);
+            self.retired.push(Box::new(child));
+        }
+        self.scope = scope;
+        self.prep = PrepStage::Tiles;
+        self.stage = FillStage::InitializeDomains;
+        self.cursor = 0;
+        self.rule_scan = 0;
+        self.tile_of.clear();
+        self.tile_ids.clear();
+        self.tiles.clear();
+        self.relations.clear();
+        self.builder = Some(wfc::tiled::TiledModelBuilder::new());
+        self.model = None;
+        self.topology = None;
+        self.fixed.clear();
+        self.pending_tick = false;
+        self.pending_finish = None;
+        self.stopped = None;
+        self.trace.clear();
     }
 
     /// 🔗 Binds the child `WfcJob` to the same operation and generation the framework drives this run with.
@@ -822,7 +901,11 @@ impl Grid2dFillRunJob {
                 self.payload_from_child(false, true)
             }
         });
-        let reason = self.stopped.unwrap_or(if contradiction { FillReason::Contradiction } else { FillReason::Collapsed });
+        let reason = self.stopped.unwrap_or(match contradiction {
+            true if self.held.is_empty() => FillReason::Contradiction,
+            true => FillReason::KeptContradiction,
+            false => FillReason::Collapsed,
+        });
         let decided = ToolRunStepArg::Unsigned(self.last_payload.decided_count() as u64);
         self.stage = FillStage::Complete;
         if let Some(stopped) = self.stopped {
@@ -832,6 +915,9 @@ impl Grid2dFillRunJob {
         if matches!(self.settled, Some(FillSettled::Complete)) && !self.committed {
             self.port.dispatch(commit_effect(&self.snapshot, &self.last_payload.as_commit(), self.identity.base_revision));
             self.committed = true;
+            if let Ok(mut requests) = REQUESTS.lock() {
+                requests.remove(&(self.identity.id.app_instance_id, self.identity.id.run));
+            }
         }
         run
     }
@@ -891,8 +977,10 @@ impl Grid2dFillRunJob {
                     self.cursor += 1;
                 } else {
                     let model = self.model.take().expect("compiled model");
+                    let width = self.snapshot.width.max(1);
                     let topology = self.topology.take().expect("compiled topology");
-                    let fixed = std::mem::take(&mut self.fixed);
+                    let mut fixed = std::mem::take(&mut self.fixed);
+                    fixed.extend(self.held.iter().filter_map(|(cell, tile)| Some((topology.node_at((cell % width) as usize, (cell / width) as usize)?, wfc::ids::PatternId::from_index(*tile as usize)))));
                     let domains = problem::initial_domains(&self.snapshot, &self.tile_of);
                     let scope = self.scope.as_ref().map(|cells| cells.iter().map(|cell| wfc::ids::NodeId::from_index(*cell as usize)).collect());
                     self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), domains, fixed).with_scope(scope));
@@ -908,6 +996,13 @@ impl Grid2dFillRunJob {
 impl Grid2dFillRunJob {
     /// ⏭️ Runs one bounded preparation unit or child span; payloads are staged, never lent from here.
     fn run(&mut self, context: &mut StepContext<'_>) -> FillRun {
+        let (request, scope) = requested(self.identity.id.app_instance_id, self.identity.id.run);
+        if request != self.request {
+            self.request = request;
+            if scope != self.scope {
+                self.restart(scope);
+            }
+        }
         if let Some((contradiction, payload)) = self.pending_finish.take() {
             return self.finish_success(contradiction, Some(payload));
         }
@@ -1017,6 +1112,9 @@ impl InteractiveJob for Grid2dFillRunJob {
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         semio_framework_job::close_original_nested_step(cx,|cx,grant|{
             self.begin_close();
+            if self.child.is_none() {
+                self.child = self.retired.pop().map(|child| *child);
+            }
             let demand = match self.close_demands() {
                 Ok(demand) => demand,
                 Err(error) => return Err(semio_framework_job::OriginalTurnFailure::debit_original(error,cx)),
@@ -1072,7 +1170,7 @@ impl InteractiveJob for Grid2dFillRunJob {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.settled.is_none() && self.publication.is_none() && self.child.is_none() && self.window_id.capacity() == 0
+        self.settled.is_none() && self.publication.is_none() && self.child.is_none() && self.retired.is_empty() && self.window_id.capacity() == 0
     }
 }
 

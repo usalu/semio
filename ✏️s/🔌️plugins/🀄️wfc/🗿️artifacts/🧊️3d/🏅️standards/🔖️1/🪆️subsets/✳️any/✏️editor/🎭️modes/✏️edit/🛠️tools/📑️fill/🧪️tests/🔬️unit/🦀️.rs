@@ -542,11 +542,11 @@ fn one_semantic_step_publishes_one_visible_turn() {
 /// 🚪️ A closing instance releases its run scope and its shown assignments, and nobody else's.
 #[test]
 fn a_closing_instance_releases_its_run_records() {
-    use crate::editor::wfc3d::modes::edit::tools::fill::problem::{holds_instance, release_instance, Wfc3dRunScopes, Wfc3dShownAssignments};
+    use crate::editor::wfc3d::modes::edit::tools::fill::problem::{holds_instance, release_instance, Wfc3dRunScope, Wfc3dRunScopes, Wfc3dShownAssignments};
     let held = |instance| <crate::editor::wfc3d::Wfc3dEditor as semio_plugin::ArtifactEditor>::mounted_jobs_terminal_is_empty(instance);
     let (closing, staying) = (90_011, 90_012);
     for instance in [closing, staying] {
-        Wfc3dRunScopes::set(instance, Some(std::iter::once("s0".to_string()).collect()));
+        Wfc3dRunScopes::set(instance, Some(Wfc3dRunScope { slots: Some(std::iter::once("s0".to_string()).collect()), ..Default::default() }));
         Wfc3dShownAssignments::set(instance, &[7; 32], std::iter::once(("s0".to_string(), "a".to_string())).collect());
     }
     assert!(!held(closing), "the close ladder must visit an instance that holds records");
@@ -724,4 +724,17 @@ fn a_contradiction_mark_fits_the_count_of_its_step() {
     }
     driver.close(&mut job);
     assert!(marked > 0, "the ring must publish at least one contradiction");
+}
+
+/// ⏳️ A run that is closed without a result says so until it is closed, so that a request in between is answered.
+#[test]
+fn a_run_closing_without_a_result_is_marked_until_it_is_closed() {
+    use crate::editor::wfc3d::modes::edit::tools::fill::problem::Wfc3dClosingRuns;
+    let own = ToolRunIdentity::new(ToolRunId { app_instance_id: 90_010, run: 1 }, [7; 32]);
+    let mut job = Wfc3dFillRunJob::new(own, Arc::new(tower_stack::snapshot()), ToolRunJobPort::default());
+    let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
+    job.begin_close();
+    assert!(Wfc3dClosingRuns::holds(90_010));
+    driver.close(&mut job);
+    assert!(!Wfc3dClosingRuns::holds(90_010));
 }

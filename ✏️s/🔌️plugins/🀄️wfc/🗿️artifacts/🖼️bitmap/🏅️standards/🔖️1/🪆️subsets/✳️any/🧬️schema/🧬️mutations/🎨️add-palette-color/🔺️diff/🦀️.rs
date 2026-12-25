@@ -6,16 +6,16 @@ use crate::schema::snapshot::{pin_key, BitmapRestrictedPixel, BitmapSnapshot, BI
 
 pub fn diff(payload: &super::AddPaletteColor, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
     if [payload.color.r,payload.color.g,payload.color.b,payload.color.a].into_iter().any(|channel|channel>255) {
-        return protocol::MutationOutcome::fatal("mutation.invariant","Palette colour channels must be between 0 and 255.",["palette".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant",crate::schema::snapshot::messages::CHANNEL_RANGE.with(&[]).to_string(),["palette".to_string()]);
     }
     if payload.index > base.input.palette.len() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("Palette index {} is past the end of a {}-entry palette.", payload.index, base.input.palette.len()), ["palette".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::PALETTE_PAST_END.with(&[&payload.index, &base.input.palette.len()]).to_string(), ["palette".to_string()]);
     }
     if base.input.palette.len() >= BITMAP_MAX_PALETTE {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("A palette may hold at most {BITMAP_MAX_PALETTE} colours."), ["palette".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::PALETTE_FULL.with(&[&BITMAP_MAX_PALETTE]).to_string(), ["palette".to_string()]);
     }
     let Some(buffer) = base.input.indices() else {
-        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", "The base input pixel buffer does not decode.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", crate::schema::snapshot::messages::BASE_UNDECODABLE.with(&[]).to_string(), ["input".to_string()]);
     };
     let boundary = payload.index as u32;
     let width = base.input.width as usize;

@@ -15,7 +15,7 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
   appended recording that the `asset://` blocker it named is now resolved.
 
   🐍️ `🐍️component.py` beside this file is the second IMPLEMENTATION that decision named as the
-  remaining debt: all 36 of this vocabulary's kinds, `commit-reconstruction` included as an ordinary
+  remaining debt: all 40 of this vocabulary's kinds, `commit-reconstruction` included as an ordinary
   kind with its refusals, its no-op, its forward application and its inverse — written in Python from this subset's own
   committed `🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json` document shape and each kind's own
   committed `(before, mutation, after)` leaf fixture, and from
@@ -44,7 +44,7 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
   addressing the stream, a stream binding or rig entry naming the camera, a frame, texture or geo
   product naming the asset. And every keyed collection is held in ascending key order, so a
   `create-*`/`add-*` puts a member back exactly where a `delete-*`/`remove-*` took it from. Together
-  they make every one of the 36 kinds' inverses a single step of this same vocabulary that restores
+  they make every one of the 40 kinds' inverses a single step of this same vocabulary that restores
   the committed BEFORE-document exactly, member positions included (`taxonomy.md` rule 5): the
   `inverse-` scenario below is planned for EVERY committed vector, with no exceptions.
 
@@ -187,6 +187,14 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
       | retunes-the-675f52       | update-rig-extrinsic      | 🔩update-rig-extrinsic/📍️retunes           |
       | switches-the-7f0371      | update-sfm-params         | 🧮update-sfm-params/🎯️switches             |
       | tightens-the-850036      | update-sfm-params         | 🧮update-sfm-params/🎯️tightens             |
+      | records-a-first-prior    | set-frame-prior        | 🧭️set-frame-prior/🔗️adds                          |
+      | replaces-a-prior         | set-frame-prior        | 🧭️set-frame-prior/✏️replaces                      |
+      | discards-the-only-prior  | discard-frame-prior       | 🧽️discard-frame-prior/✂️discards                     |
+      | discards-the-middle-prior | discard-frame-prior       | 🧽️discard-frame-prior/✂️discards-middle              |
+      | places-the-reconstruction | update-placement          | 📍️update-placement/📍️places                          |
+      | places-and-keeps-the-region | update-placement          | 📍️update-placement/📦️keeps-region                    |
+      | selects-a-region         | update-region             | 🔲️update-region/🔲️sets                               |
+      | clears-the-region        | update-region             | 🔲️update-region/🧹️clears                             |
 
   @id-mutate
   @level-exhaustive
@@ -244,6 +252,12 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
       | refuses-an-59752a        | update-ingest-params      | 🥣update-ingest-params/🚫️refuses             | mutation.invariant                     |
       | refuses-a-ratio-65dcb9   | update-match-params       | 🪢update-match-params/🚫️refuses         | mutation.invariant                     |
       | refuses-to-2cfb53        | update-rig-extrinsic      | 🔩update-rig-extrinsic/🚫️refuses             | mutation.target-missing                |
+      | refuses-an-unknown-asset-prior | set-frame-prior        | 🧭️set-frame-prior/🚫️refuses                        | mutation.target-missing                |
+      | refuses-to-discard-from-none | discard-frame-prior       | 🧽️discard-frame-prior/🚫️refuses                       | mutation.target-missing                |
+      | refuses-to-discard-absent-prior | discard-frame-prior       | 🧽️discard-frame-prior/🚫️refuses2                      | mutation.target-missing                |
+      | refuses-to-delete-a-framed-asset | delete-asset              | 🗞️delete-asset/🧭️refuses-framed                       | mutation.target-referenced             |
+      | refuses-a-zero-scale     | update-placement          | 📍️update-placement/🚫️refuses                          | mutation.invariant                     |
+      | refuses-a-flat-region    | update-region             | 🔲️update-region/🚫️refuses                             | mutation.invariant                     |
 
   @id-mutate
   @level-exhaustive
@@ -281,6 +295,9 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
       | warns-that-the-83ff67       | update-motion-params      | 🏎️update-motion-params/🔁️warns      | mutation.no-op |
       | warns-that-the-89422a       | update-rig-extrinsic      | 🔩update-rig-extrinsic/🔁️warns       | mutation.no-op |
       | warns-that-the-79a92a       | update-sfm-params         | 🧮update-sfm-params/🔁️warns          | mutation.no-op |
+      | warns-an-unchanged-prior    | set-frame-prior        | 🧭️set-frame-prior/🔁️warns                        | mutation.no-op |
+      | warns-an-unchanged-placement | update-placement          | 📍️update-placement/🔁️warns                          | mutation.no-op |
+      | warns-an-unchanged-region   | update-region             | 🔲️update-region/🔁️warns                             | mutation.no-op |
 
   @id-mutate
   @level-exhaustive
@@ -399,6 +416,14 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
       | retunes-the-675f52       | update-rig-extrinsic      | 🔩update-rig-extrinsic/📍️retunes           |
       | switches-the-7f0371      | update-sfm-params         | 🧮update-sfm-params/🎯️switches             |
       | tightens-the-850036      | update-sfm-params         | 🧮update-sfm-params/🎯️tightens             |
+      | records-a-first-prior    | set-frame-prior        | 🧭️set-frame-prior/🔗️adds                          |
+      | replaces-a-prior         | set-frame-prior        | 🧭️set-frame-prior/✏️replaces                      |
+      | discards-the-only-prior  | discard-frame-prior       | 🧽️discard-frame-prior/✂️discards                     |
+      | discards-the-middle-prior | discard-frame-prior       | 🧽️discard-frame-prior/✂️discards-middle              |
+      | places-the-reconstruction | update-placement          | 📍️update-placement/📍️places                          |
+      | places-and-keeps-the-region | update-placement          | 📍️update-placement/📦️keeps-region                    |
+      | selects-a-region         | update-region             | 🔲️update-region/🔲️sets                               |
+      | clears-the-region        | update-region             | 🔲️update-region/🧹️clears                             |
 
   @id-inverse
   @level-exhaustive
@@ -474,6 +499,15 @@ Feature: Apply every typed remodeling-scene mutation to its committed specificat
       | refuses-to-2cfb53           | update-rig-extrinsic      | 🔩update-rig-extrinsic/🚫️refuses             | mutation.target-missing                |
       | warns-that-the-89422a       | update-rig-extrinsic      | 🔩update-rig-extrinsic/🔁️warns         | mutation.no-op                         |
       | warns-that-the-79a92a       | update-sfm-params         | 🧮update-sfm-params/🔁️warns            | mutation.no-op                         |
+      | refuses-an-unknown-asset-prior | set-frame-prior        | 🧭️set-frame-prior/🚫️refuses                        | mutation.target-missing                |
+      | refuses-to-discard-from-none | discard-frame-prior       | 🧽️discard-frame-prior/🚫️refuses                       | mutation.target-missing                |
+      | refuses-to-discard-absent-prior | discard-frame-prior       | 🧽️discard-frame-prior/🚫️refuses2                      | mutation.target-missing                |
+      | refuses-to-delete-a-framed-asset | delete-asset              | 🗞️delete-asset/🧭️refuses-framed                       | mutation.target-referenced             |
+      | refuses-a-zero-scale        | update-placement          | 📍️update-placement/🚫️refuses                          | mutation.invariant                     |
+      | refuses-a-flat-region       | update-region             | 🔲️update-region/🚫️refuses                             | mutation.invariant                     |
+      | warns-an-unchanged-prior    | set-frame-prior        | 🧭️set-frame-prior/🔁️warns                          | mutation.no-op                         |
+      | warns-an-unchanged-placement | update-placement          | 📍️update-placement/🔁️warns                            | mutation.no-op                         |
+      | warns-an-unchanged-region   | update-region             | 🔲️update-region/🔁️warns                               | mutation.no-op                         |
 
   @id-inverse
   @level-exhaustive

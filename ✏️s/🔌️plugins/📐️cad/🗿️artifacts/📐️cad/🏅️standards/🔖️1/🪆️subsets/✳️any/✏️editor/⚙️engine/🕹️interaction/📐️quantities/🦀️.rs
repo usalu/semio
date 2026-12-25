@@ -43,3 +43,11 @@ pub fn exact_measures(scene: &CommitScene, id: &str) -> Vec<(&'static str, f64)>
     }
     measures
 }
+
+/// 🟫️ The surface area of a solid as the kernel measures it; mesh-only objects have none.
+pub fn surface_area(scene: &CommitScene, id: &str) -> Option<f64> {
+    let object = scene.object(id).filter(|object| operand_kind(object) == OperandKind::Solid && object.mesh_url.is_none())?;
+    let mut kernel = Brep::new();
+    let solid = scene.solid_operands(&mut kernel, std::slice::from_ref(&object.id)).ok()?.into_iter().next()?;
+    kernel.area(&solid).ok()
+}

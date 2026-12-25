@@ -819,39 +819,75 @@ fn a_finger_right_after_the_pen_lifts_is_a_palm() {
 
 #[test]
 fn the_keyboard_cursor_matches_the_react_law() {
-    use semio_renderer_wgpu_scene_render::{canvas_keyboard_step, CanvasKeyboardPhase};
+    use semio_renderer_wgpu_scene_render::{canvas_keyboard_meta, canvas_keyboard_step, CanvasKeyboardCursor, CanvasKeyboardKey, CanvasKeyboardPhase, CanvasKeyboardView};
     use semio_ui_wgpu_input::KeyAction;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📐️Canvas2dHost/🧪️tests/🧫️fixtures/🎯️keyboard-cursor/🔣️.json")).unwrap();
-    let size = (fixture["size"][0].as_f64().unwrap() as f32, fixture["size"][1].as_f64().unwrap() as f32);
+    let size = (fixture["size"][0].as_f64().unwrap(), fixture["size"][1].as_f64().unwrap());
+    let key_of = |spec: &str| {
+        let parts = spec.split('+').collect::<Vec<_>>();
+        let key = match *parts.last().unwrap() {
+            "ArrowLeft" => KeyAction::ArrowLeft,
+            "ArrowRight" => KeyAction::ArrowRight,
+            "ArrowUp" => KeyAction::ArrowUp,
+            "ArrowDown" => KeyAction::ArrowDown,
+            "Enter" => KeyAction::Enter,
+            "Escape" => KeyAction::Escape,
+            "Tab" => KeyAction::Tab,
+            " " => KeyAction::Space(false),
+            other => KeyAction::Char(other.to_string()),
+        };
+        CanvasKeyboardKey { key, shift: parts.contains(&"Shift"), alt: parts.contains(&"Alt"), repeat: parts.contains(&"Repeat") }
+    };
+    let meta_of = |declared: &serde_json::Value, drafting: bool, cycles: bool| {
+        let mut cursor = serde_json::json!({ "mode": "click", "finish": "canvasCommitDraft" });
+        cursor.as_object_mut().unwrap().extend(declared.as_object().unwrap().clone());
+        canvas_keyboard_meta(&serde_json::json!({ "role": "meta", "gesture": drafting, "gestureCycle": cycles, "keyboardCursor": cursor })).unwrap()
+    };
+    let point = |row: &serde_json::Value| CanvasKeyboardCursor { x: row["x"].as_f64().unwrap(), y: row["y"].as_f64().unwrap(), down: row["down"].as_bool().unwrap(), ..Default::default() };
+    let close = |left: f64, right: f64| (left - right).abs() < 1e-6;
+    let mut carried = None;
     for case in fixture["cases"].as_array().unwrap() {
-        let mut cursor = None;
-        let mut finished = false;
+        let name = case["name"].as_str().unwrap();
+        let mut view = CanvasKeyboardView { camera: (case["camera"]["x"].as_f64().unwrap(), case["camera"]["y"].as_f64().unwrap()), zoom: case["camera"]["zoom"].as_f64().unwrap(), size };
+        let mut cursor = if case["continues"] == true { carried.take() } else { case["start"].is_object().then(|| point(&case["start"])) };
+        let mut finished = None;
         let mut calls = Vec::new();
-        for key in case["keys"].as_array().unwrap() {
-            let name = key.as_str().unwrap();
-            let shift = name.starts_with("Shift+");
-            let action = match name.trim_start_matches("Shift+") {
-                "ArrowLeft" => KeyAction::ArrowLeft,
-                "ArrowRight" => KeyAction::ArrowRight,
-                "ArrowUp" => KeyAction::ArrowUp,
-                "ArrowDown" => KeyAction::ArrowDown,
-                "Enter" => KeyAction::Enter,
-                "Escape" => KeyAction::Escape,
-                _ => KeyAction::Space(false),
-            };
-            let step = canvas_keyboard_step(case["mode"] == "drag", case["drafting"] == true, cursor, &action, shift, size).expect("handled key");
+        let keys = case["keys"].as_array().unwrap().iter().flat_map(|spec| {
+            let (name, times) = spec.as_str().unwrap().split_once('*').unwrap_or((spec.as_str().unwrap(), "1"));
+            std::iter::repeat_n(key_of(name), times.parse().unwrap())
+        });
+        for (index, key) in keys.enumerate() {
+            let mut declared = case["meta"].clone();
+            let retarget = &case["retarget"][index.to_string()];
+            if retarget.is_array() {
+                declared["targets"] = retarget.clone();
+            }
+            let drafting = case["gestureFrom"].as_u64().is_some_and(|from| index as u64 >= from);
+            let step = canvas_keyboard_step(&meta_of(&declared, drafting, false), cursor.as_ref(), &key, &view).expect("handled key");
             cursor = step.cursor;
-            finished = step.finish;
+            finished = step.finish.or(finished);
+            view.camera = step.camera.unwrap_or(view.camera);
             calls.extend(step.calls);
         }
-        let expected = case["cursor"].as_object().map(|row| (row["x"].as_f64().unwrap() as f32, row["y"].as_f64().unwrap() as f32, row["down"].as_bool().unwrap()));
-        assert_eq!(cursor, expected, "{}", case["name"]);
-        let expected = case["calls"].as_array().unwrap().iter().map(|call| {
-            let phase = match call[0].as_str().unwrap() { "down" => CanvasKeyboardPhase::Down, "up" => CanvasKeyboardPhase::Up, _ => CanvasKeyboardPhase::Move };
-            (phase, call[1].as_f64().unwrap() as f32, call[2].as_f64().unwrap() as f32)
-        }).collect::<Vec<_>>();
-        assert_eq!(calls, expected, "{}", case["name"]);
-        assert_eq!(finished, !case["finish"].is_null(), "{}", case["name"]);
+        let expected = case["cursor"].is_object().then(|| point(&case["cursor"]));
+        assert_eq!(cursor.is_some(), expected.is_some(), "{name}");
+        if let (Some(made), Some(expected)) = (&cursor, &expected) {
+            assert!(close(made.x, expected.x) && close(made.y, expected.y) && made.down == expected.down, "{name}: {made:?}");
+        }
+        assert_eq!(calls.len(), case["calls"].as_array().unwrap().len(), "{name}: {calls:?}");
+        for (made, expected) in calls.iter().zip(case["calls"].as_array().unwrap()) {
+            let phase = match expected[0].as_str().unwrap() { "down" => CanvasKeyboardPhase::Down, "up" => CanvasKeyboardPhase::Up, _ => CanvasKeyboardPhase::Move };
+            assert!(made.0 == phase && close(made.1, expected[1].as_f64().unwrap()) && close(made.2, expected[2].as_f64().unwrap()) && made.3 == expected[3].as_bool().unwrap(), "{name}: {made:?} {expected}");
+        }
+        assert_eq!(finished.as_deref(), case["finish"].as_str(), "{name}");
+        assert!(close(view.camera.0, case["cameraAfter"][0].as_f64().unwrap()) && close(view.camera.1, case["cameraAfter"][1].as_f64().unwrap()), "{name}: {:?}", view.camera);
+        carried = cursor;
+    }
+    for row in fixture["ignored"].as_array().unwrap() {
+        let meta = meta_of(&row["meta"], row["drafting"] == true, row["cycles"] == true);
+        let state = (row["shown"] == true).then(CanvasKeyboardCursor::default);
+        let view = CanvasKeyboardView { camera: (0.0, 0.0), zoom: 100.0, size };
+        assert_eq!(canvas_keyboard_step(&meta, state.as_ref(), &key_of(row["key"].as_str().unwrap()), &view), None, "{}", row["name"]);
     }
 }
 

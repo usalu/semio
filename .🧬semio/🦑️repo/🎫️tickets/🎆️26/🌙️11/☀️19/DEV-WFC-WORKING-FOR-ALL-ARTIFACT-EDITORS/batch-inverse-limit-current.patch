@@ -1,0 +1,468 @@
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/📝️text/🧵️canonical/🔏️seal/🦀️.rs
+@@ -1,11 +1,11 @@
+-//! 🔏️ Two native tree passes seal one original boxed edit and return its exact owned fields.
++//! 🔏️ Native tree passes measure and seal one original boxed edit and return its exact owned fields.
+ use crate::Edit;
+ use semio_framework_hash::Sha256;
+ use semio_framework_pack_json::{ArtifactCanonicalJsonTree,ArtifactCanonicalJsonTreeCursor,retained_alias,retained_alias_demand,retained_alias_work_demand};
+ use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::{RetainedCloneRef,RetainedCloneSource,OriginalEffectReply,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
+ use std::mem::size_of;
+ 
+-/// 📐️ The most canonical bytes one edit holds: commit refuses above it and a sealer checkpoint restores up to it.
++/// 📐️ The most canonical bytes one edit holds, its sealed fields and its derived inverse together: commit refuses above it and a sealer checkpoint restores up to it.
+ pub const CANONICAL_EDIT_MAXIMUM_BYTES:u64=semio_framework_replication_ids::EDIT_MAXIMUM_BYTES as u64;
+ /// 🚧️ The refusal reason of an edit over [`CANONICAL_EDIT_MAXIMUM_BYTES`], equal to the Store's fault code.
+ pub const CANONICAL_EDIT_TOO_LARGE:&str="sync.edit-too-large";
+@@ -18,6 +18,13 @@
+ 
+ /// 🧾️ Borrows the original canonical edit seal framing independently of source ownership.
+ pub fn canonical_edit_seal_header_byte(id:&str,length:u64,mut offset:usize)->Option<u8>{for bytes in [b"semio.artifact.cursor.v2".as_slice(),&4u64.to_be_bytes(),b"edit".as_slice(),&(id.len()as u64).to_be_bytes(),id.as_bytes(),&length.to_be_bytes()]{if offset<bytes.len(){return Some(bytes[offset]);}offset-=bytes.len();}None}
++
++/// 📏️ Adds one counted canonical run to `length` and refuses the edit once it and `other` pass [`CANONICAL_EDIT_MAXIMUM_BYTES`].
++fn counted(length:&mut u64,other:u64,written:usize)->Result<(),ValueError>{
++ *length=length.checked_add(written as u64).ok_or_else(||refusal("seal canonical length overflow"))?;
++ if length.saturating_add(other)>CANONICAL_EDIT_MAXIMUM_BYTES{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,CANONICAL_EDIT_TOO_LARGE));}
++ Ok(())
++}
+ 
+ /// 📄️ The window one canonical turn fills and one hash turn consumes; it lives inline in the cursor, so it is bounded by the Store contract that a sealer constructor needs at most 4096 bytes of capacity.
+ pub const SEAL_PAGE_BYTES:usize=1024;
+@@ -28,7 +35,7 @@
+ const SEAL_MAXIMUM_WINDOW_BYTES:usize=16*SEAL_PAGE_BYTES;
+ 
+ #[derive(Clone,Copy,PartialEq,Eq)]
+-enum Phase{CountStart,Count,Header,HashStart,Hash,TakeOwner,SourceClose,Finalize,Ready}
++enum Phase{CountStart,Count,Header,HashStart,Hash,TakeOwner,SourceClose,Finalize,Ready,InverseStart,Inverse}
+ 
+ /// 📦️ Retains the actual original edit through count, framed hash, source closure and paid return.
+ pub struct ArtifactCanonicalEditSealCursor<M:RetireOwned+ArtifactCanonicalJsonTree>{
+@@ -39,6 +46,7 @@
+  phase:Phase,
+  closing:bool,
+  length:u64,
++ inverse_length:u64,
+  hashed:u64,
+  header:usize,
+  hash:Option<Sha256>,
+@@ -54,7 +62,7 @@
+ }
+ impl<M:RetireOwned+ArtifactCanonicalJsonTree> ArtifactCanonicalEditSealCursor<M>{
+  pub fn constructor_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Self>()+size_of::<Box<Edit<M>>>(),capacity_bytes:RetainedCloneSource::<Box<Edit<M>>>::owned_constructor_capacity_bytes::<()>(),depth:2,release_bytes:0}}
+- fn from_source(source:RetainedCloneSource<Box<Edit<M>>>)->Self{Self{source:Some(source),tree:None,original:None,retirement:None,phase:Phase::CountStart,closing:false,length:0,hashed:0,header:0,hash:Some(Sha256::new()),page:[0;SEAL_PAGE_BYTES],page_length:0,hash_pending:false,buffered:true,digest:None,last_work:0,hash_offset:0,take_reply:None,take_pending:false}}
++ fn from_source(source:RetainedCloneSource<Box<Edit<M>>>)->Self{Self{source:Some(source),tree:None,original:None,retirement:None,phase:Phase::InverseStart,closing:false,length:0,inverse_length:0,hashed:0,header:0,hash:Some(Sha256::new()),page:[0;SEAL_PAGE_BYTES],page_length:0,hash_pending:false,buffered:true,digest:None,last_work:0,hash_offset:0,take_reply:None,take_pending:false}}
+  /// 🎟️ Quotes only the actual native controller and original admitted source handoff, with no second birth.
+  pub fn source_constructor_demand()->RetirementDemand{copy(size_of::<Self>()+size_of::<RetainedCloneSource<Box<Edit<M>>>>())}
+  /// 🧳️ Adopts the genuine previously admitted immutable source and preserves it unchanged on refusal.
+@@ -66,7 +74,8 @@
+  fn retirement_demands(&self)->Result<RetirementDemand,ValueError>{let owner=self.retirement.as_ref().unwrap();let work=owner.next_copy_byte_demand()?;child(RetirementDemand{copy_bytes:work,capacity_bytes:owner.next_capacity_byte_demand(work)?,release_bytes:owner.next_release_byte_demand()?,depth:owner.next_depth_demand()?})}
+  fn take_demands(&self)->Result<RetirementDemand,ValueError>{let source=self.source.as_ref().ok_or_else(||refusal("seal original source is absent"))?;let work=source.next_take_copy_byte_demand()?;child(RetirementDemand{copy_bytes:work,capacity_bytes:source.next_take_capacity_byte_demand(work)?,release_bytes:source.next_take_release_byte_demand()?,depth:source.next_take_depth_demand()?})}
+  fn tree_reference(&self)->Result<RetainedCloneRef<'_,dyn ArtifactCanonicalJsonTree>,ValueError>{
+-  self.source.as_ref().ok_or_else(||refusal("seal original source is absent"))?.borrow().try_project(0,|edit|Ok::<&dyn ArtifactCanonicalJsonTree,ValueError>(edit as &dyn ArtifactCanonicalJsonTree))
++  let inverse=self.phase==Phase::InverseStart;
++  self.source.as_ref().ok_or_else(||refusal("seal original source is absent"))?.borrow().try_project(0,|edit|Ok::<&dyn ArtifactCanonicalJsonTree,ValueError>(if inverse{&edit.inverse as &dyn ArtifactCanonicalJsonTree}else{edit as &dyn ArtifactCanonicalJsonTree}))
+  }
+  pub fn next_demand(&self)->Result<RetirementDemand,ValueError>{
+   if self.hash_pending{return Ok(copy((self.page_length-self.hash_offset).min(SEAL_TURN_BYTES)));}
+@@ -78,7 +87,7 @@
+    return Ok(Default::default());
+   }
+   Ok(match self.phase{
+-   Phase::CountStart|Phase::HashStart=>child(retained_alias_demand(self.tree_reference()?)?)?,
++   Phase::InverseStart|Phase::CountStart|Phase::HashStart=>child(retained_alias_demand(self.tree_reference()?)?)?,
+    Phase::Header=>copy(1),
+    Phase::TakeOwner=>self.take_demands()?,
+    Phase::SourceClose=>if self.source.as_ref().unwrap().terminal_is_empty(){copy(size_of::<Option<RetainedCloneSource<Box<Edit<M>>>>>() )}else{return self.source_demands();},
+@@ -99,11 +108,13 @@
+  pub fn canonical_length(&self)->u64{self.length}
+  /// 📊️ Canonical bytes already hashed; zero while the count pass still measures the length.
+  pub fn hashed_length(&self)->u64{self.hashed}
++ /// 📏️ The bytes this edit counts against [`CANONICAL_EDIT_MAXIMUM_BYTES`]: its sealed fields and its inverse together.
++ pub fn measured_bytes(&self)->u64{self.length.saturating_add(self.inverse_length)}
+  pub fn digest(&self)->Option<[u8;32]>{if self.is_ready(){self.digest}else{None}}
+  pub fn next_take_demand(&self)->RetirementDemand{if self.is_ready(){copy(size_of::<Option<Box<Edit<M>>>>()+32)}else{Default::default()}}
+  /// ⛽️ Quotes the bounded byte window or fixed ownership transitions before original caller reservation.
+  pub fn next_work_demand(&self)->Result<u64,ValueError>{
+-  if !self.closing&&self.tree.is_none()&&matches!(self.phase,Phase::CountStart|Phase::HashStart){return retained_alias_work_demand(self.tree_reference()?)?.checked_add(1).ok_or_else(||refusal("seal tree construction work overflow"));}
++  if !self.closing&&self.tree.is_none()&&matches!(self.phase,Phase::InverseStart|Phase::CountStart|Phase::HashStart){return retained_alias_work_demand(self.tree_reference()?)?.checked_add(1).ok_or_else(||refusal("seal tree construction work overflow"));}
+   if self.tree.is_none()&&!self.hash_pending{
+    if let Some(source)=self.source.as_ref(){
+     if !self.closing&&self.phase==Phase::TakeOwner{return source.next_take_work_demand(source.next_take_copy_byte_demand()?).map(|work|work.max(1));}
+@@ -162,7 +173,8 @@
+     progress.retained_capacity_bytes=progress.retained_capacity_bytes.saturating_add(step_progress.retained_capacity_bytes);
+     progress.released_bytes=progress.released_bytes.saturating_add(step_progress.released_bytes);
+     if step.written_bytes!=0{
+-     if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.length>CANONICAL_EDIT_MAXIMUM_BYTES{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,CANONICAL_EDIT_TOO_LARGE).into());}if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
++     if self.phase==Phase::Inverse{counted(&mut self.inverse_length,self.length,step.written_bytes)?;}
++     else if self.phase==Phase::Count{counted(&mut self.length,self.inverse_length,step.written_bytes)?;if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
+      else{self.page_length+=step.written_bytes;if SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.hash_pending=true;}}
+     }
+     if tree.terminal_is_empty()||effect.actual().is_some(){break;}
+@@ -189,7 +201,7 @@
+   else if self.hash_pending{if !self.closing{let end=(self.hash_offset+SEAL_TURN_BYTES).min(self.page_length);let length=end-self.hash_offset;self.last_work=length.max(1)as u128;self.hash.as_mut().unwrap().update(&self.page[self.hash_offset..end]);self.hash_offset=end;self.hashed=self.hashed.checked_add(length as u64).ok_or_else(||refusal("seal hash length overflow"))?;}progress.copied_bytes=demand.copy_bytes;if self.closing||self.hash_offset==self.page_length{self.hash_pending=false;self.page_length=0;self.hash_offset=0;if self.buffered&&!self.closing{self.buffered=false;if self.hashed!=self.length{return Err(refusal("seal buffered second pass length changed").into());}}}}
+   else if self.tree.is_some(){
+    if self.tree.as_ref().unwrap().terminal_is_empty()&&!self.closing&&self.phase!=Phase::Count&&self.page_length!=0{self.hash_pending=true;progress.copied_bytes=demand.copy_bytes;}
+-   else if self.tree.as_ref().unwrap().terminal_is_empty(){self.tree=None;progress.copied_bytes=demand.copy_bytes;if !self.closing{self.phase=if self.phase==Phase::Count{Phase::Header}else{if self.hashed!=self.length{return Err(refusal("seal canonical second pass length changed").into());}Phase::TakeOwner};}}
++   else if self.tree.as_ref().unwrap().terminal_is_empty(){self.tree=None;progress.copied_bytes=demand.copy_bytes;if !self.closing{self.phase=match self.phase{Phase::Inverse=>Phase::CountStart,Phase::Count=>Phase::Header,_=>{if self.hashed!=self.length{return Err(refusal("seal canonical second pass length changed").into());}Phase::TakeOwner}};}}
+    else{
+     let mut produced=0usize;self.last_work=0;let mut moved=false;
+     for _ in 0..SEAL_TURN_BYTES{
+@@ -207,7 +219,8 @@
+      progress.retained_capacity_bytes=progress.retained_capacity_bytes.saturating_add(step_progress.retained_capacity_bytes);
+      progress.released_bytes=progress.released_bytes.saturating_add(step_progress.released_bytes);
+      if !self.closing&&step.written_bytes!=0{
+-      if self.phase==Phase::Count{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||refusal("seal canonical length overflow"))?;if self.length>CANONICAL_EDIT_MAXIMUM_BYTES{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,CANONICAL_EDIT_TOO_LARGE).into());}if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
++      if self.phase==Phase::Inverse{counted(&mut self.inverse_length,self.length,step.written_bytes)?;}
++     else if self.phase==Phase::Count{counted(&mut self.length,self.inverse_length,step.written_bytes)?;if self.buffered{self.page_length+=step.written_bytes;if !tree.terminal_is_empty()&&SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.buffered=false;self.page_length=0;}}}
+       else{self.page_length+=step.written_bytes;if SEAL_PAGE_BYTES-self.page_length<SEAL_FLUSH_MARGIN_BYTES{self.hash_pending=true;}}
+      }
+      if tree.terminal_is_empty()||effect.actual().is_some(){break;}
+@@ -220,13 +233,13 @@
+    else if self.original.is_some(){let original=self.original.take().unwrap();match ControlledRetirement::new(original){Ok(owner)=>self.retirement=Some(owner),Err((error,original))=>{self.original=Some(original);return Err(error.into());}}progress.copied_bytes=demand.copy_bytes;}
+    else if let Some(owner)=self.retirement.as_mut(){if owner.terminal_is_empty(){self.retirement=None;progress.copied_bytes=demand.copy_bytes;}else{let turn=RetirementPollExit::settled(owner.step(effect.grant().maximum_copy_bytes,&mut effect.nested(child_grant(grant))))?;self.last_work=turn.work;progress=turn.result?.progress();}}
+   }else{match self.phase{
+-   Phase::CountStart|Phase::HashStart=>{
++   Phase::InverseStart|Phase::CountStart|Phase::HashStart=>{
+     let reference=self.tree_reference()?;
+     if effect.remaining_work_units()?<self.next_work_demand()?{self.last_work=0;return Ok(RetainedCloneStep::Progress(Default::default()));}
+     let before=effect.performed_work();
+     match retained_alias(reference,&mut effect.nested(child_grant(grant)))?{
+      None=>{self.last_work=effect.performed_work()-before;progress=Default::default();}
+-     Some((projection,bound))=>{self.last_work=effect.performed_work()-before+1;let(tree,built)=ArtifactCanonicalJsonTreeCursor::admit(projection,child_grant(grant)).map_err(|_|ValueError::invariant("seal preadmitted original native tree"))?;self.tree=Some(tree);self.phase=if self.phase==Phase::CountStart{Phase::Count}else{Phase::Hash};progress=RetainedCloneProgress{copied_items:1,..bound.checked_add(built)?};}
++     Some((projection,bound))=>{self.last_work=effect.performed_work()-before+1;let(tree,built)=ArtifactCanonicalJsonTreeCursor::admit(projection,child_grant(grant)).map_err(|_|ValueError::invariant("seal preadmitted original native tree"))?;self.tree=Some(tree);self.phase=match self.phase{Phase::InverseStart=>Phase::Inverse,Phase::CountStart=>Phase::Count,_=>Phase::Hash};progress=RetainedCloneProgress{copied_items:1,..bound.checked_add(built)?};}
+     }
+    },
+    Phase::Header=>{let limit=grant.maximum_copy_bytes.min(SEAL_TURN_BYTES);let mut taken=0usize;self.last_work=0;while taken<limit{self.last_work+=1;if let Some(byte)=self.header_byte()?{self.hash.as_mut().unwrap().update(&[byte]);self.header+=1;taken+=1;}else{if self.buffered{if self.page_length as u64!=self.length{return Err(refusal("seal buffered canonical bytes differ from their counted length").into());}self.hash_pending=true;self.phase=Phase::TakeOwner;}else{self.phase=Phase::HashStart;}break;}}progress.copied_bytes=taken.max(demand.copy_bytes);},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🔏️digest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/🔏️digest/🦀️.rs
+@@ -17,6 +17,8 @@
+  fn next_digest_work_demand(&self,window:usize)->Result<u64,ValueError>;
+  fn advance_digest(&mut self,window:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>;
+  fn ready(&self)->bool;
++ /// 📏️ The canonical bytes of the edit this digest measured, sealed fields and inverse together; read once ready.
++ fn measured_bytes(&self)->u64;
+  /// 📊️ Canonical bytes the seal has counted and hashed so far; absent before the seal exists and after it hands the edit back.
+  fn canonical_progress(&self)->Option<(u64,u64)>;
+  /// 🔭️ Names the stalled step of this digest: state bits, work quote and next copy demand.
+@@ -82,6 +84,7 @@
+   paid_progress(effect,step)
+  }
+  fn ready(&self)->bool{self.original.as_ref().is_some_and(ArtifactCanonicalEditSealCursor::is_ready)}
++ fn measured_bytes(&self)->u64{self.original.as_ref().map_or(0,ArtifactCanonicalEditSealCursor::measured_bytes)}
+  fn canonical_progress(&self)->Option<(u64,u64)>{self.original.as_ref().map(|original|(original.canonical_length(),original.hashed_length()))}
+  fn witness(&self)->[u64;3]{
+   if let Some(original)=self.original.as_ref(){return original.witness();}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs
+@@ -213,6 +213,7 @@
+     pub fold_phase: u8,
+     pub digest_owner: Option<Box<dyn ArtifactStoreBatchDigest<Mutation>>>,
+     pub digest_complete: bool,
++    pub edit_bytes: u64,
+     pub commit_metadata:Option<member_group::BatchCommitMetadata>,
+     pub displaced_report:Option<semio_os_store_ledger::ArtifactStorePendingReportRetirement>,
+     pub message_owner: Option<Box<dyn ArtifactStoreBatchMessage<Mutation>>>,
+@@ -995,7 +996,7 @@
+     #[test]
+     fn original_stage_flag_backing_needs_one_funded_work_turn() {
+         let mut stage=ArtifactStoreBatchStage::<(),()> {
+-            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, digest_owner: None, digest_complete: false, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
++            diagnostics: Default::default(), diagnostic_row: 0, handoff_ids: Default::default(), handoff_cursors: Default::default(), unit_flags: Vec::with_capacity(2), folding: None, fold_phase: 0, digest_owner: None, digest_complete: false, edit_bytes: 0, commit_metadata: None, displaced_report: None, message_owner: None, message: None, message_complete: false, observed_position: None, observed_source: None, observed_complete: false, seed_owner: None, seed_pending: None, seed_retiring: None, seed_index: 0, edit: None, pending_edit: None, post: None, next_clock: protocol::HybridLogicalTimestamp { actor: 0, physical_ms: 0, logical: 0 }, local_actor: None, applied_edit_id: String::new(), tail_edit_id: String::new(), digest: [0; 32], folded: 0, completed_items: 0, completed_bytes: 0, mutation_retirement: None, snapshot_retirement: None, retiring: None, factory_close: Default::default(),
+         };
+         let extent=stage.unit_flags.capacity()*size_of::<(usize,bool)>();
+         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs
+@@ -123,6 +123,7 @@
+             fold_phase: 0,
+             digest_owner: None,
+             digest_complete: false,
++            edit_bytes: 0,
+             commit_metadata:None,
+             displaced_report:None,
+             message_owner: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🧩️store-component-structs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🧩️store-component-structs/🦀️.rs
+@@ -28,6 +28,9 @@
+     pub applied_edit_ids: std::mem::ManuallyDrop<semio_os_vcs::HistoryPageStack<String>>,
+     pub redo_edit_ids: std::mem::ManuallyDrop<semio_os_vcs::HistoryPageStack<String>>,
+     pub edit_sequence: i32,
++    /// 📏️ The canonical bytes the open tool transaction's edit holds, every append counted before it joins; meaningful only
++    /// while `envelope.open_transaction` is set.
++    pub open_edit_bytes: u64,
+     /// 🧭️ The checkpoint new commits parent onto; advances on commit/checkout/switch. Not
+     /// part of the wire envelope — callers that reconstruct the store per call (e.g. a WASM plugin)
+     /// must save/restore it themselves via {@link current_checkpoint_id}/{@link set_current_checkpoint_id}.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🌱️runtime-seed-construction-and-owned-close/🦀️.rs
+@@ -173,6 +173,7 @@
+                 applied_edit_ids: std::mem::ManuallyDrop::new(applied_edit_ids),
+                 redo_edit_ids: std::mem::ManuallyDrop::new(redo_edit_ids),
+                 edit_sequence,
++                open_edit_bytes: 0,
+                 current_checkpoint_id: std::mem::ManuallyDrop::new(current_checkpoint_id),
+                 local_actor_id: std::mem::ManuallyDrop::new(local_actor_id),
+                 authoring_verb: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🗒️draft-config-store-and-checkpoint-identity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🗒️draft-config-store-and-checkpoint-identity/🦀️.rs
+@@ -65,6 +65,7 @@
+             applied_edit_ids: std::mem::ManuallyDrop::new(applied_edit_ids),
+             redo_edit_ids: std::mem::ManuallyDrop::new(redo_edit_ids),
+             edit_sequence,
++            open_edit_bytes: 0,
+             current_checkpoint_id: std::mem::ManuallyDrop::new(current_checkpoint_id),
+             local_actor_id: std::mem::ManuallyDrop::new(local_actor_id),
+             authoring_verb: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -339,7 +339,7 @@
+             let refusal=|error:ValueError|VcsError::ValidationFailed(error.into_message());
+             let digest_refusal=|error:ValueError|if error.message==protocol::io::text::canonical::CANONICAL_EDIT_TOO_LARGE{let capacity=protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;VcsError::EditTooLarge{bytes:capacity+1,capacity}}else{refusal(error)};
+             if let Some(owner)=stage.digest_owner.as_mut(){
+-                if owner.ready(){let Some((edit,digest,ownership))=owner.take_edit(grant.retained_grant()).map_err(refusal)?else{return Ok(blocked_here());};stage.edit=Some(edit);stage.digest=digest;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership));}
++                if owner.ready(){stage.edit_bytes=owner.measured_bytes();let Some((edit,digest,ownership))=owner.take_edit(grant.retained_grant()).map_err(refusal)?else{return Ok(blocked_here());};stage.edit=Some(edit);stage.digest=digest;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership));}
+                 if owner.terminal_is_empty(){let released=size_of_val(owner.as_ref());if grant.maximum_release_bytes<released||grant.maximum_depth==0{return Ok(blocked_here());}stage.digest_owner=None;stage.digest_complete=true;return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,released_bytes:released,..Default::default()}));}
+                 let(wide,narrow)=(owner.digest_window(grant.retained_grant()),owner.digest_window(RetainedCloneGrant::default()));
+                 let(wide_work,narrow_work)=(owner.next_digest_work_demand(wide).map_err(refusal)?,owner.next_digest_work_demand(narrow).map_err(refusal)?);
+@@ -380,6 +380,10 @@
+                 let admitted=match store.owners.one_item_preparation_factory.as_ref(){Some(factory)=>factory.begin_batch_digest(&mut stage.edit,grant.retained_grant()),None=>store.log.operation_wire.as_ref().ok_or_else(||VcsError::ValidationFailed("batch original canonical digest authority is absent".into()))?.begin_batch_digest(&mut stage.edit,grant.retained_grant())};
+                 let Some((owner,ownership))=admitted.map_err(refusal)?else{return Ok(blocked_here());};stage.digest_owner=Some(owner);return Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),ownership));
+             }
++            if amending && store.log.open_edit_bytes.saturating_add(stage.edit_bytes) > protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES {
++                let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;
++                return Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity });
++            }
+ 
+             if stage.diagnostics.row_count()==0 { if !stage.diagnostics.terminal_is_empty(){stage.diagnostics.begin_close();let Some(step)=receiving.with_effect(grant.retained_grant(),STEP_WORK,|_,effect|stage.diagnostics.close_step(effect)).and_then(Option::transpose).map_err(refusal)? else{return Ok(blocked_here())};return Ok(if step.progress()==RetainedCloneProgress::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),step.progress())});} }
+             else if !stage.diagnostics.joined(){let Some(step)=receiving.with_effect(grant.retained_grant(),STEP_WORK,|_,effect|stage.diagnostics.advance_join(effect)).and_then(Option::transpose).map_err(refusal)? else{return Ok(blocked_here())};return Ok(if step.progress()==RetainedCloneProgress::default(){ArtifactStoreOneItemAdvance::Blocked}else{ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),step.progress())});}
+@@ -406,7 +410,7 @@
+             }
+             if let Some(edit_id) = batch_amend_target(store, publication.transaction.as_ref()) {
+                 let stage = publication.take_stage().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged edit at atomic transfer".into()))?;
+-                let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, unit_flags, mut diagnostics, .. } = *stage;
++                let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, unit_flags, mut diagnostics, edit_bytes, .. } = *stage;
+                 let edit = edit.expect("live staged edit owner");
+                 let post = post.ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged post root at atomic transfer".into()))?;
+                 let generation_before = store.cursor.generation;
+@@ -428,6 +432,7 @@
+                 } else {
+                     return Err(VcsError::ValidationFailed("batched transaction append lost its open edit".into()));
+                 }
++                store.log.open_edit_bytes = store.log.open_edit_bytes.saturating_add(edit_bytes);
+                 if closes {
+                     store.log.envelope.open_transaction = None;
+                 } else if publication.transaction_open {
+@@ -467,7 +472,7 @@
+             }
+             let reservation = reserve_edit_history_slot(store)?;
+             let stage = publication.take_stage().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its staged edit at atomic transfer".into()))?;
+-            let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, applied_edit_id, tail_edit_id, digest, unit_flags, mut diagnostics, .. } = *stage;
++            let ArtifactStoreBatchStage { edit, post, next_clock, local_actor: _, applied_edit_id, tail_edit_id, digest, unit_flags, mut diagnostics, edit_bytes, .. } = *stage;
+             let edit = edit.expect("live staged edit owner");
+             let digest = if edit.forwards.len() > 1 { CursorRevisionAccumulator::effective_edit_digest::<P, Mutation>(&edit, CursorRevisionAccumulator::edit_digest(&*edit), &store.live.supersessions) } else { digest };
+             publication.announce_from = 0;
+@@ -502,6 +507,7 @@
+             if opened.is_some() {
+                 publication.outbound = false;
+                 store.log.envelope.open_transaction = opened;
++                store.log.open_edit_bytes = edit_bytes;
+             }
+             store.cursor.revision_accumulator.applied.push(CursorRevisionRecord::new(Some(ledger_key), edit_id_digest, digest, prefix_digest));
+             let retired_redo = std::mem::take(&mut store.cursor.revision_accumulator.redo);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🛰️history-lane-commands-and-outbound/🦀️.rs
+@@ -20,6 +20,18 @@
+     P: semio_os_spr::StoreState,
+     Mutation: semio_os_spr::StoreMutationFor<P>,
+ {
++    /// 📏️ The canonical bytes an edit holds once `operations` more, `forwards` bytes encoded and undone by `inverse`, join
++    /// its `held` ones; refused past [`protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES`] before anything changes.
++    pub(super) fn grown_edit_bytes<T: semio_framework_value::ToValue + ?Sized>(held: u64, forwards: usize, operations: usize, inverse: &T) -> Result<u64, VcsError> {
++        let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;
++        let framed = usize::try_from(held).unwrap_or(usize::MAX).saturating_add(forwards).saturating_add(operations.saturating_mul(512));
++        let inverse = semio_framework_pack_json::from_dsl_value(&inverse.to_value());
++        match capacity.checked_sub(framed).and_then(|room| semio_framework_pack_json::bounded_json_len(&inverse, room)) {
++            Some(length) => Ok((framed + length) as u64),
++            None => Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity }),
++        }
++    }
++
+     //#region 🔖️HistoryLane
+     /// 👁 Moves this replica onto `alternative_id` at its tip. Registration stays the shared log;
+     /// no checkout event is authored, so every other replica keeps its own head.
+@@ -126,12 +138,7 @@
+         let actor = edit_actor_from_meta(&mutation_meta).await;
+ 
+         let (minted_id, forwards_bytes) = identity.encode(|control|mint_list_edit_id(store_log.clock.actor, store_log.edit_sequence + 1, &forwards, control))?;
+-        let capacity = protocol::io::text::canonical::CANONICAL_EDIT_MAXIMUM_BYTES as usize;
+-        let framing = forwards_bytes.saturating_add(forwards.len().saturating_mul(512));
+-        let inverse_value = semio_framework_pack_json::from_dsl_value(&inverse.to_value());
+-        if capacity.checked_sub(framing).and_then(|room| semio_framework_pack_json::bounded_json_len(&inverse_value, room)).is_none() {
+-            return Err(VcsError::EditTooLarge { bytes: capacity + 1, capacity });
+-        }
++        Self::grown_edit_bytes(0, forwards_bytes, forwards.len(), &*inverse)?;
+         self.release_checkout(store_log, store_owners, store_cursor, store_live)?;
+         store_log.edit_sequence += 1;
+         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
+@@ -310,7 +310,10 @@
+         let before = store_cursor.content_revision;
+         let pre_snapshot = Arc::clone(&*store_live.current);
+         let (forwards, inverse, mutation_meta, post, mut messages, unit_flags) = store_owners.replay_mutations(store_log, &pre_snapshot, mutations, Some(&transaction), identity).await?;
++        let encoded = identity.encode(|control|semio_framework_pack_json::to_json_string_controlled(&*forwards,control))?.len();
++        let grown = Self::grown_edit_bytes(store_log.open_edit_bytes, encoded, forwards.len(), &*inverse)?;
+         let edit = store_log.envelope.vcs.edits.iter_mut().find(|edit| edit.id == open.edit_id).ok_or_else(|| VcsError::UnknownEdit(open.edit_id.clone()))?;
++        store_log.open_edit_bytes = grown;
+         let offset = edit.forwards.len() as u32;
+         for message in messages.iter_mut() {
+             message.op_index = message.op_index.map(|index| index + offset);
+@@ -351,12 +354,14 @@
+         let (forwards, inverse, mutation_meta, post, messages, unit_flags) = store_owners.replay_mutations(store_log, &pre_snapshot, mutations, Some(&transaction), identity).await?;
+         let actor = edit_actor_from_meta(&mutation_meta).await;
+ 
++        let (minted_id, forwards_bytes) = identity.encode(|control|mint_list_edit_id(store_log.clock.actor, store_log.edit_sequence + 1, &forwards, control))?;
++        let grown = Self::grown_edit_bytes(0, forwards_bytes, forwards.len(), &*inverse)?;
+         self.release_checkout(store_log, store_owners, store_cursor, store_live)?;
+         store_log.edit_sequence += 1;
+         let reservation = store_owners.reserve_edit_history_slot(store_log)?;
+         let edit_id = match transaction.requested_edit_id() {
+             Some(requested) => requested,
+-            None => identity.encode(|control|mint_list_edit_id(store_log.clock.actor, store_log.edit_sequence, &forwards, control))?.0,
++            None => minted_id,
+         };
+         let edit = Edit {
+             id: edit_id.clone(),
+@@ -381,6 +386,7 @@
+         store_cursor.revision_accumulator.unit_flags.extend(unit_flags.into_iter().map(|(index, flag)| ((digest, index), flag)));
+         let shown_edit_id = edit_id.clone();
+         store_log.envelope.open_transaction = Some(OpenToolTransaction { transaction, edit_id });
++        store_log.open_edit_bytes = grown;
+         match tail {
+             Some(key) => store_live.adopt_folded_tail(store_log, store_owners, store_cursor, actor.as_deref(), key)?,
+             None => drop(store_live.reproject(store_log, store_owners, store_cursor).await?),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
+@@ -175,12 +175,19 @@
+ /// 🧺️ Publishes one mutation in one batched publication, the path an editor's document lane takes, and closes the
+ /// publication whether it published or was refused.
+ fn batch_publish(store: &mut TextStore, operation: u64, mutation: RetainedTextMutation) -> Result<(), semio_os_vcs::VcsError> {
++    batch_publish_as(store, operation, mutation, None)
++}
++
++/// 🧷️ [`batch_publish`] as one tick of the tool transaction `transaction`, which stays open.
++fn batch_publish_as(store: &mut TextStore, operation: u64, mutation: RetainedTextMutation, transaction: Option<protocol::TransactionRef>) -> Result<(), semio_os_vcs::VcsError> {
+     let mut receiving_fixture = FixtureStoreReceiving::new(physical_test_close_grant());
+     let factory: Arc<dyn ArtifactStoreOneItemPreparationFactory<RetainedTextSnapshot, RetainedTextMutation>> = semio_os_store_paged_one_item::cold_mutation_apply_preparation_factory::<RetainedTextSnapshot, RetainedTextMutation>();
+     let mutations = vec![mutation];
++    let open = transaction.is_some();
+     let mut publication = store
+-        .begin_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), mutations, HistoryLane::Document, Some(&factory), None)
++        .begin_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), mutations, HistoryLane::Document, Some(&factory), transaction)
+         .unwrap_or_else(|rejected| panic!("batch admission: {}", rejected.reason));
++    publication.set_transaction_open(open);
+     let grant = batch_turn_grant();
+     let mut outcome = None;
+     for _ in 0..4_194_304 {
+@@ -274,3 +281,63 @@
+     test_support::dispatch_test_command(&mut store, commit()).await.expect("a checkpoint of the new line");
+     assert_eq!(drain_announced(&remote).1.len(), 2, "the new line and its checkpoint are announced");
+ }
++
++/// 🧾️ The two ways a tool streams its ticks into one edit: the command lane and the batched publication.
++#[derive(Clone, Copy, Debug)]
++enum TickPath {
++    Command,
++    Batch,
++}
++
++/// 🎞️ Appends `mutation` to the open tool transaction `gesture` along `path`.
++async fn tick(store: &mut TextStore, path: TickPath, operation: u64, mutation: RetainedTextMutation) -> Result<(), semio_os_vcs::VcsError> {
++    let transaction = protocol::TransactionRef { id: "gesture".into(), tool: "brush".into() };
++    match path {
++        TickPath::Command => test_support::dispatch_test_command(store, ArtifactCommand::AppendTransaction { mutations: vec![mutation], transaction }).await.map(drop),
++        TickPath::Batch => batch_publish_as(store, operation, mutation, Some(transaction)),
++    }
++
++/// 🧮️ Ticks count together with their inverses: a transaction just under the edit limit takes every tick, one just over
++/// refuses the tick that passes it, stays open and unchanged, takes the next small tick, commits, undoes and reloads.
++#[semio_framework_async_macros::async_test]
++async fn what_a_bound_store_publishes_in_a_tool_transaction_never_passes_the_limit() {
++    let row = history();
++    let row = &row["transaction"];
++    let written = "b".repeat(row["tick"].as_u64().expect("tick") as usize);
++    for path in [TickPath::Command, TickPath::Batch] {
++        for (held, fits) in [("under", true), ("over", false)] {
++            let case = format!("{path:?} {held}");
++            let bytes = row[held].as_u64().expect("size") as usize;
++            let mut store = text_store(bytes).await;
++            let files = print_document_pack(store.envelope()).await.expect("the initial pair prints");
++            tick(&mut store, path, 1, set_text(&written)).await.unwrap_or_else(|error| panic!("{case}: first tick: {error}"));
++            let before = (store.generation_now(), store.content_revision_now());
++            let second = tick(&mut store, path, 2, set_text("y")).await;
++            let tail = if fits {
++                second.unwrap_or_else(|error| panic!("{case}: second tick: {error}"));
++                "y"
++            } else {
++                let Err(error) = second else { panic!("{case}: the tick past the limit was accepted") };
++                assert_eq!(semio_framework_diagnostic::FaultFrom::fault_code(&error).0, history()["refusalCode"].as_str().expect("code"), "{case}: {error}");
++                assert!(store.snapshot_ref().text == written, "{case}: the refused tick changed the document");
++                assert_eq!((store.generation_now(), store.content_revision_now()), before, "{case}: the refused tick recorded something");
++                "b"
++            };
++            tick(&mut store, path, 3, RetainedTextMutation::ReplaceRetainedTail(ReplaceRetainedTail { tail: "z".into(), was: tail.into() })).await.unwrap_or_else(|error| panic!("{case}: the small tick: {error}"));
++            test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitTransaction { transaction_id: "gesture".into() }).await.unwrap_or_else(|error| panic!("{case}: commit: {error}"));
++            assert_eq!(store.applied_edit_ids().len(), 1, "{case}: the ticks are one edit");
++            let committed = store.snapshot_ref().text.clone();
++            assert!(committed.ends_with('z'), "{case}: the small tick is missing");
++            let logged = print_document_pack(store.envelope()).await.unwrap_or_else(|error| panic!("{case}: the journal does not print: {error:?}"));
++            let parsed = parse_document_pack::<RetainedTextSnapshot, RetainedTextMutation>(&files.pack, &logged.spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.unwrap_or_else(|error| panic!("{case}: the journal does not load: {error:?}")).into_envelope();
++            let mut reopened: TextStore = ArtifactStore::bare(parsed).await;
++            reopened.install_document_store_owners_exact(semio_os_store_engine_owners::funded_bounded_artifact_store_owners::<RetainedTextSnapshot, RetainedTextMutation>().expect("funded document owners"));
++            reopened.closes_on_drop();
++            let reloaded = materialize_document_snapshot(reopened.envelope(), store.applied_edit_ids()).await.unwrap_or_else(|error| panic!("{case}: the journal does not replay: {error:?}"));
++            assert!(reloaded.text == committed, "{case}: the reload differs");
++            test_support::dispatch_test_command(&mut store, ArtifactCommand::Undo).await.unwrap_or_else(|error| panic!("{case}: undo: {error}"));
++            assert!(holds_initial(&store.snapshot_ref().text, bytes), "{case}: the undo keeps a trace");
++        }
++    }
++}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️published-reload/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️published-reload/🔣️.json
+@@ -10,9 +10,10 @@
+   ],
+   "history": {
+     "replacement": "y",
+-    "held": [1048576, 6291456, 16773120],
+-    "refused": 16781312,
+-    "limit": 16777216,
+-    "refusalCode": "sync.edit-too-large"
++    "held": [1048576, 6291456, 67104768],
++    "refused": 67112960,
++    "limit": 67108864,
++    "refusalCode": "sync.edit-too-large",
++    "transaction": { "tick": 200000, "under": 66643328, "over": 66774400 }
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🟦️.ts
+@@ -46,3 +46,18 @@
+         expect(corpus.history.refused).toBeGreaterThan(corpus.history.limit);
+     });
+ });
++
++describe("tool transaction limit", () => {
++    const { tick, under, over } = corpus.history.transaction;
++    const inverses = (held: number): number => held + tick;
++    const forwards = tick + 1;
++
++    test("the ticks of the under case fit one edit together with their inverses", () => {
++        expect(inverses(under) + forwards).toBeLessThan(corpus.history.limit);
++    });
++
++    test("the second tick of the over case passes the limit although every tick alone fits", () => {
++        expect(over + tick).toBeLessThan(corpus.history.limit);
++        expect(inverses(over) + forwards).toBeGreaterThan(corpus.history.limit);
++    });
++});

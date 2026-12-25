@@ -1,0 +1,1266 @@
+{
+ "runs": 3,
+ "baseRevision": 1,
+ "scripts": [
+  {
+   "name": "completesAllWithOneFault",
+   "steps": [
+    {
+     "run": 5,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 3,
+     "total": 12,
+     "outcome": null
+    },
+    {
+     "run": 5,
+     "state": "paused",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 6,
+     "total": 12,
+     "outcome": null
+    },
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 12,
+     "total": 12,
+     "outcome": 1
+    },
+    {
+     "run": 5,
+     "state": "finalized",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "faulted",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    {
+     "run": 7,
+     "state": "finalized",
+     "tag": [
+      1,
+      0,
+      2
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 3
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.08333333333333333
+    },
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.16666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "faulted",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "faulted",
+      "done"
+     ],
+     "stale": [],
+     "end": "finished",
+     "requested": null,
+     "running": null,
+     "share": 1.0
+    }
+   ]
+  },
+  {
+   "name": "aRunStartedByHandNeverCounts",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": null,
+     "completed": 0,
+     "total": null,
+     "outcome": 9
+    },
+    {
+     "run": 6,
+     "state": "running",
+     "tag": [
+      2,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    {
+     "run": 7,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 9
+    },
+    {
+     "run": 8,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "requested",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "requested",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "requested",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "baselineFails",
+   "steps": [
+    {
+     "run": 5,
+     "state": "faulted",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "faulted",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "baselineFailed",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "unreadableVariant",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "unreadable",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    }
+   ]
+  },
+  {
+   "name": "userAborts",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "aborted",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "cancelled",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "cancelled",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 1,
+     "total": 4,
+     "outcome": null
+    },
+    "cancel",
+    {
+     "run": 6,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 2
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "running",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 6,
+     "share": 0.4166666666666667
+    },
+    {
+     "status": [
+      "done",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "cancelled",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "cancelled",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "cancelsAWaitingRun",
+   "steps": [
+    {
+     "run": 5,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    "skip:2",
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 2
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "running",
+      "waiting",
+      "cancelled"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "cancelled"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "cancelled"
+     ],
+     "stale": [],
+     "end": "finished",
+     "requested": null,
+     "running": null,
+     "share": 1.0
+    }
+   ]
+  },
+  {
+   "name": "cancelsTheCurrentRun",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    "skip:1",
+    {
+     "run": 6,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 2
+    },
+    {
+     "run": 7,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      2
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 3
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "running",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 6,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "cancelled",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "cancelled",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "cancelled",
+      "done"
+     ],
+     "stale": [],
+     "end": "finished",
+     "requested": null,
+     "running": null,
+     "share": 1.0
+    }
+   ]
+  },
+  {
+   "name": "cancelsTheBaseline",
+   "steps": [
+    {
+     "run": 5,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    "skip:0"
+   ],
+   "expected": [
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "waiting",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "cancelled",
+     "requested": null,
+     "running": null,
+     "share": 0.0
+    }
+   ]
+  },
+  {
+   "name": "editStopsAfterTheCurrentRun",
+   "steps": [
+    {
+     "run": 5,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    "supersede:2",
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    "supersede:2"
+   ],
+   "expected": [
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "running",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 5,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "superseded",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "continuesWithTheChangedModel",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 2
+    },
+    "supersede:2",
+    "continue:2",
+    {
+     "run": 5,
+     "state": "finalized",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 8,
+     "state": "complete",
+     "tag": [
+      1,
+      1,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 4
+    },
+    {
+     "run": 9,
+     "state": "complete",
+     "tag": [
+      1,
+      1,
+      2
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 5
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "superseded",
+     "requested": null,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "requested",
+      "done",
+      "waiting"
+     ],
+     "stale": [
+      1
+     ],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "requested",
+      "done",
+      "waiting"
+     ],
+     "stale": [
+      1
+     ],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "requested"
+     ],
+     "stale": [
+      1
+     ],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "done"
+     ],
+     "stale": [
+      1
+     ],
+     "end": "finished",
+     "requested": null,
+     "running": null,
+     "share": 1.0
+    }
+   ]
+  },
+  {
+   "name": "discardsAStoppedQueue",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    "discard",
+    "supersede:2",
+    "discard",
+    "continue:2"
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "superseded",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": null,
+     "share": 0.0
+    }
+   ]
+  },
+  {
+   "name": "baselineNeverStarts",
+   "steps": [
+    "beat:2",
+    "beat:2",
+    "beat:2"
+   ],
+   "expected": [
+    {
+     "status": [
+      "requested",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "requested",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 0,
+     "running": null,
+     "share": 0.0
+    },
+    {
+     "status": [
+      "unstarted",
+      "waiting",
+      "waiting"
+     ],
+     "stale": [],
+     "end": "baselineFailed",
+     "requested": null,
+     "running": null,
+     "share": 0.3333333333333333
+    }
+   ]
+  },
+  {
+   "name": "variantNeverStarts",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    "beat:1",
+    "beat:1"
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "unstarted",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    }
+   ]
+  },
+  {
+   "name": "resumesAfterReload",
+   "steps": [
+    {
+     "run": 5,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      0
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 1
+    },
+    {
+     "run": 6,
+     "state": "running",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": null
+    },
+    "resume:6",
+    "resume:0",
+    {
+     "run": 1,
+     "state": "complete",
+     "tag": [
+      1,
+      0,
+      1
+     ],
+     "completed": 0,
+     "total": null,
+     "outcome": 2
+    }
+   ],
+   "expected": [
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "running",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 6,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "running",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": null,
+     "running": 6,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "requested",
+      "waiting"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 1,
+     "running": null,
+     "share": 0.3333333333333333
+    },
+    {
+     "status": [
+      "done",
+      "done",
+      "requested"
+     ],
+     "stale": [],
+     "end": null,
+     "requested": 2,
+     "running": null,
+     "share": 0.6666666666666666
+    }
+   ]
+  }
+ ]
+}

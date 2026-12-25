@@ -165,7 +165,9 @@ fn map_measures_match_the_fixture() {
     }
     for case in fixture["readouts"].as_array().expect("readouts") {
         let place: [f64; 2] = serde_json::from_value(case["lonLat"].clone()).expect("place");
-        assert_eq!(super::map_coordinate_text(place), case["text"].as_str().expect("text"));
+        for (language, german) in [("en", false), ("de", true)] {
+            assert_eq!(super::map_coordinate_text(place, german), case[language].as_str().expect("text"));
+        }
     }
 }
 

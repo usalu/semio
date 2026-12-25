@@ -1,0 +1,34 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -53,8 +53,8 @@
+ const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
+ const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
+ const productsRoot = sourceCut === undefined ? products : (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href)).sourceCutProductsRootV1(products, sourceCut);
+-const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
+-const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
++const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:"serve"});
++const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"renderer":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
+ const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
+ const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
+ const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts
+@@ -21,6 +21,6 @@
+  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed OS Vite artifact input selection required");
+  const selection=value as {mode:"prototype"|"release";renderer:"react"|"wgpu";command:"build"|"serve";engines:"none"|"renderer"|"play"|"distribution";preparedFlow?:true;flowBrowser?:true},paths=frameworkOsViteArtifactPathsV1(productsRoot,selection.mode),font=fontSchema.definitions.Protocol.const,publication=publicationSchema.definitions.Protocol.const,maximumBytes=publication.maximumOutputBytes;
+  const engines=selection.engines==="none"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:selection.mode,facet:selection.engines});
+- const rows:RepositoryArtifactRequestV1[]=[...engines.map(row=>row.request),{version:1,path:paths.fonts,owner:font.owner,maximumBytes:font.maximumAssetBytes+font.maximumManifestBytes,maximumFiles:font.maximumFiles},...(selection.command==="build"||selection.preparedFlow||selection.flowBrowser?[flowBrowserPackageRequestV1(productsRoot,{version:1,mode:selection.mode})]:[]),...(selection.command==="build"?paths.canvas:[]).map(tree=>({version:1 as const,path:tree.root,owner:tree.owner,maximumBytes,maximumFiles:tree.files.length})),...selection.renderer==="wgpu"?[{version:1 as const,path:paths.renderer.directory,owner:paths.renderer.owner,maximumBytes,maximumFiles:publication.maximumFiles}]:[]];
++ const rows:RepositoryArtifactRequestV1[]=[...engines.map(row=>row.request),{version:1,path:paths.fonts,owner:font.owner,maximumBytes:font.maximumAssetBytes+font.maximumManifestBytes,maximumFiles:font.maximumFiles},...(selection.preparedFlow||selection.flowBrowser?[flowBrowserPackageRequestV1(productsRoot,{version:1,mode:selection.mode})]:[]),...(selection.command==="build"?paths.canvas:[]).map(tree=>({version:1 as const,path:tree.root,owner:tree.owner,maximumBytes,maximumFiles:tree.files.length})),...selection.renderer==="wgpu"?[{version:1 as const,path:paths.renderer.directory,owner:paths.renderer.owner,maximumBytes,maximumFiles:publication.maximumFiles}]:[]];
+  return Object.freeze(rows.map(row=>Object.freeze(row)));
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts
+@@ -49,7 +49,7 @@
+     const interrupt = (): void => stop("SIGINT"), terminate = (): void => stop("SIGTERM");
+     process.once("SIGINT", interrupt); process.once("SIGTERM", terminate);
+     try {
+-      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), {version:1,mode:mode,renderer:"react",command:"build",engines:"distribution"}), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...process.env, SEMIO_BRAND: undefined }), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
++      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), {version:1,mode:mode,renderer:"react",command:"build",engines:"renderer"}), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...process.env, SEMIO_BRAND: undefined }), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+     } catch (error) { if (!cancelled) throw error; process.exitCode = cancelled === "SIGINT" ? 130 : 143; }
+     finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); }
+   }

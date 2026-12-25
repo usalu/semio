@@ -168,6 +168,11 @@ CREATE TABLE IF NOT EXISTS hub_sync_session (
     connected_at INTEGER NOT NULL,
     disconnected_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS hub_space_payload (
+    space_id TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    PRIMARY KEY (space_id, hash)
+);
 CREATE TABLE IF NOT EXISTS hub_space_invite (
     id TEXT PRIMARY KEY,
     selector TEXT NOT NULL UNIQUE,

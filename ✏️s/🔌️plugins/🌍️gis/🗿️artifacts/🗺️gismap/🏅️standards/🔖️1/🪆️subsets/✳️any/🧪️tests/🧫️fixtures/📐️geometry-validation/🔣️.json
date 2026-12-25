@@ -1,0 +1,22 @@
+{
+  "schema": "semio.gis.gismap.geometry-validation/v1",
+  "cases": [
+    { "name": "position inside range", "collection": "positions", "data": { "lon": 8.54, "lat": 47.37 }, "valid": true },
+    { "name": "position on the corner of the world", "collection": "positions", "data": { "lon": -180, "lat": 90 }, "valid": true },
+    { "name": "position without geometry", "collection": "positions", "data": { "label": "Draft" }, "valid": true },
+    { "name": "longitude beyond 180", "collection": "positions", "data": { "lon": 180.5, "lat": 0 }, "valid": false },
+    { "name": "latitude beyond -90", "collection": "positions", "data": { "lon": 0, "lat": -90.1 }, "valid": false },
+    { "name": "longitude as text", "collection": "positions", "data": { "lon": "8.54", "lat": 47.37 }, "valid": false },
+    { "name": "route of two vertices", "collection": "routes", "data": { "points": [[8, 47], [9, 48]] }, "valid": true },
+    { "name": "route with altitude", "collection": "routes", "data": { "points": [[8, 47, 400], [9, 48, 410]] }, "valid": true },
+    { "name": "route of one vertex", "collection": "routes", "data": { "points": [[8, 47]] }, "valid": false },
+    { "name": "route vertex with one ordinate", "collection": "routes", "data": { "points": [[8, 47], [9]] }, "valid": false },
+    { "name": "route vertex out of range", "collection": "routes", "data": { "points": [[8, 47], [9, 91]] }, "valid": false },
+    { "name": "route points not a list", "collection": "routes", "data": { "points": "8,47 9,48" }, "valid": false },
+    { "name": "region triangle", "collection": "regions", "data": { "points": [[8, 47], [9, 47], [9, 48]] }, "valid": true },
+    { "name": "region ring", "collection": "regions", "data": { "ring": [[8, 47], [9, 47], [9, 48], [8, 47]] }, "valid": true },
+    { "name": "region of two vertices", "collection": "regions", "data": { "points": [[8, 47], [9, 47]] }, "valid": false },
+    { "name": "region hole inside range", "collection": "regions", "data": { "ring": [[0, 0], [4, 0], [4, 4]], "holes": [[[1, 1], [2, 1], [2, 2]]] }, "valid": true },
+    { "name": "region hole too short", "collection": "regions", "data": { "ring": [[0, 0], [4, 0], [4, 4]], "holes": [[[1, 1], [2, 1]]] }, "valid": false }
+  ]
+}

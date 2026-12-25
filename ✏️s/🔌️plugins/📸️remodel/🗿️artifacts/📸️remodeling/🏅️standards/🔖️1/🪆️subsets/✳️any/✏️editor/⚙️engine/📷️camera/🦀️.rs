@@ -27,6 +27,9 @@ pub use poses_and_rigs::*;
 mod calibration;
 pub use calibration::*;
 
+#[path = "🗂️pose-files/🦀️.rs"]
+pub mod captures;
+
 // #region 🔖️Error
 /// ⚠️ Error type for fallible camera-geometry operations: homography estimation, planar calibration, and self-calibration solves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

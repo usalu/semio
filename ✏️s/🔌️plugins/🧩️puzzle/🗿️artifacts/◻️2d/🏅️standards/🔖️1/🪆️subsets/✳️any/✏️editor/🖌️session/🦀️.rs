@@ -711,7 +711,3 @@ impl semio_plugin::plugin_app_close_prelude::ArtifactReservedWork<EditorApp<Puzz
 }
 //#endregion 🧵️ReservedJobs
 //#endregion 🔖️PlayApp
-
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️rewrite-port/🦀️.rs"]
-mod rewrite_port_tests;

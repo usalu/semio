@@ -231,7 +231,7 @@ type ProbeCommand = store::os_store::store_schema::ArtifactCommand<ProbeMutation
 
 fn probe_revision(artifact_id: &str, probe: &ProbeStore) -> RevisionStamp {
     let ids = probe.applied_edit_ids();
-    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: ids.last().cloned().unwrap_or_default(), cursor: ids.len().to_string() }
+    RevisionStamp { artifact_id: artifact_id.to_string(), head_edit_id: ids.last().cloned().unwrap_or_default(), cursor: ids.len().to_string(), line: None }
 }
 
 fn probe_value(artifact_id: &str, probe: &ProbeStore) -> Result<semio_framework_value::DslValue, GatewayError> {

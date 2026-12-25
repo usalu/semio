@@ -47,6 +47,10 @@ op = create-stream-op
    | append-content-op
    | remove-content-op
    | commit-reconstruction-op
+   | set-frame-prior-op
+   | discard-frame-prior-op
+   | update-placement-op
+   | update-region-op
 
 create-stream-op = "create-stream" "stream" "=" BLOCK
 delete-stream-op = "delete-stream" "id" "=" TEXT
@@ -84,3 +88,7 @@ replace-qc-op = "replace-qc" "qc" "=" BLOCK?
 append-content-op = "append-content" "content-id" "=" TEXT "kind" "=" ENUM "mime" "=" TEXT? "width" "=" UINT "height" "=" UINT "first" "=" UINT "chunks" "=" "[" TEXT* "]"
 remove-content-op = "remove-content" "content-id" "=" TEXT "from" "=" UINT
 commit-reconstruction-op = "commit-reconstruction" "sparse" "=" BLOCK? "trajectory" "=" BLOCK? "mesh" "=" BLOCK? "geo" "=" BLOCK? "qc" "=" BLOCK? "assets" "=" TABLE
+set-frame-prior-op = "set-frame-prior" "prior" "=" BLOCK
+discard-frame-prior-op = "discard-frame-prior" "asset-id" "=" TEXT
+update-placement-op = "update-placement" "placement" "=" BLOCK
+update-region-op = "update-region" "region" "=" BLOCK?

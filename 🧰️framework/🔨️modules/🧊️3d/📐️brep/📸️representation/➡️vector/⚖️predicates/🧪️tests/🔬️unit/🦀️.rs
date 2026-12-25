@@ -142,6 +142,45 @@ mod quick {
     }
 }
 
+/// 🧫️ The language-neutral cases: every sign in the fixture was computed with exact rationals by `🧪️tests/🐍️.py`.
+mod fixture {
+    use super::*;
+
+    fn cases(key: &str) -> Vec<(String, Vec<Pnt2>, Orient)> {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("the predicate fixture is JSON");
+        fixture[key]
+            .as_array()
+            .expect("a case list")
+            .iter()
+            .map(|case| {
+                let points = case["points"].as_array().expect("points").iter().map(|p| Pnt2::new(p[0].as_f64().expect("x"), p[1].as_f64().expect("y"))).collect();
+                let sign = case["sign"].as_i64().expect("sign");
+                (case["name"].as_str().expect("name").to_owned(), points, Orient::from(sign.cmp(&0)))
+            })
+            .collect()
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn in_circle2d_signs_match_the_exact_fixture_under_every_rotation() {
+        for (name, p, sign) in cases("inCircle") {
+            for [a, b, c] in [[0, 1, 2], [1, 2, 0], [2, 0, 1]] {
+                assert_eq!(in_circle2d(p[a], p[b], p[c], p[3]), sign, "{name}");
+                assert_eq!(in_circle2d_exact(p[a], p[b], p[c], p[3]), sign, "{name}");
+            }
+        }
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn orient2d_signs_match_the_exact_fixture_under_every_rotation() {
+        for (name, p, sign) in cases("orient") {
+            for [a, b, c] in [[0, 1, 2], [1, 2, 0], [2, 0, 1]] {
+                assert_eq!(orient2d(p[a], p[b], p[c]), sign, "{name}");
+                assert_eq!(orient2d_exact(p[a], p[b], p[c]), sign, "{name}");
+            }
+        }
+    }
+}
+
 /// ⚖️ The third-party half of the exact path's case. Every predicate here decides a sign by
 /// nonoverlapping floating-point EXPANSION arithmetic; `num-rational`'s arbitrary-precision
 /// `BigRational` recomputes the same determinant in a completely different representation, by a

@@ -1,6 +1,7 @@
 //! 🔥️ DIN V 18599 derived balance: domestic hot water, element paths, the whole-building balance and the required U-value for H_T'.
 
 use super::*;
+use semio_s_artifact_norm_din18599_model::PvMonthlyEvidence;
 
 /// 🚿 DIN V 18599-10 Nutzenergie Trinkwarmwasser [kWh/(Person·a)] by use class.
 pub fn dhw_profile_specific_kwh_person_a(use_class: UseClass) -> f64 {
@@ -76,8 +77,44 @@ pub fn monthly_renewable_electricity_credit_kwh(generation_kwh: f64, eligible_el
         .then(|| generation_kwh.min(eligible_electricity_kwh))
 }
 
-fn balance_for(doc: &Din18599Snapshot, elements: &[EnvelopeElement], zones: Vec<ZoneBalance>, heat_eff: f64, carrier: &str, pv_area: f64) -> BalanceDerived {
-    let climate = &doc.climate;
+/// ☀️ Selects finite monthly PV generation on the documented module plane or the indicative horizontal basis.
+pub(super) fn pv_balance_generation(area_m2: f64, efficiency: f64, horizontal_w_m2: &[f64; 12], evidence: Option<&PvMonthlyEvidence>) -> (PvGenerationBasis, [f64; 12]) {
+    let (basis, generation) = if let Some(evidence) = evidence {
+        let mut generation = [0.0; 12];
+        for (result, irradiation) in generation.iter_mut().zip(evidence.plane_irradiation_kwh_m2) {
+            let Some(value) = monthly_photovoltaic_yield_kwh(irradiation, evidence.mean_peak_power_kw, evidence.performance_factor) else {
+                return (PvGenerationBasis::Unverified, [0.0; 12]);
+            };
+            *result = value;
+        }
+        (PvGenerationBasis::ModulePlane, generation)
+    } else {
+        if ![area_m2, efficiency].into_iter().chain(horizontal_w_m2.iter().copied()).all(|value| value.is_finite() && value >= 0.0) {
+            return (PvGenerationBasis::Unverified, [0.0; 12]);
+        }
+        if area_m2 == 0.0 {
+            return (PvGenerationBasis::NoPv, [0.0; 12]);
+        }
+        let generation = std::array::from_fn(|month| {
+            area_m2 * efficiency * horizontal_w_m2[month] * 24.0 * DIN_V_18599_1_DAYS_PER_MONTH[month] / 1000.0
+        });
+        (PvGenerationBasis::HorizontalEstimate, generation)
+    };
+    if generation.iter().sum::<f64>().is_finite() {
+        (basis, generation)
+    } else {
+        (PvGenerationBasis::Unverified, [0.0; 12])
+    }
+}
+
+fn balance_for(
+    doc: &Din18599Snapshot,
+    elements: &[EnvelopeElement],
+    zones: Vec<ZoneBalance>,
+    heat_eff: f64,
+    carrier: &str,
+    (pv_generation_basis, pv_generation): (PvGenerationBasis, [f64; 12]),
+) -> BalanceDerived {
     let h_t: f64 = zones.iter().map(|z| z.h_t).sum();
     let h_v: f64 = zones.iter().map(|z| z.h_v).sum();
     let q_h: f64 = zones.iter().map(|z| z.q_h_nd_kwh).sum();
@@ -112,8 +149,7 @@ fn balance_for(doc: &Din18599Snapshot, elements: &[EnvelopeElement], zones: Vec<
         let cooling = if doc.cooling.is_installed() && uses_grid_electricity(doc.cooling.energy_carrier()) {
             zones.iter().map(|z| z.months[month].q_c_kwh).sum::<f64>() / doc.cooling.eer().max(0.5) * auto
         } else { 0.0 };
-        let generation_kwh = pv_area.max(0.0) * doc.renewables.pv_efficiency.max(0.0)
-            * climate.g_h_w_m2[month].max(0.0) * 24.0 * days / 1000.0;
+        let generation_kwh = pv_generation[month];
         let eligible_electricity_kwh = heating + cooling + fixed_electricity * days / annual_days;
         let credit_kwh = monthly_renewable_electricity_credit_kwh(generation_kwh, eligible_electricity_kwh).unwrap_or(0.0);
         RenewableElectricityMonth { generation_kwh, eligible_electricity_kwh, credit_kwh }
@@ -140,6 +176,7 @@ fn balance_for(doc: &Din18599Snapshot, elements: &[EnvelopeElement], zones: Vec<
         q_f_light_kwh: q_f_light,
         q_f_aux_kwh: q_f_aux,
         q_pv_kwh: q_pv,
+        pv_generation_basis,
         renewable_electricity_months,
         q_p_kwh: q_p,
         q_p_ref_kwh: 0.0,
@@ -176,7 +213,13 @@ pub fn energy_reference_element(doc: &Din18599Snapshot, element: &EnvelopeElemen
 /// 🧮 Full derived balance for the actual building including the modelled statutory reference envelope.
 pub fn derive_balance(doc: &Din18599Snapshot) -> BalanceDerived {
     let actual_zones = zone_balances(doc, &doc.elements, doc.delta_u_wb_w_m2k);
-    let mut actual = balance_for(doc, &doc.elements, actual_zones, heating_system_efficiency(doc), &doc.heating.energy_carrier, doc.renewables.pv_area_m2);
+    let pv = pv_balance_generation(
+        doc.renewables.pv_area_m2,
+        doc.renewables.pv_efficiency,
+        &doc.climate.g_h_w_m2,
+        doc.renewables.pv_monthly.as_ref(),
+    );
+    let mut actual = balance_for(doc, &doc.elements, actual_zones, heating_system_efficiency(doc), &doc.heating.energy_carrier, pv);
     let ref_elements: Vec<EnvelopeElement> = doc.elements.iter().map(|element| energy_reference_element(doc, element)).collect();
     let reference_zones = match doc.building_category {
         BuildingCategory::Residential => zone_balances(doc, &ref_elements, GEG_ANLAGE1_DELTA_U_WB_REF),
@@ -184,7 +227,10 @@ pub fn derive_balance(doc: &Din18599Snapshot) -> BalanceDerived {
             annex2_reference_bridge_w_k(elements, zone.theta_i_heat_c)
         }),
     };
-    let reference = balance_for(doc, &ref_elements, reference_zones, geg_anlage1_tabelle1_heating_eta::SYSTEM_PRODUCT, "natural_gas", 0.0);
+    let reference = balance_for(
+        doc, &ref_elements, reference_zones, geg_anlage1_tabelle1_heating_eta::SYSTEM_PRODUCT,
+        "natural_gas", (PvGenerationBasis::NoPv, [0.0; 12]),
+    );
     actual.q_p_ref_kwh = reference.q_p_kwh;
     actual.q_p_limit_kwh = doc.geg_qp_factor * reference.q_p_kwh;
     actual.q_h_ref_kwh = reference.q_h_nd_kwh;

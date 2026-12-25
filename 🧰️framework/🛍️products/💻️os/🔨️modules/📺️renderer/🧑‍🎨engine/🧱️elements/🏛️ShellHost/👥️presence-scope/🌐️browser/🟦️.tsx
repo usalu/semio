@@ -1,3 +1,4 @@
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { useCallback, useEffect, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { createRoot, type Root } from "../../../⚛️react-port/🟦️.ts";
@@ -128,9 +129,11 @@ function ScopedPresenceBrowserShell({ config }: { readonly config: ScopedPresenc
     setRows((current) => ({ ...current, a: { ...current.a, closed: true } }));
   }, [config.cases, post]);
 
+  const title = localizedLabelTextV1({ en: "Scoped presence browser shell", de: "Browser-Shell mit bereichsbezogener Präsenz" }, document.documentElement.lang);
+
   return (
-    <main data-shell-host="scoped-presence" aria-label="Scoped presence browser shell">
-      <h1>Scoped presence browser shell</h1>
+    <main data-shell-host="scoped-presence" aria-label={title}>
+      <h1>{title}</h1>
       {config.cases.map((row) => {
         const state = rows[row.id];
         return (

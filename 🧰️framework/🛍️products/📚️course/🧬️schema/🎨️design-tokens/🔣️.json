@@ -331,6 +331,10 @@
       "focus": "Highlight"
     },
     "scalars": {
+      "layer-fade": "41",
+      "layer-aside": "42",
+      "layer-pinned": "44",
+      "layer-tray": "46",
       "s-0": "0",
       "s-1": "0.25rem",
       "s-2": "0.5rem",

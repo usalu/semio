@@ -46,7 +46,7 @@ export function verifyEnergyOriginalSessionOracle(): void {
   assert.ok(source.includes("EnergyRunGrant::Activity"));
   assert.ok(source.includes("checkpoint: Option<sim_wire::EnergyWireLease>"));
   assert.ok(source.includes("*checkpoint = Some(lease)"));
-  assert.ok(source.includes("match self.next_action(cx)?"));
+  assert.ok(source.includes("match self.next_action(cx, claim)?"));
   assert.ok(native.includes("turn_with_decoder(TEST_GRANT"));
   assert.ok(native.includes("original Energy caller closes once"));
 }

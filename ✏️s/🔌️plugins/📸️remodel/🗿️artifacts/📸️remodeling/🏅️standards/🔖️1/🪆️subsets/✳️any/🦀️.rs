@@ -182,6 +182,10 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         ENTRIES
             .get_or_init(|| {
                 vec![
+                    serializer_entry::<RemodelingSnapshot, export::semio::v1::mesh::RemodelingIntoSemioMesh>(REMODELING_DIALECT),
+                    deserializer_entry::<RemodelingSnapshot, import::semio::v1::mesh::SemioMeshIntoRemodeling>(REMODELING_DIALECT),
+                    serializer_entry::<RemodelingSnapshot, export::semio::v1::image::RemodelingIntoSemioImage>(REMODELING_DIALECT),
+                    deserializer_entry::<RemodelingSnapshot, import::semio::v1::image::SemioImageIntoRemodeling>(REMODELING_DIALECT),
                     serializer_entry::<RemodelingSnapshot, export::json::v_rfc8259::any::RemodelingIntoJson>(REMODELING_DIALECT),
                     deserializer_entry::<RemodelingSnapshot, import::json::v_rfc8259::any::JsonIntoRemodeling>(REMODELING_DIALECT),
                     serializer_entry::<RemodelingSnapshot, export::txt::v_utf_8::any::RemodelingIntoTxt>(REMODELING_DIALECT),
@@ -335,6 +339,10 @@ semio_plugin::derive_artifact_facets!(
 #[cfg(test)]
 #[path = "🚪️io/🧪️tests/🔬️io/🦀️.rs"]
 mod io_tests;
+
+#[cfg(test)]
+#[path = "🚪️io/🧪️tests/🛰️hubs/🦀️.rs"]
+mod hub_tests;
 #[cfg(test)]
 #[path = "🚪️io/🧪️tests/🔀️exchange/🦀️.rs"]
 mod exchange_tests;

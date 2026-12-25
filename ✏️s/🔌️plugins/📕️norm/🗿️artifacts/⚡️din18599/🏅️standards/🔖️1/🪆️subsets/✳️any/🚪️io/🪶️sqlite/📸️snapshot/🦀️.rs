@@ -1,10 +1,12 @@
 //! ⚡️ Complete handwritten building, system, monthly climate and derived climate-table identity entities.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use crate::Din18599Snapshot;
-use crate::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, CoolingPlant, CoolingSystem, DhwSystem, Din18599ClimateChild, ElementKind, EnvelopeElement, FanOperatingSchedule, OccupancyProfile, HeatingSystem, LightingSystem, MonthlyClimate, PvMonthlyEvidence, Renewables, ThermalMassClass, ThermalZone, UsageProfile, UseClass, VentilationSystem, ThermalBridgeCategory, ThermalBridgeEvidence, ThermalBridgeCorrectionEvidence, AirTreatmentEvidence, WindPowerClass, WindProductionEvidence, HeatLedCogenerationEvidence, FacadeDaylightEvidence, LightingRoomIndexEvidence};
+use crate::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, CoolingPlant, CoolingSystem, DhwSystem, Din18599ClimateChild, ElementKind, EnvelopeElement, FanOperatingSchedule, OccupancyProfile, HeatingSystem, LightingSystem, MonthlyClimate, PvMonthlyEvidence, PvOperatingMode, Renewables, ThermalMassClass, ThermalZone, UsageProfile, UseClass, VentilationSystem, ThermalBridgeCategory, ThermalBridgeEvidence, ThermalBridgeCorrectionEvidence, AirTreatmentEvidence, WindPowerClass, WindProductionEvidence, HeatLedCogenerationEvidence, FacadeDaylightEvidence, LightingRoomIndexEvidence};
 use std::collections::BTreeMap;
 use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SnapshotEncoding,SqliteDatabase,SqliteSnapshotControl,SqliteSnapshotPhase,validate_sqlite_database_schema,artifact::{Cell,FloatColumn,FloatRow,NativeEncodingBound,RowWriter,reconstruct_text}}};
 use semio_framework_value::{ValueError, ValueRefusalKind};
+fn pv_operating_mode(value: PvOperatingMode) -> &'static str { match value { PvOperatingMode::SiteUse => "siteUse", PvOperatingMode::FullGridExport => "fullGridExport" } }
+fn read_pv_operating_mode(value: &str) -> Result<PvOperatingMode, ValueError> { match value { "siteUse" => Ok(PvOperatingMode::SiteUse), "fullGridExport" => Ok(PvOperatingMode::FullGridExport), _ => Err(invalid("DIN18599 unsupported PV operating mode")) } }
 fn invalid(message: impl Into<String>) -> ValueError { ValueError::new(ValueRefusalKind::InvalidValue, message) }
 
 const DOCUMENT_FLOATS:&[FloatColumn]=&[FloatColumn::Binary64(5),FloatColumn::Binary64(6),FloatColumn::Binary64(7),FloatColumn::Binary64(8)];
@@ -81,7 +83,7 @@ impl Din18599Snapshot {
             }
         }
         if let Some(pv) = &r.pv_monthly {
-            out.insert_key_float("din18599_pv_monthly", 1, &[Cell::Integer(1), Cell::Real(pv.mean_peak_power_kw), Cell::Real(pv.performance_factor)], PV_MONTHLY_FLOATS)?;
+            out.insert_key_float("din18599_pv_monthly", 1, &[Cell::Integer(1), Cell::Real(pv.mean_peak_power_kw), Cell::Real(pv.performance_factor), Cell::Text(pv_operating_mode(pv.operating_mode))], PV_MONTHLY_FLOATS)?;
             for (month, irradiation) in (1i64..).zip(pv.plane_irradiation_kwh_m2) {
                 out.insert_key_float("din18599_pv_month", month, &[Cell::Integer(1), Cell::Real(irradiation)], PV_MONTH_FLOATS)?;
             }
@@ -126,7 +128,7 @@ fn to_sqlite_database(&self, control: &mut SqliteSnapshotControl<'_>) -> Result<
 fn from_sqlite_database(database:&SqliteDatabase,control:&mut SqliteSnapshotControl<'_>)->Result<Self, ValueError>{
         validate_sqlite_database_schema(database,Self::SQLITE_SCHEMA,control.limits())?;control.check_database(database,SqliteSnapshotPhase::ReconstructSnapshot)?;
         let d=one(database,"din18599_document",10,DOCUMENT_FLOATS,false,control)?;let c=one(database,"din18599_climate_child",7,&[],true,control)?;let months=entities(database,"din18599_climate_month",4,CLIMATE_FLOATS,control)?;if months.len()!=12||(1..=12).any(|month|!months.contains_key(&month)){return Err(invalid("DIN18599 climate requires exactly the twelve calendar months"));}let mut climate=MonthlyClimate{theta_e_c:[0.0;12],g_h_w_m2:[0.0;12]};for(month,row)in&months{if row.integer(1)?!=1{return Err(invalid("DIN18599 climate month has a foreign document"));}let index=usize::try_from(month-1).map_err(|error| invalid(error.to_string()))?;climate.theta_e_c[index]=row.real(2)?;climate.g_h_w_m2[index]=row.real(3)?;}let h=one(database,"din18599_heating",7,HEATING_FLOATS,true,control)?;let w=one(database,"din18599_dhw",7,DHW_FLOATS,true,control)?;let v=one(database,"din18599_ventilation",5,VENTILATION_FLOATS,true,control)?;one(database,"din18599_cooling",2,&[],true,control)?;let plants=entities(database,"din18599_cooling_plant",4,PLANT_FLOATS,control)?;if plants.len()>1||!plants.is_empty()&&!plants.contains_key(&1){return Err(invalid("DIN18599 optional plant must have identity one"));}let plant=plants.get(&1).copied();if let Some(p)=plant{if p.integer(1)?!=1{return Err(invalid("DIN18599 plant has a foreign cooling system"));}}let l=one(database,"din18599_lighting",3,LIGHTING_FLOATS,true,control)?;let r=one(database,"din18599_renewables",5,RENEWABLES_FLOATS,true,control)?;
-        let pv = entities(database, "din18599_pv_monthly", 4, PV_MONTHLY_FLOATS, control)?;
+        let pv = entities(database, "din18599_pv_monthly", 5, PV_MONTHLY_FLOATS, control)?;
         let pv_months = entities(database, "din18599_pv_month", 3, PV_MONTH_FLOATS, control)?;
         let pv_monthly = if pv.is_empty() && pv_months.is_empty() {
             None
@@ -141,7 +143,7 @@ fn from_sqlite_database(database:&SqliteDatabase,control:&mut SqliteSnapshotCont
                 if row.integer(1)? != 1 { return Err(invalid("DIN18599 PV calendar month has a foreign owner")); }
                 *irradiation = row.real(2)?;
             }
-            Some(PvMonthlyEvidence { mean_peak_power_kw: parent.real(2)?, performance_factor: parent.real(3)?, plane_irradiation_kwh_m2 })
+            Some(PvMonthlyEvidence { mean_peak_power_kw: parent.real(2)?, performance_factor: parent.real(3)?, plane_irradiation_kwh_m2, operating_mode: read_pv_operating_mode(parent.text(4)?)? })
         };
         let cogenerations=entities(database,"din18599_cogeneration",10,COGENERATION_FLOATS,control)?;
         let heat_led_cogeneration=if cogenerations.is_empty(){None}else{let e=cogenerations.get(&1).filter(|_|cogenerations.len()==1).ok_or_else(||invalid("DIN18599 cogeneration evidence requires one owner"))?;if e.integer(1)?!=1{return Err(invalid("DIN18599 cogeneration evidence has a foreign owner"))}let heat_led=match e.integer(2)?{0=>false,1=>true,_=>return Err(invalid("DIN18599 cogeneration scope is not boolean"))};Some(HeatLedCogenerationEvidence{heat_led,annual_delivered_heat_kwh:e.real(3)?,network_efficiency:e.real(4)?,cogeneration_heat_share:e.real(5)?,electricity_to_heat_ratio:e.real(6)?,cogeneration_total_efficiency:e.real(7)?,peak_heat_efficiency:e.real(8)?,reference:reconstruct_text(control,e.text(9)?)?})};

@@ -33,7 +33,6 @@ pub fn dispatch_shortcut(scope: Scope, chord: Chord) -> Option<KeyCommand> {
             KeyCommand::Handle { key, modifiers: step_modifiers(step) }
         }
         ShortcutAction::CycleHandle { forward } => KeyCommand::Handle { key: Key::Tab, modifiers: Modifiers { shift: !forward, ..Modifiers::NONE } },
-        ShortcutAction::ConfirmHandle => KeyCommand::Handle { key: Key::Enter, modifiers: Modifiers::NONE },
         ShortcutAction::CancelHandle => KeyCommand::Handle { key: Key::Escape, modifiers: Modifiers::NONE },
         action => KeyCommand::Host(action),
     })

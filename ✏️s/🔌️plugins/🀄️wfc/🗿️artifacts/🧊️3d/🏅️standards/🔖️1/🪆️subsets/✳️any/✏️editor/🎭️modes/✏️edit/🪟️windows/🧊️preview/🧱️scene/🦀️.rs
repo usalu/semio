@@ -382,9 +382,9 @@ pub fn annotations(document: &Wfc3dSnapshot, marks: &PreviewMarks, selected: &[S
             let count = if open { marks.counts.get(&slot.id).copied().unwrap_or(document.tiles.len() as u32).to_string() } else if conflict || active || undone { "1".to_string() } else { String::new() };
             let (restricted_en, restricted_de) = if open && !slot.restricted_tile_ids.is_empty() { (" restricted", " eingeschränkt") } else { ("", "") };
             let tone = if back.is_some() { World3dTone::Warning } else if conflict { World3dTone::Danger } else if active { World3dTone::Primary } else if undone { World3dTone::Warning } else { World3dTone::Neutral };
-            ranked.push((rank, index, World3dAnnotation::Leader(World3dLeader { id: format!("count:{}", slot.id), anchor: anchor.into(), label_offset_px: [0.0, -16.0], text: text(format!("{name}{sign}{count}{restricted_en}"), format!("{name}{sign}{count}{restricted_de}")), tone })));
+            ranked.push((rank, index, World3dAnnotation::Leader(World3dLeader { id: format!("count:{}", slot.id), anchor: anchor.into(), label_offset_px: [0.0, -16.0], text: text(format!("{name}{sign}{count}{restricted_en}"), format!("{name}{sign}{count}{restricted_de}")), tone, color: None })));
         }
-        let mut mark = |kind: &str, shape: World3dMarkerShape, label: World3dText, tone: World3dTone| ranked.push((rank, index, World3dAnnotation::Marker(World3dMarker { id: format!("{kind}:{}", slot.id), position: top.into(), shape, axis: None, text: label, tone })));
+        let mut mark = |kind: &str, shape: World3dMarkerShape, label: World3dText, tone: World3dTone| ranked.push((rank, index, World3dAnnotation::Marker(World3dMarker { id: format!("{kind}:{}", slot.id), position: top.into(), shape, axis: None, text: label, tone, color: None })));
         if let Some(back) = marks.taken_back(&slot.id) {
             mark("conflict", World3dMarkerShape::Cross, text(format!("Contradicted, taken back · {back} possible again"), format!("Widerspruch, zurückgenommen · wieder {back} möglich")), World3dTone::Warning);
         } else if conflict {

@@ -385,7 +385,7 @@ fn stale_expected_revision_is_a_revision_conflict_with_no_mutation_sent() {
     channel.bump_generation(0);
     let before_invoke = channel.frame_log().len();
 
-    let stale = RevisionStamp { artifact_id: "mock-artifact-0".into(), head_edit_id: "edit-0".into(), cursor: "gen-0".into() };
+    let stale = RevisionStamp { artifact_id: "mock-artifact-0".into(), head_edit_id: "edit-0".into(), cursor: "gen-0".into(), line: None };
     let error = adapter.invoke(&catalog, &principal, &session, InvokeRequest { prepared_handle: Some(prepared.prepared_handle), expected_revision: Some(stale), ..Default::default() }, 0, 1).unwrap_err();
     assert_eq!(error.code, GatewayErrorCode::RevisionConflict);
 

@@ -4,6 +4,7 @@ import { createElement } from "react";
 import * as three from "three";
 import { describe, expect, it, vi } from "vitest";
 import { type MeshStylePalette } from "../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
+import { worldSurfaceTintV1 } from "../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { buildMeshVisuals } from "../../🧱️elements/🌐️World3dHost/🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { WorldInstanceBatchLayer } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
 import { partitionWorldInstances, type WorldBatchStatus } from "../../🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batches/🟦️.ts";
@@ -85,13 +86,14 @@ describe("🧊️ world-3d instance batch layer", () => {
     await act(async () => picked.__r3f.handlers.onClick({ instanceId: hit.instanceId, faceIndex: hit.faceIndex, shiftKey: false, ctrlKey: false, metaKey: false, stopPropagation() {} }));
     expect(select).toHaveBeenCalledWith(`slot:${target}`, target, expect.anything());
 
-    const color = new three.Color();
-    const read = () => (picked.getColorAt(hit.instanceId!, color), color.getHexString());
-    expect(read()).toBe(new three.Color(PALETTE.neutral.meshColor).getHexString());
+    const tints = (picked.geometry.getAttribute("world3dTint").array as Float32Array);
+    const read = () => Array.from(tints.slice(hit.instanceId! * 4, hit.instanceId! * 4 + 4));
+    const tintOf = (kind: "neutral" | "selected") => Array.from(Float32Array.from(worldSurfaceTintV1(kind, PALETTE, false)));
+    expect(read()).toEqual(tintOf("neutral"));
     await act(async () => chrome.setSnapshot(chromeOf(`slot:${target}`)));
-    expect(read()).toBe(new three.Color(PALETTE.selected.meshColor).getHexString());
+    expect(read()).toEqual(tintOf("selected"));
     await act(async () => chrome.setSnapshot(chromeOf()));
-    expect(read()).toBe(new three.Color(PALETTE.neutral.meshColor).getHexString());
+    expect(read()).toEqual(tintOf("neutral"));
     await act(async () => root.unmount());
   }, 120_000);
 });

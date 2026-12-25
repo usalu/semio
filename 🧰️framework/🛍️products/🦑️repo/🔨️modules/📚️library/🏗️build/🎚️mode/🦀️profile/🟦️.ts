@@ -10,7 +10,7 @@ export const CARGO_PROFILE_POLICY_SOURCE_PATHS_V1:readonly [string,string]=Objec
 import sourceSchema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 export interface CargoProfilePolicyRequestV1{readonly version:1;readonly mode:"prototype"|"release";readonly target:string;readonly producer:"artifact"|"descriptor-emitter"|"wasm-component"|"browser-canvas"|"browser-module";readonly operation:"build"|"check"|"test"|"doc"|"run"|"bench"|"clippy"|"rustc"|"rustdoc";readonly compositions?:readonly string[];readonly selectedManifest?:string}
-export interface CargoProfileManifestInputV1{readonly owner:string;readonly kind:"repository"|"isolated"}
+export interface CargoProfileManifestInputV1{readonly owner:string;readonly kind:"repository"|"isolated";readonly compute?:readonly string[]}
 export type CargoProfileConsumptionV1=Readonly<{kind:"resolution"}>|Readonly<{kind:"compiler";producer:CargoProfilePolicyRequestV1["producer"];operation:CargoProfilePolicyRequestV1["operation"]}>;
 export interface CargoProfilePackageConstraintV1{readonly package:string;readonly optLevel:"1"|"2"|"3";readonly origin:"native"|"wasm"|"browser-canvas";readonly owner:string;readonly evidence:string}
 export interface CargoProfileSettingsV1{readonly optLevel:"0"|"1"|"3"|"s";readonly debug:0|1;readonly codegenUnits:1|16|256;readonly incremental:boolean;readonly lto:"off"|"thin"|false}
@@ -19,6 +19,13 @@ export interface CargoProfilePolicyPlanV1{readonly version:1;readonly request:Ca
 export interface CargoProfileRenderedConfigurationV1{readonly version:1;readonly plan:CargoProfilePolicyPlanV1;readonly selectors:readonly string[];readonly digest:string}
 const schema:typeof sourceSchema=JSON.parse(JSON.stringify(sourceSchema)),protocol=schema.definitions.PolicyProtocol.const,browser=Object.freeze([...BROWSER_CANVAS_HOT_CRATES]);
 const compare=(left:string,right:string)=>left<right?-1:left>right?1:0,hash=(text:string)=>createHash("sha256").update(text).digest("hex");
+
+/** 🧮️ Reads the packages a workspace declares as compute-heavy in `[workspace.metadata.semio.compute] packages`; a release component builds them at opt-level 3. */
+export function cargoWorkspaceComputePackagesV1(manifest:unknown):readonly string[]{
+ const declared=(manifest as{workspace?:{metadata?:{semio?:{compute?:{packages?:unknown}}}}}).workspace?.metadata?.semio?.compute?.packages??[];
+ if(validateJsonSchemaSubset(schema.definitions.ManifestInput.properties.compute,declared,schema).length)throw Error("Closed workspace compute packages required");
+ return Object.freeze([...declared as string[]].sort(compare));
+}
 
 /** 🧩️ Reads the exact named Cargo packages before its program argument delimiter. */
 export function selectedCargoProfileCompositionsV1(args:readonly string[]):readonly string[]|undefined{
@@ -81,6 +88,7 @@ export function planCargoProfilePolicyV1(value:unknown,input:unknown):CargoProfi
  if(validateJsonSchemaSubset(schema.definitions.PolicyRequest,value,schema).length||validateJsonSchemaSubset(schema.definitions.ManifestInput,input,schema).length)throw Error("Closed Cargo profile policy inputs required");
  const row=value as CargoProfilePolicyRequestV1,request=Object.freeze({version:row.version,mode:row.mode,target:row.target,producer:row.producer,operation:row.operation,...(row.compositions===undefined?{}:{compositions:Object.freeze([...row.compositions].sort(compare))}),...(row.selectedManifest===undefined?{}:{selectedManifest:row.selectedManifest})}),workspaceOwner=(input as CargoProfileManifestInputV1).owner,workspaceKind=(input as CargoProfileManifestInputV1).kind,authored=workspaceKind==="repository"?cargoProfileConstraintsForOwnerV1(workspaceOwner):Object.freeze([]),role=cargoProfileRoleV1(request),wasm=role==="component"||role==="browser",overrides=new Map<string,CargoProfilePackageConstraintV1>();
  for(const item of authored)if(wasm?item.origin==="wasm"||request.mode==="prototype":item.origin==="native"&&request.mode==="prototype")overrides.set(item.package,item);
+ if(request.mode==="release"&&role==="component")for(const name of (input as CargoProfileManifestInputV1).compute??[])overrides.set(name,Object.freeze({package:name,optLevel:"3",origin:"wasm",owner:workspaceOwner,evidence:protocol.evidence.compute}));
  if(request.mode==="prototype"&&request.producer==="browser-canvas")for(const name of browser)overrides.set(name,Object.freeze({package:name,optLevel:"3",origin:"browser-canvas",owner:"🧰️framework/🔨️modules/🖱️ui/🖌️render/🏗️build/🕸️browser/🟦️.ts",evidence:protocol.evidence["browser-canvas"]}));
  if(overrides.size>protocol.maximumPackageRows)throw Error("Combined package constraint capacity exceeded");
  const targetKey=cargoProfileTargetKeyV1(request,role,workspaceKind),hostKey=(request.mode+"-host")as keyof typeof protocol.settings,settings=protocol.settings[targetKey],host=protocol.settings[hostKey],target=request.mode==="release"&&role==="native"&&request.producer==="artifact"&&workspaceKind==="repository"&&protocol.nativeReleaseLtoOffOwners.includes(workspaceOwner)?{...settings,lto:"off" as const}:settings;
@@ -90,8 +98,8 @@ export function planCargoProfilePolicyV1(value:unknown,input:unknown):CargoProfi
 }
 
 /** 🧾️ Emits bounded stable Cargo CLI TOML selectors; only the later issued view admits them to a real child. */
-export function renderCargoProfileConfigurationV1(value:unknown,owner:string,kind:"repository"|"isolated"):CargoProfileRenderedConfigurationV1{
- const plan=planCargoProfilePolicyV1(value,{owner,kind}),prefix="profile."+plan.profile,target=plan.target,selectors:string[]=[],append=(key:string,value:unknown)=>selectors.push(prefix+"."+key+"="+JSON.stringify(value)),wasm=plan.role==="component"||plan.role==="browser";
+export function renderCargoProfileConfigurationV1(value:unknown,owner:string,kind:"repository"|"isolated",compute:readonly string[]=[]):CargoProfileRenderedConfigurationV1{
+ const plan=planCargoProfilePolicyV1(value,{owner,kind,...(compute.length?{compute}:{})}),prefix="profile."+plan.profile,target=plan.target,selectors:string[]=[],append=(key:string,value:unknown)=>selectors.push(prefix+"."+key+"="+JSON.stringify(value)),wasm=plan.role==="component"||plan.role==="browser";
  if(plan.profile==="prototype")append("inherits","dev");
  for(const[key,value]of Object.entries({"opt-level":target.optLevel==="s"?"s":Number(target.optLevel),debug:target.debug,"codegen-units":target.codegenUnits,incremental:target.incremental,lto:target.lto,"debug-assertions":plan.profile==="prototype","overflow-checks":plan.profile==="prototype",strip:plan.role==="component"?"symbols":plan.profile==="prototype"?"none":wasm?"symbols":"debuginfo","trim-paths":"object"}))append(key,value);
  for(const[key,value]of Object.entries({"opt-level":Number(plan.host.optLevel),debug:plan.host.debug,"codegen-units":plan.host.codegenUnits,incremental:plan.host.incremental}))append("build-override."+key,value);

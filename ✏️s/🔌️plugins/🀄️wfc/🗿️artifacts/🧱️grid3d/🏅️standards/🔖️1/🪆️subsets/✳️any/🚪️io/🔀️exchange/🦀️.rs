@@ -4,6 +4,7 @@
 use crate::standards::v1::subsets::any::schema::snapshot::{axis_offset, axis_size, cell_key, Grid3dColor, Grid3dSnapshot, Grid3dTile, Grid3dTileMedia};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioRgba};
 use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, SemioPrimitive};
+use semio_framework_diagnostic::notice::{notices_value, Notice};
 use std::collections::{BTreeMap, HashMap};
 
 #[path = "."]
@@ -177,22 +178,30 @@ impl Grid3dLoss {
     }
 }
 
-/// 🚨️ Why a file could not be written or read.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Grid3dExchangeError {
-    Format(String),
-    NothingPlaced,
-    Unreadable(String),
+/// 🚫️ Every reason a file is refused, by stable code: what is wrong and what to do, with `{name}` places filled from the notice.
+pub const REFUSALS: [(&str, &str, &str); 10] = [
+    ("wfc.grid3d.export.format", "The format {format} cannot be written. Choose GLB, glTF, OBJ, STL, PLY, PNG, JSON or text.", "Das Format {format} lässt sich nicht schreiben. GLB, glTF, OBJ, STL, PLY, PNG, JSON oder Text wählen."),
+    ("wfc.grid3d.export.nothing-placed", "Nothing is placed yet. Solve or pin at least one cell first, or export the problem as JSON or text.", "Noch ist nichts platziert. Zuerst lösen oder mindestens eine Zelle anheften, oder das Problem als JSON oder Text exportieren."),
+    ("wfc.grid3d.export.encoder", "The file cannot be written. Choose another format. Technical detail: {detail}", "Die Datei lässt sich nicht schreiben. Ein anderes Format wählen. Technische Einzelheit: {detail}"),
+    ("wfc.grid3d.export.too-large", "The {format} file is too large for one download. Choose GLB, STL or PLY.", "Die {format}-Datei ist für einen Download zu groß. GLB, STL oder PLY wählen."),
+    ("wfc.grid3d.import.extension", "{file} cannot be read as a problem. Open a JSON or text file of this document.", "{file} lässt sich nicht als Problem lesen. Eine JSON- oder Textdatei dieses Dokuments öffnen."),
+    ("wfc.grid3d.import.encoding", "The file is not UTF-8 text. Open a JSON or text file of this document.", "Die Datei ist kein UTF-8-Text. Eine JSON- oder Textdatei dieses Dokuments öffnen."),
+    ("wfc.grid3d.import.json", "The file is no valid JSON of this document. Open a JSON file exported from it. Technical detail: {detail}", "Die Datei ist kein gültiges JSON dieses Dokuments. Eine daraus exportierte JSON-Datei öffnen. Technische Einzelheit: {detail}"),
+    ("wfc.grid3d.import.text", "The file is no valid text of this document, line {line}. Correct that line. Technical detail: {detail}", "Die Datei ist kein gültiger Text dieses Dokuments, Zeile {line}. Diese Zeile berichtigen. Technische Einzelheit: {detail}"),
+    ("wfc.grid3d.import.document", "The file holds a {schema} document. Open a grid3d file.", "Die Datei enthält ein {schema}-Dokument. Eine grid3d-Datei öffnen."),
+    ("wfc.grid3d.import.member", "The file states {member}, which this document cannot hold. Remove it.", "Die Datei nennt {member}, was dieses Dokument nicht aufnehmen kann. Den Eintrag entfernen."),
+];
+
+/// 🚫️ The reason `code` with its places filled, each language on its own.
+pub fn refusal(code: &str, params: &[(&str, String)]) -> Notice {
+    let (_, en, de) = REFUSALS.iter().find(|row| row.0 == code).copied().unwrap_or((code, code, code));
+    let filled = |text: &str| params.iter().fold(text.to_string(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value));
+    Notice::new(code, params, filled(en), filled(de))
 }
 
-impl std::fmt::Display for Grid3dExchangeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Format(format) => write!(f, "unsupported format {format}"),
-            Self::NothingPlaced => write!(f, "no cell holds a tile"),
-            Self::Unreadable(detail) => write!(f, "{detail}"),
-        }
-    }
+/// 📦️ A reason as data with its code and both texts, for a caller that shows no language.
+pub fn refusal_data(reason: &Notice) -> String {
+    semio_framework_pack_json::to_json_string(&notices_value(std::slice::from_ref(reason)))
 }
 
 /// 🧊️ The placed tiles as one mesh each, with the number of cells left out and of boxes standing in for missing geometry.
@@ -275,18 +284,18 @@ pub fn scene(snapshot: &Grid3dSnapshot, assigned: &BTreeMap<String, String>) -> 
 const STEM: &str = "grid3d";
 
 /// 📤️ The document in `format`; mesh and picture formats draw what `assigned` and the pins place.
-pub fn export_file(snapshot: &Grid3dSnapshot, assigned: &BTreeMap<String, String>, format: &str) -> Result<Grid3dExport, Grid3dExchangeError> {
+pub fn export_file(snapshot: &Grid3dSnapshot, assigned: &BTreeMap<String, String>, format: &str) -> Result<Grid3dExport, Notice> {
     use export::serializers::artifacts as leaf;
-    let file = |extension: &str, mime: &'static str, bytes: Result<Vec<u8>, String>, losses: Vec<Grid3dLoss>| Ok(Grid3dExport { name: format!("{STEM}.{extension}"), mime, bytes: bytes.map_err(Grid3dExchangeError::Unreadable)?, losses });
+    let file = |extension: &str, mime: &'static str, bytes: Result<Vec<u8>, String>, losses: Vec<Grid3dLoss>| Ok(Grid3dExport { name: format!("{STEM}.{extension}"), mime, bytes: bytes.map_err(|detail| refusal("wfc.grid3d.export.encoder", &[("detail", detail)]))?, losses });
     match format {
         "json" => return file("json", "application/json", leaf::json::v_rfc8259::any::serialize_bytes(snapshot), Vec::new()),
         "txt" => return file("txt", "text/plain", leaf::txt::v_utf_8::any::serialize_bytes(snapshot).map_err(|error| error.to_string()), Vec::new()),
-        format if !EXPORT_FORMATS.contains(&format) => return Err(Grid3dExchangeError::Format(format.into())),
+        format if !EXPORT_FORMATS.contains(&format) => return Err(refusal("wfc.grid3d.export.format", &[("format", format.to_string())])),
         _ => {}
     }
     let scene = scene(snapshot, assigned);
     if scene.mesh.meshes.is_empty() {
-        return Err(Grid3dExchangeError::NothingPlaced);
+        return Err(refusal("wfc.grid3d.export.nothing-placed", &[]));
     }
     let mut losses: Vec<Grid3dLoss> = [(scene.unsolved, Grid3dLoss::Unsolved(scene.unsolved)), (scene.placeholders, Grid3dLoss::Placeholder(scene.placeholders))].into_iter().filter_map(|(count, loss)| (count > 0).then_some(loss)).collect();
     losses.extend_from_slice(match format {
@@ -308,14 +317,16 @@ pub fn export_file(snapshot: &Grid3dSnapshot, assigned: &BTreeMap<String, String
 }
 
 /// 📥️ The problem a picked or dropped file states; `name` supplies the format.
-pub fn import_file(name: &str, bytes: &[u8]) -> Result<Grid3dSnapshot, Grid3dExchangeError> {
+pub fn import_file(name: &str, bytes: &[u8]) -> Result<Grid3dSnapshot, Notice> {
     let extension = name.rsplit_once('.').map_or_else(String::new, |(_, extension)| extension.to_ascii_lowercase());
-    match extension.as_str() {
-        "json" => import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(bytes),
-        "txt" => import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(bytes),
-        _ => return Err(Grid3dExchangeError::Format(format!(".{extension}"))),
+    if !IMPORT_EXTENSIONS.iter().any(|known| known.trim_start_matches('.') == extension) {
+        return Err(refusal("wfc.grid3d.import.extension", &[("file", name.to_string())]));
     }
-    .map_err(|error| Grid3dExchangeError::Unreadable(error.to_string()))
+    std::str::from_utf8(bytes).map_err(|_| refusal("wfc.grid3d.import.encoding", &[]))?;
+    if extension == "json" {
+        return import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(bytes);
+    }
+    import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(bytes).map_err(|error| refusal("wfc.grid3d.import.text", &[("line", error.span.line.to_string()), ("detail", error.message)]))
 }
 
 #[cfg(test)]

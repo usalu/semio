@@ -88,7 +88,7 @@ fn ray_box_intersect(origin: [f64; 3], dir: [f64; 3], half: f64) -> Option<([f64
 /// in space, so features stay isolated and locally unique (good for matching) while the surface stays
 /// solid (needed for dense stereo/TSDF fusion).
 #[derive(Clone, Copy)]
-struct FaceMarker {
+pub(super) struct FaceMarker {
     pub(super) u: f64,
     pub(super) v: f64,
     radius: f64,
@@ -97,7 +97,7 @@ struct FaceMarker {
 
 /// 🎲️ `count` random markers per cube face (6 faces, axis 0/1/2 × sign), from a fixed seed so every
 /// render call across every synthesized frame sees the identical marker layout.
-fn generate_face_markers(seed: u64, count: usize, half: f64) -> [Vec<FaceMarker>; 6] {
+pub(super) fn generate_face_markers(seed: u64, count: usize, half: f64) -> [Vec<FaceMarker>; 6] {
     let mut rng = geometry::random::Rng::from_seed(seed);
     std::array::from_fn(|_face| {
         (0..count)
@@ -134,7 +134,7 @@ fn cube_texture_shade(face: usize, u: f64, v: f64, half: f64) -> f64 {
 
 /// 🎨️ A textured per-face base color, with any nearby [`FaceMarker`] drawn on top — isolated,
 /// high-contrast, locally-unique corner-rich features at fixed world positions.
-fn cube_face_color(p: [f64; 3], axis: usize, markers: &[Vec<FaceMarker>; 6], half: f64) -> [u8; 3] {
+pub(super) fn cube_face_color(p: [f64; 3], axis: usize, markers: &[Vec<FaceMarker>; 6], half: f64) -> [u8; 3] {
     let positive = p[axis] > 0.0;
     let (u, v) = match axis {
         0 => (p[1], p[2]),

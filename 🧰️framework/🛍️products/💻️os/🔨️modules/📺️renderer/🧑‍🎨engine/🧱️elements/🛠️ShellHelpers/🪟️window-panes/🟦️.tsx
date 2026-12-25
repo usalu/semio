@@ -3,8 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}.
  */
 // #region 🔌️Adapters
-import { type ActionDefinition, type ActionDescriptor, type AppDefinition, type AppWindowKindDefinition, type ArtifactKindChoice, effectiveActionArgs, type PluginAppLabelsOverlay, resolveWindowPaneActionsV1, SHELL_LOCALES, unresolvedActionArgs } from "@semio-tech/framework";
-import { childElementId, Icon, type IconName, Tree, type TreeDataItem, type TreeDataSection, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
+import { type ActionDefinition, type ActionDescriptor, type AppDefinition, type AppWindowKindDefinition, type ArtifactKindChoice, effectiveActionArgs, type PluginAppLabelsOverlay, resolveWindowPaneActionsV1, SHELL_LOCALES, unresolvedActionArgs, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
+import { childElementId, formatKeybindingShortcut, Icon, type IconName, Tree, type TreeDataItem, type TreeDataSection, UI_TERMINOLOGY_NATIVE } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { type ReactElement, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type ActionPaneState, actionStageKey } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -163,6 +163,63 @@ export function WindowActionPane(props: WindowActionPaneProps): ReactElement {
   );
 }
 
+/** 🗂️ The window measure group that is a window's catalogue (Rust `CATALOGUE_MEASURE_ID`). */
+export const CATALOGUE_MEASURE_ID = "catalogue";
+
+type CatalogueRow = Extract<WindowMeasure, { kind: "toggle" }>;
+type CatalogueGroup = Extract<WindowMeasure, { kind: "group" }>;
+type CatalogueState = Extract<NonNullable<WindowEngagement["controls"]>[number], { kind: "catalogueState" }>;
+
+/** 🗂️ The categories an app published for this window's Actions panel, `undefined` while it published none. They arrive with
+ * the window's measures, once per change. */
+export function windowCatalogueGroups(measures: readonly WindowMeasure[] | undefined): readonly CatalogueGroup[] | undefined {
+  const catalogue = measures?.find((measure) => measure.kind === "group" && measure.id === CATALOGUE_MEASURE_ID) as CatalogueGroup | undefined;
+  const groups = catalogue?.children.filter((child): child is CatalogueGroup => child.kind === "group");
+  return groups?.length ? groups : undefined;
+}
+
+/** 🗂️ The tree of one published catalogue: a section per category, a row per entry with its icon, chord and, when it cannot be
+ * used now, its reason; the running tool is marked. The tree's own search field covers every row. */
+export function buildWindowCatalogueTree(groups: readonly CatalogueGroup[], state: CatalogueState | undefined, onExecute: (descriptor: ActionDescriptor) => void): TreeDataSection[] {
+  const unusable = new Set(state?.disabled ?? []);
+  return groups.map((group) => ({
+    id: group.id,
+    label: group.label,
+    defaultOpen: true,
+    items: group.children
+      .filter((child): child is CatalogueRow => child.kind === "toggle")
+      .map((row): TreeDataItem => {
+        const disabled = unusable.has(row.id);
+        const reason = disabled ? (state?.reason ?? undefined) : undefined;
+        const pressed = row.pressed === true || row.id === `${CATALOGUE_MEASURE_ID}.${state?.running}`;
+        const chord = row.text ? formatKeybindingShortcut(row.text) : undefined;
+        return {
+          id: row.id,
+          keywords: row.id.slice(CATALOGUE_MEASURE_ID.length + 1),
+          label: (
+            <span title={reason ?? row.label} aria-description={reason} aria-keyshortcuts={chord} aria-current={pressed ? "true" : undefined} className="flex min-w-0 flex-1 items-center justify-between gap-2">
+              <span className={pressed ? "truncate font-semibold" : "truncate"}>{row.label}</span>
+              {chord === undefined ? null : <kbd className="shrink-0 text-muted-foreground">{chord}</kbd>}
+            </span>
+          ),
+          icon: row.iconId ? <Icon icon={row.iconId as IconName} size="small" /> : undefined,
+          className: disabled ? "opacity-50" : pressed ? "bg-accent" : undefined,
+          disabled,
+          onClick: () => !disabled && onExecute(row.onChange),
+        };
+      }),
+  }));
+}
+
+/** 🗂️ The Actions rail body of an app that publishes a catalogue. */
+export function WindowCataloguePane({ groups, state, onExecute }: { readonly groups: readonly CatalogueGroup[]; readonly state: CatalogueState | undefined; readonly onExecute: (descriptor: ActionDescriptor) => void }): ReactElement {
+  return (
+    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <Tree className="shrink-0" sections={buildWindowCatalogueTree(groups, state, onExecute)} showLines={false} sortableSections={false} />
+    </div>
+  );
+}
+
 /** 🧰️ Slice of the {@link ActionPaneState} the {@link windowActionPaneNode} builder reads. */
 export type ActionPaneSlice = Pick<ActionPaneState, "expandedByWindowId" | "stagedArgsByKey" | "activeUtilityByWindowId">;
 
@@ -192,7 +249,14 @@ export function windowActionPaneNode(
   locale: string = SHELL_LOCALES[0],
   manifests: readonly { readonly apps: readonly unknown[] }[] = [],
   selectedArtifactKinds?: readonly ArtifactKindChoice[],
+  engagement?: WindowEngagement,
+  measures?: readonly WindowMeasure[],
 ): ReactNode {
+  const groups = app.scopes?.windowCatalogue ? windowCatalogueGroups(measures) : undefined;
+  if (groups) {
+    const state = engagement?.controls?.find((control): control is CatalogueState => control.kind === "catalogueState");
+    return <WindowCataloguePane groups={groups} state={state} onExecute={(descriptor) => onAction(inputActionWithWindowV1(descriptor, windowId))} />;
+  }
   const resolvedActions = resolveWindowPaneActionsV1(app, windowKind);
   if (resolvedActions.length === 0) return undefined;
   const actions = resolvedActions.map((action) => ({

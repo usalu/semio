@@ -246,8 +246,8 @@ async fn offered_values_show_label_unit_and_range_in_both_languages() {
     assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([0.0, 0.0, 0.0]))));
     assert!(apply_event(&mut session, "pointer.move", Some(&vec3_json([2.5, 0.0, 0.0]))));
     let length = offered_values(&session).into_iter().find(|value| value.event == "set.length").expect("length row");
-    assert_eq!(length.text(Terminology::Native, Locale::En), "Length: 2.5 m (≥ 0 m)");
-    assert_eq!(length.text(Terminology::Native, Locale::De), "Länge: 2,5 m (≥ 0 m)");
+    assert_eq!(length.text(Terminology::Native, Locale::En), "Length: 2.5 m");
+    assert_eq!(length.text(Terminology::Native, Locale::De), "Länge: 2,5 m");
 }
 
 #[semio_framework_async_macros::async_test]

@@ -16,7 +16,7 @@ pub fn diff(payload: &DeleteElement, base: &Fem2dSnapshotValue) -> protocol::Mut
     let Some(at) = base.elements.iter().position(|element| element_id(element) == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Element \"{}\" does not exist.", payload.id), [payload.id.clone()]);
     };
-    if let Some(rejection) = guards::referenced("Element", "member UDL", &payload.id, guards::element_referrers(base, &payload.id)) {
+    if let Some(rejection) = guards::referenced("Element", "member load", &payload.id, guards::element_referrers(base, &payload.id)) {
         return rejection;
     }
     protocol::MutationOutcome::new(Fem2dDiff { elements: Some(Fem2dElementsDelta { removed: vec![Fem2dElementRemoval { id: payload.id.clone(), index: at }], ..Default::default() }), ..Default::default() })

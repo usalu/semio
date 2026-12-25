@@ -364,3 +364,12 @@ fn native_child_restore_projection_is_empty() {
     let projection = <EnergyModelViewer as ArtifactViewer>::child_restore_projection(&snapshot).expect("native child projection");
     assert!(projection.is_empty());
 }
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::EnergyModelViewer>>(super::create_energy_model_viewer).await;
+    }
+}

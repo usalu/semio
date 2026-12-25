@@ -281,6 +281,97 @@
       }
     },
     {
+      "id": "members-born-and-edited",
+      "payloadHex": "08020005627265707306627265702d310184010103abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab0000000000066d6f64656c73076d6f64656c2d610003010203000000",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "members",
+          "members": [
+            {
+              "owner": "",
+              "slot": "breps",
+              "childId": "brep-1",
+              "genesisHex": "0103abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+              "eventsHex": "",
+              "part": 0,
+              "parts": 0,
+              "digestHex": ""
+            },
+            {
+              "owner": "",
+              "slot": "models",
+              "childId": "model-a",
+              "genesisHex": null,
+              "eventsHex": "010203",
+              "part": 0,
+              "parts": 0,
+              "digestHex": ""
+            }
+          ]
+        },
+        "transitionId": "transition-ebab9fd53a12c9e7"
+      }
+    },
+    {
+      "id": "members-nested-empty-genesis",
+      "payloadHex": "08010c70616e65732f70616e652d6107636f6e74656e74076368696c642d31010001ff000000",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "members",
+          "members": [
+            {
+              "owner": "panes/pane-a",
+              "slot": "content",
+              "childId": "child-1",
+              "genesisHex": "",
+              "eventsHex": "ff",
+              "part": 0,
+              "parts": 0,
+              "digestHex": ""
+            }
+          ]
+        },
+        "transitionId": "transition-d2523dde10b710c3"
+      }
+    },
+    {
+      "id": "members-second-part",
+      "payloadHex": "08010005627265707306627265702d3101020a0b00010320cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "members",
+          "members": [
+            {
+              "owner": "",
+              "slot": "breps",
+              "childId": "brep-1",
+              "genesisHex": "0a0b",
+              "eventsHex": "",
+              "part": 1,
+              "parts": 3,
+              "digestHex": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+            }
+          ]
+        },
+        "transitionId": "transition-8d246fd28e766e36"
+      }
+    },
+    {
+      "id": "members-none",
+      "payloadHex": "0800",
+      "expect": {
+        "outcome": "accepted",
+        "transition": {
+          "kind": "members",
+          "members": []
+        },
+        "transitionId": "transition-16b0beee7e036da1"
+      }
+    },
+    {
       "id": "empty",
       "payloadHex": "",
       "expect": {
@@ -290,10 +381,10 @@
     },
     {
       "id": "unknown-tag",
-      "payloadHex": "08",
+      "payloadHex": "09",
       "expect": {
         "outcome": "malformed",
-        "detail": "unknown transition tag 8"
+        "detail": "unknown transition tag 9"
       }
     },
     {
@@ -342,6 +433,30 @@
       "expect": {
         "outcome": "malformed",
         "detail": "truncated load archive"
+      }
+    },
+    {
+      "id": "members-count-exceeds-payload",
+      "payloadHex": "08e807",
+      "expect": {
+        "outcome": "malformed",
+        "detail": "member count exceeds payload"
+      }
+    },
+    {
+      "id": "members-invalid-genesis-tag",
+      "payloadHex": "08010005627265707306627265702d3102",
+      "expect": {
+        "outcome": "malformed",
+        "detail": "invalid option tag 2"
+      }
+    },
+    {
+      "id": "members-truncated-events",
+      "payloadHex": "08010005627265707306627265702d31000301",
+      "expect": {
+        "outcome": "malformed",
+        "detail": "truncated member bytes"
       }
     },
     {
@@ -426,7 +541,8 @@
         "checkout",
         "repin",
         "supersede",
-        "load"
+        "load",
+        "members"
       ]
     },
     {

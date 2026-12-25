@@ -11,6 +11,8 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import * as React from "../⚛️react-port/🟦️.ts";
+import { ShellSiteContext, ShellSiteRecovery } from "../🧭️SiteNavigation/🟦️.tsx";
 import { useMemo, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, type IconName, type PanelTabBranch, type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
 import { type NamedLayout, type WindowLayout } from "@semio-tech/framework";
@@ -171,7 +173,9 @@ export function PluginRecoveryPanel({
   readonly onRestart: () => void;
   readonly onDisable: () => void;
 }) {
+  const site = React.useContext(ShellSiteContext);
   const message = quarantined ? shellLabel("ui.plugins.recovery.quarantined") : shellLabel("ui.plugins.recovery.crashed");
+  if (site) return <ShellSiteRecovery navigation={site} pluginId={pluginId} />;
   return (
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId}>
       <p className="text-sm font-medium">{shellLabel("ui.plugins.recovery.title")}</p>

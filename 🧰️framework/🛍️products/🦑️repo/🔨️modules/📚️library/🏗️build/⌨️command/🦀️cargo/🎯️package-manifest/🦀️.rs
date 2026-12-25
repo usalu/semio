@@ -155,6 +155,17 @@ pub fn workspace_owner(root: &Path, names: &[String]) -> Option<String> {
     Some(inside.components().map(|part| part.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/"))
 }
 
+/// 🧮️ The packages the workspace `owner` declares in `[workspace.metadata.semio.compute] packages`, one quoted name per line or all on one.
+pub fn compute_packages(root: &Path, owner: &str) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(root.join(owner)) else { return Vec::new() };
+    let section = text.lines().map(str::trim).skip_while(|line| *line != "[workspace.metadata.semio.compute]").skip(1).take_while(|line| !line.starts_with('['));
+    let body = section.collect::<Vec<_>>().join(" ");
+    let list = body.split_once('[').and_then(|(_, rest)| rest.split_once(']')).map_or("", |(list, _)| list);
+    let mut names: Vec<String> = list.split(',').map(|name| name.trim().trim_matches('"').to_owned()).filter(|name| !name.is_empty()).collect();
+    names.sort();
+    names
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

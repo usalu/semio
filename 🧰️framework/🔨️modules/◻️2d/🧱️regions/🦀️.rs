@@ -15,6 +15,8 @@ pub use semio_framework_2d_retire::EffectTurns;
 pub const GRANT: usize = 4096;
 /// 🌗️ Most chords one round corner may take; a tolerance that needs more is refused.
 pub const MAX_ARC_CHORDS: usize = 1 << 16;
+/// 🍰️ Bytes one retirement turn may move: a scratch vector releases as many elements as fit instead of one per turn.
+const RETIREMENT_CHUNK: usize = 1 << 16;
 const CEILING: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 22, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 25, maximum_release_bytes: 1 << 26, maximum_depth: 256 };
 
 /// 💠️ Polygon with holes; the outer ring is counter-clockwise, holes are clockwise.
@@ -258,7 +260,7 @@ impl RegionJob {
         let (mut retired, _, _) = job.into_retirement();
         let refused = BooleanError::Refused;
         while !retired.terminal_is_empty() {
-            let mut body = 0;
+            let mut body = RETIREMENT_CHUNK;
             let mut quoted = None;
             for _ in 0..8 {
                 let demand = retired.next_demand(body).map_err(refused)?;
@@ -420,3 +422,6 @@ pub fn offset_regions(regions: &[Region], distance: f64, join: OffsetJoin, contr
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/⏱️benchmark/🦀️.rs"]
+mod benchmark;

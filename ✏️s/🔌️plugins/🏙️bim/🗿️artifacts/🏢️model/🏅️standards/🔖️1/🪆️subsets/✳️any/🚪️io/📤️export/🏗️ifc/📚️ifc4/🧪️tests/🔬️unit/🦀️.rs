@@ -247,9 +247,9 @@ fn what_cannot_be_written_is_noted_and_the_rest_still_is() {
     din.entries.push(ClassificationItem { code: "399".into(), title: "Orphan".into(), parent: Some("missing".into()) });
     din.entries.push(ClassificationItem { code: "300".into(), title: "Twice".into(), parent: None });
     let (document, notes) = model_to_part21(Schema::Ifc4, &model).expect("the model exports");
-    assert!(notes.iter().any(|note| note == "template pt-empty: it defines no property"), "{notes:?}");
-    assert!(notes.iter().any(|note| note.contains("the parent of 399")), "{notes:?}");
-    assert!(notes.iter().any(|note| note.contains("the code 300 is listed twice")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("no-property", "pt-empty")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("classification-parent-missing", "399")), "{notes:?}");
+    assert!(notes.iter().any(|note| note.is("classification-code-twice", "300")), "{notes:?}");
     assert_eq!(count(&document, "IFCPROPERTYSETTEMPLATE"), 4);
     assert_eq!(count(&document, "IFCCLASSIFICATIONREFERENCE"), 10, "the orphan is written below its classification, the repeated code is not");
 }

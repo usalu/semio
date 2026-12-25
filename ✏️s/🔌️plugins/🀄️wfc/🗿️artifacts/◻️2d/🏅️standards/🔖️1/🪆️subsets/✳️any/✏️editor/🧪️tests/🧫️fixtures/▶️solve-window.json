@@ -11,6 +11,36 @@
   },
   {
    "expected": null
+  },
+  {
+   "windowId": "graph-1",
+   "previews": [
+    "preview-1",
+    "preview-2"
+   ],
+   "expected": "preview-1"
+  },
+  {
+   "windowId": "preview-2",
+   "previews": [
+    "preview-1",
+    "preview-2"
+   ],
+   "expected": "preview-2"
+  },
+  {
+   "focusedWindowId": "preview-2",
+   "previews": [
+    "preview-1",
+    "preview-2"
+   ],
+   "expected": "preview-2"
+  },
+  {
+   "previews": [
+    "preview-1"
+   ],
+   "expected": "preview-1"
   }
  ]
 }

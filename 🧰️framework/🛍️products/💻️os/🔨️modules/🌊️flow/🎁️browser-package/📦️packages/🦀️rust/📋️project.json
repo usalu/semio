@@ -251,6 +251,7 @@
       ],
       "cache": true,
       "inputs": [
+        { "env": "SEMIO_OWNED_SOURCE_SNAPSHOT" },
         "flowBrowserProduction"
       ],
       "metadata": {

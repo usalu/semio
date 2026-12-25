@@ -176,6 +176,21 @@ export function leaderboardColumns(course: CourseView | undefined, text: CourseT
   ];
 }
 
+/** 📐️ What a column holds, which decides how it is set: the rank and a number are compact, end-aligned and tabular, the name wraps. */
+export type LeaderboardColumnKind = "rank" | "name" | "number" | "text";
+
+/** 🧭️ The kind of column `key`. */
+export function columnKind(key: LeaderboardKey): LeaderboardColumnKind {
+  if (key === "rank") return "rank";
+  if (key === "learner") return "name";
+  return key === "last-activity" || key.startsWith("best:") ? "text" : "number";
+}
+
+/** 📲️ The columns a phone's table has, which fit its width without scrolling sideways; the rest of a row is its disclosure. */
+export function phoneColumns(columns: readonly LeaderboardColumn[]): readonly LeaderboardColumn[] {
+  return columns.filter((column) => column.key === "rank" || column.key === "learner" || column.key === "total" || column.key === "badges");
+}
+
 const PERIOD_TEXT = { daily: "course.leaderboard.daily", weekly: "course.leaderboard.weekly", monthly: "course.leaderboard.monthly", "all-time": "course.leaderboard.allTime" } as const satisfies Record<LeaderboardPeriod, string>;
 
 const PERIOD_ICONS = { daily: "sun", weekly: "calendar-days", monthly: "calendar", "all-time": "clock" } as const satisfies Record<LeaderboardPeriod, IconName>;
@@ -212,7 +227,7 @@ function BoardChoices(props: { readonly session: CourseSession; readonly state: 
           </select>
         </SharedBorderRowCell>
       ) : (
-        <Scrollable orientation="horizontal" data-shared-border-cell="" className="course-board-topics w-auto min-w-0 flex-1" viewportClassName="w-max min-w-full">
+        <Scrollable orientation="horizontal" data-shared-border-cell="" data-course-scroll-fade="" className="course-board-topics w-auto min-w-0 flex-1" viewportClassName="w-max min-w-full">
           <ToggleGroup kind="single" semantics="radio" aria-label={text("course.board.topic")} items={topics} value={board.quiz ?? EVERY_QUIZ} onValueChange={choose} />
         </Scrollable>
       )}
@@ -226,7 +241,7 @@ function SortHeading(props: { readonly column: LeaderboardColumn; readonly sort:
   const { column, sort } = props;
   const chosen = sort.key === column.key;
   return (
-    <th {...TABLE.column} aria-sort={chosen ? sort.direction : undefined} className={props.className}>
+    <th {...TABLE.column} data-kind={columnKind(column.key)} aria-sort={chosen ? sort.direction : undefined} className={props.className}>
       <button type="button" className="course-sort-heading" onClick={() => props.onSort(column.key)} title={props.text("course.leaderboard.sort", { column: column.label })}>
         {column.label}
         <Icon icon={!chosen ? "chevrons-up-down" : sort.direction === "ascending" ? "chevron-up" : "chevron-down"} size="small" className={cn("shrink-0", !chosen && "text-muted-foreground")} />
@@ -320,31 +335,36 @@ export function LeaderboardCard(props: { readonly session: CourseSession; readon
 
 function PageRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; readonly state: CourseState; readonly bests: boolean; readonly compact: boolean; readonly span: number; readonly online: number | undefined; readonly text: CourseText; readonly locale: CourseLocale }): ReactElement {
   const { row, mine, state, online, compact, text, locale } = props;
+  const detail = useId();
+  const [open, setOpen] = useState(false);
   const badgeLabel = (id: string): string => {
     const badge = state.course?.badges.find((candidate) => candidate.id === id);
     return badge === undefined ? id : `${textPresentation(badge.emoji)} ${localized(badge.label, locale)}`;
   };
   const quizzes = props.bests ? (state.course?.quizzes ?? []) : [];
   const name = (
-    <>
+    <span className="course-board-learner">
       {learnerName(row.identity, row.tag, text)}
       {mine ? <> <You text={text} /></> : null}
       {online === undefined ? null : <OnlineMark colour={online} text={text} />}
-    </>
+    </span>
   );
   if (compact)
     return (
       <>
         <tr {...TABLE.row} className={mine ? "course-me" : undefined} aria-current={mine ? "true" : undefined}>
-          <td {...TABLE.cell} data-cell="lead" className={NUMBER}>{row.rank}</td>
-          <th {...TABLE.name} data-cell="name" className="course-name">{name}</th>
-          <td {...TABLE.cell} data-cell="lead" className={cn(NUMBER, "course-board-total")}>{formatPoints(row.total, locale)}</td>
-          <td {...TABLE.cell} data-label={text("course.leaderboard.badges")} className={NUMBER}>{row.badges.length}</td>
+          <td {...TABLE.cell} data-cell="lead" data-kind="rank" className={NUMBER}>{row.rank}</td>
+          <th {...TABLE.name} data-cell="name" data-kind="name" className="course-name">
+            <button type="button" className="course-board-toggle" title={text("course.board.details")} aria-expanded={open} aria-controls={detail} onClick={() => setOpen(!open)}>
+              {name}
+              <Icon icon={open ? "chevron-up" : "chevron-down"} size="small" />
+            </button>
+          </th>
+          <td {...TABLE.cell} data-cell="lead" data-kind="number" className={cn(NUMBER, "course-board-total")}>{formatPoints(row.total, locale)}</td>
+          <td {...TABLE.cell} data-label={text("course.leaderboard.badges")} data-kind="number" className={NUMBER}>{row.badges.length}</td>
         </tr>
-        <tr {...TABLE.row} className={mine ? "course-me course-detail-row" : "course-detail-row"}>
+        <tr {...TABLE.row} id={detail} hidden={!open} className={mine ? "course-me course-detail-row" : "course-detail-row"}>
           <td {...TABLE.cell} colSpan={props.span}>
-            <details className="course-details">
-              <summary>{text("course.board.details")}</summary>
               <dl className="course-detail-list">
                 {quizzes.map((quiz) => {
                   const best = row.best[quiz.id];
@@ -359,7 +379,6 @@ function PageRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; 
                 <div><dt>{text("course.leaderboard.runs")}</dt><dd className={NUMBER}>{row.runs}</dd></div>
                 <div><dt>{text("course.leaderboard.lastActivity")}</dt><dd>{formatInstant(row.lastActivity, locale)}</dd></div>
               </dl>
-            </details>
           </td>
         </tr>
       </>
@@ -400,8 +419,8 @@ function PageRow(props: { readonly row: LeaderboardRow; readonly mine: boolean; 
 /** 📃️ The leaderboard page behind the tile: the choice of the period and the category, then the chosen leaderboard —
  * what it counts, the number of ranked learners, the top learners in one table that sorts by the column heading chosen
  * last, the own row below it when it ranks lower — kept up to date by home's polling, with the others on this page
- * inside it. Where the room is a phone's the table has four columns and the rest of a learner's row is a disclosure
- * under it. A column the chosen leaderboard does not show orders nothing: the table is by rank then. */
+ * inside it. Where the room is a phone's the table has four columns that fit its width, its headings stay under the page's
+ * chrome as the page scrolls, and the rest of a learner's row is a disclosure under it. A column the chosen leaderboard does not show orders nothing: the table is by rank then. */
 export function LeaderboardPage(props: { readonly session: CourseSession; readonly state: CourseState; readonly text: CourseText; readonly locale: CourseLocale; readonly view: PaneView }): ReactElement {
   const { session, state, text, locale, view } = props;
   const scope = useId();
@@ -413,7 +432,7 @@ export function LeaderboardPage(props: { readonly session: CourseSession; readon
   const name = (row: LeaderboardRow): string => learnerName(row.identity, row.tag, text);
   const board = shownLeaderboard(state);
   const all = leaderboardColumns(state.course, text, locale, state.board.quiz);
-  const shown = compact ? all.filter((column) => column.key === "rank" || column.key === "learner" || column.key === "total" || column.key === "badges") : all;
+  const shown = compact ? phoneColumns(all) : all;
   const sort = shown.some((column) => column.key === presented.key) ? presented : RANK_ORDER;
   const { colours } = usePresenceView();
   const rows = board?.board.rows ?? [];
@@ -449,8 +468,8 @@ export function LeaderboardPage(props: { readonly session: CourseSession; readon
       ) : (
         <Block id={`${scope}-table`} title={<span data-board-count=""><span>{text("course.leaderboard.learners", { count: board.board.learners })}</span>{board.board.learners > rows.length ? <span className="course-block-caption">{text("course.leaderboard.shown", { count: rows.length })}</span> : null}</span>} icon="users" flush data-block="board">
           <p id={`${scope}-description`} className="sr-only">{text("course.leaderboard.caption")}</p>
-          <Scrollable orientation="both" data-board-table="" role="region" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`} tabIndex={0} className="course-table-scroll" viewportClassName="w-max min-w-full">
-            <table {...TABLE.table} data-head="sort" className="course-table" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`}>
+          <Scrollable orientation="both" data-board-table="" role="region" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`} tabIndex={compact ? undefined : 0} data-compact={compact ? "" : undefined} data-course-scroll-fade={compact ? undefined : ""} className="course-table-scroll" viewportClassName={compact ? "w-full" : "w-max min-w-full"}>
+            <table {...TABLE.table} data-head="sort" data-compact={compact ? "" : undefined} className="course-table" aria-labelledby={`${scope}-title`} aria-describedby={`${scope}-description`}>
               <thead {...TABLE.group}>
                 <tr {...TABLE.row}>
                   {shown.map((column) => (

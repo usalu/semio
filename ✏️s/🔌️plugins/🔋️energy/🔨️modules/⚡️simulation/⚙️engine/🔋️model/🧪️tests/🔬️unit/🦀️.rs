@@ -225,3 +225,21 @@ fn every_refusal_case_is_refused_by_validation_and_the_untouched_base_is_not() {
         assert!(decode(&document).validate().is_err(), "validation admitted {case}");
     }
 }
+
+#[test]
+fn zone_equipment_designs_are_accepted_and_refused_as_the_fixture_states() {
+    #[derive(serde::Deserialize)]
+    struct Case { name: String, tag: ZoneEquipmentDesignTag, source: HeatSourceKind, sections: [bool; 2], numbers: [f64; 7], accepted: bool }
+    #[derive(serde::Deserialize)]
+    struct Fixture { cases: Vec<Case> }
+    let fixture: Fixture = serde_json::from_str(include_str!("../🧫️fixtures/zone-equipment-designs.json")).unwrap();
+    for case in fixture.cases {
+        let parts = (case.tag, case.source, case.sections, case.numbers);
+        let design = ZoneEquipmentDesign::from_parts(parts);
+        assert_eq!(design.is_some(), case.accepted, "{}", case.name);
+        if let Some(design) = design {
+            assert_eq!(design.parts(), parts, "{}", case.name);
+        }
+    }
+    assert!(ZoneEquipmentDesign::from_parts(ZoneEquipmentDesign::default().parts()).is_some());
+}

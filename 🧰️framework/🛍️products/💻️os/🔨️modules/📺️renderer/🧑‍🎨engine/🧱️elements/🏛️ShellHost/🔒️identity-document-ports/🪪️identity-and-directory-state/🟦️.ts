@@ -217,7 +217,7 @@ export function useIdentityAgentBridgeAndDirectoryState({ core }: { readonly cor
    * `addBrushObject`/`acceptSuggestion` rejecting a colliding placement). Without this branch the
    * effect reached `wireEffectToFriendly` and was dropped, so a refusal looked exactly like nothing
    * happening. Assigned right after `showTransientNotice` itself is defined. */
-  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void>(() => {});
+  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => void>(() => {});
   /** 📌️ Same idiom for the explicit check-in: `onAction` answers the history body's `framework.checkin` `submit` with
    * `dispatchCheckpoint`, which is declared below it in the 🔖️CheckIn region. */
   const dispatchCheckpointRef = useRef<(message: string) => void>(() => {});

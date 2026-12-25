@@ -22,7 +22,6 @@ pub fn export_stdio_kinds() -> &'static [&'static str] {
 pub mod routes;
 
 //#region 🎹️DerivedComposition
-//#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::EnergyModelAnalyzer;
     use crate::snapshot::EnergyModelSnapshot;
@@ -33,6 +32,12 @@ pub mod derived_composition {
     const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
     const DEP_IDF: Dialect = Dialect { artifact_kind: "s.stdio.idf", standard: StandardId("25.2"), subset: SubsetId("*") };
     const DEP_ZIP: Dialect = Dialect { artifact_kind: "s.stdio.zip", standard: StandardId("2.0"), subset: SubsetId("*") };
+    const DEP_EPJSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("epjson") };
+    const DEP_XML: Dialect = Dialect { artifact_kind: "s.stdio.xml", standard: StandardId("1.0"), subset: SubsetId("*") };
+
+    fn composed(read: semio_framework_diagnostic::notice::Noticed<EnergyModelSnapshot>) -> Composition<EnergyModelSnapshot> {
+        Composition { diagnostics: crate::export::report::warnings(&read.notices), snapshot: read.value, confidence: semio_plugin::io::Confidence::Medium }
+    }
 
     pub struct EnergyModelComposer;
 
@@ -41,7 +46,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT, DEP_ZIP, DEP_IDF]
+            &[DIALECT, DEP_JSON, DEP_TXT, DEP_ZIP, DEP_IDF, DEP_EPJSON, DEP_XML]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -62,8 +67,8 @@ pub mod derived_composition {
                         AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
-                    if let Ok(snapshot) = crate::import::json::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    if let Ok(read) = crate::import::any::deserialize_json(&bytes) {
+                        return Ok(composed(read));
                     }
                 }
                 if source.dialect == DEP_TXT {
@@ -71,8 +76,8 @@ pub mod derived_composition {
                         AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
-                    if let Ok(snapshot) = crate::import::txt::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    if let Ok(read) = crate::import::txt::deserialize_bytes(&bytes) {
+                        return Ok(composed(read));
                     }
                 }
                 if source.dialect == DEP_IDF {
@@ -80,8 +85,16 @@ pub mod derived_composition {
                         AnalyzeSource::Text(text) => text.as_bytes(),
                         AnalyzeSource::Binary(bytes) => bytes,
                     };
-                    let snapshot = crate::import::idf::deserialize_bytes(bytes).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() })?;
-                    return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
+                    let read = crate::import::idf::deserialize_bytes(bytes).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() })?;
+                    return Ok(composed(read));
+                }
+                if source.dialect == DEP_EPJSON || source.dialect == DEP_XML {
+                    let bytes: &[u8] = match &source.payload {
+                        AnalyzeSource::Text(text) => text.as_bytes(),
+                        AnalyzeSource::Binary(bytes) => bytes,
+                    };
+                    let read = if source.dialect == DEP_EPJSON { crate::import::epjson::deserialize_bytes(bytes) } else { crate::import::gbxml::deserialize_bytes(bytes) };
+                    return read.map(composed).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() });
                 }
                 if source.dialect == DEP_ZIP {
                     let bytes: Vec<u8> = match &source.payload {
@@ -124,6 +137,8 @@ pub mod io_registry {
     /// -- hand-validated pattern on note/json first (see that file's own tests), pilot kept as reference.
     const MODEL_DIALECT: Dialect = Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") };
 
+    const JSON_SOURCE_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+
     fn rebuild_native_snapshot(sources: &[ErasedComposeSource]) -> Result<crate::snapshot::EnergyModelSnapshot, ComposeError> {
         if let Some(source) = sources.iter().find(|s| s.dialect == MODEL_DIALECT) {
             let refused = |message: String| ComposeError { message, diagnostics: Vec::new() };
@@ -132,6 +147,13 @@ pub mod io_registry {
                 IoPayload::Binary(bytes) => <crate::snapshot::EnergyModelSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| refused(error.to_string())),
             };
         }
+        if let Some(source) = sources.iter().find(|s| s.dialect == JSON_SOURCE_DIALECT) {
+            let bytes: &[u8] = match &source.payload {
+                IoPayload::Text(text) => text.as_bytes(),
+                IoPayload::Binary(bytes) => bytes,
+            };
+            return crate::import::json::deserialize_bytes(bytes).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() });
+        }
         Err(ComposeError { message: "EnergyModelComposer export: no native source provided".into(), diagnostics: Vec::new() })
     }
 
@@ -139,8 +161,8 @@ pub mod io_registry {
     fn compose_export_idf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources)?;
-            let text = crate::export::idf::serialize(&snapshot).map_err(|message| ComposeError { message, diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_IDF_DIALECT, payload: IoPayload::Text(text), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            let written = crate::export::idf::serialize_noticed(&snapshot).map_err(|message| ComposeError { message, diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_IDF_DIALECT, payload: IoPayload::Text(written.value), diagnostics: crate::export::report::warnings(&written.notices), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
     const EXPORT_ZIP_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.zip", standard: StandardId("2.0"), subset: SubsetId("*") };
@@ -159,6 +181,14 @@ pub mod io_registry {
             Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
     }
+    const EXPORT_EPJSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("epjson") };
+    fn compose_export_epjson(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move {
+            let snapshot = rebuild_native_snapshot(sources)?;
+            let written = crate::export::epjson::serialize_bytes_noticed(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
+            Ok(ComposedArtifact { dialect: EXPORT_EPJSON_DIALECT, payload: IoPayload::Binary(written.value), diagnostics: crate::export::report::warnings(&written.notices), confidence: semio_plugin::io::Confidence::Medium })
+        })
+    }
     //#endregion 🔖️ExportEntries
 
     pub fn entries() -> &'static [ComposerEntry] {
@@ -166,9 +196,10 @@ pub mod io_registry {
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<EnergyModelAnyComposer>(),
-                    ComposerEntry { writes: EXPORT_IDF_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_idf },
-                    ComposerEntry { writes: EXPORT_ZIP_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_zip },
+                    ComposerEntry { writes: EXPORT_IDF_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_idf },
+                    ComposerEntry { writes: EXPORT_ZIP_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_zip },
                     ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[MODEL_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: EXPORT_EPJSON_DIALECT, reads: &[MODEL_DIALECT, JSON_SOURCE_DIALECT], compose: compose_export_epjson },
                 ]
             })
             .as_slice()
@@ -176,6 +207,75 @@ pub mod io_registry {
 }
 //#endregion 🚪️DerivedIoRegistry
 
+pub mod derived_analysis {
+    use crate::snapshot::EnergyModelSnapshot;
+    use {semio_plugin::io::Analysis,semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactAnalyzer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
+    #[derive(Debug, Default)]
+    pub struct EnergyModelParts {
+        pub snapshot: Option<EnergyModelSnapshot>,
+    }
 
+    pub struct EnergyModelAnalyzer;
 
+    impl ArtifactAnalyzer for EnergyModelAnalyzer {
+        type Parts = EnergyModelParts;
+        const DIALECT: Dialect = Dialect { artifact_kind: "s.energy.model", standard: StandardId("1"), subset: SubsetId("*") };
+
+        fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
+            semio_plugin::io::Confidence::Medium
+        }
+
+        fn analyze(sources: &[AnalyzeSource<'_>]) -> Analysis<Self::Parts> {
+            let mut parts = EnergyModelParts::default();
+            let mut diagnostics = Vec::new();
+            let mut confidence = semio_plugin::io::Confidence::High;
+            for source in sources {
+                match source {
+                    AnalyzeSource::Text(text) => match <EnergyModelSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text) {
+                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Err(err) => {
+                            confidence = semio_plugin::io::Confidence::Low;
+                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.text", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
+                        }
+                    },
+                    AnalyzeSource::Binary(bytes) => match <EnergyModelSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes) {
+                        Ok(snapshot) => parts.snapshot = Some(snapshot),
+                        Err(err) => {
+                            confidence = semio_plugin::io::Confidence::Low;
+                            diagnostics.push(semio_framework_diagnostic::Diagnostic::error("analyze.binary", semio_framework_diagnostic::TextSpan::at(1, 1), err.to_string()));
+                        }
+                    },
+                }
+            }
+            Analysis { parts, dialect: Self::DIALECT, confidence, diagnostics }
+        }
+    }
+}
+pub use derived_analysis::*;
+
+#[cfg(test)]
+extern crate semio_s_artifact_energy_model_examples as examples;
+#[cfg(test)]
+#[path = "🧪️tests/🔬️round-trip/🦀️.rs"]
+mod round_trip;
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn exports_admit_native_and_canonical_json_sources() {
+        let entries = super::io_registry::entries();
+        for (kind, subset) in [("s.stdio.idf", "*"), ("s.stdio.json", "epjson"), ("s.stdio.zip", "*")] {
+            let entry = entries.iter().find(|entry| entry.writes.artifact_kind == kind && entry.writes.subset.0 == subset).unwrap();
+            assert!(entry.reads.iter().any(|dialect| dialect.artifact_kind == "s.energy.model"));
+            assert!(entry.reads.iter().any(|dialect| dialect.artifact_kind == "s.stdio.json" && dialect.standard.0 == "rfc8259"));
+            assert!(!entry.reads.contains(&entry.writes));
+        }
+    }
+
+    #[test]
+    fn the_registry_keys_of_every_composer_are_free_of_conflicts() {
+        let keys = store::io::composer_entries_by_key(super::io_registry::entries().iter()).expect("one owner per registry key");
+        assert!(keys.keys().any(|key| key.format_subset == "epjson" && key.format_kind == "s.stdio.json"));
+    }
+}

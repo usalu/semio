@@ -196,3 +196,35 @@ fn a_final_run_of_another_document_revision_is_marked_outdated_with_a_rerun() {
         assert!(changed.contains(ToolRunAction::Start.id()));
     }
 }
+
+#[test]
+fn a_run_that_could_not_read_an_unopened_weather_file_says_to_open_it() {
+    let law = states();
+    let period = crate::model::Model::default().run_period;
+    let link = EnergyWeatherSource::DenverTmy3.link().unwrap();
+    for (tag, locale) in [("en", Locale::En), ("de", Locale::De)] {
+        let mut run = view(ToolRunState::Faulted);
+        run.progress.steps.push(semio_framework_tool_run::ToolRunStep { sequence: 1, kind: semio_framework_tool_run::ToolRunStepKind::Danger, stage: 0, reason: crate::session::EnergySimulationRunReason::WeatherNotOpen.code(), subject: None, repeat: 1, args: Vec::new() });
+        let rendered = text(render(Some(run.borrowed()), &EnergyModelConfig::default(), &period, Some(&link), Some([0; 32]), locale));
+        assert!(rendered.contains(law["notOpen"][tag].as_str().unwrap()), "{rendered}");
+    }
+}
+
+#[test]
+fn every_control_sits_inside_a_tree_section() {
+    fn holds(node: &serde_json::Value, key: &str) -> bool {
+        node["key"] == key || node["children"].as_array().is_some_and(|children| children.iter().any(|child| holds(child, key)))
+    }
+    let law = states();
+    let period = crate::model::Model::default().run_period;
+    let link = EnergyWeatherSource::DenverTmy3.link().unwrap();
+    let run = view(ToolRunState::Finalized);
+    let rendered = text(render(Some(run.borrowed()), &EnergyModelConfig::default(), &period, Some(&link), Some([9; 32]), Locale::En));
+    let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+    let sections = tree["children"].as_array().expect("the tree has sections");
+    assert!(sections.iter().all(|section| section["component"]["type"] == "treeSection"), "{rendered}");
+    for control in law["controls"].as_array().unwrap() {
+        let key = control.as_str().unwrap();
+        assert!(sections.iter().any(|section| holds(section, key)), "{key} is outside every section: {rendered}");
+    }
+}

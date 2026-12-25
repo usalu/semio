@@ -7,9 +7,9 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️Constants
-/// 📥️ The drop zone's accepted extensions: still-image formats plus every container the `video` engine
-/// topic file can probe (decode is attempted in-process; an undecodable codec still records provenance).
-pub const REMODELING_MEDIA_ACCEPT: &str = "image/png,image/jpeg,video/mp4,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.mov,.webm,.avi";
+/// 📥️ The drop zone's accepted extensions: still-image formats, every container the `video` engine topic file can probe
+/// (an undecodable codec still records provenance), depth maps and the pose files of COLMAP, NeRF and CSV.
+pub const REMODELING_MEDIA_ACCEPT: &str = "image/png,image/jpeg,video/mp4,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.mov,.webm,.avi,.pfm,.exr,.json,.csv,.txt,.bin";
 pub const REMODELING_VIDEO_ACCEPT: &str = "video/mp4,video/quicktime,video/webm,video/x-msvideo,.mp4,.mov,.webm,.avi";
 //#endregion 🔖️Constants
 

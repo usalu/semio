@@ -149,7 +149,7 @@ fn write_reference(ifc: &mut Ifc, index: usize, entry: &ClassificationItem, pare
 
 /// 🗂️ One `IfcClassification` with an `IfcClassificationReference` per table row, parents before children (`ReferencedSource` is the parent reference, the classification for a root) and the table position as `Sort`. A repeated code is skipped and
 /// a row whose parent is missing or circular is written under the classification, each with a note.
-pub fn classification_system(ifc: &mut Ifc, id: &str, system: &ClassificationSystem, notes: &mut Vec<String>) -> (u64, BTreeMap<String, u64>) {
+pub fn classification_system(ifc: &mut Ifc, id: &str, system: &ClassificationSystem, notes: &mut Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) -> (u64, BTreeMap<String, u64>) {
     let source = ifc.add("IFCCLASSIFICATION", vec![opt_text(system.source.as_deref().unwrap_or("")), opt_text(&system.edition), unset(), text(&system.name), opt_text(id), unset(), unset()]);
     let mut written: BTreeMap<&str, u64> = BTreeMap::new();
     let mut pending: Vec<(usize, &ClassificationItem)> = system.entries.iter().enumerate().collect();
@@ -159,7 +159,7 @@ pub fn classification_system(ifc: &mut Ifc, id: &str, system: &ClassificationSys
         for (index, entry) in pending {
             let parent = entry.parent.as_deref().map_or(Some(source), |parent| written.get(parent).copied());
             match parent {
-                Some(_) if written.contains_key(entry.code.as_str()) => notes.push(format!("classification {}: the code {} is listed twice", system.name, entry.code)),
+                Some(_) if written.contains_key(entry.code.as_str()) => notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::new("classification-code-twice").arg(system.name.as_str()).arg(entry.code.as_str())),
                 Some(parent) => {
                     let id = write_reference(ifc, index, entry, parent);
                     written.insert(entry.code.as_str(), id);
@@ -169,7 +169,7 @@ pub fn classification_system(ifc: &mut Ifc, id: &str, system: &ClassificationSys
         }
         if next.len() == before {
             for (index, entry) in std::mem::take(&mut next) {
-                notes.push(format!("classification {}: the parent of {} is no entry of the table", system.name, entry.code));
+                notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::new("classification-parent-missing").arg(system.name.as_str()).arg(entry.code.as_str()));
                 let id = write_reference(ifc, index, entry, source);
                 written.insert(entry.code.as_str(), id);
             }
@@ -194,7 +194,7 @@ pub fn emit_library(x: &mut Export<'_>) {
     let mut templates = Vec::new();
     for (id, template) in &model.property_templates {
         if template.properties.is_empty() {
-            x.skip("template", id, "it defines no property");
+            x.skip("template", id, "no-property");
             continue;
         }
         let entity = property_set_template(&mut x.ifc, id, template);

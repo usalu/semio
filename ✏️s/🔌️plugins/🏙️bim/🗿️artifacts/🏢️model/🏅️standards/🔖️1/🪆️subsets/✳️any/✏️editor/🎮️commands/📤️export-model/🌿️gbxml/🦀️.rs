@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework_value::RetainedCloneProgress;
-use semio_plugin::{ArtifactInstanceOperationOwnerHandle, InteractionState, app::{ArtifactDownloadOutput, ArtifactOutputChunks}};
+use semio_plugin::{ArtifactInstanceOperationOwnerHandle, InteractionState, app::{ArtifactDownloadOutput, ArtifactOutputChunks, ARTIFACT_OUTPUT_METADATA_BYTES}};
 use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::{GbxmlNoteScan, OriginalGbxml};
 
 type App = EditorApp<BimModelApp>;
@@ -113,7 +113,7 @@ impl GbxmlExportWork {
         }
         let Some(chunks) = self.original.take(cx)? else { return Ok(None); };
         let report = super::report(&owners.filename, &owners.scan.take(), locale);
-        let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), None, chunks)?.with_report(report);
+        let download = ArtifactDownloadOutput::new(std::mem::take(&mut owners.filename), std::mem::take(&mut owners.mime), None, chunks)?.with_notices(report.map(bounded).into_iter().collect())?;
         self.complete = true;
         Ok(Some(download))
     }
@@ -122,6 +122,18 @@ impl GbxmlExportWork {
         if !self.original.terminal_is_empty() { self.original.close_demand(bytes) }
         else { self.owners.selected_demand(bytes) }
     }
+}
+
+/// ✂️ The lines that fit one download notice, then `+n` for the `n` lines left out.
+fn bounded(report: String) -> String {
+    if report.len() <= ARTIFACT_OUTPUT_METADATA_BYTES {
+        return report;
+    }
+    let mut bytes = 0;
+    let mut kept: Vec<&str> = report.lines().take_while(|line| { bytes += line.len() + 1; bytes <= ARTIFACT_OUTPUT_METADATA_BYTES - 16 }).collect();
+    let left = format!("+{}", report.lines().count() - kept.len());
+    kept.push(&left);
+    kept.join("\n")
 }
 
 impl ArtifactCommandWork<App> for GbxmlExportWork {

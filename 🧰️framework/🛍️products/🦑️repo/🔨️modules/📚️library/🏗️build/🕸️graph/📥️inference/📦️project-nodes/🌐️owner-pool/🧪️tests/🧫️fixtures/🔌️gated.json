@@ -16,7 +16,7 @@
       "name": "a volume that holds every open after the stat",
       "worker": "blocks-after-stat",
       "root": "directory",
-      "access": "waiting-for-consent",
+      "access": "slow",
       "readsFleet": false,
       "writesStatus": false
     },

@@ -128,3 +128,7 @@ pub fn create_fem2d_viewer() -> semio_plugin::AppDefinition {
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

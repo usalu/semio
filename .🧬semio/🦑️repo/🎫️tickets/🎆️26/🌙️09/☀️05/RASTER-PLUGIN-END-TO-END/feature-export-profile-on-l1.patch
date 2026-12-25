@@ -1,0 +1,1218 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7296,6 +7296,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++ "semio-framework-pixels-colour",
+  "serde_json",
+ ]
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -2742,6 +2742,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++ "semio-framework-pixels-colour",
+ ]
+ 
+ [[package]]
+@@ -10679,6 +10680,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
++ "semio-framework-pixels-colour",
+  "semio-framework-schema",
+  "semio-framework-value",
+  "semio-os-host-media-raster",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -116,7 +116,7 @@
+         let layer = imported_layer_id(self.import.mutations.as_deref()).ok_or_else(import_invalid)?;
+         let properties = self.import.png.properties.ok_or_else(import_invalid)?;
+         let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+-        let notice = base64_ingress::image_storage::admit_new_image(input.snapshot, properties.width, properties.height, locale)?;
++        let notice = self.import.png.notice_with(base64_ingress::image_storage::admit_new_image(input.snapshot, properties.width, properties.height, locale)?, locale);
+         let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+         let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
+         let mut emit = None;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
+@@ -141,7 +141,8 @@
+    if self.emission.is_none(){
+     let bytes=std::mem::size_of::<Option<Vec<RasterMutation>>>()+std::mem::size_of::<Option<Emission>>();
+     let properties=self.png.properties.ok_or_else(import_invalid)?;
+-    let notice=base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;
++    let locale=request.ui_axes.map_or("en",|(locale,_)|locale.as_str());
++    let notice=self.png.notice_with(base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,locale)?,locale);
+     let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity()+std::mem::size_of::<semio_framework::kernel::Effect>());
+     admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,_|{
+      let taken=self.mutations.take();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs
+@@ -1,13 +1,13 @@
+-//! 🎨️ Converts the pixels of a file with an embedded colour profile to sRGB, in bounded turns after decoding.
++//! 🎨️ Converts the pixels of a file with an embedded colour profile to sRGB, in bounded turns after decoding, and keeps what the person has to be told about it.
+ use super::*;
+-use semio_framework_pixels_colour::{transform_for,ColourTransform};
++use semio_framework_pixels_colour::{inspect,ColourTransform,ImportNotes};
+ 
+ /// 🧮️ Pixels one turn converts at most.
+ const PIXELS_PER_TURN:usize=4096;
+ 
+ /// 🧾️ The pending conversion of one import.
+ #[derive(Default)]
+-pub(super) struct ColourStage{inspected:bool,transform:Option<Box<ColourTransform>>,done:usize}
++pub(super) struct ColourStage{inspected:bool,transform:Option<Box<ColourTransform>>,notes:ImportNotes,done:usize}
+ impl ColourStage{
+  pub(super) fn pending(&self)->bool{self.transform.is_some()}
+ }
+@@ -17,8 +17,13 @@
+  pub(super) fn inspect_profile(&mut self,bytes:&[u8])->Result<(),OriginalTurnFailure>{
+   if self.colour.inspected{return Ok(())}
+   self.colour.inspected=true;
+-  match transform_for(bytes){Ok(transform)=>{self.colour.transform=transform;Ok(())},Err(refusal)=>Err(self.refuse(PngDecodeError::Invalid(refusal.message())))}
++  match inspect(bytes){Ok((transform,notes))=>{self.colour.transform=transform;self.colour.notes=notes;Ok(())},Err(refusal)=>Err(self.refuse(PngDecodeError::Invalid(refusal.message())))}
+  }
++ /// 🗣️ `notice` with what the import changed about the pixels (converted to sRGB, reduced to 8 bits) told in `locale`.
++ pub fn notice_with(&self,notice:Option<String>,locale:&str)->Option<String>{
++  let told:Vec<String>=self.colour.notes.message(locale).into_iter().chain(notice).collect();
++  (!told.is_empty()).then(||told.join(" "))
++ }
+  /// 🖌️ Converts the next pixels of the decoded image; `true` once all are sRGB.
+  pub(super) fn convert_colour(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if cx.fuel_remaining()==0{return Ok(false)}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -22,7 +22,7 @@
+ fn decoder_refusal_text(message:&'static str)->&'static str{match message{"PNG pixel limit exceeded"|"JPEG pixel limit exceeded"|"GIF dimensions exceed limit"|"BMP pixel limit exceeded"|"TIFF pixel limit exceeded"|"WebP pixel limit exceeded"=>PIXEL_LIMIT_REFUSAL,other=>other}}
+ 
+ /// 🏷️ The fault code of each unsupported image variant, keyed by how its decoder's English sentence begins.
+-const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);19]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 or 16 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout"),("This kind of colour profile","raster.import.profile-unsupported"),("The colour profile in this image","raster.import.profile-damaged")];
++const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);21]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 or 16 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout"),("This kind of colour profile","raster.import.profile-unsupported"),("The colour profile in this image","raster.import.profile-damaged"),("CMYK images are not","raster.import.colour-cmyk"),("Lab images are not","raster.import.colour-lab")];
+ /// 🔎️ The fault code under which a decoder refusal is told.
+ fn refusal_code(message:&str)->&'static str{UNSUPPORTED_REFUSAL_CODES.iter().find(|(start,_)|message.starts_with(start)).map_or("raster.import.png",|(_,code)|code)}
+ fn base64_refusal(error:&Base64ControlError)->ValueError{let(kind,message)=match error{Base64ControlError::Codec(_)=>(ValueRefusalKind::InvalidValue,"Raster original base64 codec refused its source"),Base64ControlError::InputRange=>(ValueRefusalKind::InvalidValue,"Raster original base64 range is invalid"),Base64ControlError::OutputLimit=>(ValueRefusalKind::OwnershipLimit,"Raster original base64 output exceeds its limit"),Base64ControlError::Cancelled=>(ValueRefusalKind::Canceled,"Raster original base64 was cancelled")};ValueError::literal(kind,message)}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📌️paste/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📌️paste/🦀️.rs
+@@ -293,7 +293,7 @@
+                 let layer = pasted_layer_id(self.mutations.as_deref()).ok_or_else(lost)?;
+                 let properties = self.png.properties.ok_or_else(lost)?;
+                 let locale = request.ui_axes.map_or("en", |(locale, _)| locale.as_str());
+-                let notice = admit_new_image(&request.snapshot, properties.width, properties.height, locale)?;
++                let notice = self.png.notice_with(admit_new_image(&request.snapshot, properties.width, properties.height, locale)?, locale);
+                 let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<Effect>());
+                 let selection_bytes = notice_bytes + size_of::<InteractionWrite>() + size_of::<semio_framework::InteractionTarget>() + SELECTION_DOMAIN.len() + SELECTION_GRANULARITY.len() + layer.len();
+                 let mutations = &mut self.mutations;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📷️encode/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/📷️encode/🦀️.rs
+@@ -16,7 +16,7 @@
+ 
+ impl ClipboardPngWork {
+     pub fn new(image: RasterImage, maximum_bytes: usize) -> Result<Self, (ValueError, RasterImage)> {
+-        let encoder = PngEncodeWork::new(image, maximum_bytes)?;
++        let encoder = PngEncodeWork::declaring_srgb(image, maximum_bytes)?;
+         Ok(Self {
+             encoder: ManuallyDrop::new(Some(encoder)),
+             output: ManuallyDrop::new(None),
+@@ -161,6 +161,7 @@
+             Ok(png)
+         }).unwrap();
+         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
++        assert_eq!(&png[33..106], &semio_framework_pixels::png_encoding::SRGB_CHUNKS);
+         work.cancel();
+         for _ in 0..128 {
+             if work.terminal_is_empty() { break; }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🗜️compressed/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🗜️compressed/🦀️.rs
+@@ -1,10 +1,13 @@
+ //! 🗜️ Experimental paged Deflate and bounded PNG framing for Raster clipboard output.
+ use super::pages::ClipboardPages;
+ use semio_framework_deflate::RetainedDeflateEncoder;
++use semio_framework_pixels::png_encoding::SRGB_CHUNKS;
+ use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneClose, retained_clone_grant_admits}};
+ use std::mem::{ManuallyDrop, size_of};
+ 
+-const FRAME_BYTES: usize = 63;
++/// 📏️ Bytes ahead of the compressed data: signature, `IHDR`, the colour chunks and the `IDAT` and zlib headers.
++const HEAD_BYTES: usize = 43 + SRGB_CHUNKS.len();
++const FRAME_BYTES: usize = HEAD_BYTES + 20;
+ const ADLER_MOD: u32 = 65_521;
+ const END: [u8; 12] = [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];
+ 
+@@ -72,7 +75,7 @@
+                 if bytes > self.maximum_final { return Err(too_large()); }
+                 Ok(RetirementDemand { capacity_bytes: bytes, copy_bytes: size_of::<Vec<u8>>(), depth: 1, ..Default::default() })
+             }
+-            2 => Ok(RetirementDemand { copy_bytes: 43, depth: 1, ..Default::default() }),
++            2 => Ok(RetirementDemand { copy_bytes: HEAD_BYTES, depth: 1, ..Default::default() }),
+             3 if self.position < self.pages.len()? => {
+                 let mut demand = self.pages.read_demands(self.position)?;
+                 demand.copy_bytes = demand.copy_bytes.saturating_add(1);
+@@ -132,7 +135,7 @@
+                 Ok(RetainedCloneStep::Progress(progress))
+             }
+             2 => {
+-                if effect.remaining_work_units()? < 43 || !effect.performed(43)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
++                if effect.remaining_work_units()? < HEAD_BYTES as u64 || !effect.performed(HEAD_BYTES as u64)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                 let output = self.output.as_mut().ok_or_else(|| ValueError::invariant("clipboard PNG backing is absent"))?;
+                 output.extend_from_slice(&[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+                 output.extend_from_slice(&self.width.to_be_bytes());
+@@ -141,12 +144,13 @@
+                 let mut ihdr = 0xffff_ffff;
+                 for byte in &output[12..29] { ihdr = crc(ihdr, *byte); }
+                 output.extend_from_slice(&(!ihdr).to_be_bytes());
++                output.extend_from_slice(&SRGB_CHUNKS);
+                 let length = u32::try_from(self.pages.len()?.checked_add(6).ok_or_else(too_large)?).map_err(|_| too_large())?;
+                 output.extend_from_slice(&length.to_be_bytes());
+                 output.extend_from_slice(&[73, 68, 65, 84, 0x78, 0x01]);
+-                for byte in &output[37..43] { self.crc = crc(self.crc, *byte); }
++                for byte in &output[HEAD_BYTES - 6..HEAD_BYTES] { self.crc = crc(self.crc, *byte); }
+                 self.phase = 3;
+-                Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: 43, ..Default::default() }))
++                Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: HEAD_BYTES, ..Default::default() }))
+             }
+             3 if self.position < self.pages.len()? => {
+                 let Some(byte) = self.pages.read(self.position, effect)? else { return Ok(RetainedCloneStep::Progress(Default::default())); };
+@@ -254,6 +258,7 @@
+         let (png, receipt) = work.take_output(grant()).unwrap();
+         assert!(receipt.fits(grant()));
+         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
++        assert_eq!(&png[33..106], &SRGB_CHUNKS);
+         assert_eq!(u32::from_be_bytes(png[16..20].try_into().unwrap()), 2);
+         assert_eq!(u32::from_be_bytes(png[20..24].try_into().unwrap()), 2);
+         if let Some(path) = std::env::var_os("SEMIO_CLIPBOARD_TEST_OUTPUT") {
+@@ -264,7 +269,7 @@
+ 
+     #[test]
+     fn tiny_output_limit_refuses_without_abandoning_pages() {
+-        let mut work = CompressedClipboardPng::new(2, 2, 64, 64).unwrap();
++        let mut work = CompressedClipboardPng::new(2, 2, FRAME_BYTES + 1, FRAME_BYTES + 1).unwrap();
+         let mut turns = BlockingTurns::new(1 << 20);
+         let raw = [0, 1, 2, 3, 255, 4, 5, 6, 128, 0, 7, 8, 9, 255, 10, 11, 12, 0];
+         let mut pending = None;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
+@@ -92,7 +92,7 @@
+         let release_ceiling = wire::mounted_png_ceiling(wire_ceiling, owner_release);
+         let raw = (bounds.width as usize).checked_mul(4).and_then(|row| row.checked_add(1))
+             .and_then(|row| row.checked_mul(bounds.height as usize));
+-        let stored = raw.and_then(|raw| raw.checked_add(raw.div_ceil(4096) * 5 + 63));
++        let stored = raw.and_then(|raw| raw.checked_add(raw.div_ceil(4096) * 5 + 63 + semio_framework_pixels::png_encoding::SRGB_CHUNKS.len()));
+         if stored.is_some_and(|bytes| bytes <= release_ceiling.min(STORED_PNG_THRESHOLD)) {
+             return StoredImageWork::new(source, width, height, bounds, spans, release_ceiling).map(Self::Stored);
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -34,6 +34,7 @@
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ semio-s-artifact-stdio-bmp = { workspace = true }
+ semio-s-artifact-stdio-gif = { workspace = true }
++semio-framework-pixels-colour = { workspace = true }
+ semio-s-artifact-stdio-jpg = { workspace = true }
+ semio-s-artifact-stdio-json = { workspace = true }
+ semio-s-artifact-stdio-png = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
+@@ -6,4 +6,7 @@
+ //! 🧾️ `encode_png` always re-emits canonical RGBA8 (color type 6, bit depth 8), so this hop is lossless in both directions.
++//! The composite is sRGB and the file says so (`sRGB` with the `gAMA` and `cHRM` the specification pairs with it).
+ use crate::{raster_composite_image, semio_image_to_format, PNG_DIALECT};
++use semio_framework_pixels_colour::{PNG_CHROMATICITIES, PNG_GAMMA};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_stdio_png::schema::snapshot::{PngChromaticities, PngSrgbIntent};
+ pub fn register() {}
+@@ -12,3 +15,11 @@
+     let target: semio_s_artifact_stdio_png::PngSnapshot = semio_image_to_format(&image, PNG_DIALECT)?;
+-    semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&target)
++    semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::encode_png(&declare_srgb(target))
+ }
++/// 🎨️ States that the composite's samples are sRGB.
++fn declare_srgb(mut target: semio_s_artifact_stdio_png::PngSnapshot) -> semio_s_artifact_stdio_png::PngSnapshot {
++    let [white_x, white_y, red_x, red_y, green_x, green_y, blue_x, blue_y] = PNG_CHROMATICITIES;
++    target.image.srgb = Some(PngSrgbIntent::Perceptual);
++    target.image.gamma = Some(PNG_GAMMA);
++    target.image.chromaticities = Some(PngChromaticities { white_x, white_y, red_x, red_y, green_x, green_y, blue_x, blue_y });
++    target
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/♾️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/♾️any/🦀️.rs
+@@ -7,3 +7,5 @@
+ use crate::{raster_composite_image, semio_image_to_format, JPG_DIALECT};
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_stdio_jpg::schema::snapshot::JpgSegment;
+ pub fn register() {}
+@@ -12,3 +14,8 @@
+     let target: semio_s_artifact_stdio_jpg::JpgSnapshot = semio_image_to_format(&image, JPG_DIALECT)?;
+-    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::encode_jpg(&target, &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions::default()).map_err(|error| format!("{error:?}"))
++    semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::encode_jpg(&declare_srgb(target), &semio_s_artifact_stdio_jpg::standards::v_jfif_1_01::subsets::document::io::JpgEncodeOptions::default()).map_err(|error| format!("{error:?}"))
+ }
++/// 🎨️ Carries the sRGB profile of the composite's samples in an `APP2` segment.
++fn declare_srgb(mut target: semio_s_artifact_stdio_jpg::JpgSnapshot) -> semio_s_artifact_stdio_jpg::JpgSnapshot {
++    target.image.other_segments.push(JpgSegment { marker: 0xE2, data: [b"ICC_PROFILE\0\x01\x01".as_slice(), SRGB_PROFILE.as_slice()].concat() });
++    target
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖼️tiff/🔖️6.0/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖼️tiff/🔖️6.0/✳️any/🦀️.rs
+@@ -6,4 +6,8 @@
+ //! 🧾️ stdio's TIFF codec decodes/encodes IFD 0 as canonical RGBA8 strips.
++//! The composite is sRGB and the file carries that profile in tag 34675.
+ use crate::{raster_composite_image, semio_image_to_format, TIFF_DIALECT};
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_stdio_tiff::schema::snapshot::{TiffTag, TiffValues};
++const ICC_PROFILE_TAG: u16 = 34_675;
+ pub fn register() {}
+@@ -12,3 +16,10 @@
+     let target: semio_s_artifact_stdio_tiff::TiffSnapshot = semio_image_to_format(&image, TIFF_DIALECT)?;
+-    semio_s_artifact_stdio_tiff::standards::v6_0::subsets::document::io::encode_tiff(&target)
++    semio_s_artifact_stdio_tiff::standards::v6_0::subsets::document::io::encode_tiff(&declare_srgb(target)?)
+ }
++/// 🎨️ Carries the sRGB profile of the composite's samples on the page.
++fn declare_srgb(mut target: semio_s_artifact_stdio_tiff::TiffSnapshot) -> Result<semio_s_artifact_stdio_tiff::TiffSnapshot, String> {
++    let page = target.ifds.first_mut().ok_or("tiff export produced no page")?;
++    page.entries.push(TiffTag { tag: ICC_PROFILE_TAG, values: TiffValues::Undefined(SRGB_PROFILE.to_vec()) });
++    page.entries.sort_by_key(|entry| entry.tag);
++    Ok(target)
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -114,6 +114,8 @@
+             ("raster.import.tiff-pages", LocalizedLabel::native("Multi-page TIFF is not supported. Save one page and import it.", "Mehrseitige TIFF-Dateien werden nicht unterstützt. Speichere eine Seite und importiere sie.")),
+             ("raster.import.tiff-depth", LocalizedLabel::native("Only TIFF with 8 or 16 bits per sample is supported (not 1, 4 or 32 bit).", "Nur TIFF mit 8 oder 16 Bit je Kanal wird unterstützt (nicht 1, 4 oder 32 Bit).")),
+             ("raster.import.profile-unsupported", LocalizedLabel::native("This kind of colour profile is not supported (only RGB matrix and grey profiles). Convert the image to sRGB and import it again.", "Diese Art von Farbprofil wird nicht unterstützt (nur RGB-Matrix- und Graustufenprofile). Wandle das Bild in sRGB um und importiere es erneut.")),
++            ("raster.import.colour-cmyk", LocalizedLabel::native("CMYK images are not supported: the editor works in sRGB and does not convert print colours. Save the image as sRGB and import it again.", "CMYK-Bilder werden nicht unterstützt: Der Editor arbeitet in sRGB und wandelt keine Druckfarben um. Das Bild als sRGB speichern und erneut importieren.")),
++            ("raster.import.colour-lab", LocalizedLabel::native("Lab images are not supported: the editor works in sRGB and does not convert Lab colours. Save the image as sRGB and import it again.", "Lab-Bilder werden nicht unterstützt: Der Editor arbeitet in sRGB und wandelt keine Lab-Farben um. Das Bild als sRGB speichern und erneut importieren.")),
+             ("raster.import.profile-damaged", LocalizedLabel::native("The colour profile in this image is damaged. Save the image without a profile or as sRGB and import it again.", "Das Farbprofil in diesem Bild ist beschädigt. Speichere das Bild ohne Profil oder als sRGB und importiere es erneut.")),
+             ("raster.import.tiff-compression", LocalizedLabel::native("This TIFF compression (for example JPEG or fax) is not supported.", "Diese TIFF-Kompression (zum Beispiel JPEG oder Fax) wird nicht unterstützt.")),
+             ("raster.import.tiff-cmyk", LocalizedLabel::native("CMYK TIFF is not supported. Convert it to RGB.", "CMYK-TIFF wird nicht unterstützt. Wandle es in RGB um.")),
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -7593,6 +7593,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++ "semio-framework-pixels-colour",
+ ]
+ 
+ [[package]]
+@@ -75162,6 +75163,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
++ "semio-framework-pixels-colour",
+  "semio-framework-schema",
+  "semio-framework-value",
+  "semio-os-host-media-raster",
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🏷️srgb/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🏷️ TypeScript twin of the sRGB profile and the PNG colour chunk values (`🦀️.rs`). */
++const WORDS = [
++    0x000001E0, 0x00000000, 0x04300000, 0x6D6E7472, 0x52474220, 0x58595A20, 0x07EA0001, 0x00010000,
++    0x00000000, 0x61637370, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x00000000, 0x0000F6D6, 0x00010000, 0x0000D32D, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x0000000A, 0x64657363, 0x000000FC, 0x00000024, 0x63707274, 0x00000120, 0x00000024, 0x77747074,
++    0x00000144, 0x00000014, 0x63686164, 0x00000158, 0x0000002C, 0x7258595A, 0x00000184, 0x00000014,
++    0x6758595A, 0x00000198, 0x00000014, 0x6258595A, 0x000001AC, 0x00000014, 0x72545243, 0x000001C0,
++    0x00000020, 0x67545243, 0x000001C0, 0x00000020, 0x62545243, 0x000001C0, 0x00000020, 0x6D6C7563,
++    0x00000000, 0x00000001, 0x0000000C, 0x656E5553, 0x00000008, 0x0000001C, 0x00730052, 0x00470042,
++    0x6D6C7563, 0x00000000, 0x00000001, 0x0000000C, 0x656E5553, 0x00000006, 0x0000001C, 0x00430043,
++    0x00300000, 0x58595A20, 0x00000000, 0x0000F6D6, 0x00010000, 0x0000D32D, 0x73663332, 0x00000000,
++    0x00010C42, 0x000005DE, 0xFFFFF325, 0x00000793, 0x0000FD90, 0xFFFFFBA1, 0xFFFFFDA2, 0x000003DC,
++    0x0000C06E, 0x58595A20, 0x00000000, 0x00006FA2, 0x000038F5, 0x00000390, 0x58595A20, 0x00000000,
++    0x00006299, 0x0000B785, 0x000018DA, 0x58595A20, 0x00000000, 0x000024A0, 0x00000F84, 0x0000B6CF,
++    0x70617261, 0x00000000, 0x00030000, 0x00026666, 0x0000F2A7, 0x00000D59, 0x000013D0, 0x00000A5B,
++];
++
++export const SRGB_PROFILE: Uint8Array = Uint8Array.from({ length: WORDS.length * 4 }, (_, at) => (WORDS[at >> 2]! >>> (24 - 8 * (at % 4))) & 255);
++export const PNG_GAMMA = 45455;
++export const PNG_CHROMATICITIES = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🏷️srgb/🦀️.rs
+@@ -0,0 +1,38 @@
++//! 🏷️ The sRGB profile every exported image states: ICC 4.3 matrix profile with the IEC 61966-2-1 curve, 480 bytes.
++//! <https://www.color.org/specification/ICC.1-2022-05.pdf> <https://www.w3.org/TR/png-3/#11sRGB>
++
++/// 🧾️ The profile as big-endian words: header, tag table, then the tag data.
++const WORDS: [u32; 120] = [
++    0x000001E0, 0x00000000, 0x04300000, 0x6D6E7472, 0x52474220, 0x58595A20, 0x07EA0001, 0x00010000,
++    0x00000000, 0x61637370, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x00000000, 0x0000F6D6, 0x00010000, 0x0000D32D, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    0x0000000A, 0x64657363, 0x000000FC, 0x00000024, 0x63707274, 0x00000120, 0x00000024, 0x77747074,
++    0x00000144, 0x00000014, 0x63686164, 0x00000158, 0x0000002C, 0x7258595A, 0x00000184, 0x00000014,
++    0x6758595A, 0x00000198, 0x00000014, 0x6258595A, 0x000001AC, 0x00000014, 0x72545243, 0x000001C0,
++    0x00000020, 0x67545243, 0x000001C0, 0x00000020, 0x62545243, 0x000001C0, 0x00000020, 0x6D6C7563,
++    0x00000000, 0x00000001, 0x0000000C, 0x656E5553, 0x00000008, 0x0000001C, 0x00730052, 0x00470042,
++    0x6D6C7563, 0x00000000, 0x00000001, 0x0000000C, 0x656E5553, 0x00000006, 0x0000001C, 0x00430043,
++    0x00300000, 0x58595A20, 0x00000000, 0x0000F6D6, 0x00010000, 0x0000D32D, 0x73663332, 0x00000000,
++    0x00010C42, 0x000005DE, 0xFFFFF325, 0x00000793, 0x0000FD90, 0xFFFFFBA1, 0xFFFFFDA2, 0x000003DC,
++    0x0000C06E, 0x58595A20, 0x00000000, 0x00006FA2, 0x000038F5, 0x00000390, 0x58595A20, 0x00000000,
++    0x00006299, 0x0000B785, 0x000018DA, 0x58595A20, 0x00000000, 0x000024A0, 0x00000F84, 0x0000B6CF,
++    0x70617261, 0x00000000, 0x00030000, 0x00026666, 0x0000F2A7, 0x00000D59, 0x000013D0, 0x00000A5B,
++];
++
++/// 🎨️ The bytes of the sRGB profile.
++pub const SRGB_PROFILE: [u8; 480] = {
++    let mut bytes = [0; 480];
++    let mut at = 0;
++    while at < bytes.len() {
++        bytes[at] = (WORDS[at / 4] >> (24 - 8 * (at % 4))) as u8;
++        at += 1;
++    }
++    bytes
++};
++
++/// 🌗️ The `gAMA` value the PNG specification recommends beside `sRGB`.
++pub const PNG_GAMMA: u32 = 45_455;
++
++/// 🎯️ The `cHRM` values beside `sRGB`: white, red, green and blue as x, y in 1/100000.
++pub const PNG_CHROMATICITIES: [u32; 8] = [31_270, 32_900, 64_000, 33_000, 30_000, 60_000, 15_000, 6_000];
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📐️profile/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📐️profile/🦀️.rs
+@@ -106,6 +106,29 @@
+     Ok([fixed(element, 8)?, fixed(element, 12)?, fixed(element, 16)?])
+ }
+ 
++/// 🏷️ The longest profile name that is kept, in characters.
++const NAME_CHARACTERS: usize = 64;
++
++/// 🏷️ The description of a profile (`desc`, as ASCII or as its first localized record), if it has one that can be shown.
++pub fn profile_name(profile: &[u8]) -> Option<String> {
++    let element = tag(profile, b"desc").ok().flatten()?;
++    let text: String = match element.get(..4)? {
++        b"desc" => {
++            let length = long(element, 8).ok()? as usize;
++            element.get(12..12usize.saturating_add(length))?.iter().take_while(|&&byte| byte != 0).map(|&byte| char::from(byte)).collect()
++        }
++        b"mluc" => {
++            let (length, offset) = (long(element, 20).ok()? as usize, long(element, 24).ok()? as usize);
++            let units: Vec<u16> = element.get(offset..offset.saturating_add(length))?.chunks_exact(2).take(NAME_CHARACTERS * 2).map(|pair| u16::from_be_bytes([pair[0], pair[1]])).collect();
++            String::from_utf16_lossy(&units)
++        }
++        _ => return None,
++    };
++    let name: String = text.chars().filter(|character| !character.is_control()).take(NAME_CHARACTERS).collect();
++    let name = name.trim();
++    (!name.is_empty()).then(|| name.to_string())
++}
++
+ fn decode_srgb(s: f64) -> f64 {
+     if s <= 0.04045 {
+         s / 12.92
+@@ -123,6 +146,11 @@
+         if matches!(profile.get(12..16), Some(b"link" | b"abst" | b"nmcl")) {
+             return Err(ColourRefusal::Unsupported);
+         }
++        match profile.get(16..20) {
++            Some(b"CMYK") => return Err(ColourRefusal::Cmyk),
++            Some(b"Lab ") => return Err(ColourRefusal::Lab),
++            _ => {}
++        }
+         let grey = match profile.get(16..20) {
+             Some(b"GRAY") if grey_source => true,
+             Some(b"RGB ") if !grey_source => false,
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📦️containers/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/📦️containers/🦀️.rs
+@@ -28,6 +28,40 @@
+     }
+ }
+ 
++/// 🖨️ The refusal of a file whose own samples are print or Lab colours, with or without a profile.
++pub fn source_model_refusal(file: &[u8]) -> Option<ColourRefusal> {
++    if file.starts_with(&[255, 216, 255]) {
++        let mut at = 2;
++        while file.get(at) == Some(&255) {
++            let &marker = file.get(at + 1)?;
++            if marker == 255 {
++                at += 1;
++                continue;
++            }
++            if marker == 1 || (208..=216).contains(&marker) {
++                at += 2;
++                continue;
++            }
++            if marker == 217 || marker == 218 {
++                break;
++            }
++            let length = file.get(at + 2..at + 4).map(|b| usize::from(u16::from_be_bytes([b[0], b[1]])))?;
++            if (192..=207).contains(&marker) && !matches!(marker, 196 | 200 | 204) {
++                return (file.get(at + 9) == Some(&4)).then_some(ColourRefusal::Cmyk);
++            }
++            at += 2 + length.max(2);
++        }
++        return None;
++    }
++    if !(file.starts_with(b"II*\0") || file.starts_with(b"MM\0*")) {
++        return None;
++    }
++    let little = file[0] == b'I';
++    let short = |at: usize| file.get(at..at.saturating_add(2)).map(|b| if little { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) });
++    let directory = file.get(4..8).map(|b| if little { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) })? as usize;
++    (0..usize::from(short(directory)?)).map(|index| directory.saturating_add(2 + index * 12)).find(|&at| short(at) == Some(262)).and_then(|at| matches!(short(at + 8), Some(8..=10)).then_some(ColourRefusal::Lab))
++}
++
+ fn png(file: &[u8]) -> Result<Option<Embedded>, ColourRefusal> {
+     let (mut at, mut grey) = (8, false);
+     while let Some(header) = file.get(at..at + 8) {
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🗒️notes/🦀️.rs
+@@ -0,0 +1,59 @@
++//! 🗒️ What an import changed about the pixels, told in English and German under stable codes.
++
++use crate::profile::profile_name;
++
++/// 🏷️ The code of the notice that the pixels were converted to sRGB.
++pub const CONVERTED_CODE: &str = "raster.import.converted-to-srgb";
++/// 🏷️ The code of the notice that 16-bit samples were reduced to 8 bits.
++pub const REDUCED_CODE: &str = "raster.import.reduced-to-8-bit";
++
++/// 🗒️ The changes of one import: the name of the profile the pixels were converted from, empty when it has none, and whether the depth was reduced.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct ImportNotes {
++    pub converted_from: Option<String>,
++    pub reduced_from_16_bits: bool,
++}
++
++impl ImportNotes {
++    /// 🔎️ The notes of `file`, given the profile it is converted from, if it is converted.
++    pub fn of(file: &[u8], converted: Option<&[u8]>) -> Self {
++        Self { converted_from: converted.map(|profile| profile_name(profile).unwrap_or_default()), reduced_from_16_bits: has_16_bit_samples(file) }
++    }
++
++    /// 🏷️ The codes of the notices, in the order they are told.
++    pub fn codes(&self) -> impl Iterator<Item = &'static str> {
++        [self.converted_from.is_some().then_some(CONVERTED_CODE), self.reduced_from_16_bits.then_some(REDUCED_CODE)].into_iter().flatten()
++    }
++
++    /// 🗣️ The sentences shown to people in `locale`, German for `de` tags and English otherwise, or nothing to tell.
++    pub fn message(&self, locale: &str) -> Option<String> {
++        let german = locale.starts_with("de");
++        let converted = self.converted_from.as_deref().map(|name| match (german, name.is_empty()) {
++            (false, false) => format!("Converted to sRGB from the colour profile “{name}”."),
++            (false, true) => "Converted to sRGB from an unnamed colour profile.".to_string(),
++            (true, false) => format!("Aus dem Farbprofil „{name}“ in sRGB umgewandelt."),
++            (true, true) => "Aus einem unbenannten Farbprofil in sRGB umgewandelt.".to_string(),
++        });
++        let reduced = self.reduced_from_16_bits.then(|| if german { "16 Bit pro Kanal wurden auf 8 Bit reduziert." } else { "16 bits per channel were reduced to 8 bits." }.to_string());
++        let told: Vec<String> = converted.into_iter().chain(reduced).collect();
++        (!told.is_empty()).then(|| told.join(" "))
++    }
++}
++
++/// 🔬️ Whether a PNG or TIFF file stores 16 bits per channel.
++pub fn has_16_bit_samples(file: &[u8]) -> bool {
++    if file.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10]) {
++        return file.get(12..16) == Some(b"IHDR") && file.get(24) == Some(&16);
++    }
++    if !(file.starts_with(b"II*\0") || file.starts_with(b"MM\0*")) {
++        return false;
++    }
++    let little = file[0] == b'I';
++    let short = |at: usize| file.get(at..at.saturating_add(2)).map(|b| if little { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) });
++    let long = |at: usize| file.get(at..at.saturating_add(4)).map(|b| if little { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) });
++    let Some(directory) = long(4).map(|at| at as usize) else { return false };
++    (0..usize::from(short(directory).unwrap_or(0))).map(|index| directory.saturating_add(2 + index * 12)).find(|&at| short(at) == Some(258)).is_some_and(|at| {
++        let value = if long(at + 4).is_some_and(|count| count > 2) { long(at + 8).map(|offset| offset as usize) } else { Some(at + 8) };
++        value.and_then(short) == Some(16)
++    })
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🟦️.ts
+@@ -1,8 +1,9 @@
+ /** 🌈️ TypeScript twin of the profile conversion and the 16-bit reduction (`🦀️.rs`). */
+ import { inflateRawSync } from "node:zlib";
+-import { MAXIMUM_PROFILE_BYTES, type ColourRefusalCode } from "./🧬️schema/🟦️.ts";
++import { MAXIMUM_PROFILE_BYTES, type ColourRefusalCode, type ImportNoteCode } from "./🧬️schema/🟦️.ts";
+ 
+ export * from "./🧬️schema/🟦️.ts";
++export { PNG_CHROMATICITIES, PNG_GAMMA, SRGB_PROFILE } from "./🏷️srgb/🟦️.ts";
+ 
+ export class ColourRefusal extends Error {
+   constructor(readonly code: ColourRefusalCode) { super(code); }
+@@ -154,7 +155,10 @@
+ export function colourTransform(profile: Uint8Array, greySource: boolean): ColourTransform | null {
+   if (ascii(profile, 36) !== "acsp") damaged();
+   if (["link", "abst", "nmcl"].includes(ascii(profile, 12))) unsupported();
+-  const space = ascii(profile, 16), grey = space === "GRAY" && greySource;
++  const space = ascii(profile, 16);
++  if (space === "CMYK") throw new ColourRefusal("raster.import.colour-cmyk");
++  if (space === "Lab ") throw new ColourRefusal("raster.import.colour-lab");
++  const grey = space === "GRAY" && greySource;
+   if (!grey && !(space === "RGB " && !greySource)) unsupported();
+   const linear = (grey ? ["kTRC", "kTRC", "kTRC"] : ["rTRC", "gTRC", "bTRC"]).map((name) => {
+     const f = curve(tag(profile, name) ?? unsupported());
+@@ -184,6 +188,84 @@
+ }
+ 
+ export function transformFor(file: Uint8Array): ColourTransform | null {
++  return inspect(file).transform;
++}
++
++export function sourceModelRefusal(file: Uint8Array): ColourRefusalCode | null {
++  if (file[0] === 255 && file[1] === 216 && file[2] === 255) {
++    for (let at = 2; file[at] === 255 && at + 1 < file.length;) {
++      const marker = file[at + 1]!;
++      if (marker === 255) { at++; continue; }
++      if (marker === 1 || (marker >= 208 && marker <= 216)) { at += 2; continue; }
++      if (marker === 217 || marker === 218 || at + 4 > file.length) break;
++      if (marker >= 192 && marker <= 207 && ![196, 200, 204].includes(marker)) return file[at + 9] === 4 ? "raster.import.colour-cmyk" : null;
++      at += 2 + Math.max(2, view(file).getUint16(at + 2));
++    }
++    return null;
++  }
++  const photometric = tiffShort(file, 262);
++  return photometric !== undefined && photometric >= 8 && photometric <= 10 ? "raster.import.colour-lab" : null;
++}
++
++function tiffShort(file: Uint8Array, name: number): number | undefined {
++  if (ascii(file, 0) !== "II*\0" && ascii(file, 0) !== "MM\0*") return undefined;
++  const little = file[0] === 73, data = view(file);
++  const short = (at: number) => (at + 2 <= file.length ? data.getUint16(at, little) : undefined);
++  const long = (at: number) => (at + 4 <= file.length ? data.getUint32(at, little) : undefined);
++  const directory = long(4);
++  if (directory === undefined) return undefined;
++  for (let i = 0; i < (short(directory) ?? 0); i++) {
++    const at = directory + 2 + i * 12;
++    if (short(at) !== name) continue;
++    return (long(at + 4) ?? 0) > 2 ? short(long(at + 8) ?? file.length) : short(at + 8);
++  }
++  return undefined;
++}
++
++export const has16BitSamples = (file: Uint8Array) => file[0] === 137 && ascii(file, 1, 3) === "PNG"
++  ? ascii(file, 12) === "IHDR" && file[24] === 16
++  : tiffShort(file, 258) === 16;
++
++const NAME_CHARACTERS = 64;
++
++export function profileName(profile: Uint8Array): string | null {
++  let element: Uint8Array | null;
++  try { element = tag(profile, "desc"); } catch { return null; }
++  if (!element || element.length < 12) return null;
++  const data = view(element);
++  let text: string;
++  if (ascii(element, 0) === "desc") {
++    const bytes = element.subarray(12, 12 + data.getUint32(8));
++    text = String.fromCharCode(...bytes.subarray(0, bytes.indexOf(0) < 0 ? bytes.length : bytes.indexOf(0)));
++  } else if (ascii(element, 0) === "mluc" && element.length >= 28) {
++    const length = data.getUint32(20), offset = data.getUint32(24);
++    if (offset + length > element.length) return null;
++    text = new TextDecoder("utf-16be").decode(element.subarray(offset, offset + Math.min(length, NAME_CHARACTERS * 4)));
++  } else return null;
++  const name = Array.from(text).filter((c) => !/\p{Cc}/u.test(c)).slice(0, NAME_CHARACTERS).join("").trim();
++  return name === "" ? null : name;
++}
++
++export interface ImportNotes { convertedFrom: string | null; reducedFrom16Bits: boolean }
++
++export const importNoteCodes = (notes: ImportNotes): ImportNoteCode[] => [
++  ...(notes.convertedFrom === null ? [] : ["raster.import.converted-to-srgb" as const]),
++  ...(notes.reducedFrom16Bits ? ["raster.import.reduced-to-8-bit" as const] : []),
++];
++
++export function importNoteMessage(notes: ImportNotes, locale: string): string | null {
++  const german = locale.startsWith("de"), name = notes.convertedFrom;
++  const converted = name === null ? [] : [name === ""
++    ? (german ? "Aus einem unbenannten Farbprofil in sRGB umgewandelt." : "Converted to sRGB from an unnamed colour profile.")
++    : (german ? `Aus dem Farbprofil „${name}“ in sRGB umgewandelt.` : `Converted to sRGB from the colour profile “${name}”.`)];
++  const reduced = notes.reducedFrom16Bits ? [german ? "16 Bit pro Kanal wurden auf 8 Bit reduziert." : "16 bits per channel were reduced to 8 bits."] : [];
++  return [...converted, ...reduced].join(" ") || null;
++}
++
++export function inspect(file: Uint8Array): { transform: ColourTransform | null; notes: ImportNotes } {
++  const refusal = sourceModelRefusal(file);
++  if (refusal) throw new ColourRefusal(refusal);
+   const embedded = embeddedProfile(file);
+-  return embedded && colourTransform(embedded.profile, embedded.grey);
++  const transform = embedded && colourTransform(embedded.profile, embedded.grey);
++  return { transform, notes: { convertedFrom: transform ? (profileName(embedded!.profile) ?? "") : null, reducedFrom16Bits: has16BitSamples(file) } };
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🦀️.rs
+@@ -6,9 +6,15 @@
+ mod containers;
+ #[path = "📐️profile/🦀️.rs"]
+ mod profile;
++#[path = "🏷️srgb/🦀️.rs"]
++mod srgb;
++#[path = "🗒️notes/🦀️.rs"]
++mod notes;
+ 
+ pub use containers::{embedded_profile, Embedded};
+-pub use profile::ColourTransform;
++pub use notes::{has_16_bit_samples, ImportNotes, CONVERTED_CODE, REDUCED_CODE};
++pub use profile::{profile_name, ColourTransform};
++pub use srgb::{PNG_CHROMATICITIES, PNG_GAMMA, SRGB_PROFILE};
+ 
+ /// 📦️ The largest profile that is read.
+ pub const MAXIMUM_PROFILE_BYTES: usize = 4 * 1024 * 1024;
+@@ -20,6 +26,10 @@
+     Unsupported,
+     /// 💔️ The profile or its place in the file is damaged or too large.
+     Damaged,
++    /// 🖨️ Print colours: a CMYK profile or a four-channel JPEG.
++    Cmyk,
++    /// 🔬️ CIE Lab samples or a Lab profile.
++    Lab,
+ }
+ 
+ impl ColourRefusal {
+@@ -27,6 +37,8 @@
+         match self {
+             Self::Unsupported => "raster.import.profile-unsupported",
+             Self::Damaged => "raster.import.profile-damaged",
++            Self::Cmyk => "raster.import.colour-cmyk",
++            Self::Lab => "raster.import.colour-lab",
+         }
+     }
+ 
+@@ -35,16 +47,30 @@
+         match self {
+             Self::Unsupported => "This kind of colour profile is not supported (only RGB matrix and grey profiles). Convert the image to sRGB and import it again. | Diese Art von Farbprofil wird nicht unterstützt (nur RGB-Matrix- und Graustufenprofile). Wandle das Bild in sRGB um und importiere es erneut.",
+             Self::Damaged => "The colour profile in this image is damaged. Save the image without a profile or as sRGB and import it again. | Das Farbprofil in diesem Bild ist beschädigt. Speichere das Bild ohne Profil oder als sRGB und importiere es erneut.",
++            Self::Cmyk => "CMYK images are not supported: the editor works in sRGB and does not convert print colours. Save the image as sRGB and import it again. | CMYK-Bilder werden nicht unterstützt: Der Editor arbeitet in sRGB und wandelt keine Druckfarben um. Speichere das Bild als sRGB und importiere es erneut.",
++            Self::Lab => "Lab images are not supported: the editor works in sRGB and does not convert Lab colours. Save the image as sRGB and import it again. | Lab-Bilder werden nicht unterstützt: Der Editor arbeitet in sRGB und wandelt keine Lab-Farben um. Speichere das Bild als sRGB und importiere es erneut.",
+         }
+     }
+ }
+ 
+ /// 🔎️ The conversion the pixels decoded from `file` need: `None` without a profile or with one that already means sRGB.
+ pub fn transform_for(file: &[u8]) -> Result<Option<Box<ColourTransform>>, ColourRefusal> {
+-    match embedded_profile(file)? {
+-        Some(embedded) => ColourTransform::new(&embedded.profile, embedded.grey),
+-        None => Ok(None),
++    Ok(inspect(file)?.0)
++}
++
++/// 🧐️ [`transform_for`] with what the import has to tell about `file`.
++pub fn inspect(file: &[u8]) -> Result<(Option<Box<ColourTransform>>, ImportNotes), ColourRefusal> {
++    if let Some(refusal) = containers::source_model_refusal(file) {
++        return Err(refusal);
+     }
++    let embedded = embedded_profile(file)?;
++    let transform = match &embedded {
++        Some(embedded) => ColourTransform::new(&embedded.profile, embedded.grey)?,
++        None => None,
++    };
++    let converted = embedded.as_ref().filter(|_| transform.is_some()).map(|embedded| embedded.profile.as_slice());
++    let notes = ImportNotes::of(file, converted);
++    Ok((transform, notes))
+ }
+ 
+ /// ➗️ A 16-bit sample as the nearest 8-bit sample, `round(value / 257)`; there are no ties.
+@@ -55,3 +81,6 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
++#[cfg(test)]
++#[path = "🧪️tests/🗒️notes.rs"]
++mod notes_tests;
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🦀️.rs
+@@ -4,7 +4,8 @@
+     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
+ }
+ 
+-fn base64(text: &str) -> Vec<u8> {
++/// 🔡️ The bytes of a padded base64 fixture string.
++pub(super) fn base64(text: &str) -> Vec<u8> {
+     let (mut bits, mut count, mut out) = (0u32, 0, Vec::new());
+     for byte in text.bytes().filter(|&byte| byte != b'=') {
+         let value = match byte { b'A'..=b'Z' => byte - b'A', b'a'..=b'z' => byte - b'a' + 26, b'0'..=b'9' => byte - b'0' + 52, b'+' => 62, _ => 63 };
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🧫️fixtures/generate.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🧫️fixtures/generate.ts
+@@ -43,6 +43,7 @@
+   srgb: rgb(srgb, srgbCurve),
+   lut: profile("RGB ", []),
+   cmyk: profile("CMYK", []),
++  labSpace: profile("Lab ", []),
+ };
+ 
+ const width = 16, height = 8;
+@@ -124,7 +125,10 @@
+ damaged.set([0, 0, 0, 0], 36);
+ const refused = [
+   { name: "lut", file: base64(png(width, height, 8, 2, colourRows(width), profiles.lut)), code: "raster.import.profile-unsupported" },
+-  { name: "cmyk", file: base64(png(width, height, 8, 2, colourRows(width), profiles.cmyk)), code: "raster.import.profile-unsupported" },
++  { name: "cmyk", file: base64(png(width, height, 8, 2, colourRows(width), profiles.cmyk)), code: "raster.import.colour-cmyk" },
++  { name: "lab", file: base64(png(width, height, 8, 2, colourRows(width), profiles.labSpace)), code: "raster.import.colour-lab" },
++  { name: "jpeg-cmyk", file: base64(await sharp(colour, { raw: { width, height, channels: 3 } }).toColourspace("cmyk").jpeg().toBuffer()), code: "raster.import.colour-cmyk" },
++  { name: "tiff-lab", file: base64(tiff(width, height, 8, 8, 3, [...colour], { little: true })), code: "raster.import.colour-lab" },
+   { name: "grey-profile-on-colour", file: base64(png(width, height, 8, 2, colourRows(width), profiles.grey18)), code: "raster.import.profile-unsupported" },
+   { name: "damaged", file: base64(png(width, height, 8, 2, colourRows(width), damaged)), code: "raster.import.profile-damaged" },
+ ];
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1 +1 @@
+-{"width":16,"height":8,"converted":[{"name":"png-p3","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA6WlDQ1BwAAB4nGNgYJJgYGBgYHJgYMjNKykKcndSiIiMUmBAAonJxQUMeMG3awyMIPqyLgPpgDMltTiZgYHhAwMDQ2pyQVEJAwNjBAMDA295SQGIncHAwCBSFBEZxcDAWANip0PYE0DsJAh7CVhNSJAzAwPjDgYGBoV0CPsGiJ0EYf8AsaF2gQB3cWpuZr5CSWpxCQPVQUlqBdjUvPy8VBCNCFNEWCHEmu8xMNju/////w6EmNdBBoaNJgwMXLsQYhoWDAyCvAwMJ3YXJBYlgoWYQZGXlsbA8Gk5AwNvJAOD8AUGBq5oSuUBQEZJ3KouK74AAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg==","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,45,0,0,255,106,0,0,255,141,0,0,255,197,0,32,255,252,0,21,255,255,0,12,255,85,0,41,255,0,0,100,255,45,0,100,255,106,0,100,255,141,0,99,255,197,0,131,255,252,0,130,255,255,0,128,255,85,0,133,255,0,41,0,255,40,40,0,255,104,35,0,255,139,30,36,255,196,10,30,255,251,0,18,255,255,0,6,255,83,38,99,255,0,41,100,255,40,40,100,255,104,35,99,255,139,30,132,255,196,10,131,255,251,0,129,255,255,0,128,255,83,38,187,255,0,98,0,255,0,98,0,255,96,96,28,255,134,94,25,255,193,90,16,255,248,84,0,255,255,80,89,255,72,97,96,255,0,98,97,255,0,98,97,255,96,96,131,255,134,94,130,255,193,90,129,255,248,84,127,255,255,80,183,255,72,97,186,255,0,130,0,255,0,130,18,255,87,129,13,255,128,128,7,255,189,125,0,255,246,121,87,255,255,119,85,255,58,130,93,255,0,130,94,255,0,130,129,255,87,129,129,255,128,128,128,255,189,125,127,255,246,121,182,255,255,119,181,255,58,130,185,255,0,183,0,255,0,183,0,255,57,182,0,255,112,182,0,255,180,180,82,255,239,177,78,255,255,176,76,255,0,183,85,255,0,183,124,255,0,183,124,255,57,182,123,255,112,182,123,255,180,180,180,255,239,177,179,255,255,176,178,255,0,183,181,255,0,234,0,255,0,234,0,255,0,234,0,255,83,233,70,255,166,232,68,255,230,230,64,255,255,229,61,255,0,234,116,255,0,234,116,255,0,234,116,255,0,234,115,255,83,233,176,255,166,232,175,255,230,230,174,255,255,229,173,255,0,234,232,255,0,255,0,255,0,255,0,255,0,255,62,255,56,255,60,255,156,255,57,255,224,255,52,255,255,255,104,255,0,255,110,255,0,255,111,255,0,255,111,255,0,255,173,255,56,255,173,255,156,255,172,255,224,255,171,255,255,255,227,255,0,255,230,255,0,79,36,255,24,78,98,255,100,76,97,255,136,74,97,255,194,68,95,255,250,59,128,255,255,53,127,255,77,77,132,255,0,79,132,255,24,78,187,255,100,76,186,255,136,74,186,255,194,68,185,255,250,59,237,255,255,53,237,255,77,77,239,255],"tolerance":2},{"name":"png-table","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAJJ2lDQ1BwAAB4nO2YaTDVbR/Hr//ZnNU5OPbs+y77iex7OBxky1L2ZDsIIaKUiKiQPXuyRUpIlpKICCXlVglpdYcsFfeoZ6bn1TPzzDzvnvN98/vMb665rpnr1Xc+AHC/BAAAmC4AgUHhdJqJvqCjk7Mg+Lcc9AwLAf8x354CaGeOyYH/Phgv7zBPAMASAMDbM4QeDgDkCAAgRIaH7LAfAIBMd3RyBgCK3WHf33x+hw/95vJfZ+xoBgBArQCg8b6/GHNvhw/9YpaRHf7XWzvBhXkH+gcLhnuHhYP/ecK9o37dGhQc5L0z//zpn7/6sytgB4BaDgBi689OJQOAEnkAiDl/duJKAJDkAegs8oygH/29Q/weEIABOEACFEADHCAAEmADHIAb8AEhIAakgDxQAupAC+gBE2ABaMARuAFvEADoIBokgDMgA+SAYlAFGsAt0AX6wSiYArPgE/gGAQgLkSF+SApShrQhM8gOcocOQ0ehRCgdyoMqoSaoExqEJqE56Cu0DSPAeGCSMDWYIYwG84AFw+JgabB8WA2sDfYQNgl7B1uHo+FccEk4BW4Gd4YHwGPh5+BF8EZ4N3wMPgdfQ2AQvAh5hB7CFuGDiEakIUoQzYgHiCnEZyQMyYGUQeog7ZB+yDhkFrIK2YF8glxA/kSxoaRQOih7VAAqEZWLakD1oaZRK0x4JhEmTSYa02GmRKY8piamQaZZph9odrQc2hjtgY5GZ6Fr0X3oGfQGhg0jjzHFHMLEYXIxzZghzCIWgRXAamL3Y+nYdGwNtg/7BruN48Vp4OxxdFwGrhb3ELeAR+CF8bp4N3wsPg/fin+GXyWQCcoEGiGUcJ7QQHhM+MzMzCzPbMkcxJzOXM88zPyFSCIqEm2IdOJFYgvxKXGdxEPSJLmS4klXSPdI8ywYFhkWK5ZQlosst1imWLZYhViNWP1Y01gbWcdZN9j42PTYfNhS2RrYxtk2yAJkQ7I/OYN8gzzFDtjF2S3Yw9gvs99ln+cgcKhwOHMkclzlGOFY4xTgNOEM4szm7ORc4CJyqXN5cJ3hus41xQ3nluW25z7OXc09yv2dR4yHyhPNU8YzxLPGK8xrwRvJW8o7xLu+S2SX1a5juyp2je76ySfJZ8eXwFfH95wfya/E786fyt/KPyfAKqArECiQJ9Av8E1QRNBGMF6wTvClEFaIIuQrlC10X2hFWESYJnxCuFH4lQhRREckWKRY5LHItqiCqIfoedFu0a9iwmK2YifFbootiHOJm4vHiNeJz0iwSBhIREhUSUxJ4iV1JOmSFZLPpHBS2lKhUuVSk9I4aR3pMOkq6RcyRBkDmSiZWpnXshyy5rLxsjdk38sJyNnJnZW7K7cqLyN/UD5HfkgBrkBRCFGoVJhWJCvuU0xUvK24tFtit/vu7N3DSiglbaWjSvVK88r8yg7KGcr9KkCFokJXuabyVpVf1UE1U3VADaGmrRal1qT2UV1c3UM9X31Cg6SxTyNZo1vjB0WdQqfUUxb3iO3x2FOwZ1KTrGmteU7zoRZSS18rXqtDa32v6t6wvY17P2lLa/tpV2rP6gjpuOsU6rzQ5dF11M3WndAj69H0MvVG9In6VP10/SEDgoGlQZrBI0O8oYVhmuGQEcHI0ijd6LEx0djaONP4iQmbib1JtsmkKbepi2mh6YyZkJmnWYXZgrm0+RHzBvOv+1T3Re1r37dloWdx0qLfEmdJtbxg+cyK18rdqsxqgSpLDaG2UDetta2TrPttCDa2Nrk20zQRmj+tnrZiu8c2wbbPDm9na3fZ7pW9uH2g/Q377/v196fsH3HgcnB3qHL47KjmeNyxz4nZab9TsdOCs4JzlHO3C8aF5pLv8vaA/IHIA12uWFdb10LXBbfdbjFu992J7k7u5e6fPSgeSR7DB7kPeh1sOLh5yPhQ5qFpT0nPcM8uL7yXo1e515K3lneK94SPsE+QT7sv2tfet9T3i99ev7N+k/5i/mH+3YeJh10PXzu8EWASkB3w9ojykRNHRgIFAoMC7wThgw4EXQvaDDYPzgteDKGEpIQ8D5UOPRY6QOelB9A7wghhrmH14SDcJrw0fDnCKCI74t3RPUfTjk5HKkYmRo5HiUdFRw1G80eHRvce4zjmf+xODCnGM+ZmLDbWLfZ6HDLOKa7uOHTc/njN8a14WnxV/I8Em4SKhM0T1BMVJzYTqYkViZtJ1kmVST9O0k5Wn9w6ZXeqJhlKdkiuP4087XK66QzmjMeZ1hRiik9K51n2s4Fn76fypUakDqWJpcWlPT0nf+70uZl0jfTM9PcZBhkFGavnqeerM2GZLpktWcQs/6zeC3wXIi+MXpS9mHzx9SXNS9mX/s62yK7KgeW45tzOJeeG5A5elricdHkmTzMvJ285n5pfW4Au8C7oKeQvjCmcLFItyipaKrYsrilBl/iU9F4RuhJ/ZbpUs/Ry6XrZ/rKWcrZyevlohUJFesWnSsvK2ipcVUDVQLV0dUr14lWzq1drMDX+NQPXpK+lXvtQa1FbW0eoC6p7XK9Yn1W/3GDXcLORszG68cX1vdeLm6Amz6b7zZLNZ5s/3aDeaGphb4lqeXFT++aVW4hbfrcGWxVas1q/3Xa+3dkm3Jbc9r6d2t7cwdUR2/H6jvGdmk5iZ0Tn1F2du+Vd2K7groluze6SHlTPkZ4nvZTe4nvIe0fuPblPuV/Sh+oL7Bt/oPmgrB/bH9r//KHuw+oB0kDUwKtB08HGR1yPEh4tDtkMtQ0LD6cOrzx2fdw3ojCSOwobDRideKL9pHqMdSx2bH7cerxtQnQifWLjqefT4WeUZ2WTzJPRk2+fWz9vnxKfypr6+cL/xcRL3Ze101zTJ6eX/nL96+GM2kzpK+KrmFfvXtu/7nmj8KZgFjsbOTv3lva2a05uLn8eMx85P7dgt9DzTvFd8SJhMXbxw3un9/0f1D9UfuT4eOrjyievT2OfDT43fxH+krUEW6Ivzf5t+3fvV5Wv5cvsy8nLayu+K5Or5qvt32S/Fa4R1xLWvq57rT/dMNm4vSm7WfSd9D3x++oP3x9TPy1/dm0pbVVsc2+nbW8zugCjCzC6AKMLMLoAowswugCjCzC8AMMLMLwAwwswvADDCzC8wMD/rRf4BzMAUdEgOWsaAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,63,0,0,255,135,0,0,255,170,0,0,255,224,0,54,255,255,0,54,255,255,0,54,255,112,0,54,255,0,0,118,255,63,0,118,255,135,0,118,255,170,0,118,255,224,0,149,255,255,0,149,255,255,0,149,255,112,0,149,255,0,53,0,255,53,53,0,255,131,53,0,255,168,53,53,255,222,53,53,255,255,53,53,255,255,53,53,255,107,53,117,255,0,53,117,255,53,53,117,255,131,53,117,255,168,53,149,255,222,53,149,255,255,53,149,255,255,53,149,255,107,53,197,255,0,115,0,255,0,115,0,255,115,115,48,255,157,115,48,255,215,115,48,255,255,115,48,255,255,115,115,255,86,115,115,255,0,115,115,255,0,115,115,255,115,115,148,255,157,115,148,255,215,115,148,255,255,115,148,255,255,115,196,255,86,115,196,255,0,146,0,255,0,146,44,255,99,146,44,255,146,146,44,255,208,146,44,255,255,146,114,255,255,146,114,255,61,146,114,255,0,146,114,255,0,146,146,255,99,146,146,255,146,146,146,255,208,146,146,255,255,146,195,255,255,146,195,255,61,146,195,255,0,193,32,255,0,193,32,255,47,193,32,255,121,193,32,255,193,193,110,255,249,193,110,255,255,193,110,255,0,193,110,255,0,193,144,255,0,193,144,255,47,193,144,255,121,193,144,255,193,193,193,255,249,193,193,255,255,193,193,255,0,193,193,255,0,235,5,255,0,235,5,255,0,235,5,255,77,235,106,255,173,235,106,255,235,235,106,255,255,235,106,255,0,235,141,255,0,235,141,255,0,235,141,255,0,235,141,255,77,235,191,255,173,235,191,255,235,235,191,255,255,235,191,255,0,235,235,255,0,255,0,255,0,255,0,255,0,255,103,255,18,255,103,255,159,255,103,255,226,255,103,255,255,255,139,255,0,255,139,255,0,255,139,255,0,255,139,255,0,255,190,255,18,255,190,255,159,255,190,255,226,255,190,255,255,255,234,255,0,255,234,255,0,96,50,255,12,96,116,255,122,96,116,255,161,96,116,255,218,96,116,255,255,96,148,255,255,96,148,255,96,96,148,255,0,96,148,255,12,96,196,255,122,96,196,255,161,96,196,255,218,96,196,255,255,96,239,255,255,96,239,255,96,96,239,255],"tolerance":2},{"name":"png-grey18","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAAAAADVHSBLAAAAlGlDQ1BwAAB4nGNgYAxgYGBgYHJgYMjNKylyD3KMjIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFLSmpxMgMDwxYGBobU5IKiEgYGRhkGBgbe8pICEFuHgYFBJDskyJmBgdGBgYGBD6oeBLiLU3Mz8xVKUotLyLCZAChJrQCbmpeflwqiEeGC8G9yaVEZVDkj41kGBgAITCEcx90VMgAAAJNJREFUeJwBiAB3/wAAAgQGCAoMDhASFBYYGhweACAiJCYoKiwuMDI0Njg6PD4AQEJERkhKTE5QUlRWWFpcXgBgYmRmaGpsbnBydHZ4enx+AICChIaIioyOkJKUlpianJ4AoKKkpqiqrK6wsrS2uLq8vgDAwsTGyMrMztDS1NbY2tzeAODi5Obo6uzu8PL09vj6/P417T+BTHufigAAAABJRU5ErkJggg==","decoded":[0,0,0,255,2,2,2,255,4,4,4,255,6,6,6,255,8,8,8,255,10,10,10,255,12,12,12,255,14,14,14,255,16,16,16,255,18,18,18,255,20,20,20,255,22,22,22,255,24,24,24,255,26,26,26,255,28,28,28,255,30,30,30,255,32,32,32,255,34,34,34,255,36,36,36,255,38,38,38,255,40,40,40,255,42,42,42,255,44,44,44,255,46,46,46,255,48,48,48,255,50,50,50,255,52,52,52,255,54,54,54,255,56,56,56,255,58,58,58,255,60,60,60,255,62,62,62,255,64,64,64,255,66,66,66,255,68,68,68,255,70,70,70,255,72,72,72,255,74,74,74,255,76,76,76,255,78,78,78,255,80,80,80,255,82,82,82,255,84,84,84,255,86,86,86,255,88,88,88,255,90,90,90,255,92,92,92,255,94,94,94,255,96,96,96,255,98,98,98,255,100,100,100,255,102,102,102,255,104,104,104,255,106,106,106,255,108,108,108,255,110,110,110,255,112,112,112,255,114,114,114,255,116,116,116,255,118,118,118,255,120,120,120,255,122,122,122,255,124,124,124,255,126,126,126,255,128,128,128,255,130,130,130,255,132,132,132,255,134,134,134,255,136,136,136,255,138,138,138,255,140,140,140,255,142,142,142,255,144,144,144,255,146,146,146,255,148,148,148,255,150,150,150,255,152,152,152,255,154,154,154,255,156,156,156,255,158,158,158,255,160,160,160,255,162,162,162,255,164,164,164,255,166,166,166,255,168,168,168,255,170,170,170,255,172,172,172,255,174,174,174,255,176,176,176,255,178,178,178,255,180,180,180,255,182,182,182,255,184,184,184,255,186,186,186,255,188,188,188,255,190,190,190,255,192,192,192,255,194,194,194,255,196,196,196,255,198,198,198,255,200,200,200,255,202,202,202,255,204,204,204,255,206,206,206,255,208,208,208,255,210,210,210,255,212,212,212,255,214,214,214,255,216,216,216,255,218,218,218,255,220,220,220,255,222,222,222,255,224,224,224,255,226,226,226,255,228,228,228,255,230,230,230,255,232,232,232,255,234,234,234,255,236,236,236,255,238,238,238,255,240,240,240,255,242,242,242,255,244,244,244,255,246,246,246,255,248,248,248,255,250,250,250,255,252,252,252,255,254,254,254,255],"rgba":[0,0,0,255,2,2,2,255,3,3,3,255,5,5,5,255,6,6,6,255,10,10,10,255,13,13,13,255,16,16,16,255,20,20,20,255,23,23,23,255,26,26,26,255,29,29,29,255,32,32,32,255,34,34,34,255,37,37,37,255,40,40,40,255,43,43,43,255,45,45,45,255,48,48,48,255,50,50,50,255,53,53,53,255,55,55,55,255,58,58,58,255,60,60,60,255,63,63,63,255,65,65,65,255,68,68,68,255,70,70,70,255,72,72,72,255,75,75,75,255,77,77,77,255,79,79,79,255,81,81,81,255,84,84,84,255,86,86,86,255,88,88,88,255,90,90,90,255,92,92,92,255,94,94,94,255,97,97,97,255,99,99,99,255,101,101,101,255,103,103,103,255,105,105,105,255,107,107,107,255,109,109,109,255,111,111,111,255,113,113,113,255,115,115,115,255,117,117,117,255,119,119,119,255,121,121,121,255,123,123,123,255,125,125,125,255,127,127,127,255,129,129,129,255,131,131,131,255,133,133,133,255,135,135,135,255,137,137,137,255,139,139,139,255,141,141,141,255,143,143,143,255,144,144,144,255,146,146,146,255,148,148,148,255,150,150,150,255,152,152,152,255,154,154,154,255,156,156,156,255,158,158,158,255,159,159,159,255,161,161,161,255,163,163,163,255,165,165,165,255,167,167,167,255,168,168,168,255,170,170,170,255,172,172,172,255,174,174,174,255,176,176,176,255,177,177,177,255,179,179,179,255,181,181,181,255,183,183,183,255,184,184,184,255,186,186,186,255,188,188,188,255,190,190,190,255,191,191,191,255,193,193,193,255,195,195,195,255,197,197,197,255,198,198,198,255,200,200,200,255,202,202,202,255,203,203,203,255,205,205,205,255,207,207,207,255,208,208,208,255,210,210,210,255,212,212,212,255,214,214,214,255,215,215,215,255,217,217,217,255,219,219,219,255,220,220,220,255,222,222,222,255,223,223,223,255,225,225,225,255,227,227,227,255,228,228,228,255,230,230,230,255,232,232,232,255,233,233,233,255,235,235,235,255,237,237,237,255,238,238,238,255,240,240,240,255,241,241,241,255,243,243,243,255,245,245,245,255,246,246,246,255,248,248,248,255,249,249,249,255,251,251,251,255,253,253,253,255,254,254,254,255],"tolerance":2},{"name":"jpeg-adobe","file":"/9j/4gEESUNDX1BST0ZJTEUAAQIAAAHoAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAAA5nVFJDAAAByAAAAA5iVFJDAAAB2AAAAA5kZXNj/+IBBElDQ19QUk9GSUxFAAICAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACcFQAAT6QAAAT+WFlaIAAAAAAAADSPAACgLgAAD5dYWVogAAAAAAAAJjIAABAuAAC+nmN1cnYAAAAAAAAAAQIzAABjdXJ2AAAAAAAAAAECMwAAY3VydgAAAAAAAAABAjMAAP/bAEMAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAf/bAEMBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAf/AABEIAAgAEAMBEQACEQEDEQH/xAAUAAEAAAAAAAAAAAAAAAAAAAAH/8QAJBAAAQIFBAIDAAAAAAAAAAAAAQIHAwUGCBEJEhMiISMmQlH/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCf/EACcRAAEDBAECBgMAAAAAAAAAAAECAwUEBgcRCBIiExUhJSYxFBhC/9oADAMBAAIRAxEAPwAytX0zbQyz9cKW+FuqgW4qlQ3OjR2YmJNM/ZE+SdYQz0R9/wAUD7Z+w165nXelp1dXjTJzzT10QlS01U2bNoMkU11GUyMkDErDMQz17oqPS/ywtKlB5p4+aKeEPNrkN+sGZEDF2Y0kYJyMklNi3Iej4rP9iPZdFw67lfzo/RHYo2saZ1osRoa4JfC3VWW4qlQCnRo4bgJNMzyRCakO2EM9U47+PCgoctZYi983SN92k67jPJz6H7ohalpqps6cQisSmvo/c5M+UrDEOx4gNJSlKzWFaO15D6USYXhBzZ5Co4v5kAxfmMawTkYHVjXGen4rP9iNQuy4ddyvTp9frRKP/9k=","decoded":[0,0,0,255,40,0,0,255,96,0,1,255,128,0,0,255,180,0,40,255,230,0,39,255,253,1,40,255,76,0,39,255,0,0,96,255,40,0,96,255,96,0,97,255,128,0,95,255,180,0,128,255,230,0,127,255,255,0,128,255,77,0,128,255,0,40,0,255,41,39,0,255,95,40,1,255,128,40,39,255,180,40,39,255,230,40,40,255,254,40,40,255,77,39,96,255,0,40,96,255,39,40,96,255,95,40,95,255,127,39,126,255,179,41,127,255,230,40,128,255,254,40,128,255,77,40,180,255,0,95,0,255,40,96,0,255,97,96,40,255,128,95,41,255,181,96,41,255,231,96,40,255,255,97,96,255,75,97,95,255,0,96,95,255,40,96,95,255,96,97,127,255,127,96,128,255,180,96,129,255,230,97,128,255,255,95,181,255,77,95,179,255,0,128,1,255,40,128,41,255,95,128,39,255,128,128,40,255,180,129,40,255,229,129,97,255,255,128,96,255,77,127,98,255,0,127,97,255,39,127,128,255,96,127,129,255,128,128,128,255,180,129,126,255,230,127,180,255,255,128,181,255,77,128,181,255,0,180,41,255,39,180,40,255,96,180,40,255,127,180,40,255,180,179,96,255,231,180,97,255,255,180,96,255,77,181,96,255,0,180,127,255,39,180,128,255,98,181,129,255,128,181,129,255,180,180,180,255,230,180,181,255,254,180,179,255,76,180,179,255,0,231,39,255,40,231,40,255,95,230,42,255,128,230,95,255,179,231,95,255,230,230,96,255,254,230,96,255,78,230,129,255,0,231,129,255,40,231,128,255,95,230,128,255,127,231,180,255,180,230,179,255,230,230,180,255,255,230,181,255,77,229,230,255,0,255,41,255,40,255,40,255,95,255,95,255,127,255,96,255,178,254,94,255,229,255,96,255,255,255,129,255,76,255,129,255,0,254,129,255,39,254,127,255,97,255,180,255,128,254,180,255,181,255,180,255,231,255,181,255,255,255,230,255,77,255,231,255,1,77,39,255,40,76,98,255,96,77,96,255,128,77,96,255,180,77,96,255,230,78,129,255,255,77,127,255,77,77,127,255,0,78,127,255,40,77,181,255,95,77,179,255,128,77,180,255,180,78,180,255,230,77,230,255,255,77,230,255,77,76,229,255],"rgba":[0,0,0,255,43,0,0,255,112,0,0,255,150,0,0,255,211,0,36,255,255,0,35,255,255,0,36,255,88,0,35,255,0,0,98,255,43,0,98,255,112,0,99,255,150,0,97,255,211,0,132,255,255,0,131,255,255,0,132,255,89,0,132,255,0,35,0,255,37,34,0,255,109,35,0,255,149,35,34,255,210,35,34,255,255,35,35,255,255,35,35,255,86,34,98,255,0,35,98,255,34,35,98,255,109,35,96,255,148,34,129,255,209,36,130,255,255,35,131,255,255,35,131,255,86,35,185,255,0,95,0,255,0,96,0,255,97,96,30,255,140,95,31,255,205,96,31,255,255,96,30,255,255,97,96,255,61,97,95,255,0,96,95,255,0,96,95,255,95,97,129,255,138,96,130,255,204,96,131,255,255,97,130,255,255,95,185,255,66,95,183,255,0,129,0,255,0,129,24,255,76,129,21,255,129,129,23,255,197,130,22,255,255,130,95,255,255,129,94,255,32,128,96,255,0,128,95,255,0,128,129,255,78,128,130,255,129,129,129,255,197,130,127,255,255,128,183,255,255,129,184,255,30,129,184,255,0,181,0,255,0,181,0,255,0,181,0,255,96,181,0,255,182,180,90,255,248,181,91,255,255,181,90,255,0,182,90,255,0,181,125,255,0,181,126,255,0,182,127,255,97,182,127,255,181,181,181,255,247,181,183,255,255,181,180,255,0,181,180,255,0,232,0,255,0,232,0,255,0,231,0,255,0,231,82,255,154,232,82,255,231,231,83,255,255,231,83,255,0,231,123,255,0,232,123,255,0,232,122,255,0,231,122,255,0,232,179,255,156,231,178,255,231,231,179,255,255,231,180,255,0,230,231,255,0,255,0,255,0,255,0,255,0,255,78,255,0,255,79,255,134,254,77,255,219,255,79,255,255,255,121,255,0,255,121,255,0,254,121,255,0,254,118,255,0,255,177,255,0,254,177,255,139,255,177,255,222,255,178,255,255,255,230,255,0,255,231,255,0,76,31,255,0,75,99,255,103,76,97,255,144,76,97,255,207,76,97,255,255,77,132,255,255,76,130,255,76,76,130,255,0,77,130,255,0,76,185,255,101,76,183,255,144,76,184,255,206,77,184,255,255,76,235,255,255,76,235,255,76,75,234,255],"tolerance":4},{"name":"tiff-adobe","file":"SUkqAAgAAAALAAABAwABAAAAEAAAAAEBAwABAAAACAAAAAIBAwADAAAAkgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAgAIAABUBAwABAAAAAwAAABYBAwABAAAACAAAABcBBAABAAAAgAEAAD0BAwABAAAAAQAAAHOHBwDoAQAAmAAAAAAAAAAIAAgACAAAAAHoAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAAA5nVFJDAAAByAAAAA5iVFJDAAAB2AAAAA5kZXNjAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACcFQAAT6QAAAT+WFlaIAAAAAAAADSPAACgLgAAD5dYWVogAAAAAAAAJjIAABAuAAC+nmN1cnYAAAAAAAAAAQIzAABjdXJ2AAAAAAAAAAECMwAAY3VydgAAAAAAAAABAjMAAAAAACgAAGAAAIAAALQAKOYAKP8AKE0AKAAAYCgAYGAAYIAAYLQAgOYAgP8AgE0AgAAoACgoAGAoAIAoKLQoKOYoKP8oKE0oYAAoYCgoYGAoYIAogLQogOYogP8ogE0otABgAChgAGBgKIBgKLRgKOZgKP9gYE1gYABgYChgYGBggIBggLRggOZggP9gtE1gtACAACiAKGCAKICAKLSAKOaAYP+AYE2AYACAYCiAgGCAgICAgLSAgOaAtP+AtE2AtAC0KCi0KGC0KIC0KLS0YOa0YP+0YE20YAC0gCi0gGC0gIC0gLS0tOa0tP+0tE20tADmKCjmKGDmKIDmYLTmYObmYP/mYE3mgADmgCjmgGDmgIDmtLTmtObmtP/mtE3m5gD/KCj/KGD/YID/YLT/YOb/YP//gE3/gAD/gCj/gGD/tID/tLT/tOb/tP//5k3/5gBNKChNYGBNYIBNYLRNYOZNgP9NgE1NgABNgChNtGBNtIBNtLRNtOZN5v9N5k1N5g==","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,43,0,0,255,112,0,0,255,150,0,0,255,211,0,36,255,255,0,36,255,255,0,36,255,89,0,36,255,0,0,98,255,43,0,98,255,112,0,98,255,150,0,98,255,211,0,132,255,255,0,132,255,255,0,132,255,89,0,132,255,0,35,0,255,35,35,0,255,110,35,0,255,149,35,35,255,210,35,35,255,255,35,35,255,255,35,35,255,86,35,98,255,0,35,98,255,35,35,98,255,110,35,98,255,149,35,131,255,210,35,131,255,255,35,131,255,255,35,131,255,86,35,185,255,0,96,0,255,0,96,0,255,96,96,30,255,140,96,30,255,204,96,30,255,255,96,30,255,255,96,96,255,66,96,96,255,0,96,96,255,0,96,96,255,96,96,130,255,140,96,130,255,204,96,130,255,255,96,130,255,255,96,184,255,66,96,184,255,0,129,0,255,0,129,23,255,78,129,23,255,129,129,23,255,198,129,23,255,255,129,94,255,255,129,94,255,30,129,94,255,0,129,94,255,0,129,129,255,78,129,129,255,129,129,129,255,198,129,129,255,255,129,183,255,255,129,183,255,30,129,183,255,0,181,0,255,0,181,0,255,0,181,0,255,98,181,0,255,181,181,90,255,247,181,90,255,255,181,90,255,0,181,90,255,0,181,126,255,0,181,126,255,0,181,126,255,98,181,126,255,181,181,181,255,247,181,181,255,255,181,181,255,0,181,181,255,0,231,0,255,0,231,0,255,0,231,0,255,0,231,83,255,156,231,83,255,231,231,83,255,255,231,83,255,0,231,122,255,0,231,122,255,0,231,122,255,0,231,122,255,0,231,179,255,156,231,179,255,231,231,179,255,255,231,179,255,0,231,231,255,0,255,0,255,0,255,0,255,0,255,79,255,0,255,79,255,137,255,79,255,220,255,79,255,255,255,120,255,0,255,120,255,0,255,120,255,0,255,120,255,0,255,177,255,0,255,177,255,137,255,177,255,220,255,177,255,255,255,230,255,0,255,230,255,0,76,32,255,0,76,97,255,103,76,97,255,144,76,97,255,207,76,97,255,255,76,131,255,255,76,131,255,76,76,131,255,0,76,131,255,0,76,184,255,103,76,184,255,144,76,184,255,207,76,184,255,255,76,235,255,255,76,235,255,76,76,235,255],"tolerance":2},{"name":"webp-p3","file":"UklGRqYCAABXRUJQVlA4WAoAAAAgAAAADwAABwAASUNDUBgCAAAAAAIYAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAACBnVFJDAAAB2AAAACBiVFJDAAAB+AAAACBkZXNjAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACD3gAAPb////+4WFlaIAAAAAAAAErBAACxNAAACrpYWVogAAAAAAAAKDgAABENAADIu3BhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbcGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltwYXJhAAAAAAADAAAAAmZmAADypwAADVkAABPQAAAKW1ZQOExoAAAALw/AAQC5MkT0P3YR0f8Am0aSHBWNyy682P6jeP547FBQE8lqtTboKKnJV0XMxiCTSJIkpZSFg/f3j74TcPDY2YgPNEBxSWZogsefd2CmO2gABC/AZAEkPoB6kvBUEkyRoJOQCwn/RQI=","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,45,0,0,255,106,0,0,255,141,0,0,255,197,0,32,255,252,0,21,255,255,0,12,255,85,0,41,255,0,0,100,255,45,0,100,255,106,0,100,255,141,0,99,255,197,0,131,255,252,0,130,255,255,0,128,255,85,0,133,255,0,41,0,255,40,40,0,255,104,35,0,255,139,30,36,255,196,10,30,255,251,0,18,255,255,0,6,255,83,38,99,255,0,41,100,255,40,40,100,255,104,35,99,255,139,30,132,255,196,10,131,255,251,0,129,255,255,0,128,255,83,38,187,255,0,98,0,255,0,98,0,255,96,96,28,255,134,94,25,255,193,90,16,255,248,84,0,255,255,80,89,255,72,97,96,255,0,98,97,255,0,98,97,255,96,96,131,255,134,94,130,255,193,90,129,255,248,84,127,255,255,80,183,255,72,97,186,255,0,130,0,255,0,130,18,255,87,129,13,255,128,128,7,255,189,125,0,255,246,121,87,255,255,119,85,255,58,130,93,255,0,130,94,255,0,130,129,255,87,129,129,255,128,128,128,255,189,125,127,255,246,121,182,255,255,119,181,255,58,130,185,255,0,183,0,255,0,183,0,255,57,182,0,255,112,182,0,255,180,180,82,255,239,177,78,255,255,176,76,255,0,183,85,255,0,183,124,255,0,183,124,255,57,182,123,255,112,182,123,255,180,180,180,255,239,177,179,255,255,176,178,255,0,183,181,255,0,234,0,255,0,234,0,255,0,234,0,255,83,233,70,255,166,232,68,255,230,230,64,255,255,229,61,255,0,234,116,255,0,234,116,255,0,234,116,255,0,234,115,255,83,233,176,255,166,232,175,255,230,230,174,255,255,229,173,255,0,234,232,255,0,255,0,255,0,255,0,255,0,255,62,255,56,255,60,255,156,255,57,255,224,255,52,255,255,255,104,255,0,255,110,255,0,255,111,255,0,255,111,255,0,255,173,255,56,255,173,255,156,255,172,255,224,255,171,255,255,255,227,255,0,255,230,255,0,79,36,255,24,78,98,255,100,76,97,255,136,74,97,255,194,68,95,255,250,59,128,255,255,53,127,255,77,77,132,255,0,79,132,255,24,78,187,255,100,76,186,255,136,74,186,255,194,68,185,255,250,59,237,255,255,53,237,255,77,77,239,255],"tolerance":2}],"unchanged":[{"name":"png-srgb","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA42lDQ1BwAAB4nK2Rv2rCUBSHv5hJi3Sog2MG1+4dpR26i0OiUxKvfwaTkFxoB7cOHdvJBxDBN1AfQxCkQx+idBDHchLhOgliv+V8/M7lHjgHSnWAUhPGkU5bz4+O63UcTvDDLOEs+x2W1O09l1PuqSwEfgAVJqkGywWqLzoRHwK11PU6YE3EB4V/igeFz/M37dYTWGvAGRT+JR4UfhA/zhJuMjUexY5Wmebf0eo1/zWKIyXV7NTsymTxHB72YH+YLJjC6h3q3yZrzOD2DZa7xE/9PLLleP0+/C6g6sHdBirda/t/DZlH9hjQv24AAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg=="},{"name":"png-plain","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII="}],"refused":[{"name":"lut","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAe2lDQ1BwAAB4nGNgYDRhYGBgYHJgYMjNKykKcndSiIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFzSmpxMgMDwwoGBobU5IKiEgYGRgEGBgbe8pICEBvkFhGoGhDgLk7NzcxXKEktLiHDNgKgJLUCbGpefl4qiEaEBcKPANmAHHFKZMkWAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","code":"raster.import.profile-unsupported"},{"name":"cmyk","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAe2lDQ1BwAAB4nGNgYDRhYGBgYHJgYMjNKyly9o30joiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFzSmpxMgMDwwoGBobU5IKiEgYGRgEGBgbe8pICEBvkFhGoGhDgLk7NzcxXKEktLiHDNgKgJLUCbGpefl4qiEaEBcKPABneHKpEFnrvAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","code":"raster.import.profile-unsupported"},{"name":"grey-profile-on-colour","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAlGlDQ1BwAAB4nGNgYAxgYGBgYHJgYMjNKylyD3KMjIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFLSmpxMgMDwxYGBobU5IKiEgYGRhkGBgbe8pICEFuHgYFBJDskyJmBgdGBgYGBD6oeBLiLU3Mz8xVKUotLyLCZAChJrQCbmpeflwqiEeGC8G9yaVEZVDkj41kGBgAITCEcx90VMgAAALZJREFUeJwdj1ERAFEIAolDGTsQhVBkogY37/xUZl0AgIAAAwELDrx/R0iQocCFB99LEeQ7mgxZcuRRoEiJMh269OhjHpyCRIsRK066hxYlyZYjV55yylOhf44Zs9ass2Dxhd/ErjPnHCBPRXmPEzVadBHyAMqLJ2my5BKgT1ylq1StVl2N/u9q98XbrLkW2Kup/Y5Tp803Y+asxXvwLltvBY68V9P3SvW8851x5j0531Ppdde7fo/Asq37xp7vAAAAAElFTkSuQmCC","code":"raster.import.profile-unsupported"},{"name":"damaged","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA42lDQ1BwAAB4nGNgYJJgYGBgYHJgYMjNKykKcndSiIiMUmAgCXy7xsAIoi/rMpAOOFNSi5MZGBg+MDAwpCYXFJUwMDBGMDAw8JaXFIDYGQwMDCJFEZFRDAyMNSB2OoQ9AcROgrCXgNWEBDkzMDDuYGBgUEiHsG+A2EkQ9g8QG2oXCHAXp+Zm5iuUpBaXMFAdlKRWgE3Ny89LBdGIMEWEFUKs+R4Dg+3+////70CIeR1kYNhowsDAtQshpmHBwCDIy8BwYndBYlEiWIgZFHlpaQwMn5YzMPBGMjAIX2Bg4IqmVB4ACIZINQTy8YsAAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg==","code":"raster.import.profile-damaged"}],"deepWidth":10,"deepHeight":4,"deep":[{"name":"png-grey16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAAAAADCwy1SAAAANUlEQVR4nE3MQQqAQBADwc7HTcaHTxZBwXtRABEad7eLqYKa1MBIukOvFvxzYhSV1z3F53wAZnohceGKY3kAAAAASUVORK5CYII=","rgba":[0,0,0,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,0,0,0,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255]},{"name":"png-grey-alpha16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAQAAABNoboFAAAARUlEQVR4nG3OQQrAMAzEQO3HY7sP95ZASnzofRACSKEKd7sJrJQzHUBJehIvG2IwUYPtwMeCXRhsFy6r8GHmFC7D62/nBXp0Q2LlaC+VAAAAAElFTkSuQmCC","rgba":[0,0,0,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1,2,2,2,128,255,255,255,0,1,1,1,1,2,2,2,128,254,254,254,255,0,0,0,1,1,1,1,127,254,254,254,255,0,0,0,1,1,1,1,2,128,128,128,255,0,0,0,0,1,1,1,2,128,128,128,254,255,255,255,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1,2,2,2,128,255,255,255,0,0,0,0,1,1,1,1,127,254,254,254,255,0,0,0,1,1,1,1,2,128,128,128,255,0,0,0,1,1,1,1,2,128,128,128,254,0,0,0,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1]},{"name":"png-rgb16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAIAAABoyuXZAAAAS0lEQVR4nI3OQQ6AMAwDwfXHm4SH1yhSgR449D5aGyCFKjynJ4GVcqYDKElX4mETmxLVisU68LIObKwDn6rwo1g7H8Pj+M3fndM3NwpWZVdoBGz0AAAAAElFTkSuQmCC","rgba":[0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,255,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,0,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,0,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,1,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,2,128,254,255,255,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255]},{"name":"png-rgba16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAYAAADnqHKOAAAATUlEQVR4nKXOQQ7AIAwDwfXHSdKHxxVSKzhw4z6yFyCFKtztJrBSznQAJelJPGxiU6I2lWIp5sDG5sBiFf7Yf7MUHqcYrmoOMdzUnGJeEz+GyfloipAAAAAASUVORK5CYII=","rgba":[0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255]},{"name":"tiff-rgb16-le","file":"SUkqAAgAAAAKAAABAwABAAAACgAAAAEBAwABAAAABAAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBAwABAAAABAAAABcBBAABAAAA8AAAAD0BAwABAAAAAQAAAAAAAAAQABAAEAAAAIAAAAGBAf9//v7+/38A/wCAAf8BgIB//wAAgQABAYIBAIB+////fwAAAYEB/3/+/v7/AQCBAIAB/wGAgH//AACAAAABggEAgH7///9/AP8AgAH/f/7+/v8BAIEAAQGCAYCAf/8AAIAAAAGBAf9/fv///38A/wCAAf8BgID+/wEAgQABAYIBAIB+/wAAgAAAAYEB/3/+/v7/fwD/AIAB/wGAgH//AACBAAEBggEAgH7///9/AAABgQH/f/7+/v8BAIEAgAH/AYCAf/8AAIAAAAGCAQCAfv///38A/wCAAf9//v7+/wEAgQABAYIBgIA=","rgba":[0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,255,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,0,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,0,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,1,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,2,128,254,255,255,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255]},{"name":"tiff-rgba16-be","file":"TU0AKgAAAAgACwEAAAMAAAABAAoAAAEBAAMAAAABAAQAAAECAAMAAAAEAAAAkgEDAAMAAAABAAEAAAEGAAMAAAABAAIAAAERAAQAAAABAAAAmgEVAAMAAAABAAQAAAEWAAMAAAABAAQAAAEXAAQAAAABAAABQAE9AAMAAAABAAEAAAFSAAMAAAABAAIAAAAAAAAAEAAQABAAEAAAAIABAAGBf//+/v/+AH8A/wGAAf+AgP9/AAAAgQEBAYKAAP9+//8AfwEAAYF///7+//4AAQCBAYAB/4CA/38AAACAAQABgoAA/37//wB/AP8BgH///v7//gABAIEBAQGCgID/fwAAAIABAAGBf///fv//AH8A/wGAAf+AgP/+AAEAgQEBAYKAAP9+AAAAgAEAAYF///7+//4AfwD/AYAB/4CA/38AAACBAQEBgoAA/37//wB/AQABgX///v7//gABAIEBgAH/gID/fwAAAIABAAGCgAD/fv//AH8A/wGAf//+/v/+AAEAgQEBAYKAgP9/AAAAgAEAAYF///9+//8AfwD/AYAB/4CA//4AAQCBAQEBgoAA/34AAACAAQABgX///v7//gB/AP8BgAH/gID/fwAAAIEBAQGCgAD/fv//","rgba":[0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255]},{"name":"tiff-grey16-be-predictor","file":"TU0AKgAAAAgACgEAAAMAAAABAAoAAAEBAAMAAAABAAQAAAECAAMAAAABABAAAAEDAAMAAAABAAgAAAEGAAMAAAABAAEAAAERAAQAAAABAAAAhgEVAAMAAAABAAEAAAEWAAMAAAABAAQAAAEXAAQAAAABAAAANAE9AAMAAAABAAIAAAAAAAB4nC3LUQ4AIQwC0TF7bwpevKauf0zyAIyJpF6Q2asVNflLKhFq+qkP05R91fz3Uz4fjxrt","rgba":[0,0,0,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,0,0,0,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255]},{"name":"tiff-white16-le-predictor","file":"SUkqAAgAAAAKAAABAwABAAAACgAAAAEBAwABAAAABAAAAAIBAwABAAAAEAAAAAMBAwABAAAACAAAAAYBAwABAAAAAAAAABEBBAABAAAAhgAAABUBAwABAAAAAQAAABYBAwABAAAABAAAABcBBAABAAAANQAAAD0BAwABAAAAAgAAAAAAAAB4nC3LUQ4AIQwC0TF7bwpevKa6f0zyAGOC1GLl7l5RK7ySVKGYfurDNIU9av77V+YALp0a7Q==","rgba":[255,255,255,255,255,255,255,255,254,254,254,255,254,254,254,255,128,128,128,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,128,128,128,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,0,0,0,255,255,255,255,255,255,255,255,255,254,254,254,255,253,253,253,255,127,127,127,255,1,1,1,255,0,0,0,255,255,255,255,255]}]}
++{"width":16,"height":8,"converted":[{"name":"png-p3","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA6WlDQ1BwAAB4nGNgYJJgYGBgYHJgYMjNKykKcndSiIiMUmBAAonJxQUMeMG3awyMIPqyLgPpgDMltTiZgYHhAwMDQ2pyQVEJAwNjBAMDA295SQGIncHAwCBSFBEZxcDAWANip0PYE0DsJAh7CVhNSJAzAwPjDgYGBoV0CPsGiJ0EYf8AsaF2gQB3cWpuZr5CSWpxCQPVQUlqBdjUvPy8VBCNCFNEWCHEmu8xMNju/////w6EmNdBBoaNJgwMXLsQYhoWDAyCvAwMJ3YXJBYlgoWYQZGXlsbA8Gk5AwNvJAOD8AUGBq5oSuUBQEZJ3KouK74AAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg==","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,45,0,0,255,106,0,0,255,141,0,0,255,197,0,32,255,252,0,21,255,255,0,12,255,85,0,41,255,0,0,100,255,45,0,100,255,106,0,100,255,141,0,99,255,197,0,131,255,252,0,130,255,255,0,128,255,85,0,133,255,0,41,0,255,40,40,0,255,104,35,0,255,139,30,36,255,196,10,30,255,251,0,18,255,255,0,6,255,83,38,99,255,0,41,100,255,40,40,100,255,104,35,99,255,139,30,132,255,196,10,131,255,251,0,129,255,255,0,128,255,83,38,187,255,0,98,0,255,0,98,0,255,96,96,28,255,134,94,25,255,193,90,16,255,248,84,0,255,255,80,89,255,72,97,96,255,0,98,97,255,0,98,97,255,96,96,131,255,134,94,130,255,193,90,129,255,248,84,127,255,255,80,183,255,72,97,186,255,0,130,0,255,0,130,18,255,87,129,13,255,128,128,7,255,189,125,0,255,246,121,87,255,255,119,85,255,58,130,93,255,0,130,94,255,0,130,129,255,87,129,129,255,128,128,128,255,189,125,127,255,246,121,182,255,255,119,181,255,58,130,185,255,0,183,0,255,0,183,0,255,57,182,0,255,112,182,0,255,180,180,82,255,239,177,78,255,255,176,76,255,0,183,85,255,0,183,124,255,0,183,124,255,57,182,123,255,112,182,123,255,180,180,180,255,239,177,179,255,255,176,178,255,0,183,181,255,0,234,0,255,0,234,0,255,0,234,0,255,83,233,70,255,166,232,68,255,230,230,64,255,255,229,61,255,0,234,116,255,0,234,116,255,0,234,116,255,0,234,115,255,83,233,176,255,166,232,175,255,230,230,174,255,255,229,173,255,0,234,232,255,0,255,0,255,0,255,0,255,0,255,62,255,56,255,60,255,156,255,57,255,224,255,52,255,255,255,104,255,0,255,110,255,0,255,111,255,0,255,111,255,0,255,173,255,56,255,173,255,156,255,172,255,224,255,171,255,255,255,227,255,0,255,230,255,0,79,36,255,24,78,98,255,100,76,97,255,136,74,97,255,194,68,95,255,250,59,128,255,255,53,127,255,77,77,132,255,0,79,132,255,24,78,187,255,100,76,186,255,136,74,186,255,194,68,185,255,250,59,237,255,255,53,237,255,77,77,239,255],"tolerance":2},{"name":"png-table","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAJJ2lDQ1BwAAB4nO2YaTDVbR/Hr//ZnNU5OPbs+y77iex7OBxky1L2ZDsIIaKUiKiQPXuyRUpIlpKICCXlVglpdYcsFfeoZ6bn1TPzzDzvnvN98/vMb665rpnr1Xc+AHC/BAAAmC4AgUHhdJqJvqCjk7Mg+Lcc9AwLAf8x354CaGeOyYH/Phgv7zBPAMASAMDbM4QeDgDkCAAgRIaH7LAfAIBMd3RyBgCK3WHf33x+hw/95vJfZ+xoBgBArQCg8b6/GHNvhw/9YpaRHf7XWzvBhXkH+gcLhnuHhYP/ecK9o37dGhQc5L0z//zpn7/6sytgB4BaDgBi689OJQOAEnkAiDl/duJKAJDkAegs8oygH/29Q/weEIABOEACFEADHCAAEmADHIAb8AEhIAakgDxQAupAC+gBE2ABaMARuAFvEADoIBokgDMgA+SAYlAFGsAt0AX6wSiYArPgE/gGAQgLkSF+SApShrQhM8gOcocOQ0ehRCgdyoMqoSaoExqEJqE56Cu0DSPAeGCSMDWYIYwG84AFw+JgabB8WA2sDfYQNgl7B1uHo+FccEk4BW4Gd4YHwGPh5+BF8EZ4N3wMPgdfQ2AQvAh5hB7CFuGDiEakIUoQzYgHiCnEZyQMyYGUQeog7ZB+yDhkFrIK2YF8glxA/kSxoaRQOih7VAAqEZWLakD1oaZRK0x4JhEmTSYa02GmRKY8piamQaZZph9odrQc2hjtgY5GZ6Fr0X3oGfQGhg0jjzHFHMLEYXIxzZghzCIWgRXAamL3Y+nYdGwNtg/7BruN48Vp4OxxdFwGrhb3ELeAR+CF8bp4N3wsPg/fin+GXyWQCcoEGiGUcJ7QQHhM+MzMzCzPbMkcxJzOXM88zPyFSCIqEm2IdOJFYgvxKXGdxEPSJLmS4klXSPdI8ywYFhkWK5ZQlosst1imWLZYhViNWP1Y01gbWcdZN9j42PTYfNhS2RrYxtk2yAJkQ7I/OYN8gzzFDtjF2S3Yw9gvs99ln+cgcKhwOHMkclzlGOFY4xTgNOEM4szm7ORc4CJyqXN5cJ3hus41xQ3nluW25z7OXc09yv2dR4yHyhPNU8YzxLPGK8xrwRvJW8o7xLu+S2SX1a5juyp2je76ySfJZ8eXwFfH95wfya/E786fyt/KPyfAKqArECiQJ9Av8E1QRNBGMF6wTvClEFaIIuQrlC10X2hFWESYJnxCuFH4lQhRREckWKRY5LHItqiCqIfoedFu0a9iwmK2YifFbootiHOJm4vHiNeJz0iwSBhIREhUSUxJ4iV1JOmSFZLPpHBS2lKhUuVSk9I4aR3pMOkq6RcyRBkDmSiZWpnXshyy5rLxsjdk38sJyNnJnZW7K7cqLyN/UD5HfkgBrkBRCFGoVJhWJCvuU0xUvK24tFtit/vu7N3DSiglbaWjSvVK88r8yg7KGcr9KkCFokJXuabyVpVf1UE1U3VADaGmrRal1qT2UV1c3UM9X31Cg6SxTyNZo1vjB0WdQqfUUxb3iO3x2FOwZ1KTrGmteU7zoRZSS18rXqtDa32v6t6wvY17P2lLa/tpV2rP6gjpuOsU6rzQ5dF11M3WndAj69H0MvVG9In6VP10/SEDgoGlQZrBI0O8oYVhmuGQEcHI0ijd6LEx0djaONP4iQmbib1JtsmkKbepi2mh6YyZkJmnWYXZgrm0+RHzBvOv+1T3Re1r37dloWdx0qLfEmdJtbxg+cyK18rdqsxqgSpLDaG2UDetta2TrPttCDa2Nrk20zQRmj+tnrZiu8c2wbbPDm9na3fZ7pW9uH2g/Q377/v196fsH3HgcnB3qHL47KjmeNyxz4nZab9TsdOCs4JzlHO3C8aF5pLv8vaA/IHIA12uWFdb10LXBbfdbjFu992J7k7u5e6fPSgeSR7DB7kPeh1sOLh5yPhQ5qFpT0nPcM8uL7yXo1e515K3lneK94SPsE+QT7sv2tfet9T3i99ev7N+k/5i/mH+3YeJh10PXzu8EWASkB3w9ojykRNHRgIFAoMC7wThgw4EXQvaDDYPzgteDKGEpIQ8D5UOPRY6QOelB9A7wghhrmH14SDcJrw0fDnCKCI74t3RPUfTjk5HKkYmRo5HiUdFRw1G80eHRvce4zjmf+xODCnGM+ZmLDbWLfZ6HDLOKa7uOHTc/njN8a14WnxV/I8Em4SKhM0T1BMVJzYTqYkViZtJ1kmVST9O0k5Wn9w6ZXeqJhlKdkiuP4087XK66QzmjMeZ1hRiik9K51n2s4Fn76fypUakDqWJpcWlPT0nf+70uZl0jfTM9PcZBhkFGavnqeerM2GZLpktWcQs/6zeC3wXIi+MXpS9mHzx9SXNS9mX/s62yK7KgeW45tzOJeeG5A5elricdHkmTzMvJ285n5pfW4Au8C7oKeQvjCmcLFItyipaKrYsrilBl/iU9F4RuhJ/ZbpUs/Ry6XrZ/rKWcrZyevlohUJFesWnSsvK2ipcVUDVQLV0dUr14lWzq1drMDX+NQPXpK+lXvtQa1FbW0eoC6p7XK9Yn1W/3GDXcLORszG68cX1vdeLm6Amz6b7zZLNZ5s/3aDeaGphb4lqeXFT++aVW4hbfrcGWxVas1q/3Xa+3dkm3Jbc9r6d2t7cwdUR2/H6jvGdmk5iZ0Tn1F2du+Vd2K7groluze6SHlTPkZ4nvZTe4nvIe0fuPblPuV/Sh+oL7Bt/oPmgrB/bH9r//KHuw+oB0kDUwKtB08HGR1yPEh4tDtkMtQ0LD6cOrzx2fdw3ojCSOwobDRideKL9pHqMdSx2bH7cerxtQnQifWLjqefT4WeUZ2WTzJPRk2+fWz9vnxKfypr6+cL/xcRL3Ze101zTJ6eX/nL96+GM2kzpK+KrmFfvXtu/7nmj8KZgFjsbOTv3lva2a05uLn8eMx85P7dgt9DzTvFd8SJhMXbxw3un9/0f1D9UfuT4eOrjyievT2OfDT43fxH+krUEW6Ivzf5t+3fvV5Wv5cvsy8nLayu+K5Or5qvt32S/Fa4R1xLWvq57rT/dMNm4vSm7WfSd9D3x++oP3x9TPy1/dm0pbVVsc2+nbW8zugCjCzC6AKMLMLoAowswugCjCzC8AMMLMLwAwwswvADDCzC8wMD/rRf4BzMAUdEgOWsaAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,63,0,0,255,135,0,0,255,170,0,0,255,224,0,54,255,255,0,54,255,255,0,54,255,112,0,54,255,0,0,118,255,63,0,118,255,135,0,118,255,170,0,118,255,224,0,149,255,255,0,149,255,255,0,149,255,112,0,149,255,0,53,0,255,53,53,0,255,131,53,0,255,168,53,53,255,222,53,53,255,255,53,53,255,255,53,53,255,107,53,117,255,0,53,117,255,53,53,117,255,131,53,117,255,168,53,149,255,222,53,149,255,255,53,149,255,255,53,149,255,107,53,197,255,0,115,0,255,0,115,0,255,115,115,48,255,157,115,48,255,215,115,48,255,255,115,48,255,255,115,115,255,86,115,115,255,0,115,115,255,0,115,115,255,115,115,148,255,157,115,148,255,215,115,148,255,255,115,148,255,255,115,196,255,86,115,196,255,0,146,0,255,0,146,44,255,99,146,44,255,146,146,44,255,208,146,44,255,255,146,114,255,255,146,114,255,61,146,114,255,0,146,114,255,0,146,146,255,99,146,146,255,146,146,146,255,208,146,146,255,255,146,195,255,255,146,195,255,61,146,195,255,0,193,32,255,0,193,32,255,47,193,32,255,121,193,32,255,193,193,110,255,249,193,110,255,255,193,110,255,0,193,110,255,0,193,144,255,0,193,144,255,47,193,144,255,121,193,144,255,193,193,193,255,249,193,193,255,255,193,193,255,0,193,193,255,0,235,5,255,0,235,5,255,0,235,5,255,77,235,106,255,173,235,106,255,235,235,106,255,255,235,106,255,0,235,141,255,0,235,141,255,0,235,141,255,0,235,141,255,77,235,191,255,173,235,191,255,235,235,191,255,255,235,191,255,0,235,235,255,0,255,0,255,0,255,0,255,0,255,103,255,18,255,103,255,159,255,103,255,226,255,103,255,255,255,139,255,0,255,139,255,0,255,139,255,0,255,139,255,0,255,190,255,18,255,190,255,159,255,190,255,226,255,190,255,255,255,234,255,0,255,234,255,0,96,50,255,12,96,116,255,122,96,116,255,161,96,116,255,218,96,116,255,255,96,148,255,255,96,148,255,96,96,148,255,0,96,148,255,12,96,196,255,122,96,196,255,161,96,196,255,218,96,196,255,255,96,239,255,255,96,239,255,96,96,239,255],"tolerance":2},{"name":"png-grey18","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAAAAADVHSBLAAAAlGlDQ1BwAAB4nGNgYAxgYGBgYHJgYMjNKylyD3KMjIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFLSmpxMgMDwxYGBobU5IKiEgYGRhkGBgbe8pICEFuHgYFBJDskyJmBgdGBgYGBD6oeBLiLU3Mz8xVKUotLyLCZAChJrQCbmpeflwqiEeGC8G9yaVEZVDkj41kGBgAITCEcx90VMgAAAJNJREFUeJwBiAB3/wAAAgQGCAoMDhASFBYYGhweACAiJCYoKiwuMDI0Njg6PD4AQEJERkhKTE5QUlRWWFpcXgBgYmRmaGpsbnBydHZ4enx+AICChIaIioyOkJKUlpianJ4AoKKkpqiqrK6wsrS2uLq8vgDAwsTGyMrMztDS1NbY2tzeAODi5Obo6uzu8PL09vj6/P417T+BTHufigAAAABJRU5ErkJggg==","decoded":[0,0,0,255,2,2,2,255,4,4,4,255,6,6,6,255,8,8,8,255,10,10,10,255,12,12,12,255,14,14,14,255,16,16,16,255,18,18,18,255,20,20,20,255,22,22,22,255,24,24,24,255,26,26,26,255,28,28,28,255,30,30,30,255,32,32,32,255,34,34,34,255,36,36,36,255,38,38,38,255,40,40,40,255,42,42,42,255,44,44,44,255,46,46,46,255,48,48,48,255,50,50,50,255,52,52,52,255,54,54,54,255,56,56,56,255,58,58,58,255,60,60,60,255,62,62,62,255,64,64,64,255,66,66,66,255,68,68,68,255,70,70,70,255,72,72,72,255,74,74,74,255,76,76,76,255,78,78,78,255,80,80,80,255,82,82,82,255,84,84,84,255,86,86,86,255,88,88,88,255,90,90,90,255,92,92,92,255,94,94,94,255,96,96,96,255,98,98,98,255,100,100,100,255,102,102,102,255,104,104,104,255,106,106,106,255,108,108,108,255,110,110,110,255,112,112,112,255,114,114,114,255,116,116,116,255,118,118,118,255,120,120,120,255,122,122,122,255,124,124,124,255,126,126,126,255,128,128,128,255,130,130,130,255,132,132,132,255,134,134,134,255,136,136,136,255,138,138,138,255,140,140,140,255,142,142,142,255,144,144,144,255,146,146,146,255,148,148,148,255,150,150,150,255,152,152,152,255,154,154,154,255,156,156,156,255,158,158,158,255,160,160,160,255,162,162,162,255,164,164,164,255,166,166,166,255,168,168,168,255,170,170,170,255,172,172,172,255,174,174,174,255,176,176,176,255,178,178,178,255,180,180,180,255,182,182,182,255,184,184,184,255,186,186,186,255,188,188,188,255,190,190,190,255,192,192,192,255,194,194,194,255,196,196,196,255,198,198,198,255,200,200,200,255,202,202,202,255,204,204,204,255,206,206,206,255,208,208,208,255,210,210,210,255,212,212,212,255,214,214,214,255,216,216,216,255,218,218,218,255,220,220,220,255,222,222,222,255,224,224,224,255,226,226,226,255,228,228,228,255,230,230,230,255,232,232,232,255,234,234,234,255,236,236,236,255,238,238,238,255,240,240,240,255,242,242,242,255,244,244,244,255,246,246,246,255,248,248,248,255,250,250,250,255,252,252,252,255,254,254,254,255],"rgba":[0,0,0,255,2,2,2,255,3,3,3,255,5,5,5,255,6,6,6,255,10,10,10,255,13,13,13,255,16,16,16,255,20,20,20,255,23,23,23,255,26,26,26,255,29,29,29,255,32,32,32,255,34,34,34,255,37,37,37,255,40,40,40,255,43,43,43,255,45,45,45,255,48,48,48,255,50,50,50,255,53,53,53,255,55,55,55,255,58,58,58,255,60,60,60,255,63,63,63,255,65,65,65,255,68,68,68,255,70,70,70,255,72,72,72,255,75,75,75,255,77,77,77,255,79,79,79,255,81,81,81,255,84,84,84,255,86,86,86,255,88,88,88,255,90,90,90,255,92,92,92,255,94,94,94,255,97,97,97,255,99,99,99,255,101,101,101,255,103,103,103,255,105,105,105,255,107,107,107,255,109,109,109,255,111,111,111,255,113,113,113,255,115,115,115,255,117,117,117,255,119,119,119,255,121,121,121,255,123,123,123,255,125,125,125,255,127,127,127,255,129,129,129,255,131,131,131,255,133,133,133,255,135,135,135,255,137,137,137,255,139,139,139,255,141,141,141,255,143,143,143,255,144,144,144,255,146,146,146,255,148,148,148,255,150,150,150,255,152,152,152,255,154,154,154,255,156,156,156,255,158,158,158,255,159,159,159,255,161,161,161,255,163,163,163,255,165,165,165,255,167,167,167,255,168,168,168,255,170,170,170,255,172,172,172,255,174,174,174,255,176,176,176,255,177,177,177,255,179,179,179,255,181,181,181,255,183,183,183,255,184,184,184,255,186,186,186,255,188,188,188,255,190,190,190,255,191,191,191,255,193,193,193,255,195,195,195,255,197,197,197,255,198,198,198,255,200,200,200,255,202,202,202,255,203,203,203,255,205,205,205,255,207,207,207,255,208,208,208,255,210,210,210,255,212,212,212,255,214,214,214,255,215,215,215,255,217,217,217,255,219,219,219,255,220,220,220,255,222,222,222,255,223,223,223,255,225,225,225,255,227,227,227,255,228,228,228,255,230,230,230,255,232,232,232,255,233,233,233,255,235,235,235,255,237,237,237,255,238,238,238,255,240,240,240,255,241,241,241,255,243,243,243,255,245,245,245,255,246,246,246,255,248,248,248,255,249,249,249,255,251,251,251,255,253,253,253,255,254,254,254,255],"tolerance":2},{"name":"jpeg-adobe","file":"/9j/4gEESUNDX1BST0ZJTEUAAQIAAAHoAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAAA5nVFJDAAAByAAAAA5iVFJDAAAB2AAAAA5kZXNj/+IBBElDQ19QUk9GSUxFAAICAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACcFQAAT6QAAAT+WFlaIAAAAAAAADSPAACgLgAAD5dYWVogAAAAAAAAJjIAABAuAAC+nmN1cnYAAAAAAAAAAQIzAABjdXJ2AAAAAAAAAAECMwAAY3VydgAAAAAAAAABAjMAAP/bAEMAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAf/bAEMBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAf/AABEIAAgAEAMBEQACEQEDEQH/xAAUAAEAAAAAAAAAAAAAAAAAAAAH/8QAJBAAAQIFBAIDAAAAAAAAAAAAAQIHAwUGCBEJEhMiISMmQlH/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCf/EACcRAAEDBAECBgMAAAAAAAAAAAECAwUEBgcRCBIiExUhJSYxFBhC/9oADAMBAAIRAxEAPwAytX0zbQyz9cKW+FuqgW4qlQ3OjR2YmJNM/ZE+SdYQz0R9/wAUD7Z+w165nXelp1dXjTJzzT10QlS01U2bNoMkU11GUyMkDErDMQz17oqPS/ywtKlB5p4+aKeEPNrkN+sGZEDF2Y0kYJyMklNi3Iej4rP9iPZdFw67lfzo/RHYo2saZ1osRoa4JfC3VWW4qlQCnRo4bgJNMzyRCakO2EM9U47+PCgoctZYi983SN92k67jPJz6H7ohalpqps6cQisSmvo/c5M+UrDEOx4gNJSlKzWFaO15D6USYXhBzZ5Co4v5kAxfmMawTkYHVjXGen4rP9iNQuy4ddyvTp9frRKP/9k=","decoded":[0,0,0,255,40,0,0,255,96,0,1,255,128,0,0,255,180,0,40,255,230,0,39,255,253,1,40,255,76,0,39,255,0,0,96,255,40,0,96,255,96,0,97,255,128,0,95,255,180,0,128,255,230,0,127,255,255,0,128,255,77,0,128,255,0,40,0,255,41,39,0,255,95,40,1,255,128,40,39,255,180,40,39,255,230,40,40,255,254,40,40,255,77,39,96,255,0,40,96,255,39,40,96,255,95,40,95,255,127,39,126,255,179,41,127,255,230,40,128,255,254,40,128,255,77,40,180,255,0,95,0,255,40,96,0,255,97,96,40,255,128,95,41,255,181,96,41,255,231,96,40,255,255,97,96,255,75,97,95,255,0,96,95,255,40,96,95,255,96,97,127,255,127,96,128,255,180,96,129,255,230,97,128,255,255,95,181,255,77,95,179,255,0,128,1,255,40,128,41,255,95,128,39,255,128,128,40,255,180,129,40,255,229,129,97,255,255,128,96,255,77,127,98,255,0,127,97,255,39,127,128,255,96,127,129,255,128,128,128,255,180,129,126,255,230,127,180,255,255,128,181,255,77,128,181,255,0,180,41,255,39,180,40,255,96,180,40,255,127,180,40,255,180,179,96,255,231,180,97,255,255,180,96,255,77,181,96,255,0,180,127,255,39,180,128,255,98,181,129,255,128,181,129,255,180,180,180,255,230,180,181,255,254,180,179,255,76,180,179,255,0,231,39,255,40,231,40,255,95,230,42,255,128,230,95,255,179,231,95,255,230,230,96,255,254,230,96,255,78,230,129,255,0,231,129,255,40,231,128,255,95,230,128,255,127,231,180,255,180,230,179,255,230,230,180,255,255,230,181,255,77,229,230,255,0,255,41,255,40,255,40,255,95,255,95,255,127,255,96,255,178,254,94,255,229,255,96,255,255,255,129,255,76,255,129,255,0,254,129,255,39,254,127,255,97,255,180,255,128,254,180,255,181,255,180,255,231,255,181,255,255,255,230,255,77,255,231,255,1,77,39,255,40,76,98,255,96,77,96,255,128,77,96,255,180,77,96,255,230,78,129,255,255,77,127,255,77,77,127,255,0,78,127,255,40,77,181,255,95,77,179,255,128,77,180,255,180,78,180,255,230,77,230,255,255,77,230,255,77,76,229,255],"rgba":[0,0,0,255,43,0,0,255,112,0,0,255,150,0,0,255,211,0,36,255,255,0,35,255,255,0,36,255,88,0,35,255,0,0,98,255,43,0,98,255,112,0,99,255,150,0,97,255,211,0,132,255,255,0,131,255,255,0,132,255,89,0,132,255,0,35,0,255,37,34,0,255,109,35,0,255,149,35,34,255,210,35,34,255,255,35,35,255,255,35,35,255,86,34,98,255,0,35,98,255,34,35,98,255,109,35,96,255,148,34,129,255,209,36,130,255,255,35,131,255,255,35,131,255,86,35,185,255,0,95,0,255,0,96,0,255,97,96,30,255,140,95,31,255,205,96,31,255,255,96,30,255,255,97,96,255,61,97,95,255,0,96,95,255,0,96,95,255,95,97,129,255,138,96,130,255,204,96,131,255,255,97,130,255,255,95,185,255,66,95,183,255,0,129,0,255,0,129,24,255,76,129,21,255,129,129,23,255,197,130,22,255,255,130,95,255,255,129,94,255,32,128,96,255,0,128,95,255,0,128,129,255,78,128,130,255,129,129,129,255,197,130,127,255,255,128,183,255,255,129,184,255,30,129,184,255,0,181,0,255,0,181,0,255,0,181,0,255,96,181,0,255,182,180,90,255,248,181,91,255,255,181,90,255,0,182,90,255,0,181,125,255,0,181,126,255,0,182,127,255,97,182,127,255,181,181,181,255,247,181,183,255,255,181,180,255,0,181,180,255,0,232,0,255,0,232,0,255,0,231,0,255,0,231,82,255,154,232,82,255,231,231,83,255,255,231,83,255,0,231,123,255,0,232,123,255,0,232,122,255,0,231,122,255,0,232,179,255,156,231,178,255,231,231,179,255,255,231,180,255,0,230,231,255,0,255,0,255,0,255,0,255,0,255,78,255,0,255,79,255,134,254,77,255,219,255,79,255,255,255,121,255,0,255,121,255,0,254,121,255,0,254,118,255,0,255,177,255,0,254,177,255,139,255,177,255,222,255,178,255,255,255,230,255,0,255,231,255,0,76,31,255,0,75,99,255,103,76,97,255,144,76,97,255,207,76,97,255,255,77,132,255,255,76,130,255,76,76,130,255,0,77,130,255,0,76,185,255,101,76,183,255,144,76,184,255,206,77,184,255,255,76,235,255,255,76,235,255,76,75,234,255],"tolerance":4},{"name":"tiff-adobe","file":"SUkqAAgAAAALAAABAwABAAAAEAAAAAEBAwABAAAACAAAAAIBAwADAAAAkgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAgAIAABUBAwABAAAAAwAAABYBAwABAAAACAAAABcBBAABAAAAgAEAAD0BAwABAAAAAQAAAHOHBwDoAQAAmAAAAAAAAAAIAAgACAAAAAHoAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAAA5nVFJDAAAByAAAAA5iVFJDAAAB2AAAAA5kZXNjAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACcFQAAT6QAAAT+WFlaIAAAAAAAADSPAACgLgAAD5dYWVogAAAAAAAAJjIAABAuAAC+nmN1cnYAAAAAAAAAAQIzAABjdXJ2AAAAAAAAAAECMwAAY3VydgAAAAAAAAABAjMAAAAAACgAAGAAAIAAALQAKOYAKP8AKE0AKAAAYCgAYGAAYIAAYLQAgOYAgP8AgE0AgAAoACgoAGAoAIAoKLQoKOYoKP8oKE0oYAAoYCgoYGAoYIAogLQogOYogP8ogE0otABgAChgAGBgKIBgKLRgKOZgKP9gYE1gYABgYChgYGBggIBggLRggOZggP9gtE1gtACAACiAKGCAKICAKLSAKOaAYP+AYE2AYACAYCiAgGCAgICAgLSAgOaAtP+AtE2AtAC0KCi0KGC0KIC0KLS0YOa0YP+0YE20YAC0gCi0gGC0gIC0gLS0tOa0tP+0tE20tADmKCjmKGDmKIDmYLTmYObmYP/mYE3mgADmgCjmgGDmgIDmtLTmtObmtP/mtE3m5gD/KCj/KGD/YID/YLT/YOb/YP//gE3/gAD/gCj/gGD/tID/tLT/tOb/tP//5k3/5gBNKChNYGBNYIBNYLRNYOZNgP9NgE1NgABNgChNtGBNtIBNtLRNtOZN5v9N5k1N5g==","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,43,0,0,255,112,0,0,255,150,0,0,255,211,0,36,255,255,0,36,255,255,0,36,255,89,0,36,255,0,0,98,255,43,0,98,255,112,0,98,255,150,0,98,255,211,0,132,255,255,0,132,255,255,0,132,255,89,0,132,255,0,35,0,255,35,35,0,255,110,35,0,255,149,35,35,255,210,35,35,255,255,35,35,255,255,35,35,255,86,35,98,255,0,35,98,255,35,35,98,255,110,35,98,255,149,35,131,255,210,35,131,255,255,35,131,255,255,35,131,255,86,35,185,255,0,96,0,255,0,96,0,255,96,96,30,255,140,96,30,255,204,96,30,255,255,96,30,255,255,96,96,255,66,96,96,255,0,96,96,255,0,96,96,255,96,96,130,255,140,96,130,255,204,96,130,255,255,96,130,255,255,96,184,255,66,96,184,255,0,129,0,255,0,129,23,255,78,129,23,255,129,129,23,255,198,129,23,255,255,129,94,255,255,129,94,255,30,129,94,255,0,129,94,255,0,129,129,255,78,129,129,255,129,129,129,255,198,129,129,255,255,129,183,255,255,129,183,255,30,129,183,255,0,181,0,255,0,181,0,255,0,181,0,255,98,181,0,255,181,181,90,255,247,181,90,255,255,181,90,255,0,181,90,255,0,181,126,255,0,181,126,255,0,181,126,255,98,181,126,255,181,181,181,255,247,181,181,255,255,181,181,255,0,181,181,255,0,231,0,255,0,231,0,255,0,231,0,255,0,231,83,255,156,231,83,255,231,231,83,255,255,231,83,255,0,231,122,255,0,231,122,255,0,231,122,255,0,231,122,255,0,231,179,255,156,231,179,255,231,231,179,255,255,231,179,255,0,231,231,255,0,255,0,255,0,255,0,255,0,255,79,255,0,255,79,255,137,255,79,255,220,255,79,255,255,255,120,255,0,255,120,255,0,255,120,255,0,255,120,255,0,255,177,255,0,255,177,255,137,255,177,255,220,255,177,255,255,255,230,255,0,255,230,255,0,76,32,255,0,76,97,255,103,76,97,255,144,76,97,255,207,76,97,255,255,76,131,255,255,76,131,255,76,76,131,255,0,76,131,255,0,76,184,255,103,76,184,255,144,76,184,255,207,76,184,255,255,76,235,255,255,76,235,255,76,76,235,255],"tolerance":2},{"name":"webp-p3","file":"UklGRqYCAABXRUJQVlA4WAoAAAAgAAAADwAABwAASUNDUBgCAAAAAAIYAAAAAAJAAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAGVjcHJ0AAABWAAAAA13dHB0AAABaAAAABRyWFlaAAABfAAAABRnWFlaAAABkAAAABRiWFlaAAABpAAAABRyVFJDAAABuAAAACBnVFJDAAAB2AAAACBiVFJDAAAB+AAAACBkZXNjAAAAAAAAAAtzZW1pbyB0ZXN0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHRleHQAAAAAbm9uZQAAAABYWVogAAAAAAAA9tYAAQAAAADTLVhZWiAAAAAAAACD3gAAPb////+4WFlaIAAAAAAAAErBAACxNAAACrpYWVogAAAAAAAAKDgAABENAADIu3BhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbcGFyYQAAAAAAAwAAAAJmZgAA8qcAAA1ZAAAT0AAACltwYXJhAAAAAAADAAAAAmZmAADypwAADVkAABPQAAAKW1ZQOExoAAAALw/AAQC5MkT0P3YR0f8Am0aSHBWNyy682P6jeP547FBQE8lqtTboKKnJV0XMxiCTSJIkpZSFg/f3j74TcPDY2YgPNEBxSWZogsefd2CmO2gABC/AZAEkPoB6kvBUEkyRoJOQCwn/RQI=","decoded":[0,0,0,255,40,0,0,255,96,0,0,255,128,0,0,255,180,0,40,255,230,0,40,255,255,0,40,255,77,0,40,255,0,0,96,255,40,0,96,255,96,0,96,255,128,0,96,255,180,0,128,255,230,0,128,255,255,0,128,255,77,0,128,255,0,40,0,255,40,40,0,255,96,40,0,255,128,40,40,255,180,40,40,255,230,40,40,255,255,40,40,255,77,40,96,255,0,40,96,255,40,40,96,255,96,40,96,255,128,40,128,255,180,40,128,255,230,40,128,255,255,40,128,255,77,40,180,255,0,96,0,255,40,96,0,255,96,96,40,255,128,96,40,255,180,96,40,255,230,96,40,255,255,96,96,255,77,96,96,255,0,96,96,255,40,96,96,255,96,96,128,255,128,96,128,255,180,96,128,255,230,96,128,255,255,96,180,255,77,96,180,255,0,128,0,255,40,128,40,255,96,128,40,255,128,128,40,255,180,128,40,255,230,128,96,255,255,128,96,255,77,128,96,255,0,128,96,255,40,128,128,255,96,128,128,255,128,128,128,255,180,128,128,255,230,128,180,255,255,128,180,255,77,128,180,255,0,180,40,255,40,180,40,255,96,180,40,255,128,180,40,255,180,180,96,255,230,180,96,255,255,180,96,255,77,180,96,255,0,180,128,255,40,180,128,255,96,180,128,255,128,180,128,255,180,180,180,255,230,180,180,255,255,180,180,255,77,180,180,255,0,230,40,255,40,230,40,255,96,230,40,255,128,230,96,255,180,230,96,255,230,230,96,255,255,230,96,255,77,230,128,255,0,230,128,255,40,230,128,255,96,230,128,255,128,230,180,255,180,230,180,255,230,230,180,255,255,230,180,255,77,230,230,255,0,255,40,255,40,255,40,255,96,255,96,255,128,255,96,255,180,255,96,255,230,255,96,255,255,255,128,255,77,255,128,255,0,255,128,255,40,255,128,255,96,255,180,255,128,255,180,255,180,255,180,255,230,255,180,255,255,255,230,255,77,255,230,255,0,77,40,255,40,77,96,255,96,77,96,255,128,77,96,255,180,77,96,255,230,77,128,255,255,77,128,255,77,77,128,255,0,77,128,255,40,77,180,255,96,77,180,255,128,77,180,255,180,77,180,255,230,77,230,255,255,77,230,255,77,77,230,255],"rgba":[0,0,0,255,45,0,0,255,106,0,0,255,141,0,0,255,197,0,32,255,252,0,21,255,255,0,12,255,85,0,41,255,0,0,100,255,45,0,100,255,106,0,100,255,141,0,99,255,197,0,131,255,252,0,130,255,255,0,128,255,85,0,133,255,0,41,0,255,40,40,0,255,104,35,0,255,139,30,36,255,196,10,30,255,251,0,18,255,255,0,6,255,83,38,99,255,0,41,100,255,40,40,100,255,104,35,99,255,139,30,132,255,196,10,131,255,251,0,129,255,255,0,128,255,83,38,187,255,0,98,0,255,0,98,0,255,96,96,28,255,134,94,25,255,193,90,16,255,248,84,0,255,255,80,89,255,72,97,96,255,0,98,97,255,0,98,97,255,96,96,131,255,134,94,130,255,193,90,129,255,248,84,127,255,255,80,183,255,72,97,186,255,0,130,0,255,0,130,18,255,87,129,13,255,128,128,7,255,189,125,0,255,246,121,87,255,255,119,85,255,58,130,93,255,0,130,94,255,0,130,129,255,87,129,129,255,128,128,128,255,189,125,127,255,246,121,182,255,255,119,181,255,58,130,185,255,0,183,0,255,0,183,0,255,57,182,0,255,112,182,0,255,180,180,82,255,239,177,78,255,255,176,76,255,0,183,85,255,0,183,124,255,0,183,124,255,57,182,123,255,112,182,123,255,180,180,180,255,239,177,179,255,255,176,178,255,0,183,181,255,0,234,0,255,0,234,0,255,0,234,0,255,83,233,70,255,166,232,68,255,230,230,64,255,255,229,61,255,0,234,116,255,0,234,116,255,0,234,116,255,0,234,115,255,83,233,176,255,166,232,175,255,230,230,174,255,255,229,173,255,0,234,232,255,0,255,0,255,0,255,0,255,0,255,62,255,56,255,60,255,156,255,57,255,224,255,52,255,255,255,104,255,0,255,110,255,0,255,111,255,0,255,111,255,0,255,173,255,56,255,173,255,156,255,172,255,224,255,171,255,255,255,227,255,0,255,230,255,0,79,36,255,24,78,98,255,100,76,97,255,136,74,97,255,194,68,95,255,250,59,128,255,255,53,127,255,77,77,132,255,0,79,132,255,24,78,187,255,100,76,186,255,136,74,186,255,194,68,185,255,250,59,237,255,255,53,237,255,77,77,239,255],"tolerance":2}],"unchanged":[{"name":"png-srgb","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA42lDQ1BwAAB4nK2Rv2rCUBSHv5hJi3Sog2MG1+4dpR26i0OiUxKvfwaTkFxoB7cOHdvJBxDBN1AfQxCkQx+idBDHchLhOgliv+V8/M7lHjgHSnWAUhPGkU5bz4+O63UcTvDDLOEs+x2W1O09l1PuqSwEfgAVJqkGywWqLzoRHwK11PU6YE3EB4V/igeFz/M37dYTWGvAGRT+JR4UfhA/zhJuMjUexY5Wmebf0eo1/zWKIyXV7NTsymTxHB72YH+YLJjC6h3q3yZrzOD2DZa7xE/9PLLleP0+/C6g6sHdBirda/t/DZlH9hjQv24AAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg=="},{"name":"png-plain","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII="}],"refused":[{"name":"lut","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAe2lDQ1BwAAB4nGNgYDRhYGBgYHJgYMjNKykKcndSiIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFzSmpxMgMDwwoGBobU5IKiEgYGRgEGBgbe8pICEBvkFhGoGhDgLk7NzcxXKEktLiHDNgKgJLUCbGpefl4qiEaEBcKPANmAHHFKZMkWAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","code":"raster.import.profile-unsupported"},{"name":"cmyk","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAe2lDQ1BwAAB4nGNgYDRhYGBgYHJgYMjNKyly9o30joiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFzSmpxMgMDwwoGBobU5IKiEgYGRgEGBgbe8pICEBvkFhGoGhDgLk7NzcxXKEktLiHDNgKgJLUCbGpefl4qiEaEBcKPABneHKpEFnrvAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","code":"raster.import.colour-cmyk"},{"name":"lab","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAe2lDQ1BwAAB4nGNgYDRhYGBgYHJgYMjNKynySUxSiIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFzSmpxMgMDwwoGBobU5IKiEgYGRgEGBgbe8pICEBvkFhGoGhDgLk7NzcxXKEktLiHDNgKgJLUCbGpefl4qiEaEBcKPABSFHKWM5XPtAAAAtklEQVR4nB2PUREAUQgCiUMZOxCFUGSiBjfv/FRmXQCAgAADAQsOvH9HSJChwIUH30sR5DuaDFly5FGgSIkyHbr06GMenIJEixErTrqHFiXJliNXnnLKU6F/jhmz1qyzYPGF38SuM+ccIE9FeY8TNVp0EfIAyosnabLkEqBPXKWrVK1WXY3+72r3xdusuRbYq6n9jlOnzTdj5qzFe/AuW28FjrxX0/dK9bzznXHmPTnfU+l117t+j8CyrfvGnu8AAAAASUVORK5CYII=","code":"raster.import.colour-lab"},{"name":"jpeg-cmyk","file":"/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/8AAFAgACAAQBEMRAE0RAFkRAEsRAP/EABYAAQEBAAAAAAAAAAAAAAAAAAYHCP/EACgQAAEDAwMEAgIDAAAAAAAAAAECBAUDESEGBxIAEyIxMkFRgRVhsv/aAA4EQwBNAFkASwAAPwCqaGkJavtnIok3zd92GNZNCVpubhQ4q+VQfiw8gb4znPTzc3bXbia1U3kZZ/Ex75ddKntGo9TRLkXFwRyBCiPsZN7++pJt/pSfrSsfNPIGTdVEqpvGnfa1FIdEEFKiojyR8bDINx+bGraJ0bARLCZjtNz7RzFu2y6VSjTqoqhuFAjl7IIycHHRLaiJi2m12pYlu+Y1VLjnFM16D4VKSUKQu5OfHJuTn9W6O6k2d2ndv6K4ibio5Rqju0DJpWkpxfiFLuD+z7+utg6Ln9QyUY3/AJ6CfNnKFY50u33bfa7DwAPoZJ/0q0rAOoSqsokkv2VZPIKWgBfI+jyB8k2+sW/u/X//2Q==","code":"raster.import.colour-cmyk"},{"name":"tiff-lab","file":"SUkqAAgAAAAKAAABAwABAAAAEAAAAAEBAwABAAAACAAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAACAAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBAwABAAAACAAAABcBBAABAAAAgAEAAD0BAwABAAAAAQAAAAAAAAAIAAgACAAAAAAoAABgAACAAAC0ACjmACj/AChNACgAAGAoAGBgAGCAAGC0AIDmAID/AIBNAIAAKAAoKABgKACAKCi0KCjmKCj/KChNKGAAKGAoKGBgKGCAKIC0KIDmKID/KIBNKLQAYAAoYABgYCiAYCi0YCjmYCj/YGBNYGAAYGAoYGBgYICAYIC0YIDmYID/YLRNYLQAgAAogChggCiAgCi0gCjmgGD/gGBNgGAAgGAogIBggICAgIC0gIDmgLT/gLRNgLQAtCgotChgtCiAtCi0tGDmtGD/tGBNtGAAtIAotIBgtICAtIC0tLTmtLT/tLRNtLQA5igo5ihg5iiA5mC05mDm5mD/5mBN5oAA5oAo5oBg5oCA5rS05rTm5rT/5rRN5uYA/ygo/yhg/2CA/2C0/2Dm/2D//4BN/4AA/4Ao/4Bg/7SA/7S0/7Tm/7T//+ZN/+YATSgoTWBgTWCATWC0TWDmTYD/TYBNTYAATYAoTbRgTbSATbS0TbTmTeb/TeZNTeY=","code":"raster.import.colour-lab"},{"name":"grey-profile-on-colour","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAAlGlDQ1BwAAB4nGNgYAxgYGBgYHJgYMjNKylyD3KMjIiMUmBAAonJxQUMeMG3awyMIPqyLn51WAFLSmpxMgMDwxYGBobU5IKiEgYGRhkGBgbe8pICEFuHgYFBJDskyJmBgdGBgYGBD6oeBLiLU3Mz8xVKUotLyLCZAChJrQCbmpeflwqiEeGC8G9yaVEZVDkj41kGBgAITCEcx90VMgAAALZJREFUeJwdj1ERAFEIAolDGTsQhVBkogY37/xUZl0AgIAAAwELDrx/R0iQocCFB99LEeQ7mgxZcuRRoEiJMh269OhjHpyCRIsRK066hxYlyZYjV55yylOhf44Zs9ass2Dxhd/ErjPnHCBPRXmPEzVadBHyAMqLJ2my5BKgT1ylq1StVl2N/u9q98XbrLkW2Kup/Y5Tp803Y+asxXvwLltvBY68V9P3SvW8851x5j0531Ppdde7fo/Asq37xp7vAAAAAElFTkSuQmCC","code":"raster.import.profile-unsupported"},{"name":"damaged","file":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAIAAAB/FOjAAAAA42lDQ1BwAAB4nGNgYJJgYGBgYHJgYMjNKykKcndSiIiMUmAgCXy7xsAIoi/rMpAOOFNSi5MZGBg+MDAwpCYXFJUwMDBGMDAw8JaXFIDYGQwMDCJFEZFRDAyMNSB2OoQ9AcROgrCXgNWEBDkzMDDuYGBgUEiHsG+A2EkQ9g8QG2oXCHAXp+Zm5iuUpBaXMFAdlKRWgE3Ny89LBdGIMEWEFUKs+R4Dg+3+////70CIeR1kYNhowsDAtQshpmHBwCDIy8BwYndBYlEiWIgZFHlpaQwMn5YzMPBGMjAIX2Bg4IqmVB4ACIZINQTy8YsAAAC2SURBVHicHY9REQBRCAKJQxk7EIVQZKIGN+/8VGZdAICAAAMBCw68f0dIkKHAhQffSxHkO5oMWXLkUaBIiTIduvToYx6cgkSLEStOuocWJcmWI1eecspToX+OGbPWrLNg8YXfxK4z5xwgT0V5jxM1WnQR8gDKiydpsuQSoE9cpatUrVZdjf7vavfF26y5Ftirqf2OU6fNN2PmrMV78C5bbwWOvFfT90r1vPOdceY9Od9T6XXXu36PwLKt+8ae7wAAAABJRU5ErkJggg==","code":"raster.import.profile-damaged"}],"deepWidth":10,"deepHeight":4,"deep":[{"name":"png-grey16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAAAAADCwy1SAAAANUlEQVR4nE3MQQqAQBADwc7HTcaHTxZBwXtRABEad7eLqYKa1MBIukOvFvxzYhSV1z3F53wAZnohceGKY3kAAAAASUVORK5CYII=","rgba":[0,0,0,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,0,0,0,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255]},{"name":"png-grey-alpha16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAQAAABNoboFAAAARUlEQVR4nG3OQQrAMAzEQO3HY7sP95ZASnzofRACSKEKd7sJrJQzHUBJehIvG2IwUYPtwMeCXRhsFy6r8GHmFC7D62/nBXp0Q2LlaC+VAAAAAElFTkSuQmCC","rgba":[0,0,0,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1,2,2,2,128,255,255,255,0,1,1,1,1,2,2,2,128,254,254,254,255,0,0,0,1,1,1,1,127,254,254,254,255,0,0,0,1,1,1,1,2,128,128,128,255,0,0,0,0,1,1,1,2,128,128,128,254,255,255,255,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1,2,2,2,128,255,255,255,0,0,0,0,1,1,1,1,127,254,254,254,255,0,0,0,1,1,1,1,2,128,128,128,255,0,0,0,1,1,1,1,2,128,128,128,254,0,0,0,0,1,1,1,1,127,127,127,254,255,255,255,0,1,1,1,1]},{"name":"png-rgb16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAIAAABoyuXZAAAAS0lEQVR4nI3OQQ6AMAwDwfXHm4SH1yhSgR449D5aGyCFKjynJ4GVcqYDKElX4mETmxLVisU68LIObKwDn6rwo1g7H8Pj+M3fndM3NwpWZVdoBGz0AAAAAElFTkSuQmCC","rgba":[0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,255,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,0,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,0,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,1,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,2,128,254,255,255,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255]},{"name":"png-rgba16","file":"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAEEAYAAADnqHKOAAAATUlEQVR4nKXOQQ7AIAwDwfXHSdKHxxVSKzhw4z6yFyCFKtztJrBSznQAJelJPGxiU6I2lWIp5sDG5sBiFf7Yf7MUHqcYrmoOMdzUnGJeEz+GyfloipAAAAAASUVORK5CYII=","rgba":[0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255]},{"name":"tiff-rgb16-le","file":"SUkqAAgAAAAKAAABAwABAAAACgAAAAEBAwABAAAABAAAAAIBAwADAAAAhgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAAjAAAABUBAwABAAAAAwAAABYBAwABAAAABAAAABcBBAABAAAA8AAAAD0BAwABAAAAAQAAAAAAAAAQABAAEAAAAIAAAAGBAf9//v7+/38A/wCAAf8BgIB//wAAgQABAYIBAIB+////fwAAAYEB/3/+/v7/AQCBAIAB/wGAgH//AACAAAABggEAgH7///9/AP8AgAH/f/7+/v8BAIEAAQGCAYCAf/8AAIAAAAGBAf9/fv///38A/wCAAf8BgID+/wEAgQABAYIBAIB+/wAAgAAAAYEB/3/+/v7/fwD/AIAB/wGAgH//AACBAAEBggEAgH7///9/AAABgQH/f/7+/v8BAIEAgAH/AYCAf/8AAIAAAAGCAQCAfv///38A/wCAAf9//v7+/wEAgQABAYIBgIA=","rgba":[0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,255,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,0,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255,255,0,1,255,1,2,128,255,254,0,0,255,1,1,127,255,254,255,0,255,1,1,2,255,128,255,0,255,1,1,2,255,128,254,255,255,0,1,1,255,127,254,255,255,0,1,1,255,2,128,255,255,0,0,1,255,2,128,254,255,255,0,1,255,1,127,254,255,255,0,1,255,1,2,128,255]},{"name":"tiff-rgba16-be","file":"TU0AKgAAAAgACwEAAAMAAAABAAoAAAEBAAMAAAABAAQAAAECAAMAAAAEAAAAkgEDAAMAAAABAAEAAAEGAAMAAAABAAIAAAERAAQAAAABAAAAmgEVAAMAAAABAAQAAAEWAAMAAAABAAQAAAEXAAQAAAABAAABQAE9AAMAAAABAAEAAAFSAAMAAAABAAIAAAAAAAAAEAAQABAAEAAAAIABAAGBf//+/v/+AH8A/wGAAf+AgP9/AAAAgQEBAYKAAP9+//8AfwEAAYF///7+//4AAQCBAYAB/4CA/38AAACAAQABgoAA/37//wB/AP8BgH///v7//gABAIEBAQGCgID/fwAAAIABAAGBf///fv//AH8A/wGAAf+AgP/+AAEAgQEBAYKAAP9+AAAAgAEAAYF///7+//4AfwD/AYAB/4CA/38AAACBAQEBgoAA/37//wB/AQABgX///v7//gABAIEBgAH/gID/fwAAAIABAAGCgAD/fv//AH8A/wGAf//+/v/+AAEAgQEBAYKAgP9/AAAAgAEAAYF///9+//8AfwD/AYAB/4CA//4AAQCBAQEBgoAA/34AAACAAQABgX///v7//gB/AP8BgAH/gID/fwAAAIEBAQGCgAD/fv//","rgba":[0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,2,128,254,255,0,1,1,127,254,255,0,1,1,2,128,255,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,0,0,1,1,127,254,255,0,1,1,2,128,255,0,1,1,2,128,254,255]},{"name":"tiff-grey16-be-predictor","file":"TU0AKgAAAAgACgEAAAMAAAABAAoAAAEBAAMAAAABAAQAAAECAAMAAAABABAAAAEDAAMAAAABAAgAAAEGAAMAAAABAAEAAAERAAQAAAABAAAAhgEVAAMAAAABAAEAAAEWAAMAAAABAAQAAAEXAAQAAAABAAAANAE9AAMAAAABAAIAAAAAAAB4nC3LUQ4AIQwC0TF7bwpevKauf0zyAIyJpF6Q2asVNflLKhFq+qkP05R91fz3Uz4fjxrt","rgba":[0,0,0,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,127,127,127,255,254,254,254,255,255,255,255,255,0,0,0,255,1,1,1,255,1,1,1,255,2,2,2,255,128,128,128,255,255,255,255,255,0,0,0,255,0,0,0,255,1,1,1,255,2,2,2,255,128,128,128,255,254,254,254,255,255,255,255,255,0,0,0,255]},{"name":"tiff-white16-le-predictor","file":"SUkqAAgAAAAKAAABAwABAAAACgAAAAEBAwABAAAABAAAAAIBAwABAAAAEAAAAAMBAwABAAAACAAAAAYBAwABAAAAAAAAABEBBAABAAAAhgAAABUBAwABAAAAAQAAABYBAwABAAAABAAAABcBBAABAAAANQAAAD0BAwABAAAAAgAAAAAAAAB4nC3LUQ4AIQwC0TF7bwpevKa6f0zyAGOC1GLl7l5RK7ySVKGYfurDNIU9av77V+YALp0a7Q==","rgba":[255,255,255,255,255,255,255,255,254,254,254,255,254,254,254,255,128,128,128,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,128,128,128,255,1,1,1,255,0,0,0,255,255,255,255,255,254,254,254,255,254,254,254,255,253,253,253,255,127,127,127,255,0,0,0,255,255,255,255,255,255,255,255,255,254,254,254,255,253,253,253,255,127,127,127,255,1,1,1,255,0,0,0,255,255,255,255,255]}]}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🔗️.graphql
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🔗️.graphql
+@@ -2,4 +2,12 @@
+ enum ColourRefusal {
+   PROFILE_UNSUPPORTED
+   PROFILE_DAMAGED
++  COLOUR_CMYK
++  COLOUR_LAB
+ }
++
++"""🗒️ What an import changed about the pixels."""
++enum ImportNote {
++  CONVERTED_TO_SRGB
++  REDUCED_TO_8_BIT
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🔣️.json
+@@ -3,5 +3,5 @@
+   "title": "Colour Profile Refusal",
+   "description": "Why an image with an embedded colour profile is not imported.",
+   "type": "string",
+-  "enum": ["raster.import.profile-unsupported", "raster.import.profile-damaged"]
++  "enum": ["raster.import.profile-unsupported", "raster.import.profile-damaged", "raster.import.colour-cmyk", "raster.import.colour-lab"]
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🛰️.proto
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🛰️.proto
+@@ -7,4 +7,13 @@
+   COLOUR_REFUSAL_UNSPECIFIED = 0;
+   PROFILE_UNSUPPORTED = 1;
+   PROFILE_DAMAGED = 2;
++  COLOUR_CMYK = 3;
++  COLOUR_LAB = 4;
+ }
++
++// 🗒️ What an import changed about the pixels.
++enum ImportNote {
++  IMPORT_NOTE_UNSPECIFIED = 0;
++  CONVERTED_TO_SRGB = 1;
++  REDUCED_TO_8_BIT = 2;
++}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🌈️colour/🧬️schema/🟦️.ts
+@@ -1,3 +1,5 @@
+ /** 🧬️ Why the pixels of a file with a profile cannot be brought to sRGB (`🔣️.json`). */
+-export type ColourRefusalCode = "raster.import.profile-unsupported" | "raster.import.profile-damaged";
++export type ColourRefusalCode = "raster.import.profile-unsupported" | "raster.import.profile-damaged" | "raster.import.colour-cmyk" | "raster.import.colour-lab";
++/** 🗒️ The codes of what an import changed about the pixels. */
++export type ImportNoteCode = "raster.import.converted-to-srgb" | "raster.import.reduced-to-8-bit";
+ export const MAXIMUM_PROFILE_BYTES = 4 * 1024 * 1024;
+--- a/🧰️framework/🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ 
+ [dependencies]
+ semio-framework-pixels = { path = "../../../📦️packages/🦀️rust" }
++semio-framework-pixels-colour = { path = "../../../🌈️colour/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+--- a/🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📤️ Every banded image file writer behind one interface: packed RGBA8 rows go in band by band, file bytes come out in small appends, so no image and no file is ever held whole.
++//! 📤️ Every banded image file writer behind one interface: packed sRGB RGBA8 rows go in band by band, file bytes come out in small appends, so no image and no file is ever held whole. PNG, JPEG, BMP, TIFF and WebP state the colour space; GIF has no place for it.
+ 
+ #[path="../🪟️bmp/✍️encode/🦀️.rs"]
+ pub mod bmp;
+@@ -10,13 +10,14 @@
+ pub mod webp;
+ 
+ use semio_framework_pixels::{jpeg_encoding::JpegRowEncoder,png_encoding::PngRowEncoder};
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ 
+ /// 🔲️ Widest and tallest image the BMP, TIFF, GIF and WebP writers take.
+ pub const MAXIMUM_SIDE:u32=16_384;
+ /// 🧱️ Pixels one BMP, TIFF, GIF or WebP encode call consumes at most.
+ pub const PIXELS_PER_CALL:usize=1024;
+ /// 📏️ Most bytes one BMP, TIFF, GIF or WebP encode call appends.
+-pub const FORMAT_APPEND_BYTES:usize=4608;
++pub const FORMAT_APPEND_BYTES:usize=5120;
+ 
+ /// 🧭️ Next pixel, in row order, of one banded writer.
+ pub(crate) struct PixelCursor{width:usize,height:usize,pixel:usize}
+@@ -85,7 +86,7 @@
+     pub fn new(format:ImageExportFormat,width:u32,height:u32)->Result<Self,&'static str>{
+         Ok(match format{
+             ImageExportFormat::Png=>Self::Png(PngRowEncoder::new(width,height).map_err(|_|"export-extent")?),
+-            ImageExportFormat::Jpeg{quality,background}=>Self::Jpeg(JpegRowEncoder::new(width,height,quality,background)?),
++            ImageExportFormat::Jpeg{quality,background}=>Self::Jpeg(JpegRowEncoder::new(width,height,quality,background)?.with_profile(&SRGB_PROFILE)?),
+             ImageExportFormat::Bmp=>Self::Bmp(bmp::BmpRowEncoder::new(width,height)?),
+             ImageExportFormat::Tiff=>Self::Tiff(tiff::TiffRowEncoder::new(width,height)?),
+             ImageExportFormat::Gif=>Self::Gif(gif::GifRowEncoder::new(width,height)?),
+--- a/🧰️framework/🔨️modules/🔲️pixels/📤️export/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/📤️export/🧪️tests/🟦️.ts
+@@ -1,11 +1,11 @@
+-/** 📤️ Shared `sharp` side of the format tests: the banded image the Rust tests write under EXPORT_ROWS_ORACLE_OUTPUT. */
++/** 📤️ Shared `sharp` side of the format tests: the banded image the Rust tests write under EXPORT_ROWS_ORACLE_OUTPUT, read as stored samples (`keepIccProfile` stops libvips converting them through the embedded profile). */
+ import {expect} from "bun:test";
+ import sharp from "sharp";
+ 
+ export const bandedDirectory=process.env.EXPORT_ROWS_ORACLE_OUTPUT;
+ export const bandedPixels=({width,height}:{width:number;height:number})=>Uint8Array.from({length:width*height*4},(_,i)=>(i*37+Math.floor(i/5))%256);
+ export async function decodeRgba(file:Uint8Array,width:number,height:number) {
+-  const {data,info}=await sharp(file,{failOn:"warning"}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
++  const {data,info}=await sharp(file,{failOn:"warning"}).keepIccProfile().ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   expect([info.width,info.height,info.channels]).toEqual([width,height,4]);
+   return [...data];
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️work/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️work/🦀️.rs
+@@ -5,7 +5,7 @@
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
+ struct PngData<S:PngRasterSource>{source:S,bytes:Vec<u8>}
+-pub struct PngEncodeWork<S:PngRasterSource=RasterImage>{data:ManuallyDrop<Option<PngData<S>>>,close:RetainedCloneClose,width:u32,height:u32,total:usize,encoded:usize,zlib:usize,cursor:usize,phase:u8,at:usize,block_at:usize,block_length:usize,block_final:bool,crc:u32,adler_a:u32,adler_b:u32,closing:bool,failed:bool}
++pub struct PngEncodeWork<S:PngRasterSource=RasterImage>{data:ManuallyDrop<Option<PngData<S>>>,close:RetainedCloneClose,width:u32,height:u32,total:usize,encoded:usize,zlib:usize,cursor:usize,phase:u8,at:usize,block_at:usize,block_length:usize,block_final:bool,crc:u32,adler_a:u32,adler_b:u32,closing:bool,failed:bool,colour:&'static [u8]}
+ fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+ /// 🧮️ The raster byte a stored scanline position holds: `None` for the filter byte that starts each row of `width` RGBA pixels, else the index into the contiguous pixels.
+ pub(super) fn filtered_index(width:u32,cursor:usize)->Option<usize>{let stride=width as usize*4+1;let column=cursor%stride;if column==0{None}else{Some(cursor/stride*(stride-1)+column-1)}}
+@@ -13,16 +13,19 @@
+ pub(super) fn reservation_failure(failure:semio_framework_value_persistent::list::PagedListReservationFailure)->ValueError{match failure{semio_framework_value_persistent::list::PagedListReservationFailure::Work(error)=>error,semio_framework_value_persistent::list::PagedListReservationFailure::Allocation{..}=>fault("png.original-allocation-refused")}}
+ pub(super) fn crc(mut crc:u32,value:u8)->u32{crc^=u32::from(value);for _ in 0..8{crc=(crc>>1)^if crc&1!=0{0xedb88320}else{0};}crc}
+ impl<S:PngRasterSource> PngEncodeWork<S>{
+- pub fn new(source:S,maximum_bytes:usize)->Result<Self,(ValueError,S)>{let image=source.raster();if super::validate_image(image).is_err(){return Err((fault("png.original-image-invalid"),source))}let width=image.width;let height=image.height;let total=match image.pixels.len().checked_add(height as usize){Some(total)=>total,None=>return Err((fault("png.original-extent-overflow"),source))};let zlib=match total.checked_add(total.div_ceil(4096)*5+6){Some(value)=>value,None=>return Err((fault("png.original-extent-overflow"),source))};let encoded=match zlib.checked_add(57){Some(value)=>value,None=>return Err((fault("png.original-extent-overflow"),source))};if !(8..=67_108_864).contains(&maximum_bytes)||encoded>maximum_bytes{return Err((fault("png.original-output-limit"),source))}Ok(Self{data:ManuallyDrop::new(Some(PngData{source,bytes:Vec::new()})),close:Default::default(),width,height,total,encoded,zlib,cursor:0,phase:0,at:0,block_at:0,block_length:0,block_final:false,crc:0xffffffff,adler_a:1,adler_b:0,closing:false,failed:false})}
++ pub fn new(source:S,maximum_bytes:usize)->Result<Self,(ValueError,S)>{Self::with_colour(source,maximum_bytes,&[])}
++ /// 🎨️ [`Self::new`] for an image that leaves the program and states that its samples are sRGB.
++ pub fn declaring_srgb(source:S,maximum_bytes:usize)->Result<Self,(ValueError,S)>{Self::with_colour(source,maximum_bytes,&super::SRGB_CHUNKS)}
++ fn with_colour(source:S,maximum_bytes:usize,colour:&'static [u8])->Result<Self,(ValueError,S)>{let image=source.raster();if super::validate_image(image).is_err(){return Err((fault("png.original-image-invalid"),source))}let width=image.width;let height=image.height;let total=match image.pixels.len().checked_add(height as usize){Some(total)=>total,None=>return Err((fault("png.original-extent-overflow"),source))};let zlib=match total.checked_add(total.div_ceil(4096)*5+6){Some(value)=>value,None=>return Err((fault("png.original-extent-overflow"),source))};let encoded=match zlib.checked_add(57+colour.len()){Some(value)=>value,None=>return Err((fault("png.original-extent-overflow"),source))};if !(8..=67_108_864).contains(&maximum_bytes)||encoded>maximum_bytes{return Err((fault("png.original-output-limit"),source))}Ok(Self{data:ManuallyDrop::new(Some(PngData{source,bytes:Vec::new()})),close:Default::default(),width,height,total,encoded,zlib,cursor:0,phase:0,at:0,block_at:0,block_length:0,block_final:false,crc:0xffffffff,adler_a:1,adler_b:0,closing:false,failed:false,colour})}
+  pub fn source(&self)->&RasterImage{self.data.as_ref().expect("PNG original source remains owned").source.raster()}
+  pub fn output_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==5}
+  fn body(body:usize)->Result<usize,ValueError>{if !(1..=32768).contains(&body){return Err(fault("png.original-body-invalid"))}Ok(body.min(4096))}
+- pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{let body=Self::body(body)?;if self.closing||self.failed||self.phase>5{return Err(fault("png.original-inactive"))}Ok(match self.phase{0=>RetirementDemand{capacity_bytes:self.encoded,depth:1,..Default::default()},1=>RetirementDemand{copy_bytes:43,depth:1,..Default::default()},2=>RetirementDemand{copy_bytes:5,depth:1,..Default::default()},3=>RetirementDemand{copy_bytes:(body/2).max(1).min(self.block_length-self.block_at)*2,depth:1,..Default::default()},4=>RetirementDemand{copy_bytes:20,depth:1,..Default::default()},_=>RetirementDemand{depth:1,..Default::default()}})}
++ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{let body=Self::body(body)?;if self.closing||self.failed||self.phase>5{return Err(fault("png.original-inactive"))}Ok(match self.phase{0=>RetirementDemand{capacity_bytes:self.encoded,depth:1,..Default::default()},1=>RetirementDemand{copy_bytes:43+self.colour.len(),depth:1,..Default::default()},2=>RetirementDemand{copy_bytes:5,depth:1,..Default::default()},3=>RetirementDemand{copy_bytes:(body/2).max(1).min(self.block_length-self.block_at)*2,depth:1,..Default::default()},4=>RetirementDemand{copy_bytes:20,depth:1,..Default::default()},_=>RetirementDemand{depth:1,..Default::default()}})}
+  fn put(&mut self,byte:u8){self.data.as_mut().unwrap().bytes.push(byte);self.at+=1;}
+  fn write(&mut self,byte:u8){self.put(byte);self.crc=crc(self.crc,byte);}
+  fn header(&self,at:usize,header_crc:u32)->u8{const SIGNATURE:[u8;8]=[137,80,78,71,13,10,26,10];match at{0..=7=>SIGNATURE[at],8..=11=>13u32.to_be_bytes()[at-8],12..=15=>b"IHDR"[at-12],16..=19=>self.width.to_be_bytes()[at-16],20..=23=>self.height.to_be_bytes()[at-20],24=>8,25=>6,26..=28=>0,29..=32=>(header_crc^0xffffffff).to_be_bytes()[at-29],33..=36=>(self.zlib as u32).to_be_bytes()[at-33],37..=40=>b"IDAT"[at-37],41=>0x78,_=>0x01}}
+  pub fn advance(&mut self,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome{let demand=match self.demands(body){Ok(value)=>value,Err(error)=>return RetainedWorkOutcome{result:Err(error),work:0}};if !retained_clone_grant_admits(grant,demand){return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}let mut progress=RetainedCloneProgress{copied_items:1,..Default::default()};let mut work:u128=1;
+- let result=(||{match self.phase{0=>{let bytes=&mut self.data.as_mut().unwrap().bytes;if bytes.try_reserve_exact(self.encoded).is_err(){return Err(fault("png.original-allocation-refused"))}progress.retained_capacity_bytes=bytes.capacity();self.phase=1;},1=>{let mut header_crc=0xffffffff;for at in 0..43{let byte=self.header(at,header_crc);self.put(byte);if (12..29).contains(&at){header_crc=crc(header_crc,byte)}if at>=37{self.crc=crc(self.crc,byte)}}progress.copied_bytes=43;work=43;self.phase=2;},2=>{self.block_length=(self.total-self.cursor).min(4096);self.block_final=self.cursor+self.block_length==self.total;let length=self.block_length as u16;for byte in [u8::from(self.block_final),length as u8,(length>>8)as u8,(!length)as u8,((!length)>>8)as u8]{self.write(byte)}self.block_at=0;self.phase=3;progress.copied_bytes=5;work=5;},3=>{let count=demand.copy_bytes/2;let stride=self.width as usize*4+1;for _ in 0..count{let column=self.cursor%stride;let byte=if column==0{0}else{self.source().pixels[self.cursor/stride*(stride-1)+column-1]};self.write(byte);self.cursor+=1;self.block_at+=1;self.adler_a=(self.adler_a+u32::from(byte))%65521;self.adler_b=(self.adler_b+self.adler_a)%65521;}progress.copied_bytes=count*2;work=count as u128;if self.block_at==self.block_length{self.phase=if self.block_final{4}else{2}}},4=>{let adler=(self.adler_b<<16)|self.adler_a;for byte in adler.to_be_bytes(){self.write(byte)}let end=self.crc^0xffffffff;for byte in end.to_be_bytes(){self.put(byte)}for byte in [0,0,0,0,b'I',b'E',b'N',b'D',0xae,0x42,0x60,0x82]{self.put(byte)}progress.copied_bytes=20;work=20;if self.at!=self.encoded{return Err(fault("png.original-output-extent-mismatch"))}self.phase=5;},5=>{progress=Default::default();work=0;},_=>return Err(fault("png.original-phase"))}Ok(if self.phase==5{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})})();if result.is_err(){self.failed=true}RetainedWorkOutcome{result:result.map_err(|error|error.with_retained_progress(progress)),work}}
++ let result=(||{match self.phase{0=>{let bytes=&mut self.data.as_mut().unwrap().bytes;if bytes.try_reserve_exact(self.encoded).is_err(){return Err(fault("png.original-allocation-refused"))}progress.retained_capacity_bytes=bytes.capacity();self.phase=1;},1=>{let mut header_crc=0xffffffff;for at in 0..43{if at==33{for &byte in self.colour{self.put(byte)}}let byte=self.header(at,header_crc);self.put(byte);if (12..29).contains(&at){header_crc=crc(header_crc,byte)}if at>=37{self.crc=crc(self.crc,byte)}}progress.copied_bytes=43+self.colour.len();work=progress.copied_bytes as u128;self.phase=2;},2=>{self.block_length=(self.total-self.cursor).min(4096);self.block_final=self.cursor+self.block_length==self.total;let length=self.block_length as u16;for byte in [u8::from(self.block_final),length as u8,(length>>8)as u8,(!length)as u8,((!length)>>8)as u8]{self.write(byte)}self.block_at=0;self.phase=3;progress.copied_bytes=5;work=5;},3=>{let count=demand.copy_bytes/2;let stride=self.width as usize*4+1;for _ in 0..count{let column=self.cursor%stride;let byte=if column==0{0}else{self.source().pixels[self.cursor/stride*(stride-1)+column-1]};self.write(byte);self.cursor+=1;self.block_at+=1;self.adler_a=(self.adler_a+u32::from(byte))%65521;self.adler_b=(self.adler_b+self.adler_a)%65521;}progress.copied_bytes=count*2;work=count as u128;if self.block_at==self.block_length{self.phase=if self.block_final{4}else{2}}},4=>{let adler=(self.adler_b<<16)|self.adler_a;for byte in adler.to_be_bytes(){self.write(byte)}let end=self.crc^0xffffffff;for byte in end.to_be_bytes(){self.put(byte)}for byte in [0,0,0,0,b'I',b'E',b'N',b'D',0xae,0x42,0x60,0x82]{self.put(byte)}progress.copied_bytes=20;work=20;if self.at!=self.encoded{return Err(fault("png.original-output-extent-mismatch"))}self.phase=5;},5=>{progress=Default::default();work=0;},_=>return Err(fault("png.original-phase"))}Ok(if self.phase==5{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})})();if result.is_err(){self.failed=true}RetainedWorkOutcome{result:result.map_err(|error|error.with_retained_progress(progress)),work}}
+  pub fn take_output(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.output_ready(){return RetainedWorkOutcome{result:Err(fault("png.original-output-unavailable")),work:0}}let bytes=std::mem::size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let output=std::mem::take(&mut self.data.as_mut().unwrap().bytes);self.phase=6;RetainedWorkOutcome{result:Ok(Some((output,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
+  pub fn cancel(&mut self){self.closing=true}
+  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.close.next_owner_demands::<PngData<S>>(self.data.is_some(),&None,body)}
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🦀️.rs
+@@ -6,6 +6,14 @@
+ #[path="🧵️rows/🦀️.rs"]
+ mod rows;
+ pub use rows::PngRowEncoder;
++/// 🎨️ The `sRGB` (perceptual), `gAMA` and `cHRM` chunks an sRGB image states after its header, ready to write.
++pub const SRGB_CHUNKS: [u8; 73] = [
++    0, 0, 0, 1, 115, 82, 71, 66, 0, 174, 206, 28, 233, 0, 0, 0,
++    4, 103, 65, 77, 65, 0, 0, 177, 143, 11, 252, 97, 5, 0, 0, 0,
++    32, 99, 72, 82, 77, 0, 0, 122, 38, 0, 0, 128, 132, 0, 0, 250,
++    0, 0, 0, 128, 232, 0, 0, 117, 48, 0, 0, 234, 96, 0, 0, 58,
++    152, 0, 0, 23, 112, 156, 186, 81, 60,
++];
+ #[path="🎟️work/🦀️.rs"]
+ mod original_work;
+ pub use original_work::PngEncodeWork;
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🦀️.rs
+@@ -1,11 +1,11 @@
+-//! 🧵️ Streaming RGBA8 PNG encoding: rows arrive in bands, every 4096 filtered bytes leave as one compressed IDAT chunk (Sub filter, fixed Huffman), so no encoded or filtered image is ever held whole.
++//! 🧵️ Streaming sRGB RGBA8 PNG encoding (`sRGB`, `gAMA` and `cHRM` follow the header): rows arrive in bands, every 4096 filtered bytes leave as one compressed IDAT chunk (Sub filter, fixed Huffman), so no encoded or filtered image is ever held whole.
+ use crate::{PixelEditError,deflate::{ZlibEncodeCursor,ZLIB_ENCODE_BLOCK}};
+ 
+ /// 📤️ Incremental PNG writer of one `width` x `height` RGBA8 image; the caller drains the bytes it appends.
+ pub struct PngRowEncoder{width:u32,height:u32,row:u32,column:usize,started:bool,zlib:ZlibEncodeCursor}
+ impl PngRowEncoder{
+     /// 📏️ Most bytes one [`PngRowEncoder::encode`] call appends.
+-    pub const MAXIMUM_APPEND_BYTES:usize=ZLIB_ENCODE_BLOCK*9/8+128;
++    pub const MAXIMUM_APPEND_BYTES:usize=ZLIB_ENCODE_BLOCK*9/8+256;
+     pub fn new(width:u32,height:u32)->Result<Self,PixelEditError>{
+         if width==0||height==0||width>crate::MAXIMUM_ROW_ENCODE_SIDE||height>crate::MAXIMUM_ROW_ENCODE_SIDE{return Err(PixelEditError::Invalid("Image extent exceeds the pixel budget"));}
+         Ok(Self{width,height,row:0,column:0,started:false,zlib:ZlibEncodeCursor::new()})
+@@ -30,6 +30,7 @@
+         if !self.started{
+             output.extend_from_slice(&[137,80,78,71,13,10,26,10]);
+             let at=chunk_start(output,b"IHDR");output.extend_from_slice(&self.width.to_be_bytes());output.extend_from_slice(&self.height.to_be_bytes());output.extend_from_slice(&[8,6,0,0,0]);chunk_end(output,at);
++            output.extend_from_slice(&super::SRGB_CHUNKS);
+             self.started=true;
+         }
+         let at=chunk_start(output,b"IDAT");let done=self.done();self.zlib.push_compact(&block[..filled],done,output);chunk_end(output,at);
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🟦️.ts
+@@ -16,6 +16,19 @@
+   expect(fixture.cases.some(row=>row.width%2===1&&row.height%2===1)).toBe(true);
+   expect(fixture.cases.some(row=>row.height>row.bandRows)).toBe(true);
+ });
++test("libvips accepts the fixture's colour chunks and keeps the samples",async()=>{
++  const row=fixture.cases[1]!,raw={width:row.width,height:row.height,channels:4 as const};
++  const plain=await sharp(pixels(row),{raw}).png().toBuffer();
++  const tagged=Buffer.concat([plain.subarray(0,33),Buffer.from(fixture.colourChunksHex,"hex"),plain.subarray(33)]);
++  const {data}=await sharp(tagged,{failOn:"warning"}).raw().toBuffer({resolveWithObject:true});
++  expect(data.equals(pixels(row))).toBe(true);
++});
++test.skipIf(!directory)("every streamed file declares sRGB before its data",async()=>{
++  for(const row of fixture.cases){
++    const file=Buffer.from(await Bun.file(`${directory}/${row.name}.png`).arrayBuffer());
++    expect(file.subarray(33,106).toString("hex")).toBe(fixture.colourChunksHex);
++  }
++});
+ test.skipIf(!directory)("sharp decodes every streamed file to the source pixels",async()=>{
+   for(const row of fixture.cases){
+     const {data,info}=await sharp(`${directory}/${row.name}.png`).raw().toBuffer({resolveWithObject:true});
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🦀️.rs
+@@ -18,6 +18,7 @@
+             bytes.extend_from_slice(&page);page.clear();
+         }
+         let(done,total)=encoder.progress();assert_eq!(done,total);
++        let declared:String=bytes[33..106].iter().map(|byte|format!("{byte:02x}")).collect();assert_eq!(declared,fixture["colourChunksHex"].as_str().unwrap());
+         if let Some(maximum)=case["maximumBytes"].as_u64(){assert!(bytes.len() as u64<=maximum,"incompressible rows must be stored, not expanded: {}",bytes.len());}
+         let decoded=crate::decode_png(&bytes).unwrap();assert_eq!((decoded.width,decoded.height),(width,height));assert_eq!(decoded.pixels,pixels);
+         if let Some(path)=std::env::var_os("PNG_ROWS_ORACLE_OUTPUT"){std::fs::write(std::path::Path::new(&path).join(format!("{}.png",case["name"].as_str().unwrap())),&bytes).unwrap();}
+--- a/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🧵️rows/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1 +1 @@
+-{"note":"🧵️ Straight-alpha RGBA rows fed to the streaming encoder in bands; channel byte i = (i*multiplier + i/divisor) % 256, or for noise cases the low byte of the i-th xorshift32(13,17,5) state seeded with 1.","multiplier":73,"divisor":31,"cases":[{"name":"single","width":1,"height":1,"bandRows":1},{"name":"odd","width":7,"height":5,"bandRows":2},{"name":"blocks","width":257,"height":19,"bandRows":8},{"name":"wide","width":1501,"height":3,"bandRows":256},{"name":"noise","width":129,"height":41,"bandRows":16,"noise":true,"maximumBytes":21500}]}
++{"note":"🧵️ Straight-alpha RGBA rows fed to the streaming encoder in bands; channel byte i = (i*multiplier + i/divisor) % 256, or for noise cases the low byte of the i-th xorshift32(13,17,5) state seeded with 1.","colourChunksHex":"000000017352474200aece1ce90000000467414d410000b18f0bfc6105000000206348524d00007a26000080840000fa00000080e8000075300000ea6000003a98000017709cba513c","multiplier":73,"divisor":31,"cases":[{"name":"single","width":1,"height":1,"bandRows":1},{"name":"odd","width":7,"height":5,"bandRows":2},{"name":"blocks","width":257,"height":19,"bandRows":8},{"name":"wide","width":1501,"height":3,"bandRows":256},{"name":"noise","width":129,"height":41,"bandRows":16,"noise":true,"maximumBytes":21500}]}
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs
+@@ -32,11 +32,13 @@
+ }
+ 
+ /// 📤️ Incremental JPEG writer of one `width` x `height` RGBA8 image; the caller drains the bytes it appends.
+-pub struct JpegRowEncoder{width:usize,height:usize,background:[u8;3],unit:usize,started:bool,predictors:[i32;3],accumulator:u32,pending:u8,quant:[[u8;64];2],dc:[Codes;2],ac:[Codes;2],basis:[[f32;8];8]}
++pub struct JpegRowEncoder{width:usize,height:usize,background:[u8;3],unit:usize,started:bool,predictors:[i32;3],accumulator:u32,pending:u8,quant:[[u8;64];2],dc:[Codes;2],ac:[Codes;2],basis:[[f32;8];8],profile:&'static [u8]}
+ 
+ impl JpegRowEncoder{
+     /// 📏️ Most bytes one [`JpegRowEncoder::encode`] call appends.
+     pub const MAXIMUM_APPEND_BYTES:usize=24_576;
++    /// 🧾️ Longest profile [`JpegRowEncoder::with_profile`] takes, so the header stays within one append.
++    pub const MAXIMUM_PROFILE_BYTES:usize=2048;
+     /// 🔲️ Widest and tallest image this writer takes.
+     pub const MAXIMUM_SIDE:u32=16_384;
+ 
+@@ -47,9 +49,15 @@
+         let scale=if quality<50{5000/u32::from(quality)}else{200-2*u32::from(quality)};
+         let quant=[&LUMA_QUANT,&CHROMA_QUANT].map(|base|base.map(|value|((u32::from(value)*scale+50)/100).clamp(1,255) as u8));
+         let basis=core::array::from_fn(|u|core::array::from_fn(|x|{let norm=if u==0{core::f32::consts::FRAC_1_SQRT_2}else{1.0};norm*0.5*(((2*x+1)*u) as f32*core::f32::consts::PI/16.0).cos()}));
+-        Ok(Self{width:width as usize,height:height as usize,background,unit:0,started:false,predictors:[0;3],accumulator:0,pending:0,quant,dc:DC_BITS.map(|bits|codes(&bits,&DC_VALUES)),ac:[codes(&AC_BITS[0],&LUMA_AC_VALUES),codes(&AC_BITS[1],&CHROMA_AC_VALUES)],basis})
++        Ok(Self{width:width as usize,height:height as usize,background,unit:0,started:false,predictors:[0;3],accumulator:0,pending:0,quant,dc:DC_BITS.map(|bits|codes(&bits,&DC_VALUES)),ac:[codes(&AC_BITS[0],&LUMA_AC_VALUES),codes(&AC_BITS[1],&CHROMA_AC_VALUES)],basis,profile:&[]})
+     }
+ 
++    /// 🎨️ Declares the colour space of the samples: `profile`, an ICC profile of at most [`JpegRowEncoder::MAXIMUM_PROFILE_BYTES`], goes into one `APP2` segment behind the JFIF header.
++    pub fn with_profile(mut self,profile:&'static [u8])->Result<Self,&'static str>{
++        if profile.len()>Self::MAXIMUM_PROFILE_BYTES{return Err("jpeg-profile");}
++        self.profile=profile;Ok(self)
++    }
++
+     fn units(&self)->usize{self.width.div_ceil(8)*self.height.div_ceil(8)}
+ 
+     pub fn done(&self)->bool{self.unit==self.units()}
+@@ -92,6 +100,7 @@
+ 
+     fn header(&self,output:&mut Vec<u8>){
+         output.extend_from_slice(&[0xff,0xd8,0xff,0xe0,0,16,b'J',b'F',b'I',b'F',0,1,1,0,0,1,0,1,0,0]);
++        if !self.profile.is_empty(){output.extend_from_slice(&[0xff,0xe2]);output.extend_from_slice(&(16+self.profile.len() as u16).to_be_bytes());output.extend_from_slice(b"ICC_PROFILE\0\x01\x01");output.extend_from_slice(self.profile);}
+         for(id,table)in self.quant.iter().enumerate(){output.extend_from_slice(&[0xff,0xdb,0,67,id as u8]);output.extend(ZIGZAG.iter().map(|&at|table[at]));}
+         output.extend_from_slice(&[0xff,0xc0,0,17,8]);output.extend_from_slice(&(self.height as u16).to_be_bytes());output.extend_from_slice(&(self.width as u16).to_be_bytes());output.extend_from_slice(&[3,1,0x11,0,2,0x11,1,3,0x11,1]);
+         for(class,bits,values)in[(0x00,&DC_BITS[0],&DC_VALUES[..]),(0x10,&AC_BITS[0],&LUMA_AC_VALUES[..]),(0x01,&DC_BITS[1],&DC_VALUES[..]),(0x11,&AC_BITS[1],&CHROMA_AC_VALUES[..])]{
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🟦️.ts
+@@ -2,6 +2,7 @@
+ import {expect,test} from "bun:test";
+ import sharp from "sharp";
+ import fixture from "./🧫️fixtures/🔣️.json";
++import srgb from "../../../🌈️colour/🧪️tests/🧫️fixtures/srgb.json";
+ 
+ const directory=process.env.JPEG_ROWS_ORACLE_OUTPUT;
+ type Case=(typeof fixture.cases)[number];
+@@ -24,6 +25,12 @@
+     expect(await meanError(file,row)).toBeLessThanOrEqual(row.maximumMeanError);
+   }
+ });
++test("libvips finds the sRGB profile in an APP2 segment framed as the fixture states",async()=>{
++  const profile=Buffer.from(srgb.profileHex,"hex");
++  const plain=await sharp(await flattened(fixture.cases[0]!),{raw:{width:fixture.cases[0]!.width,height:fixture.cases[0]!.height,channels:3}}).jpeg().toBuffer();
++  const tagged=Buffer.concat([plain.subarray(0,2),Buffer.from(fixture.profileSegmentHex,"hex"),profile,plain.subarray(2)]);
++  expect((await sharp(tagged,{failOn:"warning"}).metadata()).icc?.equals(profile)).toBe(true);
++});
+ test.skipIf(!directory)("sharp decodes every banded file within the fixture bounds",async()=>{
+   for(const row of fixture.cases)expect(await meanError(Buffer.from(await Bun.file(`${directory}/${row.name}.jpg`).arrayBuffer()),row)).toBeLessThanOrEqual(row.maximumMeanError);
+ });
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs
+@@ -41,6 +41,19 @@
+ }
+ 
+ #[test]
++fn a_declared_profile_sits_behind_the_jfif_header(){
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let profile:&'static [u8]=&[7;480];
++    let mut encoder=JpegRowEncoder::new(8,8,90,[0;3]).unwrap().with_profile(profile).unwrap();
++    let mut page=Vec::with_capacity(JpegRowEncoder::MAXIMUM_APPEND_BYTES);
++    encoder.encode(&[0;8*4*8],0,&mut page).unwrap();
++    let segment:String=page[20..38].iter().map(|byte|format!("{byte:02x}")).collect();
++    assert_eq!(segment,fixture["profileSegmentHex"].as_str().unwrap());
++    assert_eq!(&page[38..518],profile);
++    assert!(JpegRowEncoder::new(8,8,90,[0;3]).unwrap().with_profile(&[0;2049]).is_err());
++}
++
++#[test]
+ fn banded_jpeg_refuses_bad_settings_and_misaligned_bands(){
+     assert!(JpegRowEncoder::new(0,1,90,[0;3]).is_err());
+     assert!(JpegRowEncoder::new(1,1,0,[0;3]).is_err());
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,6 +1,7 @@
+ {
+   "description": "Pixel (x, y) is r=x*255/(width-1), g=y*255/(height-1), b=(x+y)*2 mod 256, a=255 in the left third, 128 in the middle third, 0 in the right third (integer division). Errors are mean absolute differences per RGB channel against the source flattened over the background.",
+   "bandRows": 256,
++  "profileSegmentHex": "ffe201f04943435f50524f46494c45000101",
+   "cases": [
+     { "name": "odd", "width": 37, "height": 19, "quality": 90, "background": [255, 255, 255], "maximumMeanError": 2.0 },
+     { "name": "two-bands", "width": 61, "height": 263, "quality": 90, "background": [0, 32, 200], "maximumMeanError": 2.0 },
+--- a/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🦀️.rs
+@@ -1,15 +1,20 @@
+-//! 🕸️ Banded lossless WebP (VP8L) without transforms, colour cache or back references: green, red, blue and alpha are literals of one fixed 8-bit prefix code, so the pixels are stored exactly and the file size is known from the extent alone, as the RIFF header needs it up front.
++//! 🕸️ Banded lossless WebP (extended form: `VP8X`, the sRGB profile in `ICCP`, then `VP8L`) without transforms, colour cache or back references: green, red, blue and alpha are literals of one fixed 8-bit prefix code, so the pixels are stored exactly and the file size is known from the extent alone, as the RIFF header needs it up front.
+ //! <https://developers.google.com/speed/webp/docs/webp_lossless_bitstream_specification>
+ use crate::PixelCursor;
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ 
+ /// 🧾️ VP8L bytes besides the four per pixel: the signature and the 1255 header bits, rounded up.
+ const OVERHEAD_BYTES:u64=158;
++/// 📏️ Bytes ahead of the VP8L data: the RIFF header, `VP8X`, `ICCP` and the `VP8L` chunk header.
++const HEADER_BYTES:u64=12+18+8+SRGB_PROFILE.len() as u64+8;
++/// 🚩️ The `VP8X` flags: an ICC profile and alpha.
++const FEATURES:u8=0x20|0x10;
+ 
+ /// 📤️ Incremental WebP writer of one `width` x `height` RGBA8 image.
+ pub struct WebpRowEncoder{cursor:PixelCursor,accumulator:u32,pending:u8}
+ impl WebpRowEncoder{
+     /// 📏️ Exact file size.
+-    pub fn file_bytes(width:u32,height:u32)->u64{20+OVERHEAD_BYTES+u64::from(width)*u64::from(height)*4}
++    pub fn file_bytes(width:u32,height:u32)->u64{HEADER_BYTES+OVERHEAD_BYTES+u64::from(width)*u64::from(height)*4}
+     pub fn new(width:u32,height:u32)->Result<Self,&'static str>{Ok(Self{cursor:PixelCursor::new(width,height)?,accumulator:0,pending:0})}
+     pub fn done(&self)->bool{self.cursor.done()}
+     /// 🧱️ See [`crate::ImageRowEncoder::encode`].
+@@ -23,9 +28,12 @@
+     }
+     fn header(&mut self,output:&mut Vec<u8>){
+         let(width,height)=(self.cursor.width as u32,self.cursor.height as u32);
+-        let payload=(Self::file_bytes(width,height)-20) as u32;
+-        output.extend_from_slice(b"RIFF");output.extend_from_slice(&(payload+12).to_le_bytes());
+-        output.extend_from_slice(b"WEBPVP8L");output.extend_from_slice(&payload.to_le_bytes());output.push(0x2f);
++        let file=Self::file_bytes(width,height);
++        output.extend_from_slice(b"RIFF");output.extend_from_slice(&((file-8) as u32).to_le_bytes());
++        output.extend_from_slice(b"WEBPVP8X");output.extend_from_slice(&10_u32.to_le_bytes());output.extend_from_slice(&[FEATURES,0,0,0]);
++        for side in[width,height]{output.extend_from_slice(&(side-1).to_le_bytes()[..3]);}
++        output.extend_from_slice(b"ICCP");output.extend_from_slice(&(SRGB_PROFILE.len() as u32).to_le_bytes());output.extend_from_slice(&SRGB_PROFILE);
++        output.extend_from_slice(b"VP8L");output.extend_from_slice(&((file-HEADER_BYTES) as u32).to_le_bytes());output.push(0x2f);
+         self.bits(width-1,14,output);self.bits(height-1,14,output);self.bits(1,1,output);self.bits(0,3,output);
+         self.bits(0,3,output);
+         self.literal_code(24,output);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🟦️.ts
+@@ -2,7 +2,14 @@
+ import {expect,test} from "bun:test";
+ import {bandedDirectory,bandedFile,bandedPixels,decodeRgba} from "../../../📤️export/🧪️tests/🟦️";
+ import fixture from "./🧫️fixtures/🔣️.json";
++import sharp from "sharp";
++import srgb from "../../../🌈️colour/🧪️tests/🧫️fixtures/srgb.json";
+ 
++test("libvips finds the sRGB profile in the golden WebP file",async()=>{
++  const {icc}=await sharp(Buffer.from(fixture.golden.fileHex,"hex")).metadata();
++  expect(icc?.toString("hex")).toBe(srgb.profileHex);
++});
++
+ test("sharp decodes the golden WebP file to the source pixels",async()=>{
+   const {width,height,pixels,fileHex}=fixture.golden;
+   expect(await decodeRgba(Buffer.from(fileHex,"hex"),width,height)).toEqual(pixels);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🦀️.rs
+@@ -4,7 +4,8 @@
+ #[test]
+ fn banded_webp_matches_the_neutral_fixture_and_keeps_the_pixels(){
+     let image=check(ImageExportFormat::Webp,include_str!("🧫️fixtures/🔣️.json"));
+-    let start=21*8+1255;
++    assert_eq!(&image.file[38..518],semio_framework_pixels_colour::SRGB_PROFILE.as_slice());
++    let start=527*8+1255;
+     let value=|index:usize|(0..8).fold(0_u8,|value,bit|{let at=start+index*8+bit;value<<1|(image.file[at/8]>>(at%8)&1)});
+     let read:Vec<u8>=(0..(image.width*image.height) as usize).flat_map(|pixel|[1,0,2,3].map(|channel|value(pixel*4+channel))).collect();
+     assert_eq!(read,image.pixels);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/🕸️webp/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1 +1 @@
+-{"description": "VP8L literals under one fixed 8-bit prefix code, no transforms. Golden pixels and file are exact bytes. The banded image's byte i is (i * 37 + i / 5) % 256.", "golden": {"width": 8, "height": 4, "pixels": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 255, 0, 255, 36, 219, 17, 255, 72, 183, 34, 255, 108, 147, 51, 255, 144, 111, 68, 255, 180, 75, 85, 255, 216, 39, 102, 255, 252, 3, 119, 255, 10, 20, 30, 0, 10, 20, 30, 36, 10, 20, 30, 72, 10, 20, 30, 108, 10, 20, 30, 144, 10, 20, 30, 180, 10, 20, 30, 216, 10, 20, 30, 252], "fileHex": "524946462a010000574542505650384c1e0100002f07c000108040000000e2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1f0000000201000088ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f0804000020feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2110000080f8ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f807f807f807f807f807f807f807f807f0080ff7f0080ff7f0080ff7f0080ff7f807f807f807f807f807f807f807f807f0080ff7f0080ff7f0080ff7f0080ffff7f0080ff6d12c4ff7609a2ff641be67ffb04917fe916d57ff20db37fe01ff77f14283c0014283c1214283c0914283c1b1428bc041428bc161428bc0d1428bc1f"}, "banded": {"width": 61, "height": 263, "bandRows": 256}}
++{"description": "VP8X with the sRGB profile in ICCP, then VP8L literals under one fixed 8-bit prefix code, no transforms. Golden pixels and file are exact bytes. The banded image's byte i is (i * 37 + i / 5) % 256.", "golden": {"width": 8, "height": 4, "pixels": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 255, 0, 255, 36, 219, 17, 255, 72, 183, 34, 255, 108, 147, 51, 255, 144, 111, 68, 255, 180, 75, 85, 255, 216, 39, 102, 255, 252, 3, 119, 255, 10, 20, 30, 0, 10, 20, 30, 36, 10, 20, 30, 72, 10, 20, 30, 108, 10, 20, 30, 144, 10, 20, 30, 180, 10, 20, 30, 216, 10, 20, 30, 252], "fileHex": "524946462403000057454250565038580a0000003000000007000003000049434350e0010000000001e000000000043000006d6e74725247422058595a2007ea0001000100000000000061637370000000000000000000000000000000000000000000000000000000000000f6d6000100000000d32d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a64657363000000fc0000002463707274000001200000002477747074000001440000001463686164000001580000002c7258595a00000184000000146758595a00000198000000146258595a000001ac0000001472545243000001c00000002067545243000001c00000002062545243000001c0000000206d6c756300000000000000010000000c656e5553000000080000001c00730052004700426d6c756300000000000000010000000c656e5553000000060000001c004300430030000058595a20000000000000f6d6000100000000d32d736633320000000000010c42000005defffff325000007930000fd90fffffba1fffffda2000003dc0000c06e58595a200000000000006fa2000038f50000039058595a2000000000000062990000b785000018da58595a2000000000000024a000000f840000b6cf706172610000000000030000000266660000f2a700000d59000013d000000a5b5650384c1e0100002f07c000108040000000e2ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff1f0000000201000088ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f0804000020feffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2110000080f8ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0f807f807f807f807f807f807f807f807f0080ff7f0080ff7f0080ff7f0080ff7f807f807f807f807f807f807f807f807f0080ff7f0080ff7f0080ff7f0080ffff7f0080ff6d12c4ff7609a2ff641be67ffb04917fe916d57ff20db37fe01ff77f14283c0014283c1214283c0914283c1b1428bc041428bc161428bc0d1428bc1f"}, "banded": {"width": 61, "height": 263, "bandRows": 256}}
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🦀️.rs
+@@ -1,11 +1,14 @@
+-//! 🖼️ Banded baseline TIFF: little-endian, RGB with unassociated alpha, one uncompressed strip. Every offset follows from the extent, so the directory leads the file and rows leave in the order they arrive; a compressed strip would need its length before the first pixel.
++//! 🖼️ Banded baseline TIFF: little-endian, sRGB with unassociated alpha and its ICC profile (tag 34675), one uncompressed strip. Every offset follows from the extent, so the directory leads the file and rows leave in the order they arrive; a compressed strip would need its length before the first pixel.
+ //! <https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf>
+ use crate::PixelCursor;
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ 
+-const HEADER_BYTES:u64=154;
+-const BITS_AT:u32=146;
++const BITS_AT:u32=158;
++const PROFILE_AT:u32=BITS_AT+8;
++const HEADER_BYTES:u64=PROFILE_AT as u64+SRGB_PROFILE.len() as u64;
+ const SHORT:u16=3;
+ const LONG:u16=4;
++const UNDEFINED:u16=7;
+ 
+ /// 📤️ Incremental TIFF writer of one `width` x `height` RGBA8 image.
+ pub struct TiffRowEncoder{cursor:PixelCursor}
+@@ -24,11 +27,12 @@
+     }
+     fn header(&self,output:&mut Vec<u8>){
+         let(width,height)=(self.cursor.width as u32,self.cursor.height as u32);
+-        output.extend_from_slice(&[b'I',b'I',42,0,8,0,0,0,11,0]);
+-        for(tag,kind,count,value)in[(256,LONG,1,width),(257,LONG,1,height),(258,SHORT,4,BITS_AT),(259,SHORT,1,1),(262,SHORT,1,2),(273,LONG,1,HEADER_BYTES as u32),(277,SHORT,1,4),(278,LONG,1,height),(279,LONG,1,width*height*4),(284,SHORT,1,1),(338,SHORT,1,2_u32)]{
++        output.extend_from_slice(&[b'I',b'I',42,0,8,0,0,0,12,0]);
++        for(tag,kind,count,value)in[(256,LONG,1,width),(257,LONG,1,height),(258,SHORT,4,BITS_AT),(259,SHORT,1,1),(262,SHORT,1,2),(273,LONG,1,HEADER_BYTES as u32),(277,SHORT,1,4),(278,LONG,1,height),(279,LONG,1,width*height*4),(284,SHORT,1,1),(338,SHORT,1,2_u32),(34675,UNDEFINED,SRGB_PROFILE.len() as u32,PROFILE_AT)]{
+             output.extend_from_slice(&u16::to_le_bytes(tag));output.extend_from_slice(&kind.to_le_bytes());output.extend_from_slice(&u32::to_le_bytes(count));output.extend_from_slice(&value.to_le_bytes());
+         }
+         output.extend_from_slice(&[0,0,0,0,8,0,8,0,8,0,8,0]);
++        output.extend_from_slice(&SRGB_PROFILE);
+     }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🟦️.ts
+@@ -2,7 +2,14 @@
+ import {expect,test} from "bun:test";
+ import {bandedDirectory,bandedFile,bandedPixels,decodeRgba} from "../../../📤️export/🧪️tests/🟦️";
+ import fixture from "./🧫️fixtures/🔣️.json";
++import sharp from "sharp";
++import srgb from "../../../🌈️colour/🧪️tests/🧫️fixtures/srgb.json";
+ 
++test("libvips finds the sRGB profile in the golden TIFF file",async()=>{
++  const {icc}=await sharp(Buffer.from(fixture.golden.fileHex,"hex")).metadata();
++  expect(icc?.toString("hex")).toBe(srgb.profileHex);
++});
++
+ test("sharp decodes the golden TIFF file to the source pixels",async()=>{
+   const {width,height,pixels,fileHex}=fixture.golden;
+   expect(await decodeRgba(Buffer.from(fileHex,"hex"),width,height)).toEqual(pixels);
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🦀️.rs
+@@ -1,10 +1,12 @@
+ //! 🧪️ Tiff against the neutral fixture and an independent read of the banded file.
+ use crate::{test_support::check,ImageExportFormat};
++use semio_framework_pixels_colour::SRGB_PROFILE;
+ 
+ #[test]
+ fn banded_tiff_matches_the_neutral_fixture_and_keeps_the_pixels(){
+     let image=check(ImageExportFormat::Tiff,include_str!("🧫️fixtures/🔣️.json"));
+     assert_eq!(&image.file[18..22],image.width.to_le_bytes().as_slice());
+     assert_eq!(&image.file[30..34],image.height.to_le_bytes().as_slice());
+-    assert_eq!(&image.file[154..],image.pixels.as_slice());
++    assert_eq!(&image.file[166..646],SRGB_PROFILE.as_slice());
++    assert_eq!(&image.file[646..],image.pixels.as_slice());
+ }
+--- a/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🔲️pixels/🖼️tiff/✍️encode/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1 +1 @@
+-{"description": "Little-endian RGBA, unassociated alpha, one uncompressed strip. Golden pixels and file are exact bytes. The banded image's byte i is (i * 37 + i / 5) % 256.", "golden": {"width": 8, "height": 4, "pixels": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 255, 0, 255, 36, 219, 17, 255, 72, 183, 34, 255, 108, 147, 51, 255, 144, 111, 68, 255, 180, 75, 85, 255, 216, 39, 102, 255, 252, 3, 119, 255, 10, 20, 30, 0, 10, 20, 30, 36, 10, 20, 30, 72, 10, 20, 30, 108, 10, 20, 30, 144, 10, 20, 30, 180, 10, 20, 30, 216, 10, 20, 30, 252], "fileHex": "49492a00080000000b0000010400010000000800000001010400010000000400000002010300040000009200000003010300010000000100000006010300010000000200000011010400010000009a0000001501030001000000040000001601040001000000040000001701040001000000800000001c0103000100000001000000520103000100000002000000000000000800080008000800ff0000ffff0000ffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff00ff00ff24db11ff48b722ff6c9333ff906f44ffb44b55ffd82766fffc0377ff0a141e000a141e240a141e480a141e6c0a141e900a141eb40a141ed80a141efc"}, "banded": {"width": 61, "height": 263, "bandRows": 256}}
++{"description": "Little-endian sRGB RGBA, unassociated alpha, the sRGB profile in tag 34675, one uncompressed strip. Golden pixels and file are exact bytes. The banded image's byte i is (i * 37 + i / 5) % 256.", "golden": {"width": 8, "height": 4, "pixels": [255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 255, 0, 255, 36, 219, 17, 255, 72, 183, 34, 255, 108, 147, 51, 255, 144, 111, 68, 255, 180, 75, 85, 255, 216, 39, 102, 255, 252, 3, 119, 255, 10, 20, 30, 0, 10, 20, 30, 36, 10, 20, 30, 72, 10, 20, 30, 108, 10, 20, 30, 144, 10, 20, 30, 180, 10, 20, 30, 216, 10, 20, 30, 252], "fileHex": "49492a00080000000c0000010400010000000800000001010400010000000400000002010300040000009e0000000301030001000000010000000601030001000000020000001101040001000000860200001501030001000000040000001601040001000000040000001701040001000000800000001c010300010000000100000052010300010000000200000073870700e0010000a6000000000000000800080008000800000001e000000000043000006d6e74725247422058595a2007ea0001000100000000000061637370000000000000000000000000000000000000000000000000000000000000f6d6000100000000d32d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a64657363000000fc0000002463707274000001200000002477747074000001440000001463686164000001580000002c7258595a00000184000000146758595a00000198000000146258595a000001ac0000001472545243000001c00000002067545243000001c00000002062545243000001c0000000206d6c756300000000000000010000000c656e5553000000080000001c00730052004700426d6c756300000000000000010000000c656e5553000000060000001c004300430030000058595a20000000000000f6d6000100000000d32d736633320000000000010c42000005defffff325000007930000fd90fffffba1fffffda2000003dc0000c06e58595a200000000000006fa2000038f50000039058595a2000000000000062990000b785000018da58595a2000000000000024a000000f840000b6cf706172610000000000030000000266660000f2a700000d59000013d000000a5bff0000ffff0000ffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffffff0000ffff0000ffff0000ffff0000ff0000ffff0000ffff0000ffff0000ffff00ff00ff24db11ff48b722ff6c9333ff906f44ffb44b55ffd82766fffc0377ff0a141e000a141e240a141e480a141e6c0a141e900a141eb40a141ed80a141efc"}, "banded": {"width": 61, "height": 263, "bandRows": 256}}

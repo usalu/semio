@@ -29,5 +29,24 @@
       { "x": 612, "y": 101, "rgba": [0, 255, 0, 255] },
       { "x": 612, "y": 271, "rgba": [0, 0, 255, 255] }
     ]
-  }
+  },
+  "refused": [
+    {"code": "wfc.grid2d.import.encoding", "name": "board.json", "params": {}, "bytes": [255, 254]},
+    {"code": "wfc.grid2d.import.extension", "name": "board.svg", "params": {"file": "board.svg"}, "text": "<svg/>"},
+    {"code": "wfc.grid2d.import.json", "name": "board.json", "params": {}, "text": "not json"},
+    {"code": "wfc.grid2d.import.text", "name": "board.txt", "params": {}, "text": "not a board"},
+    {"code": "wfc.grid2d.import.document", "name": "board.json", "params": {"schema": "s.wfc.wfc2d"}, "set": {"schema": "s.wfc.wfc2d"}},
+    {"code": "wfc.grid2d.import.solver-attempts", "name": "board.json", "params": {}, "set": {"solver": {"heuristic": "weighted-entropy", "restart": {"kind": "never"}, "maxAttempts": 0}}},
+    {"code": "wfc.grid2d.import.solver-never", "name": "board.json", "params": {}, "set": {"solver": {"heuristic": "weighted-entropy", "restart": {"kind": "never", "base": 2}, "maxAttempts": 1}}},
+    {"code": "wfc.grid2d.import.solver-base", "name": "board.json", "params": {}, "set": {"solver": {"heuristic": "weighted-entropy", "restart": {"kind": "fixed"}, "maxAttempts": 1}}},
+    {"code": "wfc.grid2d.import.solver-geometric", "name": "board.json", "params": {}, "set": {"solver": {"heuristic": "weighted-entropy", "restart": {"kind": "geometric", "base": 2, "factor": 1}, "maxAttempts": 1}}},
+    {"code": "wfc.grid2d.import.extent", "name": "board.json", "params": {}, "set": {"width": 0}},
+    {"code": "wfc.grid2d.import.duplicate-tile", "name": "board.json", "params": {"id": "red"}, "set": {"tiles": [{"id": "red", "weight": 1, "media": {"kind": "vector", "paths": []}}, {"id": "red", "weight": 1, "media": {"kind": "vector", "paths": []}}]}},
+    {"code": "wfc.grid2d.import.duplicate-rule", "name": "board.json", "params": {"id": "r"}, "set": {"rules": [{"id": "r", "tileAId": "red", "tileBId": "red", "direction": "RIGHT", "allowed": true}, {"id": "r", "tileAId": "red", "tileBId": "red", "direction": "RIGHT", "allowed": true}]}},
+    {"code": "wfc.grid2d.import.duplicate-cell", "name": "board.json", "params": {"cell": "(0, 0)"}, "set": {"pinned": [{"x": 0, "y": 0, "tileId": "red"}, {"x": 0, "y": 0, "tileId": "red"}]}},
+    {"code": "wfc.grid2d.import.rule-tile", "name": "board.json", "params": {"id": "r"}, "set": {"rules": [{"id": "r", "tileAId": "red", "tileBId": "ghost", "direction": "RIGHT", "allowed": true}]}},
+    {"code": "wfc.grid2d.import.pin", "name": "board.json", "params": {"cell": "(9, 0)"}, "set": {"pinned": [{"x": 9, "y": 0, "tileId": "red"}]}},
+    {"code": "wfc.grid2d.import.mask", "name": "board.json", "params": {"cell": "(0, 4)"}, "set": {"masked": [{"x": 0, "y": 4}]}},
+    {"code": "wfc.grid2d.import.restriction", "name": "board.json", "params": {"cell": "(1, 0)"}, "set": {"restricted": [{"x": 1, "y": 0, "tileIds": ["ghost"]}]}}
+  ]
 }

@@ -22,6 +22,6 @@ export { playgroundFlowWasmDevStubPlugin } from "../../../../../../../🔨️mod
 export { playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 export { semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 export { semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
-export { semioAssetsVitePlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
+export { semioAssetsVitePlugin, semioReferencedAssetsVitePlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
 export { semioServeCloseVitePlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
 export { semioExtensionStoreVitePlugin } from "../../../../🔌️plugin/🏪️store/📥️installation/🟦️.ts";

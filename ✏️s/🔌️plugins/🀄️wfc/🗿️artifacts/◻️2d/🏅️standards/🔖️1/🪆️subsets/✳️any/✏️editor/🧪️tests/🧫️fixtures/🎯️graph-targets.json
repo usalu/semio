@@ -1,0 +1,6 @@
+{
+ "domain": { "id": "slot", "nodeTargetPrefix": "slot:", "edgeTargetPrefix": "edge:", "handleTargetPrefix": "handle:" },
+ "board": { "slots": 96, "columns": 12 },
+ "selection": ["s000", "s001"],
+ "targets": ["slot:s000", "slot:s001", "slot:s095", "edge:e001", "edge:e095"]
+}

@@ -11,7 +11,7 @@ export type BrowserArtifactSource = {
   readonly owner: string;
   readonly shimDirectory?: string;
 };
-export type BrowserArtifactCopyOptions = { readonly gzipComponentCores?: boolean; readonly signal?: AbortSignal; readonly progress?: (file: string) => void };
+export type BrowserArtifactCopyOptions = { readonly gzipComponentCores?: boolean; readonly gzipLevel?: number; readonly signal?: AbortSignal; readonly progress?: (file: string) => void };
 const pathPattern = new RegExp(schemaModule.$defs.BrowserArtifactDistributionV1.properties.files.items.pattern, "u");
 
 /** 🛣️ Admits relative artifact paths with one canonical separator representation. */
@@ -73,7 +73,7 @@ export async function copyBrowserArtifacts(outputRoot: string, sources: readonly
   for (const file of files) {
     options.signal?.throwIfAborted();
     await mkdir(dirname(file.output), { recursive: true });
-    if (file.compress) await compressBrowserCore(file.source, file.output, options.signal);
+    if (file.compress) await compressBrowserCore(file.source, file.output, options.signal, options.gzipLevel);
     else if (file.cores || (file.shimPrefix !== undefined && file.source.endsWith(".js"))) {
       let source = await readFile(file.source, "utf8");
       if (file.shimPrefix !== undefined) source = rewritePreview2ShimImportSource(source, file.shimPrefix);

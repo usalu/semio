@@ -8,11 +8,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "CreateAnchor",
+          "en": "Create Anchor",
           "de": "Anker erstellen"
         },
         "reuse": {
-          "en": "CreateAnchor",
+          "en": "Create Anchor",
           "de": "Anker erstellen"
         }
       },
@@ -1525,11 +1525,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "ExtrudeWire",
+          "en": "Extrude Wire",
           "de": "Drahtkurve extrudieren"
         },
         "reuse": {
-          "en": "ExtrudeWire",
+          "en": "Extrude Wire",
           "de": "Drahtkurve extrudieren"
         }
       },
@@ -1657,11 +1657,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "OffsetSurface",
+          "en": "Offset Surface",
           "de": "Fläche versetzen"
         },
         "reuse": {
-          "en": "OffsetSurface",
+          "en": "Offset Surface",
           "de": "Fläche versetzen"
         }
       },
@@ -2170,11 +2170,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "ControlPointCurve",
+          "en": "Control Point Curve",
           "de": "Kontrollpunktkurve"
         },
         "reuse": {
-          "en": "ControlPointCurve",
+          "en": "Control Point Curve",
           "de": "Kontrollpunktkurve"
         }
       },
@@ -2297,11 +2297,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "InterpCrv",
+          "en": "Interpolated Curve",
           "de": "Interpolierte Kurve"
         },
         "reuse": {
-          "en": "InterpCrv",
+          "en": "Interpolated Curve",
           "de": "Interpolierte Kurve"
         }
       },
@@ -3515,11 +3515,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "BooleanDifference",
+          "en": "Boolean Difference",
           "de": "Boolesche Differenz"
         },
         "reuse": {
-          "en": "BooleanDifference",
+          "en": "Boolean Difference",
           "de": "Boolesche Differenz"
         }
       },
@@ -3694,11 +3694,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "BooleanIntersection",
+          "en": "Boolean Intersection",
           "de": "Boolesche Schnittmenge"
         },
         "reuse": {
-          "en": "BooleanIntersection",
+          "en": "Boolean Intersection",
           "de": "Boolesche Schnittmenge"
         }
       },
@@ -3873,11 +3873,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "BooleanUnion",
+          "en": "Boolean Union",
           "de": "Boolesche Vereinigung"
         },
         "reuse": {
-          "en": "BooleanUnion",
+          "en": "Boolean Union",
           "de": "Boolesche Vereinigung"
         }
       },
@@ -4242,11 +4242,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "ExtrudeCrv",
+          "en": "Extrude Curve",
           "de": "Kurve extrudieren"
         },
         "reuse": {
-          "en": "ExtrudeCrv",
+          "en": "Extrude Curve",
           "de": "Kurve extrudieren"
         }
       },
@@ -4643,11 +4643,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "NetworkSrf",
+          "en": "Network Surface",
           "de": "Netzfläche"
         },
         "reuse": {
-          "en": "NetworkSrf",
+          "en": "Network Surface",
           "de": "Netzfläche"
         }
       },
@@ -4869,11 +4869,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "Sweep1",
+          "en": "Sweep (1 Rail)",
           "de": "Sweep (1 Schiene)"
         },
         "reuse": {
-          "en": "Sweep1",
+          "en": "Sweep (1 Rail)",
           "de": "Sweep (1 Schiene)"
         }
       },
@@ -5094,11 +5094,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "Sweep2",
+          "en": "Sweep (2 Rails)",
           "de": "Sweep (2 Schienen)"
         },
         "reuse": {
-          "en": "Sweep2",
+          "en": "Sweep (2 Rails)",
           "de": "Sweep (2 Schienen)"
         }
       },
@@ -6393,11 +6393,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "Scale1D",
+          "en": "Scale in 1D",
           "de": "Skalieren 1D"
         },
         "reuse": {
-          "en": "Scale1D",
+          "en": "Scale in 1D",
           "de": "Skalieren 1D"
         }
       },
@@ -6590,11 +6590,11 @@
       "interactionVersion": "1.0.0",
       "label": {
         "native": {
-          "en": "Scale3D",
+          "en": "Scale in 3D",
           "de": "Skalieren 3D"
         },
         "reuse": {
-          "en": "Scale3D",
+          "en": "Scale in 3D",
           "de": "Skalieren 3D"
         }
       },

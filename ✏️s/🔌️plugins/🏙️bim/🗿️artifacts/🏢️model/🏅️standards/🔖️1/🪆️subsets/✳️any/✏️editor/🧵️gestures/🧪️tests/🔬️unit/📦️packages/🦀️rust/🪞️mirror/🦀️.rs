@@ -86,6 +86,12 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod fillet {
+                #[cfg(test)]
+                #[path = "../../../../../🪃️fillet/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod matching {
                 #[cfg(test)]
                 #[path = "../../../../../🖌️match/🧪️tests/🔬️unit/🦀️.rs"]

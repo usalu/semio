@@ -17,13 +17,13 @@ fn cantilever_fixture() -> Persisted {
     persist(Fem3dSnapshotValue {
         nodes: vec![FemNodeValue { id: "n1".into(), x: 0.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n2".into(), x: l, y: 0.0, z: 0.0 }],
         elements: vec![FemElement::Frame { id: "e1".into(), start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "hea200".into(), roll: 0.0 }],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e, g, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e, g, nu: 0.3, rho: 7850.0 , alpha: 0.0}],
         sections: vec![FemSection { id: "hea200".into(), name: "HEA200".into(), area: a, iy, iz, j }],
         solids: vec![],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: FemDof::ALL.to_vec() }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: FemDof::ALL.to_vec(), spring: Default::default(), face: Default::default() }],
         load_cases: vec![FemLoadCase { id: "point".into(), name: "Point Load".into(), loads: vec![semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoad::Nodal { id: "l1".into(), node_id: "n2".into(), dof: FemDof::Tz, value: -p }], self_weight: false }],
         combinations: vec![],
-        analysis: FemAnalysisSettings::default(),
+        analysis: FemAnalysisSettings::default(), mesh: None,
     })
 }
 
@@ -137,9 +137,9 @@ fn the_dense_cantilever_frequencies_match_the_euler_bernoulli_closed_form() {
     let mut value = Fem3dSnapshotValue {
         nodes: (0..=8).map(|index| FemNodeValue { id: format!("n{index}"), x: length * index as f64 / 8.0, y: 0.0, z: 0.0 }).collect(),
         elements: (0..8).map(|index| FemElement::Frame { id: format!("e{index}"), start: format!("n{index}"), end: format!("n{}", index + 1), material_id: "steel".into(), section_id: "hea200".into(), roll: 0.0 }).collect(),
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e, g: 80.769230769e9, nu: 0.3, rho }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e, g: 80.769230769e9, nu: 0.3, rho, alpha: 0.0 }],
         sections: vec![FemSection { id: "hea200".into(), name: "HEA200".into(), area, iy, iz, j: 2.098e-7 }],
-        supports: vec![FemSupport { id: "fixity".into(), node_id: "n0".into(), fixed: FemDof::ALL.to_vec() }],
+        supports: vec![FemSupport { id: "fixity".into(), node_id: "n0".into(), fixed: FemDof::ALL.to_vec(), spring: Default::default(), face: Default::default() }],
         load_cases: vec![FemLoadCase { id: "idle".into(), name: "Idle".into(), loads: vec![], self_weight: false }],
         ..Default::default()
     };

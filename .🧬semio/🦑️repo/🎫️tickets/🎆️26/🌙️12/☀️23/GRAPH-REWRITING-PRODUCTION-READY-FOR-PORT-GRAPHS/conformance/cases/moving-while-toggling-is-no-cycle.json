@@ -1,0 +1,174 @@
+{
+ "name": "moving-while-toggling-is-no-cycle",
+ "hand": "The property repeats but x, which counts, does not.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "T",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "on": false
+    }
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "on",
+    "value": {
+     "unary": {
+      "operator": "not",
+      "operand": {
+       "property": {
+        "var": "x",
+        "property": "on"
+       }
+      }
+     }
+    },
+    "text": "not x.on"
+   },
+   {
+    "var": "x",
+    "property": "x",
+    "value": {
+     "binary": {
+      "operator": "add",
+      "left": {
+       "property": {
+        "var": "x",
+        "property": "x"
+       }
+      },
+      "right": {
+       "literal": 1.0
+      }
+     }
+    },
+    "text": "x.x + 1"
+   }
+  ],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 5,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "step-limit"
+   },
+   "steps": 5,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "T",
+      "name": "",
+      "x": 5.0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "on": true
+      }
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { flowMarksJson } from "../🏷️marks/🟦️.ts";
 import { presentedTranslationParts } from "../🧩️extension-texts/🟦️.ts";
 import { serializeCanvasThemeJson } from "@semio-tech/ui-styling";
 import { type NodeGraphScene, type AppCatalogue } from "@semio-tech/framework";
@@ -396,6 +397,7 @@ export function syncFlowSessionStructureFromScene(session: FlowWasmSession, scen
       observeFlowTask(session, "setSelectedChannels", session.setSelectedChannels(JSON.stringify(channels)));
     }
   }
+  observeFlowTask(session, "setMarksJson", session.setMarksJson(flowMarksJson(scene)));
   if (scene.previewOffJson) observeFlowTask(session, "setPreviewOff", session.setPreviewOff(scene.previewOffJson));
   if (scene.lodJson) {
     try {

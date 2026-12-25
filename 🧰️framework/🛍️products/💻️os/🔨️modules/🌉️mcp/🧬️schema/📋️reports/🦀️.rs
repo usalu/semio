@@ -43,14 +43,27 @@ fn dsl_to_optional_json_value(value: DslValue) -> Result<Option<serde_json::Valu
 /// 🧾️ `RevisionStamp{artifact_id, head_edit_id, cursor}` — read from `AppCommand::ReadHistory` →
 /// `HistorySnapshot` (`📋️master.md` §"Observe"), the optimistic-concurrency token every
 /// `action.invoke{expectedRevision}` and `InvocationReport.revisionBefore/After` carries.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, ToValue, FromValue)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
 pub struct RevisionStamp {
     pub artifact_id: String,
     pub head_edit_id: String,
     pub cursor: String,
+    /// 🌿️ The line the head is on when it is not the trunk, so an edit that started a new line names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
 }
+
+/// ⚖️ A stamp names a position; `line` only names the line that position is on and never makes a stamp stale.
+impl PartialEq for RevisionStamp {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.artifact_id, &self.head_edit_id, &self.cursor) == (&other.artifact_id, &other.head_edit_id, &other.cursor)
+    }
+}
+
+impl Eq for RevisionStamp {}
 
 //#endregion 🔖️RevisionStamp
 

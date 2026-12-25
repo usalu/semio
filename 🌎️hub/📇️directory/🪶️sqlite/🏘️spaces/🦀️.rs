@@ -4,6 +4,15 @@ use super::*;
 
 //#region Spaces
 impl SpaceDirectory for SqliteDirectory {
+    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
+        self.lock()?.execute("INSERT OR IGNORE INTO hub_space_payload (space_id, hash) VALUES (?1, ?2)", rusqlite::params![space_id, hash]).map(|_| ()).map_err(backend)
+    }
+
+    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
+        let held: Option<i64> = self.lock()?.query_row("SELECT 1 FROM hub_space_payload WHERE space_id = ?1 AND hash = ?2", rusqlite::params![space_id, hash], |row| row.get(0)).optional().map_err(backend)?;
+        Ok(held.is_some())
+    }
+
     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
         self.lock()?
             .query_row("SELECT id, name, owner_user_id, created_at, kind, visibility FROM hub_space WHERE id = ?1", [space_id], |row| {

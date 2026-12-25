@@ -3,16 +3,9 @@
  "crate": "semio-framework-repo-dashboard-daemon",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261221T1200",
- "origin": "g1-m16",
- "atMs": 1797872047258,
- "digest": "a1759bdac2cec14d",
- "firstError": {
-  "code": "E0502",
-  "target": "lib:semio_framework_repo_dashboard_daemon",
-  "message": "cannot borrow `clients` as mutable because it is also borrowed as immutable",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📊️fleet/🦀️.rs",
-  "line": 385
- }
+ "status": "ok",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-m17",
+ "atMs": 1798103804668,
+ "digest": ""
 }

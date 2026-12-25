@@ -437,7 +437,64 @@
             },
             "kind": "mutation",
             "iconId": "sparkles",
-            "args": [],
+            "args": [
+              {
+                "id": "dx",
+                "label": {
+                  "native": {
+                    "en": "Offset X",
+                    "de": "Versatz X"
+                  },
+                  "reuse": {
+                    "en": "Offset X",
+                    "de": "Versatz X"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Distance along x.",
+                    "de": "Strecke entlang x."
+                  },
+                  "reuse": {
+                    "en": "Distance along x.",
+                    "de": "Strecke entlang x."
+                  }
+                }
+              },
+              {
+                "id": "dy",
+                "label": {
+                  "native": {
+                    "en": "Offset Y",
+                    "de": "Versatz Y"
+                  },
+                  "reuse": {
+                    "en": "Offset Y",
+                    "de": "Versatz Y"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Distance along y.",
+                    "de": "Strecke entlang y."
+                  },
+                  "reuse": {
+                    "en": "Distance along y.",
+                    "de": "Strecke entlang y."
+                  }
+                }
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -947,7 +1004,91 @@
             },
             "kind": "view",
             "iconId": "camera",
-            "args": [],
+            "args": [
+              {
+                "id": "camera",
+                "label": {
+                  "native": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  },
+                  "reuse": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  }
+                },
+                "schema": {
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "id": "x",
+                      "label": {
+                        "native": {
+                          "en": "X",
+                          "de": "X"
+                        },
+                        "reuse": {
+                          "en": "X",
+                          "de": "X"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "y",
+                      "label": {
+                        "native": {
+                          "en": "Y",
+                          "de": "Y"
+                        },
+                        "reuse": {
+                          "en": "Y",
+                          "de": "Y"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "zoom",
+                      "label": {
+                        "native": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        },
+                        "reuse": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": true
+                    }
+                  ]
+                },
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "The camera of the view.",
+                    "de": "Die Kamera der Ansicht."
+                  },
+                  "reuse": {
+                    "en": "The camera of the view.",
+                    "de": "Die Kamera der Ansicht."
+                  }
+                }
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {

@@ -53,15 +53,26 @@ pub struct CadGeometry {
     pub solids: Vec<CadSolid>,
 }
 
+/// ✂️ Appends the values of the segments not drawn yet: `values` holds the same number of entries for every segment.
+fn extend_new_segments<T>(into: &mut Vec<T>, values: Vec<T>, fresh: &[bool]) {
+    let width = if fresh.is_empty() { 0 } else { values.len() / fresh.len() };
+    if width == 0 {
+        into.extend(values);
+        return;
+    }
+    into.extend(values.into_iter().enumerate().filter(|(at, _)| fresh.get(at / width).copied().unwrap_or(true)).map(|(_, value)| value));
+}
+
 /// 🧊️ Projects a current owned topology snapshot into triangles without retaining importer handles.
 pub fn mesh_from_owned_brep(snapshot: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot) -> Result<MeshData, String> {
     let body = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(snapshot).map_err(|error| format!("{error:?}"))?;
     let mut result = MeshData::default();
+    let deflection = owned_brep_bounds(snapshot).map_or(DRAWN_DEFLECTION, |(low, high)| drawn_deflection((0..3).map(|axis| (high[axis] - low[axis]).powi(2)).sum::<f64>().sqrt(), DRAWN_DEFLECTION));
     let bounding: std::collections::HashSet<_> = body.coedges.iter().map(|(_, coedge)| coedge.edge).collect();
     let free: Vec<_> = body.edges.ids().filter(|edge| !bounding.contains(edge)).map(|edge| (edge, true)).collect();
     if !free.is_empty() {
         let wire = semio_framework_3d_brep_representation::topology::Wire { members: free, vertices: Vec::new(), closed: false };
-        let transfer = semio_framework_3d_brep_tessellation::tessellate_wire(&body, &wire, 0.01).map_err(|error| format!("{error:?}"))?;
+        let transfer = semio_framework_3d_brep_tessellation::tessellate_wire(&body, &wire, deflection * 0.1).map_err(|error| format!("{error:?}"))?;
         let mesh = mesh_data_from_mesh_transfer(&transfer).map_err(|error| format!("{error:?}"))?;
         result.edge_positions = mesh.edge_positions;
         result.edge_ids = mesh.edge_ids;
@@ -70,13 +81,41 @@ pub fn mesh_from_owned_brep(snapshot: &semio_s_artifact_stdio_semio_brep::schema
         result.component_references = mesh.component_references;
     }
     for face in body.faces.ids() {
-        let transfer = semio_framework_3d_brep_tessellation::tessellate_face(&body, face, 0.1).map_err(|error| format!("{error:?}"))?;
+        let transfer = semio_framework_3d_brep_tessellation::tessellate_face(&body, face, deflection).map_err(|error| format!("{error:?}"))?;
         let mut mesh = mesh_data_from_mesh_transfer(&transfer).map_err(|error| format!("{error:?}"))?;
         let offset = (result.positions.len() / 3) as u32;
-        for (kind, ids) in [("face", &mut mesh.face_ids), ("edge", &mut mesh.edge_ids), ("vertex", &mut mesh.vertex_ids)] {
-            let offset = u32::try_from(result.component_references.get(kind).map_or(0, Vec::len)).map_err(|_| "topology component count exceeds the portable u32 domain")?;
-            for id in ids.iter_mut().filter(|id| **id != u32::MAX) { *id = id.checked_add(offset).ok_or("topology component index overflow")?; }
+        let mut entries = std::mem::take(&mut result.component_references).into_entries();
+        let mut drawn_edges = Vec::new();
+        for (kind, labels) in std::mem::take(&mut mesh.component_references).into_entries() {
+            let at = entries.iter().position(|(existing, _)| *existing == kind).unwrap_or_else(|| {
+                entries.push((kind.clone(), Vec::new()));
+                entries.len() - 1
+            });
+            let rows = &mut entries[at].1;
+            let mut merged = Vec::with_capacity(labels.len());
+            let mut fresh = Vec::with_capacity(labels.len());
+            for label in labels {
+                let held = rows.iter().position(|row| *row == label);
+                fresh.push(held.is_none());
+                let index = held.unwrap_or_else(|| {
+                    rows.push(label);
+                    rows.len() - 1
+                });
+                merged.push(u32::try_from(index).map_err(|_| "topology component count exceeds the portable u32 domain")?);
+            }
+            let ids = match kind.as_str() {
+                "face" => &mut mesh.face_ids,
+                "edge" => {
+                    drawn_edges = mesh.edge_ids.iter().map(|id| fresh.get(*id as usize).copied().unwrap_or(true)).collect();
+                    &mut mesh.edge_ids
+                }
+                _ => &mut mesh.vertex_ids,
+            };
+            for id in ids.iter_mut().filter(|id| **id != u32::MAX) {
+                *id = merged.get(*id as usize).copied().ok_or("topology component index overflow")?;
+            }
         }
+        result.component_references = semio_framework_mesh_engine::ComponentReferenceTable::from_entries(entries);
         result.positions.extend(mesh.positions);
         result.normals.extend(mesh.normals);
         result.colors.extend(mesh.colors);
@@ -84,18 +123,10 @@ pub fn mesh_from_owned_brep(snapshot: &semio_s_artifact_stdio_semio_brep::schema
         result.uvs.extend(mesh.uvs);
         result.face_ids.extend(mesh.face_ids);
         result.vertex_ids.extend(mesh.vertex_ids);
-        result.edge_positions.extend(mesh.edge_positions);
-        result.edge_ids.extend(mesh.edge_ids);
-        result.edge_uvs.extend(mesh.edge_uvs);
-        result.edge_is_seam.extend(mesh.edge_is_seam);
-        let mut entries = std::mem::take(&mut result.component_references).into_entries();
-        for (kind, labels) in mesh.component_references.into_entries() {
-            match entries.iter_mut().find(|(existing, _)| *existing == kind) {
-                Some((_, rows)) => rows.extend(labels),
-                None => entries.push((kind, labels)),
-            }
-        }
-        result.component_references = semio_framework_mesh_engine::ComponentReferenceTable::from_entries(entries);
+        extend_new_segments(&mut result.edge_positions, mesh.edge_positions, &drawn_edges);
+        extend_new_segments(&mut result.edge_uvs, mesh.edge_uvs, &drawn_edges);
+        extend_new_segments(&mut result.edge_is_seam, mesh.edge_is_seam, &drawn_edges);
+        extend_new_segments(&mut result.edge_ids, mesh.edge_ids, &drawn_edges);
     }
     Ok(result)
 }
@@ -643,12 +674,34 @@ fn strip_degenerate_triangles(mesh: MeshData) -> MeshData {
     MeshData { indices, ..mesh }
 }
 
+/// 📏️ The coarsest a drawn mesh lies from its surface, metres.
+pub const DRAWN_DEFLECTION: f64 = 0.1;
+
+/// 📏️ How far the drawn mesh of a shape `size` across may lie from it: a five-hundredth of the size, at most `coarsest`, so
+/// that a circle is drawn with two dozen chords or more at every size.
+pub fn drawn_deflection(size: f64, coarsest: f64) -> f64 {
+    (size * 0.002).clamp(1e-6, coarsest)
+}
+
+/// 📏️ [`drawn_deflection`] of the kernel shape `handle`.
+pub fn shape_deflection(kernel: &Brep, handle: &GeometryHandle, coarsest: f64) -> f64 {
+    kernel.bounds_sync(handle).map_or(coarsest, |bounds| drawn_deflection((0..3).map(|axis| (bounds.max[axis] - bounds.min[axis]).powi(2)).sum::<f64>().sqrt(), coarsest))
+}
+
+/// 📦️ The exact axis-aligned bounds of an owned topology in its own frame.
+pub fn owned_brep_bounds(snapshot: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot) -> Option<([f64; 3], [f64; 3])> {
+    let mut kernel = Brep::new();
+    let roots = kernel.merge_representation(semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(snapshot).ok()?);
+    roots.iter().filter_map(|root| kernel.bounds_sync(root).ok()).map(|bounds| (bounds.min, bounds.max)).reduce(|(low, high), (min, max)| (std::array::from_fn(|axis| low[axis].min(min[axis])), std::array::from_fn(|axis| high[axis].max(max[axis]))))
+}
+
 pub fn tessellate_geometry_handle(kernel: &mut Brep, handle_id: &str, kind: &str) -> Option<MeshData> {
     let handle = GeometryHandle(handle_id.into());
     if kind == "curve" {
         return curve_mesh_from_wire(kernel, &handle);
     }
-    if let Ok(mesh) = kernel.tessellate(&handle, 0.1) {
+    let deflection = shape_deflection(kernel, &handle, DRAWN_DEFLECTION);
+    if let Ok(mesh) = kernel.tessellate(&handle, deflection) {
         let data = strip_degenerate_triangles(mesh_data_from_mesh_transfer(&mesh).ok()?);
         if data.indices.len() < 3 {
             return None;
@@ -659,7 +712,7 @@ pub fn tessellate_geometry_handle(kernel: &mut Brep, handle_id: &str, kind: &str
 }
 
 fn curve_mesh_from_wire(kernel: &mut Brep, wire: &GeometryHandle) -> Option<MeshData> {
-    let mesh = kernel.tessellate(wire, 0.1).ok()?;
+    let mesh = kernel.tessellate(wire, shape_deflection(kernel, wire, DRAWN_DEFLECTION)).ok()?;
     mesh_data_from_mesh_transfer(&mesh).ok()
 }
 

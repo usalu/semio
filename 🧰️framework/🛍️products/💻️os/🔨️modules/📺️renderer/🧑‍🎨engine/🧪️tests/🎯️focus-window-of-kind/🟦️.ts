@@ -4,7 +4,7 @@
  * 🧫️ Read from `🐚️Shell/🧪️tests/🧫️fixtures/🎯️focus-window-of-kind/🔣️.json` — the SAME file the wgpu laws read (`🔬️wgpu-shell-chrome-parity/🎯️focus-window-of-kind/🦀️.rs`), so desktop, mobile and tablet rows and both languages cannot drift between the implementations. */
 import { describe, expect, it } from "vitest";
 import { FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_FALLBACK, FOCUS_WINDOW_ARG_KIND, type ShellLocale } from "@semio-tech/framework";
-import { deviceLayoutWindowKindsV1, focusWindowArgsV1, focusWindowBodyV1, focusWindowNoticeV1, planFocusWindowV1, windowKindIdsOfLayoutV1, type FocusWindowDeviceV1, type FocusWindowPlanV1 } from "../../🧱️elements/🏛️ShellHost/🎯️focus-window/🟦️.ts";
+import { deviceLayoutWindowKindsV1, focusWindowArgsV1, focusWindowBodyV1, focusWindowNoticeV1, openedWindowLayoutV1, planFocusWindowV1, windowKindIdsOfLayoutV1, type FocusWindowDeviceV1, type FocusWindowPlanV1 } from "../../🧱️elements/🏛️ShellHost/🎯️focus-window/🟦️.ts";
 import fixture from "../../🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎯️focus-window-of-kind/🔣️.json" with { type: "json" };
 
 const declared = fixture.windowKinds.map((kind) => kind.id);
@@ -70,5 +70,19 @@ describe("🎯️ focusWindow", () => {
     expect(document.activeElement?.id).toBe("first");
     document.body.innerHTML = "";
     expect(await focusWindowBodyV1("b", document, 1)).toBe(false);
+  });
+});
+
+describe("🪟️ the place of an opened window", () => {
+  const stack = (windowKindId: string, size?: number) => ({ kind: "stack" as const, size, activeWindowId: windowKindId, children: [{ kind: "window" as const, windowKindId }] });
+  const row = (...children: ReturnType<typeof stack>[]) => ({ kind: "split" as const, axis: "horizontal" as const, children });
+  const declaredRow = row(stack("plan", 0.28), stack("world", 0.38), stack("section", 0.18), stack("schedule", 0.16));
+  const shares = (layout: ReturnType<typeof openedWindowLayoutV1>) => (layout.kind === "split" ? layout.children.map((child) => [windowKindIdsOfLayoutV1({ root: child })[0], Number(child.size!.toFixed(4))]) : null);
+  it("gives a closed and reopened window its share back and leaves the others as they were", () => {
+    expect(shares(openedWindowLayoutV1(row(stack("plan", 0.28), stack("world", 0.38), stack("section", 0.18)), { kind: "window", windowKindId: "schedule" }, declaredRow))).toEqual([["plan", 0.28], ["world", 0.38], ["section", 0.18], ["schedule", 0.16]]);
+  });
+  it("shares evenly with a window the default layout lacks and with a single open window", () => {
+    expect(shares(openedWindowLayoutV1(row(stack("plan"), stack("world"), stack("section")), { kind: "window", windowKindId: "sheet" }, declaredRow))).toEqual([["plan", 0.25], ["world", 0.25], ["section", 0.25], ["sheet", 0.25]]);
+    expect(shares(openedWindowLayoutV1(stack("plan"), { kind: "window", windowKindId: "sheet" }, declaredRow))).toEqual([["plan", 0.5], ["sheet", 0.5]]);
   });
 });

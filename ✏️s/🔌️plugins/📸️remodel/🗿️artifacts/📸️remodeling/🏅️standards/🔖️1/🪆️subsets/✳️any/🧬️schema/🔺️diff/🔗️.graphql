@@ -10,6 +10,9 @@ type RemodelingDiff {
   params: RemodelingParamsDiff @state(class: ARTIFACT)
   gcps: RemodelingGcpsDelta @state(class: ARTIFACT)
   results: RemodelingResultsDiff @state(class: ARTIFACT)
+  framePriors: RemodelingFramePriorsDelta @state(class: ARTIFACT)
+  placement: Placement @state(class: ARTIFACT)
+  region: RemodelingAssignedRegionBox @state(class: ARTIFACT)
 }
 
 enum RemodelingRowKind { INSERT REPLACE REMOVE PATCH }
@@ -18,11 +21,14 @@ type RemodelingStreamRow { row: RemodelingRowKind! entity: MediaStream key: Stri
 type RemodelingGcpRow { row: RemodelingRowKind! entity: GroundControlPoint key: String patch: GroundControlPointPatch }
 type RemodelingCameraRow { row: RemodelingRowKind! entity: CameraCalibration key: String }
 type RemodelingRigRow { row: RemodelingRowKind! entity: RigExtrinsic key: String }
+type RemodelingFramePriorRow { row: RemodelingRowKind! entity: FramePrior key: String }
 type RemodelingAssetRow { row: RemodelingRowKind! entity: RemodelingAssetEntry key: String }
 type RemodelingStreamsDelta { rows: [RemodelingStreamRow!]! }
 type RemodelingGcpsDelta { rows: [RemodelingGcpRow!]! }
 type RemodelingCamerasDelta { rows: [RemodelingCameraRow!]! }
 type RemodelingRigDelta { rows: [RemodelingRigRow!]! }
+type RemodelingFramePriorsDelta { rows: [RemodelingFramePriorRow!]! }
+type RemodelingAssignedRegionBox { value: RegionBox }
 type RemodelingAssetsDelta { rows: [RemodelingAssetRow!]! }
 type RemodelingAssetEntry { key: String! child: RemodelingAssetChild! }
 type RemodelingCalibrationDelta { cameras: RemodelingCamerasDelta! rig: RemodelingRigDelta! }
@@ -343,3 +349,65 @@ scalar Octets
 union Float32Buffer = Float32Inline | Float32Content
 type Float32Inline { values: [Binary32!]! }
 type Float32Content { contentId: String! chunkCount: UInt64! }
+
+type CameraPose {
+  position: [Float!]!
+  rotationWxyz: [Float!]
+  positionFixed: Boolean!
+  rotationFixed: Boolean!
+  positionSigmaM: Float
+  rotationSigmaDeg: Float
+}
+
+type GeoFix {
+  latitudeDeg: Float!
+  longitudeDeg: Float!
+  altitudeM: Float
+  horizontalSigmaM: Float
+  verticalSigmaM: Float
+  yawDeg: Float
+  pitchDeg: Float
+  rollDeg: Float
+}
+
+type DepthReference {
+  assetId: String!
+  width: Int!
+  height: Int!
+  metresPerUnit: Float!
+  confidenceAssetId: String
+}
+
+type MaskReference {
+  assetId: String!
+  width: Int!
+  height: Int!
+}
+
+type FramePrior {
+  assetId: String!
+  fileName: String!
+  capturedAtMs: Float
+  pose: CameraPose
+  geo: GeoFix
+  depth: DepthReference
+  mask: MaskReference
+}
+
+type Placement {
+  scale: Float!
+  rotationWxyz: [Float!]!
+  translation: [Float!]!
+}
+
+"""
+Center, rotation and half_extents are in reconstruction coordinates, before the placement; changing the placement leaves them unchanged,
+so the box moves with the model. World corner = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+Mittelpunkt, Drehung und halbe Kantenlängen stehen in Rekonstruktionskoordinaten, vor der Platzierung; eine geänderte Platzierung lässt sie unverändert,
+der Quader bewegt sich also mit dem Modell. Ecke in Weltkoordinaten = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+"""
+type RegionBox {
+  center: [Float!]!
+  rotationWxyz: [Float!]!
+  halfExtents: [Float!]!
+}

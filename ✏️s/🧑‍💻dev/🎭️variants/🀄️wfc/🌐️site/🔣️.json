@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Wave function collapse",
+    "de": "Wellenfunktionskollaps"
+  },
+  "purpose": {
+    "en": "Wave function collapse fills a space piece by piece, so that every piece fits its neighbours. Try it in five editors, right in your browser.",
+    "de": "Wellenfunktionskollaps füllt eine Fläche oder einen Raum Stück für Stück, sodass jedes Stück zu seinen Nachbarn passt. Fünf Editoren zum Ausprobieren, direkt im Browser."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [
+    "surface",
+    "graph"
+  ],
+  "editors": [
+    {
+      "variant": "bitmap",
+      "name": {
+        "en": "Pixel pictures",
+        "de": "Pixelbilder"
+      },
+      "purpose": {
+        "en": "Turn a small picture into a larger one in the same style.",
+        "de": "Aus einem kleinen Bild ein größeres im selben Stil machen."
+      },
+      "picture": "bitmap.svg",
+      "example": "flowers-24"
+    },
+    {
+      "variant": "grid2d",
+      "name": {
+        "en": "Square tiles",
+        "de": "Quadratkacheln"
+      },
+      "purpose": {
+        "en": "Lay tiles so their edges match, for maps or pipes.",
+        "de": "Kacheln passend aneinanderlegen, etwa zu Karten oder Rohren."
+      },
+      "picture": "grid2d.svg",
+      "example": "pipes"
+    },
+    {
+      "variant": "wfc2d",
+      "name": {
+        "en": "Free shapes",
+        "de": "Freie Formen"
+      },
+      "purpose": {
+        "en": "Connect places however you like and fill them with tiles.",
+        "de": "Plätze beliebig verbinden und mit Kacheln füllen."
+      },
+      "picture": "wfc2d.svg",
+      "example": "terrain-ring"
+    },
+    {
+      "variant": "grid3d",
+      "name": {
+        "en": "Building blocks",
+        "de": "Bausteine"
+      },
+      "purpose": {
+        "en": "Stack blocks into small buildings.",
+        "de": "Bausteine zu kleinen Gebäuden stapeln."
+      },
+      "picture": "grid3d.svg",
+      "example": "blocks"
+    },
+    {
+      "variant": "wfc3d",
+      "name": {
+        "en": "Free blocks",
+        "de": "Freie Quader"
+      },
+      "purpose": {
+        "en": "Fill boxes of any size, placed freely in space.",
+        "de": "Frei im Raum platzierte Quader beliebiger Größe füllen."
+      },
+      "picture": "wfc3d.svg",
+      "example": "tower-stack"
+    }
+  ]
+}

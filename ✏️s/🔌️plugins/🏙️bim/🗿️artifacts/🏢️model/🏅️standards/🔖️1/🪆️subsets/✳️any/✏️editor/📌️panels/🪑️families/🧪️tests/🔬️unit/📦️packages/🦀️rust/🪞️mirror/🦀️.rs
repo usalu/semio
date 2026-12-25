@@ -43,6 +43,12 @@ pub mod editor {
                 pub mod tests;
             }
             #[path = "."]
+            pub mod clipboard_actions {
+                #[cfg(test)]
+                #[path = "../../../../../../../🎮️commands/📋️clipboard-actions/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
             pub mod set_field {
                 #[cfg(test)]
                 #[path = "../../../../../../../🎮️commands/🩹️set-field/🧪️tests/🔬️unit/🦀️.rs"]
@@ -139,6 +145,12 @@ pub mod editor {
             pub mod arm_utility {
                 #[cfg(test)]
                 #[path = "../../../../../../../🎮️commands/🛠️arm-utility/🧪️tests/🔬️unit/🦀️.rs"]
+                pub mod tests;
+            }
+            #[path = "."]
+            pub mod tag_untagged {
+                #[cfg(test)]
+                #[path = "../../../../../../../🎮️commands/🔖️tag-untagged/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
             #[path = "."]

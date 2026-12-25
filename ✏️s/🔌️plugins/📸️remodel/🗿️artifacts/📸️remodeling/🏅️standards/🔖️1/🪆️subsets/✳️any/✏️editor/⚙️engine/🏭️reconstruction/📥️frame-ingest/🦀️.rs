@@ -232,17 +232,19 @@ pub const BLUR_GATE_ROLLING_WINDOW: usize = 15;
 
 const BLUR_GATE_MIN_SAMPLES: usize = 3;
 
-/// 🧭️ Gradient-energy sharpness proxy (mean squared Scharr gradient magnitude): high for crisp edges,
-/// collapsing toward zero for a flat/blurred frame — the signal the relative blur gate thresholds
-/// against.
+/// 🌓️ Mean squared gradient relative to the squared mean brightness: halving the exposure halves every gradient too, so
+/// without the division a dark photo counts as a blurred one. `0` for an empty or black frame.
+pub fn relative_sharpness(gradient_energy: f64, luma: f64, pixels: usize) -> f32 {
+    if pixels == 0 || luma <= 0.0 { 0.0 } else { (gradient_energy * pixels as f64 / (luma * luma)) as f32 }
+}
+
+/// 🧭️ Sharpness of a photo ([`relative_sharpness`] of its Scharr gradients): high for crisp edges, collapsing toward zero
+/// for a flat or blurred frame, the same at every exposure. The relative blur gate thresholds against it.
 pub fn sharpness_score(image: &remodeling_image::ImageRgba8) -> f32 {
     let gray = remodeling_image::ImageGray::from_rgba8_luma(image);
     let grad = remodeling_image::scharr_gradients(&gray);
-    if grad.gx.is_empty() {
-        return 0.0;
-    }
-    let sum_sq: f32 = grad.gx.iter().zip(grad.gy.iter()).map(|(&gx, &gy)| gx * gx + gy * gy).sum();
-    sum_sq / grad.gx.len() as f32
+    let energy = grad.gx.iter().zip(&grad.gy).map(|(&gx, &gy)| f64::from(gx * gx + gy * gy)).sum();
+    relative_sharpness(energy, gray.data.iter().map(|&value| f64::from(value)).sum(), gray.data.len())
 }
 
 /// 🚦️ The ONE relative blur gate every ingestion runs (the engine's [`FrameSource`], a streamed import's ticks, the

@@ -1,0 +1,4 @@
+id,name,lat,lon,ele,wkt,note
+csv-1,CSV point,46.6270,8.0310,1050,,"quoted, with comma"
+csv-2,CSV line,,,,"LINESTRING (8.040 46.622, 8.046 46.624, 8.052 46.622)",
+csv-3,CSV area,,,,"POLYGON ((8.020 46.615, 8.026 46.615, 8.026 46.619, 8.020 46.615))",

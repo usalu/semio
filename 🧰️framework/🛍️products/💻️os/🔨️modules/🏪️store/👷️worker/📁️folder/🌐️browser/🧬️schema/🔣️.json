@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio-tech.com/framework/os/store/browser-folder/v1",
+  "title": "Documents a shell without a server keeps in the browser, and the cases every implementation answers alike",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases"],
+  "properties": {
+    "cases": { "type": "array", "items": { "$ref": "#/definitions/case" } }
+  },
+  "definitions": {
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "path", "documentId", "format", "bytes", "savedAtMs"],
+      "properties": { "key": { "type": "string" }, "path": { "type": "string" }, "documentId": { "type": "string" }, "format": { "type": "integer", "minimum": 1 }, "bytes": { "type": "integer", "minimum": 0 }, "savedAtMs": { "type": "integer", "minimum": 0 } }
+    },
+    "event": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "key", "name", "atMs"], "properties": { "kind": { "const": "renamed" }, "key": { "type": "string" }, "name": { "type": "string" }, "atMs": { "type": "integer" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "key", "atMs"], "properties": { "kind": { "const": "removed" }, "key": { "type": "string" }, "atMs": { "type": "integer" } } }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["do", "tab"],
+      "properties": {
+        "do": { "enum": ["write", "read", "close", "rename", "remove", "fill", "interrupt", "newer"] },
+        "tab": { "enum": ["a", "b"] },
+        "document": { "type": "string" },
+        "content": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "type": "integer" }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "steps", "documents"],
+      "properties": {
+        "name": { "type": "string" },
+        "steps": { "type": "array", "items": { "$ref": "#/definitions/step" } },
+        "documents": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["document", "content", "name"], "properties": { "document": { "type": "string" }, "content": { "type": "string" }, "name": { "type": ["string", "null"] } } } }
+      }
+    }
+  }
+}

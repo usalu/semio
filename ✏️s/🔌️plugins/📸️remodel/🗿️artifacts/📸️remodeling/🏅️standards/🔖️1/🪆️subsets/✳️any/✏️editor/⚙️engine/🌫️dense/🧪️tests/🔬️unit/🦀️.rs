@@ -895,3 +895,61 @@ fn probe_the_time_of_one_small_view() {
         println!("[PROBE] budget {budget}: {units} units, {:.2} s, {published} published, {close} within 1%", elapsed.as_secs_f64());
     }
 }
+
+// #region 🔖️FusionSupportTests
+/// 🗳️ Depth maps of the fixture's rectangles, the nearest one per ray among those a view is listed for.
+fn rectangle_depth_maps(fixture: &serde_json::Value) -> (Vec<(remodeling_camera::CameraPose, remodeling_camera::Intrinsics)>, Vec<DepthMap>) {
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let (size, focal) = (number(&fixture["imageSize"]) as u32, number(&fixture["focalPx"]));
+    let intrinsics = remodeling_camera::Intrinsics { fx: focal, fy: focal, cx: f64::from(size) / 2.0, cy: f64::from(size) / 2.0, skew: 0.0, distortion: remodeling_camera::Distortion::None };
+    let centres = fixture["cameraCentresX"].as_array().expect("centres");
+    let mut views = Vec::new();
+    let mut maps = Vec::new();
+    for (view, centre) in centres.iter().enumerate() {
+        let centre = number(centre);
+        let mut map = DepthMap::new(size, size);
+        for index in 0..map.depth.len() {
+            let ray = intrinsics.unproject_ray([(index as u32 % size) as f64, (index as u32 / size) as f64]);
+            let nearest = fixture["surfaces"]
+                .as_array()
+                .expect("surfaces")
+                .iter()
+                .filter(|surface| surface["views"].as_array().expect("views").iter().any(|listed| listed.as_u64() == Some(view as u64)))
+                .filter_map(|surface| {
+                    let depth = number(&surface["z"]);
+                    let (x, y) = (centre + ray[0] * depth, ray[1] * depth);
+                    let within = |name: &str, value: f64| value >= number(&surface[name][0]) && value <= number(&surface[name][1]);
+                    (within("x", x) && within("y", y)).then_some(depth)
+                })
+                .fold(f64::INFINITY, f64::min);
+            if nearest.is_finite() {
+                map.depth[index] = nearest as f32;
+                map.confidence[index] = 255;
+            }
+        }
+        views.push((translated_pose(-centre, 0.0, 0.0), intrinsics));
+        maps.push(map);
+    }
+    (views, maps)
+}
+
+#[test]
+fn support_keeps_a_surface_two_views_saw_and_drops_a_fin_other_views_see_through() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗳️fusion-support.json")).expect("fixture json");
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let (views, maps) = rectangle_depth_maps(&fixture);
+    let expected = &fixture["expected"];
+    for minimum in fixture["fusion"]["minConsistentViews"].as_array().expect("minima") {
+        let cfg = FusionConfig { max_relative_depth_diff: number(&fixture["fusion"]["maxRelativeDepthDiff"]) as f32, max_normal_angle_deg: number(&fixture["fusion"]["maxNormalAngleDeg"]) as f32, min_consistent_views: number(minimum) as usize };
+        let cloud = fuse_depth_maps(&views, &maps, &cfg);
+        let count = |keep: &dyn Fn([f64; 3]) -> bool| cloud.positions.iter().filter(|&&point| keep(point)).count();
+        let fin = count(&|point| (point[2] - 4.0).abs() < 0.1 && point[0] > number(&expected["finBeyondX"]));
+        let object = count(&|point| (point[2] - 4.0).abs() < 0.1 && point[0].abs() <= 0.5);
+        let pair = count(&|point| (point[2] - 5.0).abs() < 0.1);
+        eprintln!("[FUSION] at least {minimum} views: {fin} fin, {object} object, {pair} seen by two");
+        assert_eq!(fin, 0, "a fin two views fattened alike survives at {minimum} views");
+        assert!(object >= number(&expected["minimumObjectPoints"]) as usize, "{object} object points");
+        assert!(pair >= number(&expected["minimumSeenByTwoPoints"]) as usize, "{pair} points of the surface two views saw");
+    }
+}
+// #endregion 🔖️FusionSupportTests

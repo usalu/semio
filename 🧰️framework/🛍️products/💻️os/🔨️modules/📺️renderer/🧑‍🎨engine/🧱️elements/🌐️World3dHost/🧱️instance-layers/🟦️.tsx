@@ -225,12 +225,12 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   const analyticComponentIdsByInstance = useMemo(() => {
     const byInstance = new Map<string, Set<number>>();
     const byTarget = new Map(instances.map(instance => [instance.interactionId ?? instance.id, instance]));
-    for (const target of selection.gumballSelectionIds ?? []) {
-      const address = /^(.+)\.(vertex|edge|face)\.(0|[1-9][0-9]*)~/.exec(target);
+    for (const target of new Set([...(selection.ids ?? []), ...(selection.gumballSelectionIds ?? [])])) {
+      const address = /^(.+)\.(vertex|edge|face)\.(0|[1-9][0-9]*)(?=~|$)/.exec(target);
       if (!address || address[2] !== selectionMode) continue;
       const instance = byTarget.get(address[1]!);
       const group = Number(address[3]);
-      if (!instance?.componentSource || !Number.isSafeInteger(group)) continue;
+      if (!instance || !Number.isSafeInteger(group)) continue;
       const mesh = meshById.get(instance.meshId ?? instance.id);
       if (!mesh || world3dComponentInteractionTarget([instance], [mesh], instance.id, address[2]!, group)?.id !== target) continue;
       let groups = byInstance.get(instance.id);
@@ -238,7 +238,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       groups.add(group);
     }
     return byInstance;
-  }, [instances, meshById, selection.gumballSelectionIds, selectionMode]);
+  }, [instances, meshById, selection.ids, selection.gumballSelectionIds, selectionMode]);
   const mergedInstanceIdsSet = useMemo(() => (mergedInstanceIds ? new Set(mergedInstanceIds) : null), [mergedInstanceIds]);
   const selectedIds = selection.ids ?? [];
   const instanceChromeStore = useMemo(() => createWorldInstanceChromeStore(windowInstanceId), [windowInstanceId]);
@@ -567,7 +567,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
           const scale = instance.scale ?? WORLD_INSTANCE_UNIT_SCALE;
           const quaternion = worldInstanceQuaternion(instance);
           const isActiveObject = instance.id === selection.activeObjectId || (instance.interactionId != null && instance.interactionId === selection.activeObjectId);
-          const componentIds = instance.componentSource ? analyticComponentIdsByInstance.get(instance.id) ?? new Set<number>() : isActiveObject ? selectedComponentIds : WORLD_NO_COMPONENT_IDS;
+          const componentIds = analyticComponentIdsByInstance.get(instance.id) ?? (!instance.componentSource && isActiveObject ? selectedComponentIds : WORLD_NO_COMPONENT_IDS);
           const selectedIds = instance.componentSource && isActiveObject && mergedComponentIdsSet ? new Set([...componentIds].filter(id => mergedComponentIdsSet.has(id))) : componentIds;
           const authored = authoredComponentIdsByInstance.get(instance.id);
           return (

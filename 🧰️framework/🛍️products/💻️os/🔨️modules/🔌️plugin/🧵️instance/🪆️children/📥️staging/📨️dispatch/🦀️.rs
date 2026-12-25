@@ -49,8 +49,10 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
     /// append-only command log rather than by any member's clock: for `undo` the LAST row naming a
     /// live child tail is the most recent still-applied group, and for `redo` the FIRST row naming
     /// a child redo-tail is the one a single `redo` reapplies. A child whose tail carries no group
-    /// id is not a composite gesture and is never a target.
-    pub async fn child_group_history_target<A: ArtifactApp>(&self, history: &CommandHistory<A>, action: &str) -> Option<String> {
+    /// id is not a composite gesture and is never a target. `parent_redo` is the parent's own redo tail as `(edit id,
+    /// group id)`: it competes by the same order, because a group of members only that was applied earlier than the parent's
+    /// undone group is redone first.
+    pub async fn child_group_history_target<A: ArtifactApp>(&self, history: &CommandHistory<A>, action: &str, parent_redo: Option<(String, String)>) -> Option<String> {
         if self.children.is_empty() {
             return None;
         }
@@ -74,7 +76,8 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         if candidates.is_empty() {
             return None;
         }
-        let matched = |entry: &CommandLogEntry| candidates.iter().find(|(edit_id, _)| entry.child_edit_ids.iter().any(|logged| logged == edit_id)).map(|(_, group_id)| group_id.clone());
+        candidates.extend(parent_redo);
+        let matched = |entry: &CommandLogEntry| candidates.iter().find(|(edit_id, _)| entry.edit_id.as_ref() == Some(edit_id) || entry.child_edit_ids.iter().any(|logged| logged == edit_id)).map(|(_, group_id)| group_id.clone());
         let ordered = if action == "undo" { history.command_log.iter().rev().find_map(matched) } else { history.command_log.iter().find_map(matched) };
         ordered.or_else(|| candidates.first().map(|(_, group_id)| group_id.clone()))
     }

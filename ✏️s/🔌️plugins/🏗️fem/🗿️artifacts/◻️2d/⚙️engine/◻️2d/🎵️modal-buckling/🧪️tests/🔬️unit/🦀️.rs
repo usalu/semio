@@ -20,12 +20,13 @@ fn simply_supported_beam_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "n1".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "n2".into(), x: 6.0, y: 0.0 }],
         elements: vec![FemElement::Beam { id: "e1".into(), start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "ipe300".into() }],
         regions: vec![],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![FemSection { id: "ipe300".into(), name: "ipe300".into(), area: 0.005381, iy: 8.356e-5 }],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "dead".into(), name: "dead".into(), loads: vec![FemLoad::MemberUdl { id: "l1".into(), element_id: "e1".into(), wx: 0.0, wy: -10000.0 }], self_weight: false }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -43,12 +44,13 @@ fn rectangle_region_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "c0".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "c1".into(), x: 4.0, y: 0.0 }, FemNodeValue { id: "c2".into(), x: 4.0, y: 2.0 }, FemNodeValue { id: "c3".into(), x: 0.0, y: 2.0 }],
         elements: vec![],
         regions: vec![FemRegion { id: "r1".into(), name: "slab".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]], holes: vec![], thickness: 0.02, material_id: "steel".into(), mesh_size: 1.0 }],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "self".into(), name: "self weight".into(), loads: vec![], self_weight: true }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 // #endregion 🔖️Fixtures
@@ -113,7 +115,7 @@ fn continuum_buckling_retains_mesh_nodes_elements_and_area_prestress() {
     let mut doc = rectangle_region_doc();
     doc.load_cases[0].self_weight = false;
     doc.load_cases[0].loads = vec![FemLoad::Area { id: "pressure".into(), region_id: "r1".into(), pressure: 3000.0 }];
-    let (expected_nodes, expected_elements, _) = with(&doc, |d| build_nodes_and_elements(d)).unwrap();
+    let (expected_nodes, expected_elements, _, _) = with(&doc, |d| resolve_geometry(d)).unwrap();
     let (nodes, elements, _, case) = with(&doc, |d| buckling_inputs(d, "self")).unwrap();
     assert!(nodes.len() > doc.nodes.len());
     assert_eq!(nodes.len(), expected_nodes.len());

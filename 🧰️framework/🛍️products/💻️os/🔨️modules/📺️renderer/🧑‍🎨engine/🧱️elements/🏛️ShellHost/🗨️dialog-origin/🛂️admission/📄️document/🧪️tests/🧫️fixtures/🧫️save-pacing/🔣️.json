@@ -1,0 +1,13 @@
+{
+  "pauses": [
+    { "durationMs": 0, "pauseMs": 0 },
+    { "durationMs": 49, "pauseMs": 0 },
+    { "durationMs": 50, "pauseMs": 200 },
+    { "durationMs": 1200, "pauseMs": 4800 },
+    { "durationMs": 9000, "pauseMs": 8000 }
+  ],
+  "bursts": [
+    { "durationMs": 10, "publishes": 5, "writes": 2, "waits": [] },
+    { "durationMs": 1000, "publishes": 5, "writes": 2, "waits": [4000] }
+  ]
+}

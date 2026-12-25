@@ -918,6 +918,8 @@ pub mod media_kit;
 pub mod text_kit;
 #[path = "🖼️image/🦀️.rs"]
 pub mod image_kit;
+#[path = "📈️chart/🦀️.rs"]
+pub mod chart_kit;
 #[path = "🧊️mesh/🦀️.rs"]
 pub mod mesh_kit;
 #[path = "🌍️world3d/☀️sun/🦀️.rs"]

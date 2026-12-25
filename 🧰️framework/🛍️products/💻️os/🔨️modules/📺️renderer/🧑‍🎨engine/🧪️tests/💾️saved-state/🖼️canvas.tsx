@@ -7,6 +7,11 @@ import fixture from "./🧫️fixtures/🖼️canvas.json";
 import { Mode } from "@semio-tech/ui-react";
 import { useCanvas } from "../../🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx";
 import { panelJsonFromState, parsePanelState } from "../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts";
+import type { ReactNode } from "react";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { ShellScopeProvider, createShellScope } from "@semio-tech/ui-react";
+
+const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
 
 afterEach(cleanup);
 function callback(node: React.ReactNode): (id: string) => Promise<boolean> {
@@ -45,8 +50,9 @@ function setup(count = 1) {
     admitProgramRetirementRef: { current: admit }, requestCloseDocument, openDocumentSessionsRef: { current: new Map([["doc", { session: { pluginId: "stdio", app: { id: "txt" }, instanceId: 7 } }]]) },
     updateSpacePanelFrom, noteShellCommand, world3dWindowViewRegistry: { retireOwner: vi.fn(), retireWindow: vi.fn() },
     writeUtilityRegister: vi.fn(), dispatch: vi.fn(), extraWindowInstancesRef: { current: [] },
+    spawnedWorkspacesRef: { current: { read: () => ({ windows: kinds.map((kind) => ({ id: kind.id, windowKindId: kind.id })) }), retire: vi.fn() } },
   } as unknown as Parameters<typeof useCanvas>[0];
-  const view = renderHook(() => useCanvas(options));
+  const view = renderHook(() => useCanvas(options), { wrapper: ({ children }: { children: ReactNode }) => <ShellScopeProvider scope={scope}>{children}</ShellScopeProvider> });
   return { close: callback(view.result.current.canvas), trace, sessionRef, spawned, admit, release, requestCloseDocument, destroyApp, updateSpacePanelFrom, noteShellCommand, options };
 }
 describe("host canvas close admission", () => {

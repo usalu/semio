@@ -421,6 +421,10 @@ fn spline_points(points: &[Point], degree: Option<usize>, closed: bool, count: u
     if !(2..=SAMPLE_LIMIT).contains(&count) || degree.is_some_and(|degree| !(1..=5).contains(&degree)) {
         return None;
     }
+    let same = |left: &Point, right: &Point| left.iter().zip(right).all(|(a, b)| (a - b).abs() <= 1e-9);
+    if degree.is_none() && (points.windows(2).any(|pair| same(&pair[0], &pair[1])) || closed && points.first().zip(points.last()).is_some_and(|(first, last)| same(first, last))) {
+        return None;
+    }
     let mut kernel = Brep::new();
     let (curve, _) = match degree {
         Some(degree) => kernel.control_point_curve_sync(points, degree, closed),

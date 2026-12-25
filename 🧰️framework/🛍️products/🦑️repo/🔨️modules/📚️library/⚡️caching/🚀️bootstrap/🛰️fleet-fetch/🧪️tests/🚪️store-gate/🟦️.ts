@@ -20,7 +20,7 @@ for(const row of fixture.cases)test(`a store that ends its probe as ${row.access
 });
 
 test("a store that does not answer ends the settle at once and without a store",async()=>{
- const gate=createStoreGateV1({probe:async()=>"waiting-for-consent"}),started=Date.now();
+ const gate=createStoreGateV1({probe:async()=>"slow"}),started=Date.now();
  expect((await fleetFetchSettleV1({...fetchContextOf("/semio-test-store/held"),say:()=>{}},gate)).storeRoot).toBeUndefined();
  expect(Date.now()-started).toBeLessThan(1000);
 });

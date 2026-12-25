@@ -92,13 +92,10 @@ pub fn object_label(object: &CadObject, locale: semio_plugin::Locale) -> String 
     }
 }
 
-/// 🎯️ Frames the content once per document and object set, never after an object merely moved.
-fn fit_revision(document: &CadSnapshot, objects: &[CadObject]) -> u32 {
+/// 🎯️ Frames the content once per document: never after an object is created, deleted, hidden or moved.
+fn fit_revision(document: &CadSnapshot) -> u32 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     document.id.hash(&mut hasher);
-    for object in objects {
-        object.id.hash(&mut hasher);
-    }
     (hasher.finish() >> 32) as u32
 }
 
@@ -116,7 +113,7 @@ fn pane_scene(window: CadPaneId, document: &CadSnapshot, children: &semio_plugin
     let selection_json = world3d_selection_json("rectangle", &marks.selected, marks.hovered.first().map(String::as_str));
     let mut scene = world3d_scene(camera_json, meshes_json, instances_json, selection_json, &WorldSunConfig::default());
     scene.references_json = semio_s_artifact_cad_cad_play::world_scene::references(document, window);
-    scene.fit_json = Some(world3d_fit_json(fit_revision(document, &shown), FIT_PADDING, None));
+    scene.fit_json = Some(world3d_fit_json(fit_revision(document), FIT_PADDING, None));
     let peers = semio_s_artifact_cad_cad_play::world_scene::peer_annotations(&shown, &marks.peers);
     scene.annotations = (!peers.is_empty()).then(|| World3dAnnotationLayer::new(peers));
     scene.domain_id = Some(INTERACTION_DOMAIN.into());

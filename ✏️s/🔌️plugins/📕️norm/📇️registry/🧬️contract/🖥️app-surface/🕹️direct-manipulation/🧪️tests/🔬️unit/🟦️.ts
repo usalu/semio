@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import fixture from "../../../../🧪️tests/🧫️fixtures/🎯️grip-keyboard/🔣️.json" with { type: "json" };
 import type { Handle } from "../../../../../../🎬️structural-scene/🧬️schema/🟦️.ts";
-import { HandleDragToolV1, type DragEventV1, type DragStateV1 } from "../../🛠️handle-drag-tool/🟦️.ts";
+import { HandleDragToolV1, restParameterV1, type DragEventV1, type DragStateV1 } from "../../🛠️handle-drag-tool/🟦️.ts";
 
 type HandleRow = (typeof fixture.handles)[keyof typeof fixture.handles];
 
@@ -75,5 +75,15 @@ for (const row of fixture.statechart) {
         }
       }
     }
+  });
+}
+
+for (const row of fixture.rests) {
+  test(`rests at the current value: ${row.name}`, () => {
+    const axis = row.kind === "angular" ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+    const quantise = !row.quantise ? null : "tokens" in row.quantise ? { kind: "token" as const, data: { tokens: row.quantise.tokens.map(token => ({ token, label: { en: token, de: token } })) } } : { kind: "int" as const };
+    const kind = { kind: row.kind, data: row.kind === "angular" ? { axis, centre: { x: 0, y: 0, z: 0 } } : row.kind === "faceOffset" ? { normal: axis } : { axis } } as Handle["kind"];
+    const handle: Handle = { ...makeHandle(fixture.handles["length"]), kind, anchor: { x: row.anchor[0]!, y: row.anchor[1]!, z: row.anchor[2]! }, writes: [{ path: "beams[id=a].v", unit: "m", map: { base: row.base, k: row.k }, quantise }] };
+    expect(restParameterV1(handle, row.value ?? undefined)).toBeCloseTo(row.expect, 12);
   });
 }

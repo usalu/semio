@@ -1,0 +1,27 @@
+{
+  "slop": [
+    { "pointerType": "mouse", "measure": 4, "position": 3 },
+    { "pointerType": "pen", "measure": 6, "position": 6 },
+    { "pointerType": "touch", "measure": 10, "position": 10 }
+  ],
+  "interrupts": [
+    { "press": "touch", "other": "touch", "ends": true },
+    { "press": "touch", "other": "pen", "ends": true },
+    { "press": "pen", "other": "touch", "ends": false },
+    { "press": "pen", "other": "mouse", "ends": true },
+    { "press": "mouse", "other": "touch", "ends": true }
+  ],
+  "hovers": [
+    { "pointerType": "mouse", "drawing": false, "shown": true },
+    { "pointerType": "pen", "drawing": false, "shown": true },
+    { "pointerType": "touch", "drawing": false, "shown": false },
+    { "pointerType": "touch", "drawing": true, "shown": true }
+  ],
+  "measurePresses": [
+    { "id": "finger-jitter", "type": "touch", "travel": 8, "click": true },
+    { "id": "mouse-drag", "type": "mouse", "travel": 8, "click": false },
+    { "id": "pinch", "type": "touch", "travel": 0, "other": "touch", "click": false },
+    { "id": "resting-palm", "type": "pen", "travel": 0, "other": "touch", "click": true },
+    { "id": "cancelled", "type": "touch", "travel": 0, "cancel": true, "click": false }
+  ]
+}

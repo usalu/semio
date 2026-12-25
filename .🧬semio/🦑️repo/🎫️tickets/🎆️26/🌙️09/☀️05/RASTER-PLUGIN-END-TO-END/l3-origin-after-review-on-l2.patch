@@ -1,0 +1,32 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:12:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:12:06
+@@ -505,7 +505,7 @@
+ 
+     fn place_publication(snapshot: &RasterSnapshot, mutations: &mut [RasterMutation]) -> Option<String> {
+         mutations.iter_mut().find_map(|mutation| match mutation {
+-            RasterMutation::CreateLayer(created) if created.index == u32::MAX as usize => {
++            RasterMutation::CreateLayer(created) if created.index == u32::MAX as usize && created.parent_id.as_deref().is_some_and(|parent| parent.contains('\u{1f}')) => {
+                 let place = created.parent_id.take()?;
+                 (created.parent_id, created.index) = file_import::placement::resolve(&file_import::placement::rows(&snapshot.layers), &place);
+                 Some(place)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:12:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:12:06
+@@ -196,8 +196,17 @@
+     let mut app = context::app().await;
+     rebase_admit(&mut app, "local", &mut identity, 3000).await;
+     rebase_admit(&mut app, "local", &mut identity, 3000).await;
+-    rebase_drive(&mut app, "local", &mut identity, 2_000_000).await;
++    let mut refusals = Vec::new();
++    for _ in 0..2_000_000 {
++        if !app.has_pending_typed_operations() {
++            break;
++        }
++        if let Err(failure) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, semio_plugin::artifact_app_laws::meta("local").instance_id, raster_mounted_owner_policy(), &mut identity, app.1.cx(), 1).await {
++            refusals.extend(failure.plain_refusal().map(|fault| fault.code.as_str().to_owned()));
++        }
++    }
+     assert!(!app.has_pending_typed_operations(), "both imports retire");
++    assert_eq!(refusals, ["raster.image.too-large"], "the second is refused over budget, not as stale");
+     assert_eq!(rebase_layers(&app), 1, "the first photo is there and the second is refused");
+     store::os_store::text_format::print_document_pack(app.0.stores.store.envelope()).await.expect("the document can be saved");
+ }

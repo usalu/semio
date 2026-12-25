@@ -34,7 +34,8 @@ import {buildWasmWebV1,type WasmPackWebBuildOptions,type WasmBuildPolicyV1} from
 import { runtimeSupportsV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import { runtimeWhichV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
-import {holdRunSourceV1,runSourceOfEnvironmentV1,type RunSourceV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
+import {holdOwnedRunSourceV1,holdRunSourceV1,runSourceOfEnvironmentV1,runSourcePathV1,type RunSourceV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🎯️run-source/🟦️.ts";
+import {ownedSourceProductsRootV1} from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
 import {snapshotOriginOfRootV1} from "../../../🏗️build/📸️snapshot/🧷️origin/🟨️.mjs";
 /** 🔌️ Observes only owned lock data, candidate executables and their finite native identity. */
 export interface WasmBindgenToolPortV1{
@@ -97,11 +98,11 @@ export function repositoryWasmBuildPolicyV1(cwd: string, compilerEnvironment: Re
 }
 
 export type RepositoryWasmBuildOptionsV1=Omit<WasmPackWebBuildOptions,"postLink"|"storage"|"environment"|"cargoConfigurationSelectors"|"withCargoInputs">&Readonly<{invocation:ScriptInvocation;producer:"browser-canvas"|"browser-module"}>;
-export type WasmSourcePortV1=Readonly<{read:(environment:Readonly<Record<string,string|undefined>>,workspace:string)=>RunSourceV1|undefined;hold:(root:string,origin:string)=>Promise<RunSourceV1>;physical:(path:string)=>string}>;
-const WASM_SOURCE_PORT_V1:WasmSourcePortV1={read:runSourceOfEnvironmentV1,hold:holdRunSourceV1,physical:realpathSync};
+export type WasmSourcePortV1=Readonly<{read:(environment:Readonly<Record<string,string|undefined>>,workspace:string)=>RunSourceV1|undefined|Promise<RunSourceV1|undefined>;hold:(root:string,origin:string)=>Promise<RunSourceV1>;physical:(path:string)=>string}>;
+const WASM_SOURCE_PORT_V1:WasmSourcePortV1={read:async(environment,workspace)=>runSourceOfEnvironmentV1(environment,workspace)??await holdOwnedRunSourceV1(environment,workspace),hold:holdRunSourceV1,physical:realpathSync};
 /** 📸️ Admits the issued owner and its component within the verified, retained run source. */
 export async function resolveRepositoryWasmSourceV1(authority:ReturnType<typeof readNativeCallerAuthorityV1>,rsDir:string,componentDir:string,environment:Readonly<Record<string,string|undefined>>,port:WasmSourcePortV1=WASM_SOURCE_PORT_V1):Promise<Readonly<{root:string;owner:string;rsDir:string;componentDir:string;snapshot:Readonly<Record<string,string>>}>>{
- const workspace=resolve(authority.repositoryRoot),pinned=port.read(environment,workspace),source=pinned?await port.hold(pinned.root,workspace):undefined;
+ const workspace=resolve(authority.repositoryRoot),pinned=await port.read(environment,workspace),source=pinned?await port.hold(pinned.root,workspace):undefined;
  if(pinned&&(!source||source.digest!==pinned.digest||resolve(source.root)!==resolve(pinned.root)||resolve(source.origin)!==workspace))throw Error("Verified WASM run source required / Verifizierte WASM-Laufquelle erforderlich");
  const root=resolve(source?.root??workspace),same=(a:string,b:string)=>process.platform==="win32"?a.toLowerCase()===b.toLowerCase():a===b,inside=(base:string,path:string)=>{const tail=relative(base,resolve(path));if(!tail||isAbsolute(tail)||tail===".."||tail.startsWith(".."+sep)||!same(relative(port.physical(base),port.physical(resolve(path))),tail))throw Error("Contained WASM source required / Enthaltene WASM-Quelle erforderlich");return tail;};
  if(source&&"command" in authority.original){
@@ -115,6 +116,7 @@ export async function resolveRepositoryWasmSourceV1(authority:ReturnType<typeof 
    }
   }
  }
+ if(source){rsDir=runSourcePathV1(source,resolve(rsDir));componentDir=runSourcePathV1(source,resolve(componentDir));}
  const owner=inside(root,rsDir).replaceAll("\\","/");inside(root,componentDir);
  if("command" in authority.original&&!same(relative(workspace,resolve(workspace,authority.original.command.workingDirectory)).replaceAll("\\","/"),owner))throw Error("Original declared WASM owner required / Ursprünglicher deklarierter WASM-Eigentümer erforderlich");
  return{root,owner,rsDir:resolve(rsDir),componentDir:resolve(componentDir),snapshot:source?{SEMIO_UNIT_CACHE_SNAPSHOT_ROOT:root,SEMIO_UNIT_CACHE_SNAPSHOT_ORIGIN:workspace,SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:source.digest}:{}};
@@ -144,7 +146,7 @@ export async function buildRepositoryWasmWebV1(options:RepositoryWasmBuildOption
    try{
    const compilerEnvironment={...store.environment,...source.snapshot},selected=repositoryWasmBuildPolicyV1(options.rsDir,compilerEnvironment,source.root),policy={...selected,workspaceRoot:source.root,mode,sourceOwner:owner,compilerConfiguration:configuration,artifactDirectory:store.captureDirectory,buildDirectory:store.buildDirectory,sourceBoundary:store.sourceBoundary};await store.storage.recheck();
    const postLink=await prepareRepositoryWasmAdmissionV1(options.invocation,control,workspace,store,source.root,policy,{scheduler:prepareRepositoryCargoSchedulerV1,which:runtimeWhichV1});
-   await buildWasmWebV1({...options,postLink,cargoConfigurationSelectors:selectors,storage:store.storage,environment:compilerEnvironment,control,withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:source.root,invocation:options.invocation,consumption,network:repositoryCargoNetworkV1(options.invocation,workspace),control,storage:store.storage}),consume:capture=>withProducedWasmPackageTaskV1(capture,async package_=>{await withRepositoryCacheStoreV1(workspace,"products",options.invocation,package_.control,(products,productsPhase)=>{const request=repositoryWasmPackageRequestV1(products.root,package_.owner);return withRepositoryArtifactDestinationV1({workspace,invocation:options.invocation,storage:products.storage,control:products.control,phaseControl:productsPhase,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,package_.files));});await package_.recheck();await options.consume(capture);})},policy);await store.storage.recheck();
+   await buildWasmWebV1({...options,postLink,cargoConfigurationSelectors:selectors,storage:store.storage,environment:compilerEnvironment,control,withCargoInputs:repositoryCargoCompilerInputsV1({workspace,sourceRoot:source.root,invocation:options.invocation,consumption,network:repositoryCargoNetworkV1(options.invocation,workspace),control,storage:store.storage}),consume:capture=>withProducedWasmPackageTaskV1(capture,async package_=>{await withRepositoryCacheStoreV1(workspace,"products",options.invocation,package_.control,async(products,productsPhase)=>{const request=repositoryWasmPackageRequestV1(await ownedSourceProductsRootV1(products.root,workspace,environment),package_.owner);return withRepositoryArtifactDestinationV1({workspace,invocation:options.invocation,storage:products.storage,control:products.control,phaseControl:productsPhase,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,package_.files));});await package_.recheck();await options.consume(capture);})},policy);await store.storage.recheck();
    }catch(error){
     checkResourceLeaseControl(control);
     throw error;

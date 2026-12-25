@@ -11,9 +11,9 @@ import { world3dSelectionTargetsActionArgs } from "../../🖱️interaction-doma
 import type { WorldCore6 } from "../../🎛️marquee-and-gumball/🟦️.ts";
 import { touchAddsToSelectionV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
 import { registerGestureProbeV1 } from "../../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
-import { raycastWorkingPlane, world3dEngagedEverywhere, world3dPressEngages, type World3dPlanePick } from "../../📐️working-plane/🟦️.ts";
+import { raycastWorkingPlane, world3dPointerRay, world3dEngagedEverywhere, world3dPressEngages, type World3dPlanePick } from "../../📐️working-plane/🟦️.ts";
 
-type EngagementPointer = Pick<World3dPlanePick, "unitsPerPixel"> & { readonly position: readonly number[]; readonly revision: number; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean };
+type EngagementPointer = Pick<World3dPlanePick, "unitsPerPixel"> & { readonly position: readonly number[]; readonly rayOrigin?: readonly number[]; readonly rayDirection?: readonly number[]; readonly revision: number; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean };
 
 /** 🌫️ Watches one open marquee for the window facts that end it without a trace — the host losing focus (the OS window or focus moving outside it), the pointer capture taken away before the release (`lostpointercapture` with no `pointerup`/`pointercancel` first, as the shell's `hostEvent` classifies them) and Escape — and calls `abort` once. Returns the disposer; the owner runs it when the marquee ends on its own. */
 export function watchWorldMarqueeAbort(host: HTMLElement, abort: () => void): () => void {
@@ -94,7 +94,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     const plane = raycastWorkingPlane(event.clientX, event.clientY, rect, cameraRef.current, selection.engagementPlane);
     const position = engagementPreview?.some((item) => item.kind === "pointer-axis") ? world3dEngagementPoint(event.clientX, event.clientY, rect, cameraRef.current, engagementPreview) : plane?.position;
     if (!position) return null;
-    return { position, unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true };
+    return { position, ...world3dPointerRay(event.clientX, event.clientY, rect, cameraRef.current), unitsPerPixel: plane?.unitsPerPixel ?? 0, revision: world3dEngagementRevision(engagementPreview), shiftKey: event.shiftKey === true || (event.pointerType === "touch" && touchAddsToSelectionV1(windowInstanceId)), ctrlKey: event.ctrlKey === true, altKey: event.altKey === true, metaKey: event.metaKey === true };
   }, [cameraRef, engagementPreview, hostRef, selection.engagementPlane, windowInstanceId]);
   const sendEngagementPointerMove = useMemo(() => createCoalescingActionDispatcher<EngagementPointer>(
     pointer => dispatchSettled("worldPointerMove", { pane: paneSuffixFromSurfaceId(node.surfaceId), ...pointer }),

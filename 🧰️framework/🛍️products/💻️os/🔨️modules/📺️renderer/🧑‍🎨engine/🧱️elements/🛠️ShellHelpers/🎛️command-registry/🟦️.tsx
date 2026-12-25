@@ -70,9 +70,12 @@ import {
   shellTabIcon,
   shellTerminologyLabel
 } from "../🏷️labels/🟦️.tsx";
-import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
+import { NEW_DOCUMENT_COMMAND_V1 } from "../../🏛️ShellHost/🆕️new-document/🟦️.ts";
+import { LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🏛️ShellHost/🗂️local-documents/🟦️.ts";
 import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
+import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
 import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
 
@@ -233,9 +236,13 @@ export function buildOsCommands(
   terminology: string = UI_TERMINOLOGY_NATIVE,
   locale: string = SHELL_LOCALES[0],
   hasOpenArtifactSurfaces = false,
+  inUse: Readonly<Partial<Record<"appearance" | "themeId" | "layout" | "locale" | "terminology" | "driver", string>>> = {},
+  offersNewDocument = false,
 ): CommandDefinition[] {
   const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
   const commands: CommandDefinition[] = [
+    ...(offersNewDocument ? [{ id: NEW_DOCUMENT_COMMAND_V1.commandId, label: frozenLabelText(NEW_DOCUMENT_COMMAND_V1.label, locale), category: NEW_DOCUMENT_COMMAND_V1.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }] : []),
+    ...(offersNewDocument ? Object.values(LOCAL_DOCUMENT_COMMANDS_V1).map((command) => ({ id: command.id, label: frozenLabelText(command.label, locale), category: command.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: command.chord }] })) : []),
     { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     {
@@ -381,7 +388,9 @@ export function buildOsCommands(
         ]
       : []),
   ];
-  return commands.filter((command) => !lockedCommandIds.has(command.id));
+  const values: Readonly<Record<string, string | undefined>> = inUse;
+  const showingInUse = (arg: ActionArgDef): ActionArgDef => (arg.schema.kind === "string" && arg.schema.options?.some((option) => option.value === values[arg.id]) ? { ...arg, default: values[arg.id] } : arg);
+  return commands.filter((command) => !lockedCommandIds.has(command.id)).map((command) => (command.args.some((arg) => values[arg.id] !== undefined) ? { ...command, args: command.args.map(showingInUse) } : command));
 }
 
 /** 🎛️ Os-scope command ids that are handled locally by the shell — mirrors {@link buildOsCommands}.
@@ -512,6 +521,7 @@ export function buildCommandCategoryTree(
   if (listCommands.length > 0) {
     sections.push({
       id: "command.category.list",
+      label: sections.length > 0 ? shellLabel("ui.command.others") : undefined,
       defaultOpen: true,
       items: listCommands.map((entry): TreeDataItem => {
         const argCarrying = actionRequiresStagedForm(entry.definition);

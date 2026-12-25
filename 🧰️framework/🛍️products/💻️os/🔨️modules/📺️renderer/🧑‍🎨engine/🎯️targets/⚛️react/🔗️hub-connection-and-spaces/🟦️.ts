@@ -94,7 +94,7 @@ export const SPACES_UI_LABELS: Readonly<Record<SpacesUiLabelKey, { readonly en: 
 
 /** 📇️ Resolves one of {@link SpacesUiLabelKey}'s frozen bilingual pairs — `locale` accepts any
  * string (a live `UiLocale`/`ShellLocale` value); an unknown locale renders every language joined by ` | `. */
-export function spacesUiLabel(key: SpacesUiLabelKey, locale: string = "en"): string {
+export function spacesUiLabel(key: SpacesUiLabelKey, locale: string): string {
   return localizedLabelTextV1(SPACES_UI_LABELS[key], locale);
 }
 //#endregion 🔖️SpacesI18n

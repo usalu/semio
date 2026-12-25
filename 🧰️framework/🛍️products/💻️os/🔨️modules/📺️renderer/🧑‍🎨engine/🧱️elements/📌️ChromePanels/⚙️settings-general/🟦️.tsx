@@ -1,5 +1,6 @@
 /** ⚙️ Settings chrome panel, General tab: the settings host api, the merge policy options and the general settings tree. */
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type ThemeAppearanceName, type ThemePaletteGroup, type TreeDataItem, type TreePanelConfig, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme, type UiTranslationKey } from "@semio-tech/ui-react";
+import { requireShellLocale } from "@semio-tech/ui/i18n";
 import { type ShortcutRowV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { type MergePolicy } from "@semio-tech/framework";
 import { type OperationRevealDelayBoundsV1, resolveOperationRevealDelayV1 } from "../../🎚️UiPreferences/🟦️.ts";
@@ -178,7 +179,7 @@ export function buildSettingsGeneralTree(host: SettingsHostApi): TreePanelConfig
                   label: shellLabel("ui.settings.tab.language"),
                   labelId: "framework.settings.language.label",
                   control: (
-                    <Select id="framework.settings.language" value={host.locale} onValueChange={(value) => host.setLocale(value === "de" ? "de" : "en")}>
+                    <Select id="framework.settings.language" value={host.locale} onValueChange={(value) => host.setLocale(requireShellLocale(value))}>
                       <SelectTrigger id="framework.settings.language" aria-labelledby="framework.settings.language.label" className="h-small w-32" size="sm">
                         <SelectValue />
                       </SelectTrigger>

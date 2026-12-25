@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "📏️ A measurement on the embedded terrain grid, in metres and degrees",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["distance", "from", "to", "difference", "slopeDegrees", "slopePercent", "steepestDegrees", "minimum", "maximum", "ascent", "descent", "uncovered", "profile"],
+  "properties": {
+    "distance": { "type": "number", "minimum": 0 },
+    "from": { "type": ["number", "null"] },
+    "to": { "type": ["number", "null"] },
+    "difference": { "type": ["number", "null"] },
+    "slopeDegrees": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+    "slopePercent": { "type": ["number", "null"] },
+    "steepestDegrees": { "type": ["number", "null"], "minimum": 0, "maximum": 90 },
+    "minimum": { "type": ["number", "null"] },
+    "maximum": { "type": ["number", "null"] },
+    "ascent": { "type": "number", "minimum": 0 },
+    "descent": { "type": "number", "minimum": 0 },
+    "uncovered": { "type": "number", "minimum": 0 },
+    "profile": {
+      "type": "array",
+      "items": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number" } }
+    }
+  }
+}

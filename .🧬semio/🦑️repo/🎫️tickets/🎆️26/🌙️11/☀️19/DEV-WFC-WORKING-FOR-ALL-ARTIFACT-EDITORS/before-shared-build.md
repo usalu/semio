@@ -35,3 +35,5 @@ Then: `shared-build-store.md` decides how the build runs without replacing the b
 3. Then into the shared tree, with native host and plugins in the same build: a new native host shows nothing for an old guest.
 4. Second browser check for grid3d and wfc3d with the same measurement; also spawned windows, web and native.
 5. After it: `wgpu-instance-batches.after-delta.patch` instead of the original wgpu patch.
+- bitmap: `png` (test-only, independent oracle) is in the frozen lock, not yet in the live `Cargo.lock` of `🖼️bitmap` (23 December, 23:38). Run the lock step for all five editors in the live tree at the end (`keep-locks.sh once`).
+- Before `ticket_close`: every wfc file changed here must have reached g1-server and g1-m21 (`compare-with-origin.py`). On 24 December, 00:25, 25 of 423 were still held back by the replica rebaseline (`.cache/f/unpublished-edits.jsonl`), among them the new vectors `⏭️skips-a-…`.

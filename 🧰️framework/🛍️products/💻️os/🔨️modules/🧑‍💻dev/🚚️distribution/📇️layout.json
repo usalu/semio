@@ -77,6 +77,41 @@
       "kind": "facade",
       "source": "@engine/graph/main",
       "output": "🕸️graph/🌉️bridge-[hash].js"
+    },
+    {
+      "kind": "facade",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx",
+      "output": "⚛️renderer-[hash].js"
+    },
+    {
+      "kind": "facade",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🟦️.ts",
+      "output": "🪝️host-ports-[hash].js"
+    },
+    {
+      "kind": "module",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🟦️.ts",
+      "output": "📇️plugin-registry-[hash].js"
+    },
+    {
+      "kind": "module",
+      "source": "virtual/vite/preload-helper.js",
+      "output": "🧱️foundation-[hash].js"
+    },
+    {
+      "kind": "module",
+      "source": "🧰️framework/🔨️modules/🎠️kernel/🎮️playground-boot/🟦️.ts",
+      "output": "🥾️playground-boot-[hash].js"
+    },
+    {
+      "kind": "module",
+      "source": "🧰️framework/🔨️modules/🎠️kernel/🔌️plugin-source/🟦️.ts",
+      "output": "🔌️plugin-source-[hash].js"
+    },
+    {
+      "kind": "facade",
+      "source": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
+      "output": "📑️pdf/🔗️worker-address-[hash].js"
     }
   ],
   "assets": [
@@ -426,6 +461,16 @@
       "kind": "source",
       "source": "@engine/graph/wasm",
       "output": "🕸️graph/⚙️engine-[hash].wasm"
+    },
+    {
+      "kind": "source",
+      "source": "🧰️framework/🔨️modules/🖼️canvas/🖼️assets/🔤️MapLabelSans.ttf",
+      "output": "🔤️fonts/🗺️map-labels/🔤️outline-[hash].ttf"
+    },
+    {
+      "kind": "source",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx",
+      "output": "💅️renderer-styles-[hash].css"
     }
   ]
 }

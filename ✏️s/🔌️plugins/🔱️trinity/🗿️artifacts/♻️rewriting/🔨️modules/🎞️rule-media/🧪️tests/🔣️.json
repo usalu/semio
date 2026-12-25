@@ -1,14 +1,68 @@
 {
   "rule": {
-    "name": "Rename parts",
-    "lhs": {"pattern": {"leftVar": "part", "leftKind": "Part"}},
-    "rhs": {
-      "create": [],
-      "delete": [],
-      "set": [{"var": "part", "prop": "label", "value": "$label"}],
-      "merge": [],
-      "parameters": [{"name": "label", "kind": "string", "default": "Part"}]
+    "nodes": [
+      {
+        "var": "part",
+        "kind": "Part",
+        "role": "preserve",
+        "ensure": false,
+        "ports": [
+          {
+            "id": "out",
+            "direction": "out"
+          }
+        ]
+      },
+      {
+        "var": "tag",
+        "kind": "Tag",
+        "role": "create",
+        "ensure": true,
+        "ports": []
+      }
+    ],
+    "edges": [
+      {
+        "var": "link",
+        "role": "create",
+        "ensure": false,
+        "directed": true,
+        "source": {
+          "node": "part",
+          "port": "out"
+        },
+        "target": {
+          "node": "tag"
+        }
+      }
+    ],
+    "condition": "part.label != $label",
+    "assignments": [
+      {
+        "var": "part",
+        "property": "label",
+        "expression": "$label"
+      }
+    ],
+    "parameters": [
+      {
+        "name": "label",
+        "kind": "string",
+        "default": "Part"
+      }
+    ],
+    "strategy": {
+      "mode": "exhaustive",
+      "dangling": "refuse",
+      "injective": true,
+      "limits": {
+        "steps": 8,
+        "elements": 64,
+        "matches": 16
+      }
     }
   },
-  "bindings": {"label": "Part \"A\" \\ B"}
+  "bindings": {
+    "label": "Part \"A\" \\ B"
+  }
 }

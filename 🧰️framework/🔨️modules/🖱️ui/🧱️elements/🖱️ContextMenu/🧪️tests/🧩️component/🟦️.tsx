@@ -195,3 +195,14 @@ describe("🖱️ disabled context-menu rows (the RowAction disabled-with-reason
   });
 });
 // #endregion 💬️DisabledWithReason
+
+describe("⌨️ context menu keeps focus", () => {
+  it("closes on Tab instead of letting focus walk out of the open menu", () => {
+    const onOpenChange = vi.fn();
+    const view = render(<ContextMenuController open position={{ x: 40, y: 40 }} items={items} onOpenChange={onOpenChange} title={uiDataLabel("Actions")} />);
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(fireEvent.keyDown(window, { key: "Tab" })).toBe(false);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    view.unmount();
+  });
+});

@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workCycle",
+    "workCallbacks",
+    "checkpointEvery",
+    "progressEvery",
+    "alternateProgressEvery",
+    "checkpointsBeforeLastCallback",
+    "previewsBeforeLastCallback",
+    "alternatePreviewsBeforeLastCallback"
+  ],
+  "properties": {
+    "workCycle": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "pending",
+          "replay",
+          "progress"
+        ]
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "workCallbacks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "checkpointEvery": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "progressEvery": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "alternateProgressEvery": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "checkpointsBeforeLastCallback": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previewsBeforeLastCallback": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "alternatePreviewsBeforeLastCallback": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

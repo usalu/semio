@@ -67,12 +67,32 @@ fn the_schema_descriptor_carries_every_leaf() {
     }
 }
 
-/// 🚪️ The io declaration registers all five native languages and no foreign entries.
+/// 🚪️ The io declaration registers all five native languages; its foreign entries are exactly the declared stdio kinds (txt
+/// travels over the text carrier) plus the drawing hub, each once per direction.
 #[test]
 fn the_io_declaration_registers_the_native_languages() {
+    use semio_os_kernel::io::io_mechanism::IoEntryDirection;
     let io = crate::standards::v1::subsets::any::io::io();
     assert!(io.native.snapshot.text.is_some() && io.native.snapshot.binary.is_some());
     assert!(io.native.mutations.text.is_some() && io.native.mutations.binary.is_some());
     assert!(io.native.diff.text.is_some());
-    assert!(io.entries.is_empty(), "wfc2d declares no foreign interchange hop");
+    for (direction, declared) in [(IoEntryDirection::Import, crate::standards::v1::subsets::any::io::import_stdio_kinds()), (IoEntryDirection::Export, crate::standards::v1::subsets::any::io::export_stdio_kinds())] {
+        let mut registered: Vec<String> = io
+            .entries
+            .iter()
+            .filter(|entry| entry.direction == direction)
+            .map(|entry| {
+                let foreign = if direction == IoEntryDirection::Import { entry.from } else { entry.into };
+                match foreign.artifact_kind {
+                    "framework.io.text" => "stdio.txt".to_string(),
+                    "s.stdio.semio" => format!("stdio.semio.{}", foreign.subset.0),
+                    kind => kind.trim_start_matches("s.").to_string(),
+                }
+            })
+            .collect();
+        registered.sort();
+        let mut expected: Vec<String> = declared.iter().map(|kind| kind.to_string()).chain(["stdio.semio.drawing".to_string()]).collect();
+        expected.sort();
+        assert_eq!(registered, expected, "{direction:?}");
+    }
 }

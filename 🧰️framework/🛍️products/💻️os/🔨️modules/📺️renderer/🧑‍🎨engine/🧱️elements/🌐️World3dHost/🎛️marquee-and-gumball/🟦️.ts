@@ -16,23 +16,24 @@ import { useWorldHandleDrag } from "../🧲️handle-drag/🪝️session/🟦️
  * 🧯️ Host aborts of a live gesture whose ticks opened the app's tool transaction: window blur and unmount.
  */
 export function useWorldMarqueeAndGumball(core: WorldCore5) {
-  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, windowInstanceId } = core;
+  const { cameraRef, dispatchSettled, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, hostRef, instances, instancesRef, marqueeCommitHold, marqueeCoverage, marqueeDragActive, marqueeMergeMode, marqueePath, marqueeStartRef, meshes, meshesRef, method, modellingOptions, node, relocateMode, relocateSessionRef, selection, selectionArgs, selectionMode, setFaceDragSession, setMarqueeCommitHold, setMarqueePath, sharedSelectionPreview, windowInstanceId } = core;
   const projectMarqueeSelection = useCallback((path: readonly SelectionMarqueePoint[], mergeMode: typeof marqueeMergeMode, coverage: typeof marqueeCoverage) => {
     if (!hostRef.current || !cameraRef.current) return { mergedComponentIds: null, mergedInstanceIds: null };
     const rect = hostRef.current.getBoundingClientRect();
     const camera = cameraRef.current;
+    const section = modellingOptions?.section;
     if (selectionMode === "mesh" || selectionMode === "object") {
-      const hits = resolveMarqueeInstanceIds(instances, meshes, path, rect, camera, method, coverage);
+      const hits = resolveMarqueeInstanceIds(instances, meshes, path, rect, camera, method, coverage, section);
       return { mergedComponentIds: null, mergedInstanceIds: mergeMarqueeInstanceIds(mergeMode, instances, selection.ids ?? [], hits) };
     }
-    const referenced = resolveReferencedMarqueeComponents(instances, meshes, selectionMode, path, rect, camera, method, coverage);
+    const referenced = resolveReferencedMarqueeComponents(instances, meshes, selectionMode, path, rect, camera, method, coverage, section);
     if (referenced) return { mergedComponentIds: null, mergedInstanceIds: null, mergedComponentTargets: mergeReferencedMarqueeComponents(instances, meshes, selectionMode, mergeMode, selection.ids ?? [], referenced).map((component) => component.target) };
-    let hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage);
+    let hits = resolveMarqueeComponentIds(instances, meshes, selectionMode, selection.activeObjectId ?? undefined, path, rect, camera, method, coverage, section);
     const active = selection.marqueeVisibleOnly ? instances.find((instance) => instance.id === selection.activeObjectId || instance.interactionId === selection.activeObjectId) : undefined;
     const activeMesh = active ? meshes.find((mesh) => mesh.id === (active.meshId ?? active.id))?.data : undefined;
     if (active && activeMesh) hits = worldVisibleComponentsV1(active, activeMesh, selectionMode, hits, camera, rect);
     return { mergedComponentIds: mergeIdSet(mergeMode, selection.componentIds ?? [], hits), mergedInstanceIds: null };
-  }, [cameraRef, hostRef, instances, meshes, method, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
+  }, [cameraRef, hostRef, instances, meshes, method, modellingOptions?.section, selection.activeObjectId, selection.componentIds, selection.ids, selection.marqueeVisibleOnly, selectionMode]);
   const marqueePreview = useMemo(() => marqueeDragActive
     ? projectMarqueeSelection(marqueePath, marqueeMergeMode, marqueeCoverage)
     : { mergedComponentIds: null, mergedInstanceIds: null },
@@ -155,7 +156,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       const camera = cameraRef.current;
       if (!host || !camera) return false;
       const rect = host.getBoundingClientRect();
-      const pressed = resolveClickInstanceId(instancesRef.current, meshesRef.current, { x: event.clientX - rect.left, y: event.clientY - rect.top }, rect, camera);
+      const pressed = resolveClickInstanceId(instancesRef.current, meshesRef.current, { x: event.clientX - rect.left, y: event.clientY - rect.top }, rect, camera, modellingOptions?.section);
       const objectId = world3dRelocateDragTargetV1(pressed, selection.ids ?? []);
       const instance = objectId ? instancesRef.current.find((entry) => entry.id === objectId) : undefined;
       if (!objectId || !instance) return false;
@@ -179,7 +180,7 @@ export function useWorldMarqueeAndGumball(core: WorldCore5) {
       setWorldCatalogueDropPreview(node.controllerId, session);
       return true;
     },
-    [node.controllerId, planeAxis, selection.ids],
+    [node.controllerId, planeAxis, selection.ids, modellingOptions?.section],
   );
 
   const relocateArgsAt = useCallback((session: World3dRelocateSession, event: React.PointerEvent<HTMLDivElement>) => {

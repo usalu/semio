@@ -1,0 +1,33 @@
+{
+  "$comment": "🖊️ Map editing: screen points are pixels of a 400 by 300 web mercator window centred on `camera`; places are [lon, lat].",
+  "camera": { "lon": 8.5, "lat": 47.4, "scale": 20000, "width": 400, "height": 300 },
+  "overlays": {
+    "positions": [{ "id": "position-1", "label": "Harbour", "coordinates": [[8.5, 47.4]] }],
+    "routes": [{ "id": "route-1", "label": "Track", "coordinates": [[8.47, 47.39], [8.49, 47.41], [8.53, 47.41]] }],
+    "regions": [{ "id": "region-1", "label": "Park", "coordinates": [[8.45, 47.36], [8.48, 47.36], [8.48, 47.37]], "color": "#336699", "width": 2, "opacity": 0.5 }]
+  },
+  "policy": { "overlays": [{ "id": "regions", "geometry": "area", "granularity": "region" }, { "id": "routes", "geometry": "line", "granularity": "route" }, { "id": "positions", "geometry": "point", "granularity": "position" }] },
+  "snaps": [
+    { "point": [200, 150], "vertex": [8.5, 47.4] },
+    { "point": [207, 156], "vertex": [8.5, 47.4] },
+    { "point": [208, 158], "vertex": null }
+  ],
+  "measures": [
+    { "path": [[8.5, 47.4], [8.6, 47.5], [8.8, 47.5]], "lengthMetres": 28447.739069418694, "en": "28.45 km", "de": "28,45 km" },
+    { "path": [[8.5, 47.4], [8.501, 47.4]], "lengthMetres": 75.27, "en": "75 m", "de": "75 m" },
+    { "path": [[179.9, 10], [-179.9, 10]], "lengthMetres": 21901.3, "en": "21.90 km", "de": "21,90 km" }
+  ],
+  "areas": [
+    { "ring": [[8.0, 47.0], [8.1, 47.0], [8.1, 47.1], [8.0, 47.1]], "en": "84.43 km²", "de": "84,43 km²" }
+  ],
+  "scaleBars": [
+    { "metresPerPixel": 1, "metres": 100, "en": "100 m", "de": "100 m" },
+    { "metresPerPixel": 4.3, "metres": 200, "en": "200 m", "de": "200 m" },
+    { "metresPerPixel": 75.4, "metres": 5000, "en": "5 km", "de": "5 km" },
+    { "metresPerPixel": 0.0042, "metres": 0.2, "en": "0.2 m", "de": "0,2 m" }
+  ],
+  "handles": [
+    { "collection": "routes", "vertices": [0, 1, 2], "midpoints": [1, 2] },
+    { "collection": "regions", "vertices": [0, 1, 2], "midpoints": [1, 2, 3] }
+  ]
+}

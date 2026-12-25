@@ -13,7 +13,7 @@ Status on 2026-12-23: code and tests are written. No Rust or TypeScript has been
 - IDF import: an unsupported object type is skipped and named instead of refusing the whole file. A file without `Building` is still refused and names what was skipped.
 - gbXML import (`A/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml`): SI conversion, zones, spaces, surfaces with adjacency and interzone pairs with reversed constructions, outward orientation, windows, shades, materials, constructions, window types, schedules, lights, equipment, people, infiltration from `Space/AirChangesPerHour`, thermostats, ideal loads, outdoor air.
 - Editor: Open File takes `.idf`, `.epJSON`, `.gbxml` and `.xml`, recognizes the format by content, reads large files page by page and shows one localized notice with the count and the affected objects. An XML file that is not gbXML is refused whole with its own English and German message.
-- Editor: a command "Export epJSON" / "epJSON exportieren" downloads `model.epJSON` and notifies what the file does not carry.
+- Editor: epJSON is downloaded with "Export model" (format `epjson`), which names what the file does not carry. There is no separate "Export epJSON" command.
 
 ## gbXML 7.03 schema check
 
@@ -96,7 +96,7 @@ A first `cargo check` of the export and import crates was started before any edi
 1. In the energy editor use Open File and pick an `.epJSON`, then a `.gbxml`, then a gbXML saved as `.xml` (choose the energy editor when asked). Each opens with one warning listing what was lost.
 2. Pick an unrelated `.xml`: nothing is imported and the message says it is not gbXML, in English and in German.
 3. Open an `.xml` while a different editor is hosted: no energy choice appears.
-4. Run "Export epJSON": `model.epJSON` downloads; on a BIM-derived model a notification names what was not written.
+4. Run "Export model" with format `epjson`: the file downloads; on a BIM-derived model a notification names what was not written.
 5. Open an IDF containing `Boiler:HotWater`: the warning names it. Save and reopen: no warning.
 
 ## Changed files

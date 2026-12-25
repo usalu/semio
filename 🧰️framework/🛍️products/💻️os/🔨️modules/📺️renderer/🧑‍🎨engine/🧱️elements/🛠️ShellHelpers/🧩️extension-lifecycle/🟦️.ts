@@ -5,6 +5,7 @@
  * 🧱️ Child module of the ShellHost helpers; `🏛️ShellHost` is its only caller.
  */
 
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { OsShellConfig, pluginGraphErrorMessage, validatePluginDependencyGraph, type PluginGraphError, type PluginSourceEvent, type StoragePort } from "@semio-tech/framework";
 import { contributionRevisionV1 } from "../🧩️contributions/🟦️.ts";
 import type { ExtensionLedgerEntry } from "../../🏛️ShellHost/🚀️plugin-lifecycle/🧰️lifecycle-types/🟦️.ts";
@@ -29,13 +30,13 @@ export function extensionDependencyRefusalsV1(loaded: readonly LoadedExtensionPr
 }
 
 /** 💬️ The refusals said in the interface language. */
-export function extensionRefusalTextsV1(refusals: readonly PluginGraphError[], language: "en" | "de"): readonly string[] {
-  return refusals.map((refusal) => pluginGraphErrorMessage(refusal, language));
+export function extensionRefusalTextsV1(refusals: readonly PluginGraphError[], language: string): readonly string[] {
+  return refusals.map((refusal) => localizedLabelTextV1({ en: pluginGraphErrorMessage(refusal, "en"), de: pluginGraphErrorMessage(refusal, "de") }, language));
 }
 
 /** 🚫️ Says why a package was not installed; the reason is the store's own text. */
-export function extensionInstallRefusalTextV1(reason: string, language: "en" | "de"): string {
-  return language === "de" ? `Die Erweiterung wurde nicht installiert: ${reason}` : `The extension was not installed: ${reason}`;
+export function extensionInstallRefusalTextV1(reason: string, language: string): string {
+  return localizedLabelTextV1({ en: `The extension was not installed: ${reason}`, de: `Die Erweiterung wurde nicht installiert: ${reason}` }, language);
 }
 
 /** 🚪️ The loaded programs whose contributions count: enabled and not refused. */

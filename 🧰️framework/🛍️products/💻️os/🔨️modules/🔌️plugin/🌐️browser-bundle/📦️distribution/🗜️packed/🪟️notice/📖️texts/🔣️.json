@@ -1,0 +1,36 @@
+{
+  "en": {
+    "title": "Preparing the program",
+    "loading": "Loading",
+    "unpacking": "Unpacking",
+    "preparing": "Preparing",
+    "progress": "{loaded} of {total} downloaded, {unpacked} of {size} unpacked",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "cancelled": "Loading was cancelled.",
+    "missing": "A part of the program is missing on the server: {part}",
+    "corrupt": "A part of the program is damaged: {part}",
+    "incomplete": "A part of the program arrived incomplete: {part}",
+    "network": "The program could not be loaded. Check the connection.",
+    "insecure": "The program cannot be verified on an insecure connection. Open this page with https.",
+    "compile": "This browser could not prepare the program.",
+    "unsupported": "This browser cannot run the editors. They work in Chrome and Edge 137, Firefox 153, Safari and iOS 27, or newer."
+  },
+  "de": {
+    "title": "Programm wird bereitgestellt",
+    "loading": "Wird geladen",
+    "unpacking": "Wird entpackt",
+    "preparing": "Wird vorbereitet",
+    "progress": "{loaded} von {total} heruntergeladen, {unpacked} von {size} entpackt",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "cancelled": "Das Laden wurde abgebrochen.",
+    "missing": "Ein Teil des Programms fehlt auf dem Server: {part}",
+    "corrupt": "Ein Teil des Programms ist beschädigt: {part}",
+    "incomplete": "Ein Teil des Programms kam unvollständig an: {part}",
+    "network": "Das Programm konnte nicht geladen werden. Bitte die Verbindung prüfen.",
+    "insecure": "Das Programm kann über eine unsichere Verbindung nicht geprüft werden. Diese Seite mit https öffnen.",
+    "compile": "Dieser Browser konnte das Programm nicht vorbereiten.",
+    "unsupported": "Dieser Browser kann die Editoren nicht ausführen. Sie laufen in Chrome und Edge 137, Firefox 153, Safari und iOS 27 oder neuer."
+  }
+}

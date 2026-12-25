@@ -36,10 +36,15 @@ pub fn examples() -> Vec<ExampleSource> {
     example_rows()
         .into_iter()
         .map(|(id, label, model)| {
-            let document = EnergyModelSnapshot::document_value(&model);
+            let document = EnergyModelSnapshot::weathered_document_value(&model, &example_weather());
             ExampleSource::new(id, LocalizedLabel::native(label, label), semio_framework_pack_json::to_json_string(&document), "file")
         })
         .collect()
+}
+
+/// 🌦️ Every bundled example runs on the built-in Denver TMY3 file, the climate its ANSI/ASHRAE 140 case is defined for.
+pub(super) fn example_weather() -> store::ArtifactLink {
+    crate::session::EnergyWeatherSource::DenverTmy3.link().expect("the built-in Denver source has a link")
 }
 
 /// 📚️ The model behind one bundled example id — the read `setActiveExample` reduces against.
@@ -87,6 +92,7 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(structure::definition())
         .window_kind_def(zones::definition())
         .window_kind_def(simulation::definition())
+        .window_kind_def(results_window::definition())
         .window_kind_def(model_window::definition())
         .interaction(crate::editor_interaction::energy_model_interaction_definition())
         .window_kind_interactions(model_window::WINDOW_KIND_ID, vec![semio_plugin::InteractionRef::new(ENERGY_MODEL_INTERACTION_DOMAIN)])
@@ -99,6 +105,12 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
         .keybinding("mod+shift+s", CREATE_SURFACE_ACTION_ID)
         .keybinding("mod+shift+g", SET_SITE_ACTION_ID)
         .default_layout(edit::layout());
+    for utility in model_window::utilities::definitions() {
+        builder = builder.utility(utility);
+    }
+    for (keys, action) in model_window::actions::KEYBINDINGS {
+        builder = builder.keybinding(*keys, *action);
+    }
     for command in app_level_command_definitions() {
         builder = builder.command(command);
     }
@@ -131,7 +143,16 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     builder = builder.action_describe("create-surface", LocalizedLabel::native("Adds a new surface with the given name and class to an existing zone, built from an existing construction.", "Fügt einer vorhandenen Zone eine neue Fläche mit dem angegebenen Namen und der Klasse hinzu, aufgebaut aus einer vorhandenen Konstruktion."));
     builder = builder.action_describe("create-zone", LocalizedLabel::native("Adds a new thermal zone with the given name, volume in cubic metres, multiplier and conditioning.", "Fügt eine neue thermische Zone mit dem angegebenen Namen, Volumen in Kubikmetern, Multiplikator und Konditionierung hinzu."));
     builder = builder.action_describe("rename-zone", LocalizedLabel::native("Renames one thermal zone; zone names key every simulation report, so a name already in use is refused.", "Benennt eine thermische Zone um; Zonennamen sind der Schlüssel aller Simulationsberichte, ein bereits vergebener Name wird abgelehnt."));
+    builder = builder.action_describe("create-entity", LocalizedLabel::native("Adds one entry of any kind (zone, space, construction, schedule, system and so on) with starting values; references go to the named owner or the first valid target.", "Legt einen Eintrag beliebiger Art (Zone, Raum, Konstruktion, Zeitplan, Anlage usw.) mit Startwerten an; Verweise zeigen auf den genannten Besitzer oder das erste gültige Ziel."));
+    builder = builder.action_describe("delete-entity", LocalizedLabel::native("Deletes one entry of any kind by its id; refused while something still refers to it, naming what does.", "Löscht einen Eintrag beliebiger Art anhand seiner ID; wird abgelehnt, solange noch etwas darauf verweist, und nennt dieses."));
+    builder = builder.action_describe("set-entity-field", LocalizedLabel::native("Changes one field of any entry by its id, or adds and removes members of its lists.", "Ändert ein Feld eines beliebigen Eintrags anhand seiner ID oder ergänzt und entfernt Elemente seiner Listen."));
+    builder = builder.action_describe("insert-library-item", LocalizedLabel::native("Inserts a sourced construction, material, schedule, load or ideal loads set from the library into the model.", "Fügt eine belegte Konstruktion, ein Material, einen Zeitplan, eine Last oder eine Idealanlage aus der Bibliothek in das Modell ein."));
     builder = builder.action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome);
-    builder.build_definition()
+    for pointer_id in model_window::actions::POINTER_ACTION_IDS {
+        builder = builder.action_audience(*pointer_id, semio_plugin::CapabilityAudience::Chrome);
+    }
+    let mut definition = builder.build_definition();
+    semio_plugin::declare_natural_open_extensions(&mut definition, super::editor_impl::natural_file::CODEC, super::editor_impl::natural_file::OPEN_EXTENSIONS);
+    definition
 }
 //#endregion 🔖️Manifest

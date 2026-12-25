@@ -160,7 +160,15 @@ def encode(t: dict) -> bytes:
     if k == "load":
         archive = bytes.fromhex(t["archiveHex"])
         return varint(7) + bytes([1 if t["redo"] else 0]) + opt(t["head"]) + varint(t["edits"]) + varint(t["archiveBytes"]) + varint(len(archive)) + archive
+    if k == "members":
+        return varint(8) + varint(len(t["members"])) + b"".join(s(m["owner"]) + s(m["slot"]) + s(m["childId"]) + (b"\x00" if m["genesisHex"] is None else b"\x01" + raw(m["genesisHex"])) + raw(m["eventsHex"]) + varint(m["part"]) + varint(m["parts"]) + raw(m["digestHex"]) for m in t["members"])
     raise ValueError(k)
+
+
+def raw(hexed: str) -> bytes:
+    """🧱️ `varint length | bytes`."""
+    b = bytes.fromhex(hexed)
+    return varint(len(b)) + b
 
 
 ID_CLOCK = {"actor": 2557761449, "physicalMs": 1790622765027, "logical": 3}
@@ -172,7 +180,7 @@ def transition_id(payload: bytes) -> str:
     return "transition-" + blake3(material)[:8].hex()
 
 
-KINDS = ["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede", "load"]
+KINDS = ["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede", "load", "members"]
 
 
 def admits(shape: str, kind: str) -> bool:
@@ -206,18 +214,25 @@ def corpus() -> dict:
         ("supersede-many", {"kind": "supersede", "scope": None, "inputs": [{"target": "op-a-1", "replacement": {"kind": "input", "schema": "puzzle.2d", "payloadHex": "0103" + "ff" * 130}}, {"target": "op-b-1", "replacement": {"kind": "withdrawn"}}, {"target": "op-c-1", "replacement": {"kind": "input", "schema": "demo/v1", "payloadHex": ""}}]}),
         ("load-replaced", {"kind": "load", "redo": False, "head": "op-a-1", "edits": 3, "archiveBytes": 320, "archiveHex": "2b4ecdcdcc2f1e25c82500"}),
         ("load-undone", {"kind": "load", "redo": True, "head": None, "edits": 0, "archiveBytes": 320, "archiveHex": "2b4ecdcdcc2f1e25c82500"}),
+        ("members-born-and-edited", {"kind": "members", "members": [{"owner": "", "slot": "breps", "childId": "brep-1", "genesisHex": "0103" + "ab" * 130, "eventsHex": "", "part": 0, "parts": 0, "digestHex": ""}, {"owner": "", "slot": "models", "childId": "model-a", "genesisHex": None, "eventsHex": "010203", "part": 0, "parts": 0, "digestHex": ""}]}),
+        ("members-nested-empty-genesis", {"kind": "members", "members": [{"owner": "panes/pane-a", "slot": "content", "childId": "child-1", "genesisHex": "", "eventsHex": "ff", "part": 0, "parts": 0, "digestHex": ""}]}),
+        ("members-second-part", {"kind": "members", "members": [{"owner": "", "slot": "breps", "childId": "brep-1", "genesisHex": "0a0b", "eventsHex": "", "part": 1, "parts": 3, "digestHex": "cd" * 32}]}),
+        ("members-none", {"kind": "members", "members": []}),
     ]
     revert = encode(accepted[0][1])
     withdraw_a = s("op-a-1") + b"\x01"
     malformed = [
         ("empty", b"", "truncated"),
-        ("unknown-tag", varint(8), "unknown transition tag 8"),
+        ("unknown-tag", varint(9), "unknown transition tag 9"),
         ("trailing-bytes", revert + b"\x00", "trailing bytes"),
         ("truncated-id", revert[:-1], "truncated"),
         ("invalid-option-tag", varint(4) + s("checkpoint-1") + b"\x02", "invalid option tag 2"),
         ("id-count-exceeds-payload", varint(0) + varint(1000), "id count exceeds payload"),
         ("load-invalid-redo-flag", varint(7) + b"\x02", "invalid redo flag 2"),
         ("load-truncated-archive", varint(7) + b"\x00" + opt(None) + varint(0) + varint(1) + varint(3) + b"\x01", "truncated load archive"),
+ ("members-count-exceeds-payload", varint(8) + varint(1000), "member count exceeds payload"),
+        ("members-invalid-genesis-tag", varint(8) + varint(1) + s("") + s("breps") + s("brep-1") + b"\x02", "invalid option tag 2"),
+        ("members-truncated-events", varint(8) + varint(1) + s("") + s("breps") + s("brep-1") + b"\x00" + varint(3) + b"\x01", "truncated member bytes"),
         ("supersede-no-input", varint(6) + opt(None) + varint(0), "supersede names no input"),
         ("supersede-repeated-target", varint(6) + opt(None) + varint(2) + withdraw_a + withdraw_a, "supersede repeats target op-a-1"),
         ("supersede-scope-too-long", varint(6) + opt("x" * (SUPERSEDE_SCOPE_MAX_BYTES + 1)) + varint(1) + withdraw_a, "supersede scope exceeds 256 bytes"),

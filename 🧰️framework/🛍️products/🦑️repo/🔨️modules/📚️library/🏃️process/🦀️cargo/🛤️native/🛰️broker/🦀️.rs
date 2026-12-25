@@ -68,6 +68,15 @@ pub fn predict_peak_bytes(peaks: &[f64], cold: &Cold<'_>) -> u64 {
     ((number("headroom") * quantile_r7(component, number("componentColdQuantile"))).ceil()).max(floor) as u64
 }
 
+/// 🧢️ The cold forecast of a never measured metadata unit held to what its class has ever needed: at most `headroom` over the largest metadata peak, once `componentColdMinimumRows` are measured. Every other unit keeps `predicted`.
+/// @see ../🧪️tests/🦀️.rs
+pub fn class_ceiling_bytes(key: &str, predicted: u64, history: &BTreeMap<String, Vec<Observation>>) -> u64 {
+    if !key.ends_with("|metadata") { return predicted; }
+    let peaks: Vec<f64> = history.iter().filter(|(other, _)| other.ends_with("|metadata")).flat_map(|(_, rows)| rows.iter().map(|row| row.peak_rss_bytes as f64)).collect();
+    if (peaks.len() as f64) < number("componentColdMinimumRows") { return predicted; }
+    predicted.min((number("headroom") * peaks.iter().copied().fold(0.0, f64::max)).ceil().max(number("floorBytes")) as u64)
+}
+
 /// 🔑️ The parts of a unit key: identity, target, profile and crate types.
 pub fn key_parts(key: &str) -> Option<[&str; 4]> {
     let mut parts = key.split('|');
@@ -694,6 +703,7 @@ fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bo
     let cold_unit = exact.is_empty() && sibling.is_empty() && !component_final;
     let lean = key_parts(&key).and_then(|parts| lto_of_profile(parts[2])).is_some_and(|name| name == "off" || name == "false");
     let predicted = predict_peak_bytes(&peaks, &Cold { kloc: if cold_unit { lines as f64 / 1000.0 } else { 0.0 }, component: component.as_deref(), external, budget_bytes: if cold_unit { unit_ceiling::budget_bytes(&key).map(|bytes| bytes as f64) } else { None }, lean });
+    let predicted = if cold_unit { class_ceiling_bytes(&key, predicted, &history) } else { predicted };
     let predicted = if exact.is_empty() && strict_native_link(request) {
         let recorded = semio_framework_capacity_run_request::cargo::recorded_peak_megabytes(&request.package, &request.crate_name, &request.crate_types).map(|megabytes| (megabytes << 20) as f64);
         predicted.max(recorded.map_or_else(|| unit_ceiling::budget_bytes(&key).unwrap_or(0), |peak| predict_peak_bytes(&[peak], &Cold::default())))

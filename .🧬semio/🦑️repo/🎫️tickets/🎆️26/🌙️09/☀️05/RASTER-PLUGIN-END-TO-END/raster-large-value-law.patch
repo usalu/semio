@@ -1,0 +1,119 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🦀️.rs
+@@ -131,7 +131,9 @@
+         semio_framework_pack_json::from_json_str(&fixture["image"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+     }
+ 
+-    fn drive(input: &[u8], cancel_at: Option<usize>) -> Run {
++    /// 🚶️ With a `loan` the receiver is driven as the archive parent drives it: every action is offered exactly what it quotes,
++    /// the quote has to fit the loan, and 64 actions that move nothing of their own are a stall.
++    fn drive(input: &[u8], cancel_at: Option<usize>, loan: Option<RetainedCloneGrant>) -> Run {
+         const BODY: usize = 4096;
+         const WORK: u64 = 1 << 20;
+         let source = semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(input).unwrap();
+@@ -144,13 +146,28 @@
+             let turn = owner.native().with_effect(grant, 1, |native, effect| RasterPagedSnapshotReceiver::admit(&source, store::PackLimits::default(), native, effect)).unwrap().unwrap();
+             let (mut receiver, progress) = turn.result.unwrap().unwrap();
+             owner.record_progress(progress).unwrap();
++            let mut idle = 0;
+             while !receiver.is_ready() && cancel_at != Some(run.steps) {
+                 assert!(run.steps < 1_000_000, "Raster receiver stopped advancing");
+                 run.steps += 1;
+-                let poll = match receiver.select_advance(&source, BODY, WORK).unwrap() {
+-                    PagedSnapshotAction::Local { work } => owner.native().with_effect(grant, work, |native, effect| receiver.step_local(&source, native, BODY, effect)).unwrap().unwrap(),
+-                    PagedSnapshotAction::Nested { work, .. } => receiver.step_nested(&source, owner.native(), BODY, work, grant),
++                let body = loan.map_or(BODY, |loan| loan.maximum_copy_bytes);
++                let demand = receiver.demands(&source, body).unwrap();
++                let action = receiver.select_advance(&source, body, WORK).unwrap();
++                let issued = loan.map_or(grant, |loan| {
++                    assert!(semio_framework_value::retained_clone::retained_clone_grant_admits(loan, demand), "action {} quotes {demand:?}, more than the loan {loan:?} ever holds", run.steps);
++                    let items = match action { PagedSnapshotAction::Local { .. } => 1, PagedSnapshotAction::Nested { items, .. } => items.max(1) };
++                    RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth }
++                });
++                let poll = match action {
++                    PagedSnapshotAction::Local { work } => owner.native().with_effect(issued, work, |native, effect| receiver.step_local(&source, native, body, effect)).unwrap().unwrap(),
++                    PagedSnapshotAction::Nested { work, .. } => receiver.step_nested(&source, owner.native(), body, work, issued),
+                 };
++                let moved = match &poll {
++                    RetainedWorkPoll::Pending { work } => *work != 0,
++                    RetainedWorkPoll::Complete(turn) => turn.work != 0 || turn.result.as_ref().is_ok_and(|progress| *progress != RetainedCloneProgress::default()),
++                };
++                idle = if moved { 0 } else { idle + 1 };
++                assert!(loan.is_none() || idle < 64, "action {} does nothing under {issued:?}, its quote {demand:?}", run.steps);
+                 if let RetainedWorkPoll::Complete(turn) = poll {
+                     match turn.result {
+                         Ok(progress) => owner.record_progress(progress).unwrap(),
+@@ -158,7 +175,7 @@
+                     }
+                 }
+             }
+-            if receiver.is_ready() { owner.record_progress(receiver.take_into(&mut run.output, grant).unwrap()).unwrap(); }
++            if receiver.is_ready() { owner.record_progress(receiver.take_into(&mut run.output, loan.unwrap_or(grant)).unwrap()).unwrap(); }
+             for _ in 0..1_000_000 {
+                 if receiver.terminal_is_empty() { break; }
+                 let poll = owner.native().with_effect(grant, WORK, |_, effect| receiver.close_step(effect)).unwrap().unwrap();
+@@ -185,18 +202,42 @@
+         let bytes = super::super::encode(&snapshot);
+         let mut malformed = bytes.clone();
+         malformed[0] ^= 1;
+-        let refused = drive(&malformed, None);
++        let refused = drive(&malformed, None, None);
+         assert!(refused.refused && refused.output.is_none());
+-        let complete = drive(&bytes, None);
++        let complete = drive(&bytes, None, None);
+         assert!(!complete.refused);
+         let decoded = complete.output.expect("the Raster snapshot is transferred");
+         assert_eq!(crate::raster_image(&decoded.assets, "asset-1").as_ref(), Some(&image));
+         assert_eq!(decoded, snapshot);
+         crate::snapshot::retire_raster_snapshot(decoded);
+         for cancel_at in 0..complete.steps {
+-            assert!(drive(&bytes, Some(cancel_at)).output.is_none());
++            assert!(drive(&bytes, Some(cancel_at), None).output.is_none());
+         }
+         crate::snapshot::retire_raster_snapshot(snapshot);
++    }
++
++    /// 🪙️ One image value below, at, above and far above the copy loan passes the receiver: large values are taken a page at
++    /// a time, so no action may quote more than the mounted maintenance loan holds.
++    #[test]
++    fn raster_paged_snapshot_receives_a_value_larger_than_the_copy_loan() {
++        let law: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🪙️large-value/🔣️.json")).unwrap();
++        let axis = |name: &str| law["loan"][name].as_u64().unwrap() as usize;
++        let loan = RetainedCloneGrant { maximum_items: axis("items"), maximum_copy_bytes: axis("copyBytes"), maximum_capacity_bytes: axis("capacityBytes"), maximum_release_bytes: axis("releaseBytes"), maximum_depth: axis("depth") };
++        for value_bytes in law["valueBytes"].as_array().unwrap() {
++            let length = value_bytes.as_u64().unwrap() as usize;
++            let mut image = image();
++            (image.width, image.height) = ((length / 1024) as u32, 256);
++            image.frames.truncate(1);
++            image.frames[0].rgba8 = (0..length).map(|index| (index % 251) as u8).collect();
++            let mut snapshot = crate::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
++            snapshot.assets.insert("asset-1".into(), crate::mint_raster_image_child("asset-1", &image)).unwrap();
++            let run = drive(&super::super::encode(&snapshot), None, Some(loan));
++            assert!(!run.refused, "{length} bytes");
++            let decoded = run.output.expect("the Raster snapshot is transferred");
++            assert_eq!(decoded, snapshot, "{length} bytes");
++            crate::snapshot::retire_raster_snapshot(decoded);
++            crate::snapshot::retire_raster_snapshot(snapshot);
++        }
+     }
+ 
+     /// 🌲️ Every authored structural vector keeps its SQLite verdict through the paged receiver.
+@@ -211,7 +252,7 @@
+                 let pointer: String = path.iter().map(|part| part.as_str().map_or_else(|| format!("/{part}"), |name| format!("/{name}"))).collect();
+                 *base.pointer_mut(&pointer).expect("structural change target") = value.clone();
+             }
+-            let run = drive(&structural_wire::pack(&base, &image), None);
++            let run = drive(&structural_wire::pack(&base, &image), None, None);
+             let id = case["id"].as_str().unwrap();
+             assert_eq!(run.refused, !case["valid"].as_bool().unwrap(), "{id}");
+             assert_eq!(run.output.is_some(), !run.refused, "{id}");
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🧪️tests/🪙️large-value/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🧪️tests/🪙️large-value/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🛬️paged/🧪️tests/🪙️large-value/🔣️.json
+@@ -0,0 +1,4 @@
++{
++  "loan": { "items": 4096, "copyBytes": 1048576, "capacityBytes": 67108864, "releaseBytes": 67108864, "depth": 4096 },
++  "valueBytes": [1044480, 1048576, 1052672, 3145728]
++}

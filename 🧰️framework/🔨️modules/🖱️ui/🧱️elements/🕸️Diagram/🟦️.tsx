@@ -89,7 +89,7 @@ export const DiagramSkeleton: React.FC<DiagramSkeletonProps> = ({ nodeCount = 5,
         zoomOnScroll={false}
         zoomOnPinch={false}
         proOptions={{ hideAttribution: true }}
-        className={cn(surfaceClass, "animate-pulse opacity-50")}
+        className={cn(surfaceClass, "motion-safe:animate-pulse opacity-50")}
       ></HostReactFlow>
     </div>
   );

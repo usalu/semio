@@ -82,10 +82,8 @@ pub fn helix(request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOut
     curves(request, &[vec![piece]], request.typology)
 }
 
-/// 📏️ How far the lines that stand for the offset of a spline may lie from it, metres.
+/// 📏️ The farthest the lines that stand for the offset of a spline may lie from it, metres; a small spline keeps closer.
 pub const SPLINE_TOLERANCE: f64 = 1e-3;
-/// 📏️ How far the lines a spline is measured against may lie from it, metres.
-const MEASURE_TOLERANCE: f64 = 1e-4;
 
 /// 🧭️ A line or arc in the plane of its curve: `turn` is `+1` counterclockwise, `-1` clockwise, `0` for a line.
 #[derive(Clone, Copy)]
@@ -205,6 +203,9 @@ impl Side {
 
     /// ✖️ Where the unbounded supports of two sides meet.
     fn crossings(&self, other: &Self) -> Vec<[f64; 2]> {
+        if [self, other].iter().any(|side| side.turn == 0.0 && length(minus(side.from, side.to)) <= JOINT) {
+            return Vec::new();
+        }
         match (self.turn == 0.0, other.turn == 0.0) {
             (true, true) => {
                 let (a, b) = (minus(self.to, self.from), minus(other.to, other.from));
@@ -288,7 +289,7 @@ fn raw_offset(mut moved: Vec<Moved>, closed: bool, distance: f64, corner: Corner
                             first.from = meet;
                         }
                     }
-                    None => joins.push(Raw { side: Side::line(from, to), floor: reach }),
+                    None => joins.push(Raw { side: Side { from, to, center: joint, turn: turn.signum() }, floor: reach }),
                 }
             }
         }
@@ -402,7 +403,9 @@ fn offset_run(run: &[CurvePiece], distance: f64, corner: Corner) -> Result<Vec<R
                 sides.push(side);
                 Moved { sides: vec![side.moved(distance)], start: side.heading(side.from), end: side.heading(side.to), joint: side.to, floor: distance.abs() }
             }
-            CurvePiece::Spline { .. } => {
+            CurvePiece::Spline { controls, .. } => {
+                let size = controls.iter().map(|control| distance_between(*control, controls[0])).fold(0.0, f64::max);
+                let fine = (size * 2.5e-4).clamp(1e-7, SPLINE_TOLERANCE);
                 let point = |t: f64| flat(piece.point(t));
                 let heading = |t: f64| {
                     let along = minus(point((t + 1e-6).min(1.0)), point((t - 1e-6).max(0.0)));
@@ -412,8 +415,8 @@ fn offset_run(run: &[CurvePiece], distance: f64, corner: Corner) -> Result<Vec<R
                     let along = heading(t);
                     plus(point(t), [-along[1], along[0]], distance)
                 };
-                sides.extend(lines_along(&point, MEASURE_TOLERANCE));
-                Moved { sides: lines_along(&aside, SPLINE_TOLERANCE), start: heading(0.0), end: heading(1.0), joint: point(1.0), floor: (distance.abs() - SPLINE_TOLERANCE).max(0.0) }
+                sides.extend(lines_along(&point, fine * 0.1));
+                Moved { sides: lines_along(&aside, fine), start: heading(0.0), end: heading(1.0), joint: point(1.0), floor: (distance.abs() - fine).max(0.0) }
             }
         };
         moved.push(part);

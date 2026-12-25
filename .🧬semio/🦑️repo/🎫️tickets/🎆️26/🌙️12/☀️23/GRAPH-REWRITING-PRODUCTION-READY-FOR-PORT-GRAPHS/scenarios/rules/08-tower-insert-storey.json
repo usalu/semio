@@ -1,0 +1,124 @@
+{
+ "nodes": [
+  {
+   "var": "a",
+   "kind": "Tambour",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "t"
+    }
+   ]
+  },
+  {
+   "var": "b",
+   "kind": "Tambour",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "b"
+    }
+   ]
+  },
+  {
+   "var": "m",
+   "kind": "Tambour",
+   "role": "create",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "b"
+    },
+    {
+     "id": "t"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "var": "e",
+   "role": "delete",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "a",
+    "port": "t"
+   },
+   "target": {
+    "node": "b",
+    "port": "b"
+   }
+  },
+  {
+   "var": "low",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "a",
+    "port": "t"
+   },
+   "target": {
+    "node": "m",
+    "port": "b"
+   }
+  },
+  {
+   "var": "up",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "m",
+    "port": "t"
+   },
+   "target": {
+    "node": "b",
+    "port": "b"
+   }
+  }
+ ],
+ "condition": "a.y - b.y > $gap",
+ "assignments": [
+  {
+   "var": "m",
+   "property": "iconKind",
+   "expression": "'tambour'"
+  },
+  {
+   "var": "m",
+   "property": "name",
+   "expression": "a.name + '+'"
+  },
+  {
+   "var": "m",
+   "property": "x",
+   "expression": "a.x"
+  },
+  {
+   "var": "m",
+   "property": "y",
+   "expression": "round((a.y + b.y) / 2)"
+  }
+ ],
+ "parameters": [
+  {
+   "name": "gap",
+   "kind": "number",
+   "default": 100
+  }
+ ],
+ "strategy": {
+  "mode": "once",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

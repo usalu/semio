@@ -8,6 +8,7 @@
     "https://json.schemas.assets.semio-tech.com/os/dev/distribution/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/dev/local-hub/provider/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/dev/playground-session/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🎮️playground-session/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/site/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/dev/verification/publication/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔎️verification/🧾️publication/🧬️schema/🔣️.json",
     "https://semio.tech/os/dev/distribution/browser-components/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🧬️schema/🔣️.json",
     "https://semio.tech/os/dev/distribution/build-inputs/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/⚙️inputs/🧬️schema/🔣️.json",

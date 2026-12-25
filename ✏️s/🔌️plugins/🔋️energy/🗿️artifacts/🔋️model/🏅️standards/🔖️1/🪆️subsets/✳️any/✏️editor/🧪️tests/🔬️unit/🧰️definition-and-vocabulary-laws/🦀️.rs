@@ -110,7 +110,7 @@ async fn loading_an_example_swaps_the_document_through_an_effect_and_never_a_mut
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     for (id, _, model) in example_rows() {
-        let emit = reduce(&EnergyModelEditorCommand::SetActiveExample { example_id: id.to_string() }, &doc).unwrap_or_else(|error| panic!("example {id} must load: {error:?}"));
+        let emit = reduce(&EnergyModelEditorCommand::SetActiveExample { example_id: id.to_string() }, &doc, None).unwrap_or_else(|error| panic!("example {id} must load: {error:?}"));
         assert!(emit.artifact_mutations.is_empty(), "example {id} must not reach the mutation seam");
         let [semio_plugin::kernel::Effect::LoadDocument { pack, spr }] = emit.effects.as_slice() else { panic!("example {id} must emit exactly one LoadDocument effect") };
         assert!(!pack.is_empty() && !spr.is_empty(), "example {id} emitted an empty document");
@@ -118,7 +118,7 @@ async fn loading_an_example_swaps_the_document_through_an_effect_and_never_a_mut
         assert_eq!(model_value(&loaded), plain_value(&model), "example {id} loaded a different model than its own leaf declares");
         assert_eq!(loaded.weather_link.get().clone(), Some(example_weather()), "example {id} must run on real weather");
     }
-    let fault = reduce(&EnergyModelEditorCommand::SetActiveExample { example_id: "nonsense".into() }, &doc).err().expect("an unknown example id is refused");
+    let fault = reduce(&EnergyModelEditorCommand::SetActiveExample { example_id: "nonsense".into() }, &doc, None).err().expect("an unknown example id is refused");
     assert_eq!(fault.code.0.as_str(), "mutation.target-missing");
 }
 
@@ -173,7 +173,7 @@ fn applied(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -
     use protocol::ColdMutation as _;
     let history = HistoryView::empty();
     let doc = ArtifactView::new(snapshot, &history);
-    let emit = reduce(command, &doc).expect("document verb reduces");
+    let emit = reduce(command, &doc, None).expect("document verb reduces");
     let mut next = snapshot.clone();
     for mutation in &emit.artifact_mutations {
         next = protocol::apply_diff_cold(mutation.diff(&next).diff(), &next).expect("diff applies");
@@ -256,7 +256,7 @@ async fn a_zone_still_referenced_by_a_surface_cannot_be_deleted() {
     let snapshot = snapshot_of(&model);
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
-    let fault = reduce(&EnergyModelEditorCommand::DeleteZone { zone: 1 }, &doc).err().expect("a referenced zone is refused");
+    let fault = reduce(&EnergyModelEditorCommand::DeleteZone { zone: 1 }, &doc, None).err().expect("a referenced zone is refused");
     assert_eq!(fault.code.0.as_str(), "app.command.target-in-use");
 }
 
@@ -285,9 +285,9 @@ async fn out_of_range_payloads_are_refused_before_they_reach_the_vocabulary() {
         EnergyModelEditorCommand::SetRunPeriod { start_month: 13, start_day: 1, end_month: 12, end_day: 31 },
         EnergyModelEditorCommand::CreateZone { name: "Void".into(), volume_m3: 0.0, multiplier: 1, conditioned: true },
     ] {
-        let fault = reduce(&command, &doc).err().expect("an out-of-range payload is refused");
+        let fault = reduce(&command, &doc, None).err().expect("an out-of-range payload is refused");
         assert_eq!(fault.code.0.as_str(), "app.command.invalid-payload", "{} failed for the wrong reason", command.action_id());
     }
-    let fault = reduce(&EnergyModelEditorCommand::SetMaterialProperty { material: 9, property: "conductivityWMK".into(), value: "0.04".into() }, &doc).err().expect("an unknown material is refused");
+    let fault = reduce(&EnergyModelEditorCommand::SetMaterialProperty { material: 9, property: "conductivityWMK".into(), value: "0.04".into() }, &doc, None).err().expect("an unknown material is refused");
     assert_eq!(fault.code.0.as_str(), "mutation.target-missing");
 }

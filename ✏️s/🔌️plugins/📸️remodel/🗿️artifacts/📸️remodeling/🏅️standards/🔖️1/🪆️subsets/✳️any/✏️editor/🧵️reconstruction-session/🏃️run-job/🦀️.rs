@@ -438,7 +438,7 @@ impl ReconstructionRunJob {
         let done = ingestion.take().expect("scored frame");
         let image = done.image.expect("decoded frame");
         let pixels = image.width as usize * image.height as usize;
-        let sharpness = if pixels == 0 { 0.0 } else { (done.sharpness_sum / pixels as f64) as f32 };
+        let sharpness = relative_sharpness(done.sharpness_sum, done.luma_sum, pixels);
         let engine = self.engine.as_mut().ok_or(())?;
         let stream_ref = &scene.streams[*stream];
         let mut intrinsics = stream_intrinsics(&scene.calibration, Some(stream_camera_id(stream_ref)));

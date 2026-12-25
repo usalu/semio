@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/update-placement/schema.json",
+  "title": "UpdatePlacement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "placement"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "updatePlacement"
+    },
+    "placement": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/Placement",
+      "title": "Placement",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Placement",
+          "de": "Platzierung"
+        },
+        "description": {
+          "en": "Maps a reconstruction point p to scale * R * p + translation in metres.",
+          "de": "Bildet einen Rekonstruktionspunkt p auf scale * R * p + translation in Metern ab."
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

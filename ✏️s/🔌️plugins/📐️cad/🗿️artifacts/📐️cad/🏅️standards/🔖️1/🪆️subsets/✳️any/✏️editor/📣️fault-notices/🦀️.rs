@@ -7,7 +7,9 @@ use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 30] = [
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 32] = [
+    ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+    ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),

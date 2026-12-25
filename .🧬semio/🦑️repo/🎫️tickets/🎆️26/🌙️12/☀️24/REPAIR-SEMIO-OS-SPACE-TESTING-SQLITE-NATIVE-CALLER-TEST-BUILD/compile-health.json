@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-os-space-testing-sqlite-native-caller",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-server",
+ "atMs": 1798111832687,
+ "digest": "9f932d8a0b046307",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_os_space_testing_sqlite_native_caller",
+  "message": "unresolved import `semio_framework_value_native_decoding_loan`",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/🫴️native-caller/🦀️.rs",
+  "line": 2
+ }
+}

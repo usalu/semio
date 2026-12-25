@@ -366,6 +366,9 @@ macro_rules! space_member_delegation {
             async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::announce_tail_edit_payload(m.as_mut()).await),+ }
             }
+            async fn take_unsent_events(&mut self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::take_unsent_events(m.as_mut()).await),+ }
+            }
             async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::ingest_remote_payload(m.as_mut(), envelopes).await),+ }
             }

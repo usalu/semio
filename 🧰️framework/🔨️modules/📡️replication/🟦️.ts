@@ -57,7 +57,7 @@ export function historyTransitionId(hlc: WireMutationEnvelope["timestamp"], payl
 }
 
 /** 🏷️ Twin of Rust `HistoryTransitionKind`: every transition kind, in wire-tag order. */
-export const HISTORY_TRANSITION_KINDS = Object.freeze(["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede", "load"] as const);
+export const HISTORY_TRANSITION_KINDS = Object.freeze(["revert", "reinstate", "commit", "branch", "checkout", "repin", "supersede", "load", "members"] as const);
 
 /** 📜️ One transition kind. */
 export type HistoryTransitionKind = (typeof HISTORY_TRANSITION_KINDS)[number];
@@ -165,7 +165,7 @@ export type SupersessionFoldTransition =
   | { readonly kind: "branch"; readonly alternativeId: string }
   | { readonly kind: "checkout"; readonly alternativeId: string | null }
   | ({ readonly kind: "supersede" } & TransitionSupersede)
-  | { readonly kind: "revert" | "reinstate" | "commit" | "repin" | "load" };
+  | { readonly kind: "revert" | "reinstate" | "commit" | "repin" | "load" | "members" };
 
 /** ✉️ One transition event of a document log as the supersession fold sees it. */
 export type SupersessionFoldEvent = { readonly id: string; readonly actor: string; readonly timestamp: WireMutationEnvelope["timestamp"]; readonly transition: SupersessionFoldTransition };

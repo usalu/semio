@@ -105,12 +105,14 @@ import {
 //#region ComponentRenderers
 const FRAMED_CONTROL_TYPES: ReadonlySet<string> = new Set(["button", "input", "select", "toggle", "numberStepper", "iconSelect"]);
 
-/** 🪢️ True when a container renders as one shared-border row: a section, group or field, or a stack that directly holds a bordered control or such a row. */
-function containerIsRow(state: UiDocumentState, record: UiNodeRecord): boolean {
+/** 🪢️ True when a container renders as one shared-border row: a section, group or field, or a stack that directly holds a bordered control or such a row.
+ * A stack that holds a surface never does, so the surface keeps its element (and its canvas) while rows come and go beside it. */
+export function containerIsRow(state: UiDocumentState, record: UiNodeRecord): boolean {
   const component = record.component;
   if (component.type !== "container" || (record.bindings ?? []).some(binding => binding.trigger === "activate")) return false;
   const children = record.children ?? [];
   if (component.role === "section" || component.role === "group" || component.role === "field") return true;
+  if (children.some(id => state.nodes.get(id)?.component.type === "surface")) return false;
   return record.layout.kind === "stack" && children.some(id => { const child = state.nodes.get(id); return child !== undefined && childIsFramed(state, child); });
 }
 

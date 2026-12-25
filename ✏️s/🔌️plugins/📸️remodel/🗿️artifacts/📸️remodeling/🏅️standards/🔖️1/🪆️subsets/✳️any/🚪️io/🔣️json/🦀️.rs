@@ -75,6 +75,13 @@ fn track(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"meanSp
 fn tracks(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,track,decode)}
 fn qc(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"reprojectionRmsPx",float64,decode)?;field(value,"gcpCheckpointRmse",float64,decode)?;field(value,"watertight",watertight,decode)?;field(value,"meanTrackLength",float32,decode)?;field(value,"registeredFrameRatio",float32,decode)?;field(value,"denseCoverageRatio",float32,decode)}
 fn results(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"sparse",sparse,decode)?;field(value,"dense",dense,decode)?;field(value,"mesh",mesh,decode)?;field(value,"trajectory",trajectory,decode)?;field(value,"tracks",tracks,decode)?;field(value,"qc",qc,decode)}
+fn capture_pose(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"position",vector64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"positionSigmaM",float64,decode)?;field(value,"rotationSigmaDeg",float64,decode)}
+fn geo_fix(value:&mut DslValue,decode:bool)->Result<(),String>{for key in ["latitudeDeg","longitudeDeg","altitudeM","horizontalSigmaM","verticalSigmaM","yawDeg","pitchDeg","rollDeg"]{field(value,key,float64,decode)?}Ok(())}
+fn depth_reference(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"metresPerUnit",float64,decode)}
+fn frame_prior(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"capturedAtMs",float64,decode)?;field(value,"pose",capture_pose,decode)?;field(value,"geo",geo_fix,decode)?;field(value,"depth",depth_reference,decode)}
+fn frame_priors(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,frame_prior,decode)}
+fn placement(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"scale",float64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"translation",vector64,decode)}
+fn region(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"center",vector64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"halfExtents",vector64,decode)}
 
-pub fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{field(&mut value,"streams",streams,decode)?;field(&mut value,"calibration",calibration,decode)?;field(&mut value,"params",params,decode)?;field(&mut value,"gcps",gcps,decode)?;field(&mut value,"results",results,decode)?;Ok(value)}
+pub fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{field(&mut value,"streams",streams,decode)?;field(&mut value,"calibration",calibration,decode)?;field(&mut value,"params",params,decode)?;field(&mut value,"gcps",gcps,decode)?;field(&mut value,"results",results,decode)?;field(&mut value,"framePriors",frame_priors,decode)?;field(&mut value,"placement",placement,decode)?;field(&mut value,"region",region,decode)?;Ok(value)}
 

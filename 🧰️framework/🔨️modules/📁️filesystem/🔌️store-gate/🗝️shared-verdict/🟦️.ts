@@ -3,7 +3,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
-const ACCESS=new Set(["ok","missing","denied","waiting-for-consent","stalled"]);
+const ACCESS=new Set(["ok","missing","denied","slow","stalled"]);
 /** 🗝️ A verdict of one probe as another process of this machine wrote it. */
 export type SharedVerdictV1=Readonly<{access:string;atMs:number}>;
 /** 🗝️ Where the verdicts of this machine are shared between processes. */

@@ -1,0 +1,61 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs	2026-12-23 17:52:11
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs	2026-12-23 17:52:11
+@@ -217,6 +217,10 @@
+         pub const DECLUTTER_CELL_MIN: f64 = 18.0;
+         pub const DECLUTTER_CELL_MAX: f64 = 44.0;
+         pub const DAG_COMPACT_PX: f64 = 10.0;
++        pub const DAG_TEXT_WORLD_PX: f64 = 14.0;
++        pub const DAG_TEXT_MIN_PX: f64 = 11.0;
++        pub const DAG_TEXT_MAX_PX: f64 = 20.0;
++        pub const DAG_SECONDARY_RATIO: f64 = 0.85;
+         pub const DAG_DEFAULT_PX: f64 = 11.0;
+         pub const DAG_LABEL_SCALE_MULT: f64 = 1.05;
+         pub const DAG_LABEL_GAP_RATIO: f64 = 0.35;
+@@ -274,21 +278,31 @@
+         pub const LAYOUT_SIBLING_GAP: f64 = 40.0;
+     }
+     pub mod dag {
+-        pub const CHANNEL_ROW_HEIGHT: f64 = 14.0;
++        pub const HEADER_HEIGHT: f64 = 22.0;
++        pub const FOOTER_HEIGHT: f64 = 18.0;
++        pub const NODE_PADDING: f64 = 8.0;
++        pub const ICON_SIZE: f64 = 16.0;
++        pub const ICON_GAP: f64 = 6.0;
++        pub const NODE_MIN_WIDTH: f64 = 72.0;
++        pub const NODE_MAX_WIDTH: f64 = 220.0;
++        pub const PLACEMENT_GAP: f64 = 16.0;
++        pub const LEVEL_FADE_ZOOM: f64 = 0.05;
++        pub const CATEGORY_LUMINANCE: f64 = 0.18;
++        pub const CATEGORY_HUES: &[f64] = &[215.0, 25.0, 150.0, 280.0, 330.0, 95.0, 190.0, 45.0];
++        pub const CHANNEL_ROW_HEIGHT: f64 = 18.0;
+         pub const NODE_EDGE_INSET: f64 = 2.0;
+-        pub const NODE_COLUMN_GAP: f64 = 2.0;
++        pub const NODE_COLUMN_GAP: f64 = 12.0;
+         pub const IO_COLUMN_WIDTH: f64 = 20.0;
+         pub const IO_WIDGET_HEIGHT: f64 = 28.0;
+         pub const SLIDER_KNOB_SCREEN_PX: f64 = 8.0;
+         pub const PREVIEW_PAD: f64 = 4.0;
+-        pub const PREVIEW_ROW_HEIGHT: f64 = 14.0;
++        pub const PREVIEW_ROW_HEIGHT: f64 = 18.0;
+         pub const PREVIEW_TREE_INDENT: f64 = 12.0;
+         pub const PREVIEW_TOGGLE_WIDTH: f64 = 10.0;
+         pub const PREVIEW_MAX_IMAGE: f64 = 200.0;
+         pub const PREVIEW_MIN_SIZE: f64 = 20.0;
+         pub const VARIADIC_PLUS_ZOOM_THRESHOLD: f64 = 1.5;
+-        pub const LOD_ZOOM_SHIFT: f64 = 0.25;
+-        pub const LOD_BAND_FLOOR_ZOOM: &[f64] = &[0.05, 0.15, 0.35, 0.55, 1.25, 2.5];
++        pub const LOD_BAND_FLOOR_ZOOM: &[f64] = &[0.05, 0.4, 0.6, 0.8, 1.5, 2.75];
+         pub const MINIMAP_WIDGET_WIDTH: f64 = 160.0;
+         pub const MINIMAP_WIDGET_HEIGHT: f64 = 120.0;
+         pub const MINIMAP_WIDGET_MARGIN: f64 = 12.0;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-23 17:52:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-23 17:52:11
+@@ -103,7 +103,7 @@
+ #[path = "🎨️node-style-colors-and-lod/🦀️.rs"]
+ mod node_style_colors_and_lod;
+ pub use node_style_colors_and_lod::{
+-    dag_draw_lod, dag_edge_body_stroke, dag_handle_body_fill, dag_handle_body_stroke, dag_label_compact_paint_px, dag_label_layout_px, dag_label_paint_px, dag_lod_scale_json, dag_node_body_stroke, dag_node_internal_chrome_stroke,
++    dag_draw_lod, dag_edge_body_stroke, dag_handle_body_fill, dag_handle_body_stroke, dag_label_layout_px, dag_label_paint_px, dag_lod_scale_json, dag_node_body_stroke, dag_node_internal_chrome_stroke,
+     dag_node_label_fill, dag_node_paint_fill, dag_node_stroke_screen_px, dag_world_stroke, DAG_BOUNDED_DRAG_HIT_PAD_PX, DAG_CHROME_STROKE_SCREEN_PX, DAG_HANDLE_WORLD_RADIUS,
+ };
+ 

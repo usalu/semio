@@ -1,5 +1,5 @@
 use super::*;
-use crate::direct_manipulation::{AbortReason, DragPhase};
+use crate::direct_manipulation::{nudge_step, AbortReason, DragPhase};
 use crate::{GhostPreview, GhostSource, NormPresence};
 use semio_s_plugin_norm_structural_scene::{Affine, EntityKind, EntityRef, FieldBinding, GripStyle, HandleKind, Interval, LocalizedCopy, SnapRule, Vec3};
 
@@ -229,4 +229,22 @@ fn shared_evaluate_units_payload_preserves_the_original_action_arguments() {
             assert!(matches!(payload.invocation().unwrap().command, LiveCommand::EvaluateUnits { units: actual, .. } if actual == units));
         }
     }
+}
+
+#[test]
+fn an_arrow_on_a_focused_grip_releases_one_step_from_the_stored_value_and_nothing_at_a_limit() {
+    let nudge = |key: &str| Gesture::parse(&format!(r#"{{"handle":"h","nudge":"{key}","shift":"true"}}"#)).expect("a nudge");
+    assert!(matches!(nudge("ArrowLeft").step, GestureStep::Nudge { key: Key::ArrowLeft, modifiers } if modifiers.shift && !modifiers.alt));
+    assert!(Gesture::parse(r#"{"handle":"h","nudge":"Tab"}"#).is_err());
+    let handle = Handle { id: "h".into(), writes: vec![FieldBinding { path: "beams[id=a].length".into(), map: Affine { base: 2.0, k: 0.5 }, unit: "m".into(), quantise: None }], limits: Some(Interval::new(-1.0, 1.0)), snap: SnapRule { increment: Some(0.25), ..SnapRule::NONE }, ..length_handle() };
+    let document = |length: f64| semio_framework_pack_json::from_json_str::<DslValue>(&format!(r#"{{"beams":[{{"id":"a","length":{length}}}]}}"#), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("document");
+    assert_eq!(crate::accessibility::published_nodes::rest_parameter(&handle, &document(2.25)), 0.5);
+    let released = |length: f64, key: &str| nudge_commit(&document(length), std::slice::from_ref(&handle), &nudge(key)).map(|gesture| match gesture.step {
+        GestureStep::Phase { phase: DragPhase::Commit, s, origin, .. } => (origin, s),
+        other => panic!("a release, not {other:?}"),
+    });
+    let step = nudge_step(&handle, Modifiers { shift: true, ..Modifiers::NONE });
+    assert_eq!(released(2.0, "ArrowRight"), Some((0.0, step.min(1.0))));
+    assert_eq!(released(2.0, "ArrowDown"), Some((0.0, (-step).max(-1.0))));
+    assert_eq!(released(2.5, "ArrowUp"), None, "at the upper limit");
 }

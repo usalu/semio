@@ -1,0 +1,51 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -296,7 +296,12 @@
+             Ok(())
+         })
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: the funded cleanup failed: {failure:?}"));
+-        let status = PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::fixture_identity(), cx).await.unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
++        let status = if door.is_none() {
++            poll_as_the_reactor(&mut app, cx)
++        } else {
++            PluginApp::poll_document_archive_load(&mut app, LAW_DOCUMENT_LOAD_OPERATION, &mut artifact_app_laws::fixture_identity(), cx).await
++        }
++        .unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
+         match status.state {
+             DocumentArchiveLoadState::Ready => {
+                 finished = Some((status.completed, status.total));
+@@ -390,3 +395,33 @@
+         }
+     }
+ }
++
++/// 🧾️ A host that admits every native allocation.
++struct OpenAllocation;
++
++impl semio_framework_value::native_decoding::NativeAllocationAuthorityPort for OpenAllocation {
++    type Context<'a, 'b> = () where 'b: 'a;
++    fn validate_context<'a, 'b>(&self, _: &()) -> Result<(), semio_framework_value::ValueError> where 'b: 'a { Ok(()) }
++    fn source_turn<'a, 'b>(&self, _: &()) -> Option<semio_framework_value::native_encoding::OriginalSourceTurnIdentity> where 'b: 'a { None }
++    fn receive<'r, 'a, 'b>(&mut self, _: &mut (), _: semio_framework_value::native_encoding::NativeAllocationEvent, reply: semio_framework_value::native_decoding::NativeAllocationReply<'r>) -> Result<semio_framework_value::native_decoding::NativeAllocationReplyComplete<'r>, semio_framework_value::ValueError> where 'b: 'a { Ok(reply.complete(Ok(()))) }
++    fn recover<'r, 'a, 'b>(&mut self, _: &mut (), _: semio_framework_value::native_encoding::NativeAllocationEvent, reply: semio_framework_value::native_decoding::NativeAllocationReply<'r>) -> Result<semio_framework_value::native_decoding::NativeAllocationReplyComplete<'r>, semio_framework_value::ValueError> where 'b: 'a { Ok(reply.pending()) }
++}
++
++/// 📊️ One status poll as the reactor makes it: under a forwarded identity, which holds no Work loan of its own.
++fn poll_as_the_reactor(app: &mut impl semio_plugin::PluginApp, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_os_kernel::os_spr::channel::DocumentArchiveLoadStatus, semio_framework::Fault> {
++    use semio_framework_value::native_encoding::NativeEncodeProgress;
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++
++    let mut allocation = semio_framework_value::native_decoding::NativeAllocationAuthority::new(OpenAllocation);
++    let mut progress = |_: NativeEncodeProgress| true;
++    let status = allocation
++        .with_send_loan(&mut (), |loan| {
++            let mut identity = EntityIdentityAuthority::new_forwarded(1 << 24, &mut progress as &mut Observer<'_>, loan).expect("a forwarded identity");
++            let status = semio_framework_async::poll::resolve_ready(semio_plugin::PluginApp::poll_document_archive_load(app, semio_plugin::artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION, &mut identity, cx));
++            drop(identity.pause_forwarded().unwrap_or_else(|_| panic!("the forwarded receipt returns")));
++            status
++        })
++        .expect("the forwarded allocation loan");
++    assert!(allocation.into_port().is_ok(), "the forwarded allocation owner settles");
++    status
++}

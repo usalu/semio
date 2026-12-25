@@ -3,7 +3,7 @@
 use crate::catalogue as formulas;
 use formulas::{ISection, InterfaceKind};
 use semio_s_plugin_norm_compliance::design_case::DesignCase;
-use semio_s_plugin_norm_compliance::QuantityKind;
+use semio_s_plugin_norm_compliance::{QuantityKind, UnitId};
 
 /// 📏️ One verification row: what is demanded, what is available and the worked steps.
 pub struct Row {
@@ -472,5 +472,5 @@ pub fn protected_steel_fire(q: &Inputs<'_>) -> Outcome {
     let theta = formulas::protected_steel_temperature_c(t, q.n("am_v")?, q.n("d_p")?, q.n("lambda_p")?, q.n("c_p")?, q.n("rho_p")?);
     let mu0 = q.n("mu0")?;
     let theta_cr = formulas::critical_temperature_c(mu0);
-    Ok(vec![Row::new("temperature", "θa(t) ≤ θa,cr", "θa(t) ≤ θa,cr", QuantityKind::Temperature, theta, theta_cr, format!("θa({t:.0} s) = {theta:.1} °C; θa,cr(μ0 = {mu0:.3}) = {theta_cr:.1} °C; ISO 834 gas {:.1} °C", formulas::iso834_c(t)))])
+    Ok(vec![Row::new("temperature", "θa(t) ≤ θa,cr", "θa(t) ≤ θa,cr", QuantityKind::Temperature, UnitId::Celsius.to_si(theta), UnitId::Celsius.to_si(theta_cr), format!("θa({t:.0} s) = {theta:.1} °C; θa,cr(μ0 = {mu0:.3}) = {theta_cr:.1} °C; ISO 834 gas {:.1} °C", formulas::iso834_c(t)))])
 }

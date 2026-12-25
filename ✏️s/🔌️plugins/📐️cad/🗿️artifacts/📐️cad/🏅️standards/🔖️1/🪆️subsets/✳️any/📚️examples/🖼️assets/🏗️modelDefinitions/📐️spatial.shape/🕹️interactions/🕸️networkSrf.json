@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "surface.networkSrf",
   "version": "1.0.0",
-  "label": {"native": {"en": "NetworkSrf", "de": "Netzfläche"}, "reuse": {"en": "NetworkSrf", "de": "Netzfläche"}},
+  "label": {"native": {"en": "Network Surface", "de": "Netzfläche"}, "reuse": {"en": "Network Surface", "de": "Netzfläche"}},
   "key": "k",
   "produces": {"typology": "spatial.shape.surface.network-srf"},
   "interaction": {
@@ -411,8 +411,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to create the surface", "de": "Enter drücken, um die Fläche zu erzeugen"},
-              "reuse": {"en": "Press Enter to create the surface", "de": "Enter drücken, um die Fläche zu erzeugen"}
+              "native": {"en": "Click or press Enter to create the surface", "de": "Klicken oder Enter drücken, um die Fläche zu erzeugen"},
+              "reuse": {"en": "Click or press Enter to create the surface", "de": "Klicken oder Enter drücken, um die Fläche zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

@@ -9,7 +9,7 @@ import type { InvocationResponse } from "@semio-tech/framework";
 import deepEqual from "fast-deep-equal";
 import hostEffectFixture from "../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🔁️host-effect-invocation/🔣️.json";
 import dialogOriginFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🗨️dialog-origin/🔣️.json";
-import { createAdmittedShellInstanceV1, shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, shellEffectSourceIsCurrentV1, type ShellDialogOriginV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🟦️.ts";
+import { createAdmittedShellInstanceV1, shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, shellEffectSourceIsCurrentV1, shellOwnerAfterFirstMountV1, type ShellDialogOriginV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🟦️.ts";
 import admittedInstanceFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🗨️dialog-origin/🛂️admission/🔣️.json";
 import { OwnedShellDialog, type OwnedShellDialogProps } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🌐️browser/🟦️.tsx";
 import tutorialRunFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🗨️dialog-origin/🎥️tutorial/🔣️.json";
@@ -595,5 +595,17 @@ describe("Shell dialog origin", () => {
     expect(unmounted).toEqual({ ...source, document: null });
     expect(shellDialogOriginIsCurrentV1(unmounted, structuredClone(unmounted))).toBe(true);
     expect(shellDialogOriginIsCurrentV1(source, unmounted)).toBe(false);
+  });
+
+  it("keeps a program's own follow-up over the first mount of its document and over no other change", () => {
+    const mounted = dialogOriginFixture.owner as ShellDialogOriginV1;
+    const bare = { ...mounted, document: null };
+    const adopt = (before: ShellDialogOriginV1 | null, now: ShellDialogOriginV1 | null) => shellOwnerAfterFirstMountV1({ presentation: before, source: before }, { presentation: now, source: now });
+    expect(adopt(bare, mounted)).toEqual({ presentation: mounted, source: mounted });
+    const replaced = { ...mounted, document: { ...mounted.document!, clientInstanceId: "another-mount" } };
+    for (const [before, now, name] of [[mounted, replaced, "a replaced document"], [mounted, bare, "a detached document"], [bare, { ...mounted, sessionInstanceId: mounted.sessionInstanceId + 1 }, "another instance"], [bare, { ...mounted, appId: "another-app" }, "another app"], [null, mounted, "no owner"], [bare, null, "no session"]] as const) {
+      expect(adopt(before, now).source, name).toBe(before);
+      expect(shellDialogOriginIsCurrentV1(adopt(before, now).source, now), name).toBe(false);
+    }
   });
 });

@@ -1,7 +1,7 @@
 //! 🔺️ Sparse diff builder for `CreateSupport`.
 //!
 //! Guards, in the order they run: `mutation.duplicate-id` (Fatal), then the shared
-//! `guards::node_reference` resolution of `node_id` (`mutation.target-missing`, Error).
+//! `guards::resolve_support` admission and reference resolution.
 //! `replace-support` calls the SAME guard, so the twins cannot drift apart.
 use super::CreateSupport;
 use semio_s_artifact_fem_2d_diff::standards::v1::subsets::any::schema::diff::Fem2dDiff;
@@ -16,7 +16,7 @@ pub fn diff(payload: &CreateSupport, base: &Fem2dSnapshotValue) -> protocol::Mut
     if base.supports.iter().any(|support| support.id == payload.support.id) {
         return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("A support with id \"{}\" already exists.", payload.support.id), [payload.support.id.clone()]);
     }
-    if let Some(rejection) = guards::node_reference(base, &payload.support.node_id) {
+    if let Some(rejection) = guards::resolve_support(base, &payload.support) {
         return rejection;
     }
     if !semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::canonical(&payload.support.fixed) { return protocol::MutationOutcome::fatal("mutation.invariant", "Support restraints must be canonical.", [payload.support.id.clone()]); }

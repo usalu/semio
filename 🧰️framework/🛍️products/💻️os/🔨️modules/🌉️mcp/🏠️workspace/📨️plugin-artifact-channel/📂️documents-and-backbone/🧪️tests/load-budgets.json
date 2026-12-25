@@ -7,6 +7,7 @@
   {"id":"same-completed-with-growing-total","callerMilliseconds":null,"polls":[[199000,2075,2107,"running"],[222000,2075,2158,"running"],[225000,2074,2160,"running"]],"readyMilliseconds":230000,"stopMilliseconds":229000,"settleMilliseconds":289000,"success":false},
   {"id":"late-receipt-cannot-resume","callerMilliseconds":null,"polls":[[210000,2075,2107,"running"]],"readyMilliseconds":211000,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":false},
   {"id":"pending-and-terminal-do-not-extend","callerMilliseconds":null,"polls":[[189000,10,20,"pending"],[199000,20,20,"ready"]],"readyMilliseconds":210000,"stopMilliseconds":210000,"settleMilliseconds":270000,"success":false},
-  {"id":"bounded-sustained-work","callerMilliseconds":null,"polls":[[208000,1,7,"running"],[236000,2,7,"running"],[264000,3,7,"running"],[289000,4,7,"running"]],"readyMilliseconds":301000,"stopMilliseconds":300000,"settleMilliseconds":360000,"success":false},
+  {"id":"sustained-work-outlives-any-fixed-time","callerMilliseconds":null,"polls":[[208000,1,7,"running"],[236000,2,7,"running"],[264000,3,7,"running"],[289000,4,7,"running"],[318000,5,7,"running"],[340000,6,7,"running"]],"readyMilliseconds":365000,"stopMilliseconds":370000,"settleMilliseconds":430000,"success":true},
+  {"id":"stalled-after-progress","callerMilliseconds":null,"polls":[[208000,1,7,"running"],[250000,2,7,"running"]],"readyMilliseconds":260000,"stopMilliseconds":238000,"settleMilliseconds":298000,"success":false},
   {"id":"progress-reserves-caller-cleanup","callerMilliseconds":280000,"polls":[[209000,1,7,"running"],[219000,2,7,"running"]],"readyMilliseconds":221000,"stopMilliseconds":220000,"settleMilliseconds":280000,"success":false}
 ]

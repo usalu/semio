@@ -3,7 +3,7 @@
 
 use semio_s_artifact_layout_layout_editor_panels::{preflight::run_layout_preflight, terminology::LayoutLabels};
 use semio_s_artifact_layout_layout_model::{io::text::snapshot::{parse_dsl, print_dsl}, snapshot::LayoutSnapshot, validation::validate_document, Frame};
-use semio_ui_locale::{Locale, Terminology};
+use semio_ui_locale::{AppLabels, Locale, Terminology};
 
 fn findings(document: &LayoutSnapshot, locale: Locale) -> Vec<(String, String, String)> {
     for _ in 0..100_000 {

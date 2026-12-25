@@ -45,7 +45,7 @@ pub fn weather_link(address: &str) -> Result<ArtifactLink, EpwImportError> {
     if target.dialect.artifact_kind != "s.stdio.epw" || target.dialect.standard != "energyplus" || target.dialect.subset != "*" {
         return Err(refusal("energy.epw.dialect", "Select an EPW EnergyPlus artifact.", "Ein EPW-EnergyPlus-Artefakt auswählen."));
     }
-    Ok(ArtifactLink { target, pin: LinkPin::Head, role: semio_s_artifact_energy_model_mut_model::WEATHER_LINK_ROLE.into() })
+    Ok(ArtifactLink { target, pin: LinkPin::Head, role: semio_s_artifact_energy_model_mut_model_weather::WEATHER_LINK_ROLE.into() })
 }
 
 /// 📥️ Checks the weather file held by the artifact at `address` and binds it to a model at the given site.

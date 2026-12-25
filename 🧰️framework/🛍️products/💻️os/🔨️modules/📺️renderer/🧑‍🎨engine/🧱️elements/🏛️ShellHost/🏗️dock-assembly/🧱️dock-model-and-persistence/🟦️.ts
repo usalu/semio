@@ -1,4 +1,5 @@
 /** 🧱️ The dock model assembly, the persisted dock skeleton and ui state and the tab and tree unit drop handlers. */
+import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type DockUiPanelState } from "@semio-tech/framework";
 import { type Anchor, ANCHORS, applyDockSkeleton, dockSkeletonOf, dockSkeletonsEqual, findPanelTabPath, moveTabInDock, moveTreeUnitInDock, type PanelDock, panelTabChildren, type PanelTabDockMove, type PanelTabNode, type PanelTreeUnitDockMove, reconcileActivePath, singleTreeLeaf } from "@semio-tech/ui-react";
@@ -25,6 +26,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
   } = core;
   //#region FrameworkOsShell
   //#region 🧭️DockAssembly — default four-corner arrangement (the two middle anchors start empty save the command palette in bottom-middle) + persisted-override reconciliation + drag-and-drop wiring.
+  const site = useShellSite();
   const defaultDock = useMemo((): PanelDock => {
     const topLeft: PanelTabNode[] = [...workbenchLeftTabs];
     const bottomLeft: PanelTabNode[] = [];
@@ -33,8 +35,8 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
     }
     bottomLeft.push(...displayBottomLeftTabs);
     if (frameworkSyncTab) bottomLeft.push(frameworkSyncTab);
-    const topRight: PanelTabNode[] = [...detailsRightTabs, frameworkChatTab];
-    const bottomRight: PanelTabNode[] = [settingsBottomRightDockTab, ...(frameworkExtensionsTab ? [frameworkExtensionsTab] : []), frameworkTaskManagerTab];
+    const topRight: PanelTabNode[] = [...detailsRightTabs, ...(site ? [] : [frameworkChatTab])];
+    const bottomRight: PanelTabNode[] = [settingsBottomRightDockTab, ...(frameworkExtensionsTab && !site ? [frameworkExtensionsTab] : []), frameworkTaskManagerTab];
     if (frameworkHistoryTab) bottomRight.push(frameworkHistoryTab);
     const bottomMiddle: PanelTabNode[] = [
       ...(toolTabs.length > 0 ? [{ kind: "branch" as const, id: FRAMEWORK_CATEGORY_TOOL_ID, icon: categoryTabIcon(toolTabs, "hammer"), name: shellLabel("ui.panelToggle.tool"), order: 0, children: toolTabs }] : []),
@@ -52,7 +54,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
         "left-middle": [],
       },
     };
-  }, [commandCategoryTabs, detailsRightTabs, displayBottomLeftTabs, frameworkChatTab, frameworkDisplayTabs, frameworkExtensionsTab, frameworkSyncTab, frameworkTaskManagerTab, frameworkHistoryTab, settingsBottomRightDockTab, toolTabs, uiLocale, workbenchLeftTabs]);
+  }, [site, commandCategoryTabs, detailsRightTabs, displayBottomLeftTabs, frameworkChatTab, frameworkDisplayTabs, frameworkExtensionsTab, frameworkSyncTab, frameworkTaskManagerTab, frameworkHistoryTab, settingsBottomRightDockTab, toolTabs, uiLocale, workbenchLeftTabs]);
 
   useEffect(() => {
     dispatch({ type: "SET_DOCK_OVERRIDE", value: dockLayoutStore.getSnapshot() });

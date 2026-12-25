@@ -6,7 +6,7 @@ use semio_ui_contract::SurfaceKind;
 
 /// 📝️ The rule in Jack's clause style.
 pub fn render(state: &RewritingSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
-    let query = semio_s_artifact_trinity_rewriting_inferences::rule_text(&state.rule);
+    let query = crate::viewer::rewriting::rule_text::rule_text(&state.rule);
     scene_surface(
         crate::editor::rewriting::ids::TRINITY_REWRITING_PLAY_SURFACE_JACK,
         SurfaceKind::TextEditor,

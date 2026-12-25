@@ -362,6 +362,10 @@
    "en": "its name or vectors are not valid",
    "de": "Name oder Vektoren sind ungültig"
   },
+  "support-member-no-geometry": {
+   "en": "the member it supports has no analytical geometry",
+   "de": "das gelagerte Tragwerksteil hat keine Berechnungsgeometrie"
+  },
   "load-member-no-geometry": {
    "en": "its member has no analytical geometry",
    "de": "das Tragwerksteil hat keine Berechnungsgeometrie"

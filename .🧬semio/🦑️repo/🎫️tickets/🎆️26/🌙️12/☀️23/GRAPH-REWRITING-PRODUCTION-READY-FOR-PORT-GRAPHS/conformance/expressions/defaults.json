@@ -1,0 +1,10 @@
+{
+ "limits": {
+  "steps": 1000,
+  "elements": 16384,
+  "matches": 4096
+ },
+ "mode": "once",
+ "dangling": "delete",
+ "injective": true
+}

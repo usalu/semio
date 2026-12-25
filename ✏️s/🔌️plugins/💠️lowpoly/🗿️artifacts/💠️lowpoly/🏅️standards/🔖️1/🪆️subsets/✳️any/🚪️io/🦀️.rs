@@ -3,6 +3,8 @@
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LOWPOLY_EXPORT_STDIO_KINDS, LOWPOLY_IMPORT_STDIO_KINDS};
+
 //#region 🧩️Modules
 #[path = "."]
 pub mod import {
@@ -65,6 +67,18 @@ pub mod import {
                     #[path = "."]
                     pub mod any {
                         #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📥️import/🧩️deserializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
                         mod component;
                         pub use component::*;
                     }
@@ -200,6 +214,18 @@ pub mod export {
                 }
             }
             #[path = "."]
+            pub mod dxf {
+                #[path = "."]
+                pub mod v_r12 {
+                    #[path = "."]
+                    pub mod any {
+                        #[path = "📤️export/🧵️serializers/🗿️artifacts/🖋️dxf/🔖️r12/✳️any/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                }
+            }
+            #[path = "."]
             pub mod stl {
                 #[path = "."]
                 pub mod v_ascii {
@@ -241,10 +267,10 @@ pub mod export {
 //#endregion 🧩️Modules
 
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"]
+    LOWPOLY_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.dwg", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"]
+    LOWPOLY_EXPORT_STDIO_KINDS
 }
 //#region 🎹️DerivedComposition
 pub mod derived_composition {

@@ -83,11 +83,23 @@ function downloadEffect(token: TypedOperationToken, payload: Uint8Array): Downlo
 /** 🚨️ Real fault code of a typed-operation fault page whose payload is not a canonical Fault JSON object, so the shell still tells the person something went wrong and names the code. */
 export const TYPED_OPERATION_UNDECODABLE_FAULT = "interactive-job.undecodable-fault";
 
+/** 🎞️ The media port refusal a guest words as one fault code, as the framework's `MediaError::Payload` prints it. */
+const MEDIA_REFUSAL_CODE = /^media payload error on port `[^`]*`: ([a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)+)$/u;
+
 const FAULT_SEVERITIES: ReadonlySet<string> = new Set<Severity>(["info", "warning", "error", "fatal"]);
 const FAULT_ORIGINS: ReadonlySet<string> = new Set<FaultOrigin>(["edge", "renderer", "os", "module", "plugin", "app", "extension", "framework"]);
 
 /** 🏷️ A {@link SemioFaultError} decoded from a typed-operation fault page: the guest's own refusal of one operation. It is told with {@link settledFaultNoticeV1}'s words (the app's declared notice, else the code and cause) whether its page arrives after the owning call returned (the fault fan-out) or inside it (this error reaching the dispatch's `catch`): an inline one-shot publishes its refusal in the very turn of its dispatch. */
 export class TypedOperationFaultError extends SemioFaultError {}
+
+const quietOperationFaults = new Set<string>();
+const QUIET_OPERATION_CAPACITY = 256;
+
+/** 🤫️ Marks an operation the host started on its own (a framing tick): its refusal is logged, never announced to the person. */
+export function quietOperationFaultsV1(receiver: number, operation: bigint): void {
+  quietOperationFaults.add(`${receiver}/${operation}`);
+  if (quietOperationFaults.size > QUIET_OPERATION_CAPACITY) quietOperationFaults.delete(quietOperationFaults.values().next().value!);
+}
 
 /** 🔎️ Whether `error` is the refusal of a typed operation ({@link TypedOperationFaultError}) and not a fault of the dispatch itself. */
 export function isTypedOperationFault(error: unknown): error is TypedOperationFaultError {
@@ -100,7 +112,7 @@ export function typedOperationFaultError(text: string): TypedOperationFaultError
   try { raw = JSON.parse(text); } catch { raw = undefined; }
   const object = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : undefined;
   if (object === undefined || typeof object.code !== "string" || object.code === "") {
-    return new TypedOperationFaultError({ origin: "plugin", code: TYPED_OPERATION_UNDECODABLE_FAULT, severity: "error", message: text, scope: {}, retryable: false });
+    return new TypedOperationFaultError({ origin: "plugin", code: MEDIA_REFUSAL_CODE.exec(text)?.[1] ?? TYPED_OPERATION_UNDECODABLE_FAULT, severity: "error", message: text, scope: {}, retryable: false });
   }
   const params = object.params !== null && typeof object.params === "object" && !Array.isArray(object.params)
     ? Object.fromEntries(Object.entries(object.params as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
@@ -119,6 +131,12 @@ export function typedOperationFaultError(text: string): TypedOperationFaultError
     ...(causes === undefined || causes.length === 0 ? {} : { causes }),
   };
   return new TypedOperationFaultError(fault);
+}
+
+/** 🛂️ The error of a command the guest refused on its way in: a canonical Fault JSON stays the guest's own refusal, so the shell tells the person its words. */
+export function commandIngressFaultError(pluginId: string, display: string): Error {
+  const error = typedOperationFaultError(display);
+  return error.fault.code === TYPED_OPERATION_UNDECODABLE_FAULT ? new Error(`plugin ${pluginId}: command ingress fault: ${display}`) : error;
 }
 
 /** 📣️ Per-instance fan-out of typed-operation faults no awaiting host call received (keyed by the instance id the page's token names, like {@link operationDiagnosticFanouts}) — the shell subscribes and tells the person in their language. */
@@ -186,6 +204,16 @@ export class TypedOperationCall {
   close(): void { this.router.close(this); }
 }
 
+/** 🎟️ How many started operations {@link startedOperations} remembers before it forgets the oldest. */
+export const STARTED_OPERATION_CAPACITY = 256;
+const startedOperations = new Set<string>();
+
+/** 🎟️ Remembers that a command already answered with the handle of `operation`: its pages belong to whoever awaits that operation, never to a later command that observes them first. */
+export function noteStartedOperationV1(receiver: number, operation: bigint): void {
+  startedOperations.add(`${receiver}/${operation}`);
+  if (startedOperations.size > STARTED_OPERATION_CAPACITY) startedOperations.delete(startedOperations.values().next().value!);
+}
+
 /** 🧭️ Per-instance owner ledger routing typed-operation result pages to the host call that owns their
  * operation. Ownership is read off the wire the Rust host already publishes: `🔌️plugin/🦀️.rs`'s
  * `MountedTypedCommandFullOperation` mounts every operation at `result_sequence: 0` and bumps it per
@@ -216,7 +244,7 @@ export class TypedOperationRouter {
   observe(call: TypedOperationCall, token: TypedOperationToken): boolean {
     const key = typedOperationOwnerKey(token), owner = this.owners.get(key);
     if (owner) return owner === call;
-    if (token.sequence !== 0 || !call.adopts || !this.live.has(call)) return false;
+    if (token.sequence !== 0 || !call.adopts || !this.live.has(call) || startedOperations.has(`${token.receiver}/${token.operation}`)) return false;
     this.owners.set(key, call);
     return true;
   }
@@ -227,13 +255,13 @@ export class TypedOperationRouter {
     if (!owner || !this.live.has(owner)) {
       const error = typedOperationFaultError(message);
       const settled = this.settleFault(token.receiver, BigInt(operation), error);
-      if (!this.publishFault(token.receiver, error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
+      if (!this.announce(token.receiver, BigInt(operation), error) && !settled) this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${message} (operation ${operation} sequence ${sequence} observed by ${call.label})`);
       return false;
     }
     if (this.parked.length >= TYPED_OPERATION_PARK_CAPACITY) {
       const evicted = this.parked.shift()!;
       this.report(TYPED_OPERATION_PARK_EVICTION_FAULT, `${evicted.message} (operation ${evicted.operation} parked for ${evicted.call.label} evicted at capacity ${TYPED_OPERATION_PARK_CAPACITY})`);
-      this.publishFault(evicted.receiver, typedOperationFaultError(evicted.message));
+      this.announce(evicted.receiver, BigInt(evicted.operation), typedOperationFaultError(evicted.message));
     }
     this.parked.push({ call: owner, receiver: token.receiver, operation, message });
     return false;
@@ -300,6 +328,11 @@ export class TypedOperationRouter {
     entry.delivered = true;
     return entry.effect;
   }
+  private announce(receiver: number, operation: bigint, error: SemioFaultError): boolean {
+    if (!quietOperationFaults.delete(`${receiver}/${operation}`)) return this.publishFault(receiver, error);
+    console.debug(`[os-shell] a host operation was refused: ${error.fault.code}: ${error.fault.message}`);
+    return true;
+  }
   takeFault(call: TypedOperationCall): string | null {
     const index = this.parked.findIndex((entry) => entry.call === call);
     return index === -1 ? null : this.parked.splice(index, 1)[0]!.message;
@@ -313,7 +346,7 @@ export class TypedOperationRouter {
       if (this.parked[index]!.call !== call) continue;
       const dropped = this.parked.splice(index, 1)[0]!;
       this.report(TYPED_OPERATION_UNATTRIBUTED_FAULT, `${dropped.message} (operation ${dropped.operation} outlived ${call.label})`);
-      this.publishFault(dropped.receiver, typedOperationFaultError(dropped.message));
+      this.announce(dropped.receiver, BigInt(dropped.operation), typedOperationFaultError(dropped.message));
     }
   }
 }

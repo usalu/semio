@@ -3,9 +3,10 @@
   "title": "Idle cache collection: admission",
   "description": "EN: Below the disk reserve the idle cache collector is queued at the capacity gate with a priority class (a busy host must never starve the collection that frees the disk); above it the collector stays opportunistic and never waits. DE: Unterhalb der Plattenreserve wird der Leerlauf-Cache-Sammler am Kapazitaetstor mit einer Prioritaetsklasse eingereiht (ein ausgelasteter Host darf die Sammlung, die die Platte freigibt, nie aushungern); darueber bleibt er opportunistisch und wartet nie.",
   "type": "object",
-  "required": ["version", "admission"],
+  "required": ["version", "admission", "reasons"],
   "additionalProperties": false,
   "properties": {
+    "reasons": {"type": "object", "additionalProperties": false, "required": ["compilers-running", "host-busy", "not-due", "too-soon"], "properties": {"compilers-running": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}, "host-busy": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}, "not-due": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}, "too-soon": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}}},
     "version": {"const": 1},
     "admission": {
       "type": "object",
@@ -20,6 +21,7 @@
   },
   "const": {
     "version": 1,
-    "admission": {"belowReservePriority": "interactive", "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY", "skippedExitCode": 75}
+    "admission": {"belowReservePriority": "interactive", "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY", "skippedExitCode": 75},
+    "reasons": {"compilers-running": {"en": "compilers are running", "de": "Compiler laufen"}, "host-busy": {"en": "the host is busy", "de": "der Rechner ist ausgelastet"}, "not-due": {"en": "not due yet", "de": "noch nicht fällig"}, "too-soon": {"en": "the last reclaim is too recent", "de": "die letzte Rückgewinnung liegt zu kurz zurück"}}
   }
 }

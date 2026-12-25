@@ -24,7 +24,7 @@ import {
 } from "../🪝️wire-codec/🟦️.ts";
 import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
 import { originalMediaRequest } from "./original-media-wire.ts";
-import { consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+import { commandIngressFaultError, consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import {
   beginIsolatedJobDrive,
   DEFAULT_SHARD_BUDGET,
@@ -36,7 +36,7 @@ import {
   requestIsolatedJobUiPoll
 } from "../🛰️runtime-singletons/🟦️.ts";
 import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1, watchPluginTurnIngressV1 } from "../🧵️turn-dispatch/🟦️.ts";
-import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
+import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
 import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
 import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
@@ -565,6 +565,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           const COMMAND_CONTINUATION_BACKOFF_MAX_MS = 250;
           const COMMAND_CONTINUATION_BURST_MS = 15_000;
           let lastObservableMs = performance.now();
+          const noProgress = createNoProgressWatchV1(() => performance.now());
           const ceiling = commandIngressContinuationCeilingV1(pages.length);
           let lastTurnStatus = wireTurnStatusTag(results.at(-1)?.status);
           let continuations = 0;
@@ -572,7 +573,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             if (terminal === "fault") {
               const display = commandIngressFaultDisplay(results.at(-1)?.commandIngress);
               if (isCommandStalledFaultV1(display)) throw new Error(commandStalledMessageV1(pluginId, inspected.operation));
-              throw new Error(`plugin ${pluginId}: command ingress fault: ${display}`);
+              throw commandIngressFaultError(pluginId, display);
             }
             // 🚦️ backpressure is the guest asking for another turn (its slice ended or its single ingress owner is still assembling); the owner is retained, so keep draining within the ceiling instead of failing the command.
             if (commandIngressUnownedV1(terminal, lastTurnStatus)) break;
@@ -593,6 +594,8 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
             terminal = foldIngress();
             const observable = continued.effects.length > 0 || continued.uiPatches.length > 0 || (continued.presence?.length ?? 0) > 0 || continued.lifecycleReceipt !== undefined || continued.uiPatchReceipt !== undefined || acknowledgements.length > 0 || terminal !== previousIngress || (continued.deferredEvents ?? 0) > 0;
             if (observable) lastObservableMs = performance.now();
+            const quietBoundReached = noProgress.observe(observable);
+            if (quietBoundReached !== undefined && wireTurnStatusTag(continued.status) === "more-work" && terminal !== "command-complete") throw new Error(commandNoProgressMessageV1(pluginId, inspected.operation, stage, quietBoundReached));
             lastTurnStatus = wireTurnStatusTag(continued.status);
           }
           if (terminal !== "command-complete") {
@@ -665,6 +668,9 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
     drainingInstances.add(instanceId);
     let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
+    const noProgress = createNoProgressWatchV1(() => performance.now());
+    let polls = 0;
+    let patched = false;
     try {
       do {
         rearmedDrains.delete(instanceId);
@@ -676,7 +682,7 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
             serializeCommandIngressForActor(actorId, async () => {
               activation.assertActive();
-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);
+              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);
             }, "UserVisible"), false,
           );
           const frames: Uint8Array[] = [];
@@ -689,6 +695,10 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
         pendingCompletionEffects.set(instanceId, leftover);
           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+          polls += 1;
+          const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);
+          patched = false;
+          if (quietBoundReached !== undefined && wireTurnStatusTag(settled.status) === "more-work") throw new SemioFaultError({ origin: "plugin", code: "plugin.command-no-progress", severity: "error", message: commandNoProgressMessageV1(actorId, "operation drain", `drain turn ${polls}`, quietBoundReached), scope: {}, retryable: true });
           return { status: settled.status, nextWake: settled.nextWake };
         }, yieldPluginUiContinuation);
       } while (rearmedDrains.has(instanceId) && live());

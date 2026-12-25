@@ -172,7 +172,7 @@ export function stageScenery(host: Element, kinds: ReadonlyMap<Slug, Species>, c
 
 //#region 🔖️Show
 /** 🎚️ Everything the host may change while a show runs. */
-type Direction = Pick<PetLayerProps, "scene" | "mode" | "quiet" | "play" | "mischief" | "shiny" | "capacity" | "surfaces" | "keepouts" | "controls" | "walls" | "open" | "props" | "glances" | "scale" | "zIndex" | "onCast">;
+type Direction = Pick<PetLayerProps, "scene" | "mode" | "quiet" | "play" | "mischief" | "shiny" | "capacity" | "surfaces" | "keepouts" | "reading" | "hand" | "controls" | "walls" | "open" | "props" | "glances" | "scale" | "zIndex" | "onCast">;
 
 /** 🎬️ A running show: `direct` hands it the host's current wishes, `play` a deed the learner asked a pet for without a pointer, `stop` ends it and leaves nothing behind. */
 type Show = { readonly direct: (direction: Direction) => void; readonly play: (species: Slug, deed: Deed) => void; readonly stop: () => void };
@@ -335,6 +335,8 @@ function startShow(host: HTMLElement, menagerie: Menagerie, seed: number, tempo:
   const resting = (): boolean => documentHidden(view) || host.closest(OFFSTAGE) !== null;
   const playable = (): boolean => direction.play !== false && direction.mode !== "still" && !ended && !resting();
 
+  const handy = (): boolean => playable() && direction.hand !== false;
+
   const summon = (): Summoned | null => {
     const flaps = changes.filter((at) => at >= heldAt && lately - at <= PET_FLAP_SECONDS * TICKS_PER_SECOND).length;
     if (held.species.length > 0 && flaps >= PET_FLAPS) {
@@ -366,7 +368,7 @@ function startShow(host: HTMLElement, menagerie: Menagerie, seed: number, tempo:
 
   const measure = (tick: number): StageEvent[] => {
     if (job === null || stale === "now") {
-      job = surveyJob(page, { surfaces: direction.surfaces, keepouts: direction.keepouts, walls: direction.walls, open: direction.open, props: direction.props, controls: direction.controls, pointer, frame: host }, () => view.performance.now());
+      job = surveyJob(page, { surfaces: direction.surfaces, keepouts: direction.keepouts, reading: direction.reading, walls: direction.walls, open: direction.open, props: direction.props, controls: direction.controls, pointer, frame: host }, () => view.performance.now());
       stale = null;
     }
     const seen = job.run(SURVEY_SLICE_MILLISECONDS);
@@ -399,7 +401,7 @@ function startShow(host: HTMLElement, menagerie: Menagerie, seed: number, tempo:
 
   const pad = (next: Frame, size: number): void => {
     const shown = new Set<Slug>();
-    if (coarse?.matches === true && playable()) {
+    if (coarse?.matches === true && handy()) {
       for (const actor of next.actors) {
         const height = Math.min(actor.body.height, actor.y - actor.body.y);
         if (actor.footing !== "perch" || actor.opacity <= 0 || height <= 0 || actor.body.width <= 0) continue;
@@ -573,7 +575,7 @@ function startShow(host: HTMLElement, menagerie: Menagerie, seed: number, tempo:
     if (frame !== null && frame.actors.length > 0) pacer.wake();
   };
 
-  const grasp = watchGrasp(view, hand, { origin: () => origin, controls, takes: (x, y) => playable() && hit(x, y), now: () => view.performance.now() });
+  const grasp = watchGrasp(view, hand, { origin: () => origin, controls, takes: (x, y) => handy() && hit(x, y), now: () => view.performance.now() });
 
   const rest = (hidden = false): void => {
     if (hidden || resting()) {
@@ -655,19 +657,19 @@ function startShow(host: HTMLElement, menagerie: Menagerie, seed: number, tempo:
       if (next.zIndex !== before.zIndex) host.style.zIndex = String(next.zIndex ?? PET_LAYER_Z_INDEX);
       const hushed = (next.quiet === true) !== (before.quiet === true);
       const permitted = (next.play !== false) !== (before.play !== false) || (next.mischief !== false) !== (before.mischief !== false);
-      const resurvey = next.surfaces !== before.surfaces || next.keepouts !== before.keepouts || next.walls !== before.walls || next.open !== before.open || next.props !== before.props;
+      const resurvey = next.surfaces !== before.surfaces || next.keepouts !== before.keepouts || next.reading !== before.reading || next.walls !== before.walls || next.open !== before.open || next.props !== before.props;
       if (next.mode !== before.mode) {
         if (next.mode === "still") waiting = waiting.filter((known) => known.kind !== "pointed" && known.kind !== "unpointed" && known.kind !== "stirred" && known.kind !== "scrolled");
         waiting.push({ kind: "tuned", mode: next.mode });
       }
       if (hushed) waiting.push({ kind: "hushed", quiet: next.quiet === true });
       if (next.scene !== before.scene || (next.mode === "still" && before.mode !== "still") || (next.mischief === false && before.mischief !== false)) lifting.release();
-      if (!playable()) grasp.cancel();
+      if (!handy()) grasp.cancel();
       if (permitted) waiting.push({ kind: "permitted", play: next.play !== false, mischief: next.mischief !== false && fine?.matches !== false });
       if (next.mode !== before.mode || hushed) rotateAt = null;
       if (resurvey || next.scale !== before.scale) stale = "now";
       else if ((next.glances === undefined) !== (before.glances === undefined) && stale === null) stale = "soon";
-      if (next.scale !== before.scale || next.onCast !== before.onCast || permitted || next.mode !== before.mode) redraw = true;
+      if (next.scale !== before.scale || next.onCast !== before.onCast || next.hand !== before.hand || permitted || next.mode !== before.mode) redraw = true;
       if (next.mode !== before.mode || hushed || permitted || stale !== null || redraw || next.scene !== before.scene || next.capacity !== before.capacity) pacer.wake();
     },
     play: (species, deed) => {
@@ -713,6 +715,10 @@ export interface PetLayerProps {
   readonly capacity?: number;
   readonly surfaces?: string;
   readonly keepouts?: string;
+  /** 📖️ Reading regions: every visible word and picture under them is kept free (`SurveyOptions.reading`). */
+  readonly reading?: string;
+  /** ✋️ Whether the learner's hand reaches the pets (true when absent). Without it no pet takes a press or a touch and there are no touch pads; `play` through the handle still works. */
+  readonly hand?: boolean;
   readonly controls?: string;
   readonly walls?: string;
   /** 🪟️ The surfaces that are frames around open room: pets stand on their top edge and roam inside them, they are never solid bodies. */
@@ -757,7 +763,7 @@ function watchForcedColors(change: () => void): () => void {
  * menagerie with issues ({@link menagerieIssues}), the layer stays empty and runs nothing. When the layer goes or
  * play is switched off, a pet the learner holds is called off and the hand lets go of everything. */
 export function PetLayer(props: PetLayerProps): ReactElement {
-  const { menagerie, scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, controls, walls, open, props: fixtures, glances, scale, seed, zIndex, onCast, tempo = 1, ref } = props;
+  const { menagerie, scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, reading, hand, controls, walls, open, props: fixtures, glances, scale, seed, zIndex, onCast, tempo = 1, ref } = props;
   const host = useRef<HTMLDivElement>(null);
   const show = useRef<Show | null>(null);
   const forced = useSyncExternalStore(watchForcedColors, forcedColors, () => false);
@@ -765,7 +771,7 @@ export function PetLayer(props: PetLayerProps): ReactElement {
   useImperativeHandle(ref, () => ({ play: (species, deed) => show.current?.play(species, deed) }), []);
   useEffect(() => {
     if (forced || !sound || host.current === null) return;
-    const started = startShow(host.current, menagerie, seed ?? Math.floor(Math.random() * 0x1_0000_0000), tempo, { scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, controls, walls, open, props: fixtures, glances, scale, zIndex, onCast });
+    const started = startShow(host.current, menagerie, seed ?? Math.floor(Math.random() * 0x1_0000_0000), tempo, { scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, reading, hand, controls, walls, open, props: fixtures, glances, scale, zIndex, onCast });
     show.current = started;
     return () => {
       started.stop();
@@ -773,8 +779,8 @@ export function PetLayer(props: PetLayerProps): ReactElement {
     };
   }, [menagerie, sound, seed, tempo, forced]);
   useEffect(() => {
-    show.current?.direct({ scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, controls, walls, open, props: fixtures, glances, scale, zIndex, onCast });
-  }, [scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, controls, walls, open, fixtures, glances, scale, zIndex, onCast]);
+    show.current?.direct({ scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, reading, hand, controls, walls, open, props: fixtures, glances, scale, zIndex, onCast });
+  }, [scene, mode, quiet, play, mischief, shiny, capacity, surfaces, keepouts, reading, hand, controls, walls, open, fixtures, glances, scale, zIndex, onCast]);
   return <div ref={host} className="pet-layer" data-pet-scene={scene} aria-hidden="true" />;
 }
 //#endregion 🔖️Layer

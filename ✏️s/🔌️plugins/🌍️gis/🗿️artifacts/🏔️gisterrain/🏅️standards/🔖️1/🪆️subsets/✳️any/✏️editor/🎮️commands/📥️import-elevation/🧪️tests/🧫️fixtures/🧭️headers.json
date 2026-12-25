@@ -1,0 +1,114 @@
+{
+  "accepted": [
+    {
+      "name": "square cellsize",
+      "asciiGrid": "ncols 3\nnrows 2\nxllcorner 6\nyllcorner 44\ncellsize 0.5\n1 2 3\n4 5 6\n",
+      "bounds": [
+        6.25,
+        44.25,
+        7.25,
+        44.75
+      ],
+      "millimetres": [
+        [
+          4000,
+          5000,
+          6000
+        ],
+        [
+          1000,
+          2000,
+          3000
+        ]
+      ],
+      "exportedSpacing": "CELLSIZE 0.5\n"
+    },
+    {
+      "name": "GDAL unequal dx and dy",
+      "asciiGrid": "ncols        3\nnrows        2\nxllcorner    6.000000000000\nyllcorner    44.000000000000\ndx           0.500000000000\ndy           0.250000000000\nNODATA_value  -9999\n1 2 3\n4 5 6\n",
+      "bounds": [
+        6.25,
+        44.125,
+        7.25,
+        44.375
+      ],
+      "millimetres": [
+        [
+          4000,
+          5000,
+          6000
+        ],
+        [
+          1000,
+          2000,
+          3000
+        ]
+      ],
+      "exportedSpacing": "DX 0.5\nDY 0.25\n"
+    },
+    {
+      "name": "equal dx and dy at centres",
+      "asciiGrid": "NCOLS 3\nNROWS 2\nXLLCENTER 6\nYLLCENTER 44\nDX 0.5\nDY 0.5\n1 2 3\n4 5 6\n",
+      "bounds": [
+        6.0,
+        44.0,
+        7.0,
+        44.5
+      ],
+      "millimetres": [
+        [
+          4000,
+          5000,
+          6000
+        ],
+        [
+          1000,
+          2000,
+          3000
+        ]
+      ],
+      "exportedSpacing": "CELLSIZE 0.5\n"
+    },
+    {
+      "name": "storage and statistics keys",
+      "asciiGrid": "ncols 3\nnrows 2\nxllcorner 6\nyllcorner 44\ncellsize 0.5\nBYTEORDER LSBFIRST\nNBITS 32\nPIXELTYPE FLOAT\nNBANDS 1\nLAYOUT BIL\nDATATYPE Float32\nMIN_VALUE 1\nMAX_VALUE 6\nNODATA -9999\n1 2 3\n4 5 6\n",
+      "bounds": [
+        6.25,
+        44.25,
+        7.25,
+        44.75
+      ],
+      "millimetres": [
+        [
+          4000,
+          5000,
+          6000
+        ],
+        [
+          1000,
+          2000,
+          3000
+        ]
+      ],
+      "exportedSpacing": "CELLSIZE 0.5\n"
+    }
+  ],
+  "refused": [
+    {
+      "name": "cellsize and dx",
+      "asciiGrid": "ncols 3 nrows 2 xllcorner 6 yllcorner 44 cellsize 0.5 dx 0.5 dy 0.5\n1 2 3\n4 5 6\n"
+    },
+    {
+      "name": "dx without dy",
+      "asciiGrid": "ncols 3 nrows 2 xllcorner 6 yllcorner 44 dx 0.5\n1 2 3\n4 5 6\n"
+    },
+    {
+      "name": "negative dy",
+      "asciiGrid": "ncols 3 nrows 2 xllcorner 6 yllcorner 44 dx 0.5 dy -0.5\n1 2 3\n4 5 6\n"
+    },
+    {
+      "name": "unknown key",
+      "asciiGrid": "ncols 3 nrows 2 xllcorner 6 yllcorner 44 cellsize 0.5 projection WGS84\n1 2 3\n4 5 6\n"
+    }
+  ]
+}

@@ -46,6 +46,7 @@
     "https://json.schemas.assets.semio-tech.com/os/store/testing/validated/mutation/set-n/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧬️mutations/🛂️validated/🧬️mutations/🔢️set-n/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/store/worker/browser-actor-visible-surfaces.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪟️visible-surfaces/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/testing/store/canonical-edit/model.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧪️testing/🧬️schema/🔣️.json",
+    "https://semio-tech.com/framework/os/store/browser-folder/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧬️schema/🔣️.json",
     "https://semio.dev/store/original-read-projection-corpus": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🪞️projection/🧬️schema/🔣️.json",
     "os/store/document-owner-producer/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/🏭️producer/🧬️schema/🔣️.json",
     "os/store/member-open/snapshot-decoder/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🧬️schema/📦️decoder/🔣️.json",

@@ -4,9 +4,9 @@ import type {RemodelingSnapshot} from "./📸️snapshot/🟦️.ts";
 export * from "./📸️snapshot/🟦️.ts";
 export interface RemodelingArtifact extends RemodelingSnapshot {}
 export const REMODELING_ARTIFACT_SPEC=snapshot.REMODELING_SNAPSHOT_SPEC;
-export const REMODELING_SNAPSHOT_FIELDS=["schema","id","streams","assets","durableArtifacts","calibration","params","gcps","results"] as const;
-/** 📸️ Persist the nine actual native artifact fields. */
-export const remodelingArtifactToSnapshot=(v:RemodelingArtifact):snapshot.RemodelingSnapshot=>({schema:v.schema,id:v.id,streams:v.streams,assets:v.assets,durableArtifacts:v.durableArtifacts,calibration:v.calibration,params:v.params,gcps:v.gcps,results:v.results});
+export const REMODELING_SNAPSHOT_FIELDS=["schema","id","streams","assets","durableArtifacts","calibration","params","gcps","results","framePriors","placement","region"] as const;
+/** 📸️ Persist the twelve actual native artifact fields. */
+export const remodelingArtifactToSnapshot=(v:RemodelingArtifact):snapshot.RemodelingSnapshot=>({schema:v.schema,id:v.id,streams:v.streams,assets:v.assets,durableArtifacts:v.durableArtifacts,calibration:v.calibration,params:v.params,gcps:v.gcps,results:v.results,framePriors:v.framePriors,placement:v.placement,region:v.region});
 /** 🧩️ Restore the artifact's actual persisted state. */
 export const remodelingArtifactFromSnapshot=(v:snapshot.RemodelingSnapshot):RemodelingArtifact=>remodelingArtifactToSnapshot(v);
 /** 🛂️ Validate the canonical artifact without transport coercion. */
@@ -123,3 +123,17 @@ export const parseVideoSource=(value:unknown,at="$"):snapshot.VideoSource=>snaps
 export const parseWatertightReportSnapshot=(value:unknown,at="$"):snapshot.WatertightReportSnapshot=>snapshot.decodeRecord(value,snapshot.WATERTIGHT_REPORT_SPEC,at) as unknown as snapshot.WatertightReportSnapshot;
 /** 🧾️ Validate the owned CameraCalibration record. */
 export const parseCameraCalibration=(value:unknown,at="$"):snapshot.CameraCalibration=>snapshot.decodeRecord(value,snapshot.CAMERA_CALIBRATION_SPEC,at) as unknown as snapshot.CameraCalibration;
+/** 🧾️ Validate the owned CameraPose record. */
+export const parseCameraPose=(value:unknown,at="$"):snapshot.CameraPose=>snapshot.decodeRecord(value,snapshot.CAMERA_POSE_SPEC,at) as unknown as snapshot.CameraPose;
+/** 🧾️ Validate the owned DepthReference record. */
+export const parseDepthReference=(value:unknown,at="$"):snapshot.DepthReference=>snapshot.decodeRecord(value,snapshot.DEPTH_REFERENCE_SPEC,at) as unknown as snapshot.DepthReference;
+/** 🧾️ Validate the owned FramePrior record. */
+export const parseFramePrior=(value:unknown,at="$"):snapshot.FramePrior=>snapshot.decodeRecord(value,snapshot.FRAME_PRIOR_SPEC,at) as unknown as snapshot.FramePrior;
+/** 🧾️ Validate the owned GeoFix record. */
+export const parseGeoFix=(value:unknown,at="$"):snapshot.GeoFix=>snapshot.decodeRecord(value,snapshot.GEO_FIX_SPEC,at) as unknown as snapshot.GeoFix;
+/** 🧾️ Validate the owned MaskReference record. */
+export const parseMaskReference=(value:unknown,at="$"):snapshot.MaskReference=>snapshot.decodeRecord(value,snapshot.MASK_REFERENCE_SPEC,at) as unknown as snapshot.MaskReference;
+/** 🧾️ Validate the owned Placement record. */
+export const parsePlacement=(value:unknown,at="$"):snapshot.Placement=>snapshot.decodeRecord(value,snapshot.PLACEMENT_SPEC,at) as unknown as snapshot.Placement;
+/** 🧾️ Validate the owned RegionBox record. */
+export const parseRegionBox=(value:unknown,at="$"):snapshot.RegionBox=>snapshot.decodeRecord(value,snapshot.REGION_BOX_SPEC,at) as unknown as snapshot.RegionBox;

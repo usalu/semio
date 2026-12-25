@@ -51,6 +51,8 @@ import {
   useTreeWindowContext,
   treeWindowRowHeightPx,
   treeWindowScrollViewport,
+  createTreeRevealV1,
+  treeWindowGrowthRequestsV1,
   treeWindowServedRequestsV1,
   treeWindowViewportMetrics
 } from "./🪟️tree-windows/🟦️.ts";
@@ -114,7 +116,7 @@ if (import.meta.vitest) {
   const { registerTests1: registerContainerNodeIdTests } = await import("./🧪️tests/🪪️container-node-ids/🟦️.tsx");
   await registerContainerNodeIdTests(import.meta.vitest, { UiDocumentStore, UiNodeView, uiChildReactKeys, uiSiblingReactKeys }, { url: import.meta.url });
   const { registerTests1: registerTreeWindowTests } = await import("./🧪️tests/🪟️tree-windows/🟦️.tsx");
-  await registerTreeWindowTests(import.meta.vitest, { TreeWindowContext, UiDocumentStore, UiNodeView, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowRowHeightPx, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics }, { url: import.meta.url });
+  await registerTreeWindowTests(import.meta.vitest, { TreeWindowContext, UiDocumentStore, UiNodeView, createTreeRevealV1, treeItemToTreeData, treePickIntentInputV1, treePickTargetsV1, treeWindowBodyRequestsV1, treeWindowContainersUnder, treeWindowGrowthRequestsV1, treeWindowRowHeightPx, treeWindowScrollViewport, treeWindowServedRequestsV1, treeWindowViewportMetrics }, { url: import.meta.url });
   const { registerTests1: registerTableWindowTests } = await import("./🧪️tests/📊️table/🟦️.tsx");
   await registerTableWindowTests(
     import.meta.vitest,

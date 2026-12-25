@@ -38,6 +38,7 @@ pub mod configure_terrain_display {
     #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
     #[canonical_json(owner = semio_framework_pack_json)]
     #[cfg_attr(test, derive(Serialize, Deserialize))]
+    #[cfg_attr(test, serde(rename_all = "camelCase", deny_unknown_fields))]
     #[value(rename_all = "camelCase", deny_unknown_fields)]
     #[dsl(keyword = "configure-terrain-display")]
     pub struct ConfigureTerrainDisplay {
@@ -123,6 +124,7 @@ pub mod configure_terrain_brush {
     #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
     #[canonical_json(owner = semio_framework_pack_json)]
     #[cfg_attr(test, derive(Serialize, Deserialize))]
+    #[cfg_attr(test, serde(rename_all = "camelCase", deny_unknown_fields))]
     #[value(rename_all = "camelCase", deny_unknown_fields)]
     #[dsl(keyword = "configure-terrain-brush")]
     pub struct ConfigureTerrainBrush {

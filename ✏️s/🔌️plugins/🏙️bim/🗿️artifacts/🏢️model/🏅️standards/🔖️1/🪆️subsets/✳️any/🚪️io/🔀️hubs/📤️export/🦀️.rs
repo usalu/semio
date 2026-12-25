@@ -8,7 +8,8 @@ use semio_framework_diagnostic::Diagnostic;
 use semio_os_kernel::io::io_mechanism::{ArchiveChildren, IoRunControl, Serializer};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Axis, FamilyCategory, ModelSnapshot, OpeningKind, PropertyValue, SpaceBoundary};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FamilyCategory, OpeningKind, PropertyValue, SpaceBoundary};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioQuaternion, SemioRgba, SemioTransform};
 use semio_s_artifact_stdio_semio_brep_snapshot::schema::snapshot::{BrepCurve, BrepEdge, BrepFace, BrepLoop, BrepLoopEdge, BrepShell, BrepShellFace, BrepSolid, BrepSolidShell, BrepSurface, BrepVertex, SemioBrepSnapshot};
 use semio_s_artifact_stdio_semio_mesh_snapshot::schema::snapshot::{SemioMaterial, SemioMesh, SemioMeshSnapshot, SemioPrimitive, SemioTopology};
@@ -267,7 +268,7 @@ pub fn to_model(model: &ModelSnapshot, control: &mut IoRunControl<'_, '_>) -> Re
         }
         for (id, space) in model.spaces.iter() {
             let seed = match &space.boundary {
-                SpaceBoundary::Bounded { point } => *point,
+                SpaceBoundary::Bounded { seed } => *seed,
                 SpaceBoundary::Explicit { outline } => outline.first().map_or_else(Default::default, |vertex| vertex.point),
             };
             let frame = Frame::of(model, inferred, &space.storey);

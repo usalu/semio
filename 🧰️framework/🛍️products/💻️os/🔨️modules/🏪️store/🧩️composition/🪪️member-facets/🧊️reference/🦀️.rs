@@ -66,6 +66,10 @@ pub trait ReferenceSpaceMember:SpaceMember {
     /// 📤️ Seeds this member's TAIL edit into its causal dag and hands back the encoded
     /// envelopes a replica needs to fold it — the outbound half of child-lane replication.
     async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, VcsError>;
+    /// 📤️ The events this member authored and has not handed to its owner: its undo and redo transitions.
+    async fn take_unsent_events(&mut self) -> Result<Vec<u8>, VcsError> {
+        Ok(Vec::new())
+    }
     /// 📥️ Folds an encoded envelope payload a composing parent routed to this member's lane.
     async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError>;
     /// 🖋️ Stamps `group_id` onto every `MutationMeta` entry of this member's TAIL applied
@@ -244,6 +248,9 @@ where
 
     async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, VcsError> {
         ArtifactStore::announce_tail_edit_payload(self)
+    }
+    async fn take_unsent_events(&mut self) -> Result<Vec<u8>, VcsError> {
+        Ok(ArtifactStore::take_unsent_events(self))
     }
 
     async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), VcsError> {
@@ -437,6 +444,9 @@ macro_rules! reference_space_members {
             }
             async fn announce_tail_edit_payload(&mut self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::announce_tail_edit_payload(m.as_mut()).await),+ }
+            }
+            async fn take_unsent_events(&mut self) -> Result<Vec<u8>, $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::take_unsent_events(m.as_mut()).await),+ }
             }
             async fn ingest_remote_payload(&mut self, envelopes: &semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::ingest_remote_payload(m.as_mut(), envelopes).await),+ }

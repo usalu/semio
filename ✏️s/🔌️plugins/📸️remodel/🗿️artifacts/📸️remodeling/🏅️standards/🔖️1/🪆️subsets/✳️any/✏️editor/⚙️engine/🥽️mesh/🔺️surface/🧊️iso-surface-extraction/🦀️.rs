@@ -231,7 +231,13 @@ pub struct TsdfExtractionPreparation {
     /// 👁️ Emit only the observed surface: a crossing counts only when both of its samples were
     /// integrated, so the carved field never contributes geometry (see [`Self::observed_only`]).
     observed_only: bool,
+    /// ⚖️ Per net vertex, the mean integration weight of its cube's integrated corners.
+    support: Vec<f32>,
 }
+
+/// ⚖️ Least integration weight of a voxel of the observed surface: below it only one grazing or doubtful depth, or
+/// the far fringe of a truncation band, spoke for it, which is what frays a rim.
+const MINIMUM_SURFACE_WEIGHT: f64 = 0.25;
 
 /// 🧊️ Local corner offsets of a voxel cube, the order the edge and face tables index.
 const CUBE_CORNER_OFFSETS: [(i32, i32, i32); 8] = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)];
@@ -303,6 +309,7 @@ impl TsdfExtractionPreparation {
             complete: cells == 0,
             exceeded: false,
             observed_only: false,
+            support: Vec::new(),
         }
     }
 
@@ -364,7 +371,7 @@ impl TsdfExtractionPreparation {
     fn observed(&self, volume: &remodeling_dense::TsdfVolume, point: Lattice) -> Option<f64> {
         let coordinates = [point.0, point.1, point.2];
         let inside_box = (0..3).all(|axis| coordinates[axis] >= self.bounds_min[axis] && coordinates[axis] <= self.bounds_max[axis]);
-        inside_box.then(|| volume.sample(point.0, point.1, point.2).map(|(value, _)| value)).flatten()
+        inside_box.then(|| volume.sample(point.0, point.1, point.2).filter(|&(_, weight)| !self.observed_only || weight >= MINIMUM_SURFACE_WEIGHT).map(|(value, _)| value)).flatten()
     }
 
     /// 🪓️ The carved field at a lattice point: the integrated sample where one exists, otherwise
@@ -497,6 +504,14 @@ impl TsdfExtractionPreparation {
             sums[root].0 = add3(sums[root].0, lerp3(a.pos, b.pos, t));
             sums[root].1 += 1;
         }
+        let (mut weight, mut integrated) = (0.0, 0);
+        for corner in &corners {
+            if let Some((_, corner_weight)) = volume.sample(corner.key.0, corner.key.1, corner.key.2) {
+                weight += corner_weight;
+                integrated += 1;
+            }
+        }
+        let support = (weight / f64::from(integrated.max(1))) as f32;
         let mut table = [u32::MAX; 12];
         let mut cluster_vertex = [u32::MAX; 12];
         for edge in 0..12 {
@@ -507,6 +522,7 @@ impl TsdfExtractionPreparation {
             if cluster_vertex[root] == u32::MAX {
                 cluster_vertex[root] = self.positions.len() as u32;
                 self.positions.push(scale3(sums[root].0, 1.0 / sums[root].1 as f64));
+                self.support.push(support);
             }
             table[edge] = cluster_vertex[root];
         }
@@ -587,6 +603,11 @@ impl TsdfExtractionPreparation {
     /// 👁️ Whether this extraction emits only the observed surface.
     pub fn is_observed_only(&self) -> bool {
         self.observed_only
+    }
+
+    /// ⚖️ Moves out the support of every vertex, in vertex order.
+    pub fn take_support(&mut self) -> Vec<f32> {
+        std::mem::take(&mut self.support)
     }
 
     pub fn finish(self) -> Option<TriMesh> {

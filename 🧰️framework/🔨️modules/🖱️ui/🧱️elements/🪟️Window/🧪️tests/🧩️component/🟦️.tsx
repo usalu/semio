@@ -380,7 +380,7 @@ it("shows the armed tool's next step while the Actions pane is folded and announ
       expect(announcement.textContent).toBe("");
       view.rerender(window(entry.first));
       expect(announcement.textContent).toBe(entry.first);
-      expect(view.container.querySelector('[data-slot="window-tool-step"]')!.textContent).toBe(entry.first);
+      expect(view.container.querySelector('[data-slot="window-tool-step-text"]')!.textContent).toBe(entry.first);
       view.rerender(window(entry.next));
       expect(view.container.querySelector('[data-slot="window-tool-announcement"]')).toBe(announcement);
       expect(announcement.textContent).toBe(entry.next);

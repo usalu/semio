@@ -39356,6 +39356,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
  "semio-framework-pack",
  "semio-framework-schema",
  "semio-framework-value",
@@ -39363,10 +39364,11 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-block-2d-io-write",
  "semio-s-artifact-block-2d-model",
+ "semio-s-artifact-stdio-pdf",
  "semio-s-artifact-stdio-semio-drawing",
- "semio-s-artifact-stdio-semio-kit",
+ "semio-s-artifact-stdio-semio-drawing-import",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block-hubs",
+ "semio-s-plugin-block",
 ]
 
 [[package]]
@@ -39375,6 +39377,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -39382,9 +39385,10 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-block-2d-model",
+ "semio-s-artifact-stdio-semio-drawing",
+ "semio-s-artifact-stdio-semio-drawing-export",
+ "semio-s-artifact-stdio-semio-drawing-pdf-export",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block",
- "semio-s-plugin-block-hubs",
 ]
 
 [[package]]
@@ -39791,10 +39795,9 @@ dependencies = [
  "semio-s-artifact-block-3d-io-write",
  "semio-s-artifact-block-3d-model",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-semio-kit",
- "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block-hubs",
+ "semio-s-plugin-block",
+ "semio-s-plugin-block-exchange",
 ]
 
 [[package]]
@@ -39830,8 +39833,7 @@ dependencies = [
  "semio-s-artifact-block-3d-model",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block",
- "semio-s-plugin-block-hubs",
+ "semio-s-plugin-block-exchange",
 ]
 
 [[package]]
@@ -40157,11 +40159,9 @@ dependencies = [
  "semio-s-artifact-block-5d-io-write",
  "semio-s-artifact-block-5d-model",
  "semio-s-artifact-stdio-json",
- "semio-s-artifact-stdio-semio-drawing",
- "semio-s-artifact-stdio-semio-kit",
- "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block-hubs",
+ "semio-s-plugin-block",
+ "semio-s-plugin-block-exchange",
 ]
 
 [[package]]
@@ -40179,8 +40179,7 @@ dependencies = [
  "semio-s-artifact-block-5d-model",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-zip",
- "semio-s-plugin-block",
- "semio-s-plugin-block-hubs",
+ "semio-s-plugin-block-exchange",
 ]
 
 [[package]]
@@ -40463,6 +40462,7 @@ dependencies = [
  "semio-s-artifact-cad-cad-model",
  "semio-s-artifact-cad-cad-modes",
  "semio-s-artifact-cad-cad-mut-documents",
+ "semio-s-artifact-cad-cad-mut-layers",
  "semio-s-artifact-cad-cad-mut-nodes",
  "semio-s-artifact-cad-cad-mut-references",
  "semio-s-artifact-cad-cad-mutations",
@@ -40722,6 +40722,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-read",
  "semio-s-artifact-stdio-gltf-model",
+ "semio-s-artifact-stdio-ifc-geometry",
  "semio-s-artifact-stdio-obj",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
@@ -40878,6 +40879,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-cad-cad-mut-layers"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-cad-cad-model",
+ "semio-s-artifact-cad-cad-model-diff",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-cad-cad-mut-nodes"
 version = "0.1.0"
 dependencies = [
@@ -40941,6 +40957,7 @@ dependencies = [
  "semio-s-artifact-cad-cad-model",
  "semio-s-artifact-cad-cad-model-diff",
  "semio-s-artifact-cad-cad-mut-documents",
+ "semio-s-artifact-cad-cad-mut-layers",
  "semio-s-artifact-cad-cad-mut-nodes",
  "semio-s-artifact-cad-cad-mut-references",
  "semio-s-artifact-cad-cad-mut-slots",
@@ -41067,6 +41084,7 @@ dependencies = [
  "semio-s-artifact-cad-cad-io",
  "semio-s-artifact-cad-cad-model",
  "semio-s-artifact-cad-cad-mut-documents",
+ "semio-s-artifact-cad-cad-mut-layers",
  "semio-s-artifact-cad-cad-mut-nodes",
  "semio-s-artifact-cad-cad-mutations",
  "semio-s-artifact-stdio-semio-brep",
@@ -69645,13 +69663,16 @@ dependencies = [
  "semio-s-artifact-process-process3d-model",
  "semio-s-artifact-process-process3d-model-diff",
  "semio-s-artifact-process-process3d-mutations",
+ "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dxf",
  "semio-s-artifact-stdio-gltf-formats",
+ "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-obj",
- "semio-s-artifact-stdio-semio-base",
- "semio-s-artifact-stdio-semio-brep",
- "semio-s-artifact-stdio-semio-flow",
  "semio-s-artifact-stdio-semio-mesh",
+ "semio-s-artifact-stdio-semio-mesh-export",
+ "semio-s-artifact-stdio-semio-mesh-import",
  "semio-s-artifact-stdio-step",
  "semio-s-artifact-stdio-stl",
  "serde_json",
@@ -88711,9 +88732,9 @@ name = "semio-s-artifact-stdio-semio-brep-export"
 version = "0.1.0"
 dependencies = [
  "semio-framework-3d-brep-engine",
- "semio-framework-3d-brep-representation",
- "semio-framework-3d-brep-tessellation",
  "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-diagnostic",
  "semio-framework-mesh-engine",
  "semio-framework-pack",
  "semio-framework-value",
@@ -88721,10 +88742,10 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
  "semio-s-artifact-stdio-dwg-geometry",
+ "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-write",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-brep",
- "semio-s-artifact-stdio-semio-mesh",
  "semio-s-artifact-stdio-step",
 ]
 
@@ -98286,6 +98307,7 @@ dependencies = [
  "semio-framework-dsl",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-machine",
  "semio-framework-pack",
@@ -98300,7 +98322,18 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-stdio-bmp",
+ "semio-s-artifact-stdio-gif",
+ "semio-s-artifact-stdio-jpg",
+ "semio-s-artifact-stdio-png",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-drawing",
+ "semio-s-artifact-stdio-semio-drawing-export",
+ "semio-s-artifact-stdio-semio-drawing-pdf-export",
  "semio-s-artifact-stdio-semio-image",
+ "semio-s-artifact-stdio-semio-image-export",
+ "semio-s-artifact-stdio-semio-image-import",
+ "semio-s-artifact-stdio-tiff",
  "semio-s-artifact-wfc-bitmap-fill",
  "semio-s-artifact-wfc-bitmap-inferences",
  "semio-s-artifact-wfc-bitmap-mut-family",
@@ -100207,31 +100240,6 @@ dependencies = [
  "semio-s-plugin-block",
  "semio-s-plugin-puzzle-assembly",
  "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-block-hubs"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-io-base64",
- "semio-framework-pack",
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-stdio-gltf-model",
- "semio-s-artifact-stdio-semio-base",
- "semio-s-artifact-stdio-semio-drawing",
- "semio-s-artifact-stdio-semio-graph",
- "semio-s-artifact-stdio-semio-kit",
- "semio-s-artifact-stdio-semio-mesh",
- "semio-s-artifact-stdio-semio-mesh-export",
- "semio-s-artifact-stdio-semio-mesh-import",
- "semio-s-artifact-stdio-semio-table",
- "semio-s-artifact-stdio-semio-value-model",
- "semio-s-plugin-block",
 ]
 
 [[package]]

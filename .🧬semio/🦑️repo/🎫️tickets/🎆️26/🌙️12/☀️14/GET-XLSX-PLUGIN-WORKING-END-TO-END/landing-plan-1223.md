@@ -52,3 +52,32 @@ Stage `S` = `/Users/ueli/.l/3f08/xlsx-work/features-large`, scripts `B` = `/User
   - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️mounted-window-refresh/🧪️tests/🧫️fixtures/🔣️.json`
   - `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️mounted-window-fetch/🟦️.ts`
 
+
+## Live moves since the switch (merged 24 December, about 07:10)
+
+Resolved in `~/.l/3f08/xlsx-work/stages/live-moves-resolved` (33 files, bases = the live versions merged on). `features-large`, `xlsx-next` and live are untouched. Nothing is compiled or type-checked. At landing, after `rebase1224/resolved.py` reports no new conflicts:
+
+    python3 -I ~/.l/3f08/xlsx-work/rebase1224/apply-resolved.py --apply
+
+| Conflict | Decided | Why |
+|---|---|---|
+| pptx-to-presentation test | live's file, only `XmlChildren` for the empty element | our other lines were the old live state; `sample_pptx` is `pub(crate)` with no user outside the file |
+| `Engagement` | live's wrapping row and `compactControlText`; of ours only the size class of written options; the scrolling wrapper is gone | wrapping replaces scrolling; `ButtonGroupItem` does not size itself to wide text |
+| `Window` | both: our two constants and live's `WindowToolPrompt`; live's `quickOptions` items | `ActionGroupItem` sizes wide text itself now, so our class is not needed there |
+| plugin crate re-exports | live's line plus `WindowEngagementSelectItem` | union |
+| cad `Cargo.toml` | live's dependencies plus our `semio-plugin-document-media` and `[[test]] paged_reopen` | both needed |
+| `hub/Cargo.lock` | live's file | regenerate offline at landing |
+| folder endpoint `write_archive` | ours (with `held`, returns `Option`) | superset of live's returned bytes; all callers in the stage use it |
+| `Icons` | live's `isWideTextIcon`; our `leading-none min-w-fit` dropped | live covers wide text; our law now expects `w-auto` and `overflow-visible` |
+| transient notice | live's position and box classes; our described close button | live does not describe the button |
+| `contour-label.ts` | live's file | decided: live wins |
+
+Gone in live: `🔀️actions/🧩️session-and-topology` moved into `dispatch-app-switch` (our `host_clock` is there); live's `boot` builds two more `ViewModel`s, which got `host_clock: None`. cad `spatial-media.rs` moved to `🧪️tests/🛰️mounted-runtime`, which got our two `file_*: None` fields. Both old paths leave the stage.
+
+Clean merges read for meaning (`🧵️instance` files, ShellHost, I18n en and de): no line of either side is missing or doubled; `keep_load_effect` callers pass live's new verb.
+
+Open:
+- Regenerate `🛂️manifest/🤖️generated/🪪️manifest` from the merged sources; do not land the merged text (`rebase-1224.md`, last section, also lists the icon files).
+- Never land: the four jpg io files, `TiledMapHost`, trace prints. None of them is in these merges, and no trace print is left in `features-large`.
+- Live's notice tones now put `text-destructive-foreground` on `bg-popover`; contrast not checked (live's own change).
+- Type check, TypeScript suites and Rust build of the merged files are still to run.

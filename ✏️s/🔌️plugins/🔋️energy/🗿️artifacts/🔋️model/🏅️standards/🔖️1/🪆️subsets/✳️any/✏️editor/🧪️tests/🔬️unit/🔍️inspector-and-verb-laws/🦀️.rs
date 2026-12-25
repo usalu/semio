@@ -11,13 +11,13 @@ fn emitted_kinds(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorComm
     use protocol::SemanticMutation as _;
     let history = HistoryView::empty();
     let doc = ArtifactView::new(snapshot, &history);
-    reduce(command, &doc).expect("the verb reduces").artifact_mutations.iter().map(|mutation| mutation.semantics().kind.to_string()).collect()
+    reduce(command, &doc, None).expect("the verb reduces").artifact_mutations.iter().map(|mutation| mutation.semantics().kind.to_string()).collect()
 }
 
 fn refusal(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -> String {
     let history = HistoryView::empty();
     let doc = ArtifactView::new(snapshot, &history);
-    reduce(command, &doc).err().expect("the verb refuses").code.0.as_str().to_string()
+    reduce(command, &doc, None).err().expect("the verb refuses").code.0.as_str().to_string()
 }
 
 fn fenestration_property(fenestration: u32, property: &str, value: &str) -> EnergyModelEditorCommand {
@@ -525,7 +525,7 @@ async fn native_catalog_action_publishes_a_granular_mutation_and_its_original_in
     let command = EnergyModelEditorCommand::ApplyNativeMutation { kind: "change-zone-volume".into(), mutation: Some(crate::zone_mutations::change_zone_volume(crate::model::EntityId(1), 200.0)) };
     assert_eq!(emitted_kinds(&snapshot, &command), vec!["change-zone-volume"]);
     let history = HistoryView::empty();
-    let emit = reduce(&command, &ArtifactView::new(&snapshot, &history)).unwrap();
+    let emit = reduce(&command, &ArtifactView::new(&snapshot, &history), None).unwrap();
     let mutation = &emit.artifact_mutations[0];
     let outcome = mutation.diff(&snapshot);
     let changed = protocol::apply_diff_cold(outcome.diff(), &snapshot).unwrap();
@@ -628,8 +628,29 @@ async fn deleting_a_referenced_entity_names_what_refers_to_it() {
     let snapshot = snapshot_of(&inspector_model());
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
-    let fault = reduce(&EnergyModelEditorCommand::DeleteEntity { target: "30".into() }, &doc).err().expect("construction 30 is in use");
-    assert_eq!(fault.code.0.as_str(), "app.command.target-in-use");
-    assert!(fault.message.contains("still used by") && fault.message.contains("wird noch verwendet"), "{}", fault.message);
+    let command = EnergyModelEditorCommand::DeleteEntity { target: "30".into() };
+    for (locale, told, other) in [(semio_ui_locale::Locale::En, "still used by", "wird noch verwendet"), (semio_ui_locale::Locale::De, "wird noch verwendet", "still used by")] {
+        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        let fault = reduce(&command, &doc, Some(&view)).err().expect("construction 30 is in use");
+        assert_eq!(fault.code.0.as_str(), "app.command.target-in-use");
+        assert!(fault.message.contains(told) && !fault.message.contains(other), "{}", fault.message);
+    }
+    assert_eq!(reduce(&command, &doc, None).err().expect("construction 30 is in use").message, "app.command.target-in-use", "without a reader no language is assumed");
 }
 //#endregion 🆔️EntityIds
+
+/// 🗣️ A refused gesture is told in the reader's language only, and as its bare code without a reader.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_gesture_assumes_no_language() {
+    let snapshot = snapshot_of(&inspector_model());
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let command = EnergyModelEditorCommand::SetDrawHeight { height: 0.0, base: None };
+    let told = |view: Option<&semio_plugin::ViewModel>| reduce(&command, &doc, view).err().expect("a zero height is refused");
+    let silent = told(None);
+    assert_eq!(silent.message, silent.code.0.as_str());
+    for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
+        let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
+        assert_eq!(Some(told(Some(&view)).message.as_str()), silent.param(key));
+    }
+}

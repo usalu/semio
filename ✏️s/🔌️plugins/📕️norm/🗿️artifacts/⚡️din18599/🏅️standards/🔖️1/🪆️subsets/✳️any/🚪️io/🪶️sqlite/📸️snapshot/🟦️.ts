@@ -17,6 +17,7 @@ export type Din18599SqliteLighting=ExactFields<LightingSystem,"controlFactor">;
 type SqlitePvMonthlyEvidence = {
   meanPeakPowerKw: Binary64;
   performanceFactor: Binary64;
+  operatingMode: "siteUse" | "fullGridExport";
   planeIrradiationKwhM2: Binary64[];
 };
 export type Din18599SqliteWind = {nearBuilding:boolean;hubHeightM:Binary64;heightExponent:Binary64;ratedPowerKw:Binary64;windSpeedAt10mMps:Binary64[];windSource:string;powerSource:string;powerClasses:{upperMps:Binary64|null;netPowerKw:Binary64}[]};
@@ -82,7 +83,7 @@ export async function din18599SnapshotToSqliteDatabase(s:Din18599SqliteSnapshot,
   const pv = r.pvMonthly;
   if (pv !== null) {
     if (pv.planeIrradiationKwhM2.length !== 12) throw Error("DIN18599 PV evidence requires twelve calendar months");
-    await write(out, "din18599_pv_monthly", [1n, pv.meanPeakPowerKw, pv.performanceFactor], PV_MONTHLY_FLOATS, options, 1n);
+    await write(out, "din18599_pv_monthly", [1n, pv.meanPeakPowerKw, pv.performanceFactor, choice(pv.operatingMode,["siteUse","fullGridExport"] as const)], PV_MONTHLY_FLOATS, options, 1n);
     for (const [month, irradiation] of pv.planeIrradiationKwhM2.entries()) {
       await write(out, "din18599_pv_month", [1n, irradiation], PV_MONTH_FLOATS, options, BigInt(month + 1));
     }
@@ -102,7 +103,7 @@ export async function din18599SnapshotToSqliteDatabase(s:Din18599SqliteSnapshot,
 /** 📥️ Reconstructs complete subjects after exact words, mandatory systems, climate months, child identity, choices and ordinals agree. */
 export async function din18599SnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<Din18599SqliteSnapshot>{
  const tables=await artifactSqliteTables(database,sql,options),d=await one(tables[0]!,10,DOCUMENT_FLOATS,options,false),c=await one(tables[1]!,7,[],options),h=await one(tables[4]!,7,HEATING_FLOATS,options),w=await one(tables[5]!,7,DHW_FLOATS,options),v=await one(tables[6]!,5,VENTILATION_FLOATS,options);await one(tables[7]!,2,[],options);const plants=await entities(tables[8]!,4,PLANT_FLOATS,options);if(plants.size>1||plants.size===1&&!plants.has(1n))throw Error("DIN18599 optional plant must have identity one");const p=plants.get(1n);if(p&&artifactSqliteInteger(p,1)!==1n)throw Error("DIN18599 plant has a foreign cooling system");const l=await one(tables[9]!,3,LIGHTING_FLOATS,options),r=await one(tables[10]!,5,RENEWABLES_FLOATS,options);const months=await entities(tables[11]!,4,CLIMATE_FLOATS,options);if(months.size!==12)throw Error("DIN18599 climate requires exactly the twelve calendar months");const climate:{thetaEC:Binary64[];gHWM2:Binary64[]}={thetaEC:[],gHWM2:[]};for(let month=1n;month<=12n;month++){const row=months.get(month);if(!row||artifactSqliteInteger(row,1)!==1n)throw Error("DIN18599 climate month is missing or has a foreign document");climate.thetaEC.push(readBinary64(row,2,CLIMATE_FLOATS));climate.gHWM2.push(readBinary64(row,3,CLIMATE_FLOATS))}
-  const pvRecords = await entities(tables[12]!, 4, PV_MONTHLY_FLOATS, options);
+  const pvRecords = await entities(tables[12]!, 5, PV_MONTHLY_FLOATS, options);
   const pvMonths = await entities(tables[13]!, 3, PV_MONTH_FLOATS, options);
   let pvMonthly: SqlitePvMonthlyEvidence | null = null;
   if (pvRecords.size || pvMonths.size) {
@@ -119,6 +120,7 @@ export async function din18599SnapshotFromSqliteDatabase(database:SqliteDatabase
     pvMonthly = {
       meanPeakPowerKw: readBinary64(parent, 2, PV_MONTHLY_FLOATS),
       performanceFactor: readBinary64(parent, 3, PV_MONTHLY_FLOATS),
+      operatingMode: choice(artifactSqliteText(parent,4),["siteUse","fullGridExport"] as const),
       planeIrradiationKwhM2,
     };
   }

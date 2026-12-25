@@ -154,14 +154,17 @@ function fallbackLines(state: BrowserFrameFallbackState | undefined, tongue: "en
         `Worker steps over budget (recorded/sustained): ${workerLedger}${steps.degraded ? " · deferred cadence" : ""}`,
     ].join("\n");
 }
+/** 🚨️ The fault banner in the language the page states; in every language while it states none. */
+export function browserFaultBannerTextV1(language: string | null, code: string, detail: string, state: BrowserFrameFallbackState | undefined): string {
+    const tongues = language === "en" || language === "de" ? [language] : (["en", "de"] as const);
+    return tongues.map((tongue) => `${{ en: "wgpu renderer fault", de: "wgpu-Renderer-Fehler" }[tongue]}:\n\n${code}: ${detail}\n\n${fallbackLines(state, tongue)}`).join("\n\n");
+}
 function renderFault(root: HTMLElement, code: string, detail: string, state?: BrowserFrameFallbackState): void {
     console.error(`wgpu renderer fault: ${code}: ${detail}`);
     const banner = document.createElement("div");
     banner.setAttribute("role", "alert");
     banner.style.cssText = "position:fixed;inset:0;padding:24px;background:#2a0a0acc;color:#ffb4b4;font:14px monospace;white-space:pre-wrap;overflow:auto;z-index:9999;";
-    const tongue = root.getAttribute("lang") === "de" ? "de" : "en";
-    const title = tongue === "de" ? "wgpu-Renderer-Fehler" : "wgpu renderer fault";
-    banner.textContent = `${title}:\n\n${code}: ${detail}\n\n${fallbackLines(state, tongue)}`;
+    banner.textContent = browserFaultBannerTextV1(root.getAttribute("lang"), code, detail, state);
     root.appendChild(banner);
 }
 function wireInput(root: HTMLElement, canvas: HTMLCanvasElement, transport: BrowserFrameTransport): () => void {
@@ -360,7 +363,7 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
             const contract = bootLifecycleSchema.properties;
             if (disposed || bootComplete || options.signal?.aborted || typeof stage !== "string" || stage.length === 0 || stage.length > contract.stage.maxLength * 2 || [...stage].length > contract.stage.maxLength || !Number.isFinite(progress) || progress < contract.progress.minimum || progress > contract.progress.maximum) return;
             try { options.onProgress?.({ stage, progress, worker: { ...worker } }); } catch { }
-            status.textContent = `${stage} ${Math.round(progress * 100)}%${worker.degraded ? (options.locale === "de" ? " · verzögerte Taktung" : " · deferred cadence") : ""}`;
+            status.textContent = `${stage} ${Math.round(progress * 100)}%${worker.degraded ? { en: " · deferred cadence", de: " · verzögerte Taktung" }[options.locale] : ""}`;
             status.dataset.workerDegraded = worker.degraded ? "true" : "false";
             status.dataset.workerStepOverruns = String(worker.recordedOverruns);
         },

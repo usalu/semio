@@ -1,4 +1,4 @@
-import {boot, memory, type Scenario} from "../lib.ts";
+import {boot, memory, ready, type Scenario} from "../lib.ts";
 
 export const scenario: Scenario = {id: "boot", title: "Cold load of the editor", async run(context) {
   const elapsed = await boot(context);
@@ -10,6 +10,5 @@ export const scenario: Scenario = {id: "boot", title: "Cold load of the editor",
   await memory(context, "after boot");
   const start = performance.now();
   await context.page.reload({waitUntil: "domcontentloaded"});
-  const again = await boot(context);
-  if (again !== null) context.measure("warm boot", performance.now() - start);
+  if (context.check("warm ready", await ready(context))) context.measure("warm boot", performance.now() - start);
 }};

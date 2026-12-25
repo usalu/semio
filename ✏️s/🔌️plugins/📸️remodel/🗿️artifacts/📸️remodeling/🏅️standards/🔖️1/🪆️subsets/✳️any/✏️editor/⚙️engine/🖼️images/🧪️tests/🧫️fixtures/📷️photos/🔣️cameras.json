@@ -1,0 +1,205 @@
+{
+ "cases": [
+  {
+   "name": "same lens",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    }
+   ],
+   "streams": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "within two percent",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2340
+    }
+   ],
+   "streams": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "main and ultra wide and telephoto",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 1150
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 6900
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 1150
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    }
+   ],
+   "streams": [
+    0,
+    1,
+    2,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "just above two percent",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2350
+    }
+   ],
+   "streams": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "portrait and landscape",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 2400,
+     "height": 3200,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    }
+   ],
+   "streams": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "name": "a photo without a focal length joins its raster",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": null
+    }
+   ],
+   "streams": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "another raster without a focal length",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    },
+    {
+     "width": 640,
+     "height": 480,
+     "focalPixels": null
+    },
+    {
+     "width": 800,
+     "height": 600,
+     "focalPixels": null
+    }
+   ],
+   "streams": [
+    0,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "nothing states a focal length",
+   "photos": [
+    {
+     "width": 640,
+     "height": 480,
+     "focalPixels": null
+    },
+    {
+     "width": 800,
+     "height": 600,
+     "focalPixels": null
+    }
+   ],
+   "streams": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "first without then with",
+   "photos": [
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": null
+    },
+    {
+     "width": 3200,
+     "height": 2400,
+     "focalPixels": 2300
+    }
+   ],
+   "streams": [
+    0,
+    1
+   ]
+  }
+ ]
+}

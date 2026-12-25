@@ -263,7 +263,7 @@ pub fn graph_selection(view: &impl SlotGraphView, selection: &[String]) -> (Vec<
     if !nodes.is_empty() {
         return (nodes, None);
     }
-    let edges: Vec<String> = view.graph_edges().into_iter().map(|edge| edge.id).filter(|id| selection.contains(id)).collect();
+    let edges: Vec<String> = view.graph_edges().into_iter().map(|edge| edge.id).filter(|id| selection.iter().any(|picked| picked.strip_prefix("edge:") == Some(id.as_str()))).collect();
     let granularity = (!edges.is_empty()).then_some("edge");
     (edges, granularity)
 }
@@ -306,24 +306,23 @@ pub fn graph_records(view: &impl SlotGraphView, overlay: &GraphOverlay) -> (Vec<
 //#region 🔖️Render
 /// 🕹️ Renders the editable slot graph; picks on it write the framework selection of `domain`, so the window owns no selection state.
 pub fn render(view: &impl SlotGraphView, camera: GraphCamera, domain: &str, overlay: &GraphOverlay, locale: semio_ui_locale::Locale) -> UiAssemblyResult<BuiltNode> {
+    scene_surface(WFC_GRAPH_SURFACE, semio_ui_contract::SurfaceKind::NodeGraph, &scene(view, camera, domain, overlay), semio_plugin::surface_name(locale, "Slot graph", "Slot-Graph"), None)
+}
+
+/// 🎬️ The node-graph scene of [`render`]: record ids are bare, the domain's prefixes turn them into selection targets.
+pub fn scene(view: &impl SlotGraphView, camera: GraphCamera, domain: &str, overlay: &GraphOverlay) -> NodeGraphScene {
     let (nodes, edges) = graph_records(view, overlay);
     let viewport = Viewport2d { x: camera.x, y: camera.y, zoom: camera.zoom };
     let (selection, granularity) = graph_selection(view, &overlay.selection);
-    scene_surface(
-        WFC_GRAPH_SURFACE,
-        semio_ui_contract::SurfaceKind::NodeGraph,
-        &NodeGraphScene {
-            editable: Some(true),
-            interaction_domain: Some(NodeGraphInteractionDomain { id: domain.into(), node_target_prefix: String::new(), edge_target_prefix: String::new(), handle_target_prefix: "handle:".into() }),
-            selection,
-            selection_granularity: granularity.map(str::to_string),
-            highlighted: overlay.highlighted.clone(),
-            status_json: status_json(overlay),
-            ..NodeGraphScene::base(nodes, edges, viewport)
-        },
-        semio_plugin::surface_name(locale, "Slot graph", "Slot-Graph"),
-        None,
-    )
+    NodeGraphScene {
+        editable: Some(true),
+        interaction_domain: Some(NodeGraphInteractionDomain { id: domain.into(), node_target_prefix: "slot:".into(), edge_target_prefix: "edge:".into(), handle_target_prefix: "handle:".into() }),
+        selection,
+        selection_granularity: granularity.map(str::to_string),
+        highlighted: overlay.highlighted.clone(),
+        status_json: status_json(overlay),
+        ..NodeGraphScene::base(nodes, edges, viewport)
+    }
 }
 //#endregion 🔖️Render
 

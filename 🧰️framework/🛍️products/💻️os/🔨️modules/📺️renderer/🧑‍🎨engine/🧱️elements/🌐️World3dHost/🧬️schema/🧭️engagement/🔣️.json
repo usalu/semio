@@ -29,6 +29,8 @@
         "pane": { "type": "string" },
         "position": { "description": "Empty when the pointer ray runs along the pointer axis and so names no point.", "oneOf": [{ "$ref": "#/$defs/vector" }, { "type": "array", "maxItems": 0 }] },
         "unitsPerPixel": { "type": "number", "minimum": 0, "description": "The world length of one pixel on the working plane; 0 when the ray misses the plane." },
+        "rayOrigin": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "Where the pointer ray starts, so the guest can place a click made before its newest preview reached the host." },
+        "rayDirection": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "The unit direction of the pointer ray." },
         "revision": { "type": "number", "minimum": 0, "description": "The revision of the pointer axis the point was taken on, 0 without one." },
         "shiftKey": { "type": "boolean" },
         "ctrlKey": { "type": "boolean" },

@@ -45,13 +45,13 @@ pub fn native_instance_origin(selected_runtime:&Arc<GuestRuntimes>,selected_comp
  let refuse=||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native origin differs from the selected immutable runtime or compiled parent");
  let runtime=plugin_runtime_origin().get().ok_or_else(refuse)?;
  if !Arc::ptr_eq(&runtime.runtime,selected_runtime){return Err(refuse().into())}
- let deadline=std::time::Instant::now()+std::time::Duration::from_secs(30);
+ let deadline=semio_framework_async::awake_instant()+std::time::Duration::from_secs(30);
  loop {
   if scope.checkpoint().is_err(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"native origin selection cancelled").into())}
   match compiled_components().try_lock() {
    Ok(cache)=>{let parent=cache.get(&selected_compiled.package_hash).ok_or_else(refuse)?;if !parent.compiled.same_origin(selected_compiled){return Err(refuse().into())}return Ok(semio_plugin_host::GuestRelayNativeOrigin{cache_identity:runtime.identity,package_hash:selected_compiled.package_hash,acquire:acquire_native_instance_origin,resolve:resolve_native_instance_origin,release:release_native_instance_origin})},
    Err(std::sync::TryLockError::Poisoned(_))=>return Err(refuse().into()),
-   Err(std::sync::TryLockError::WouldBlock)=>{if std::time::Instant::now()>=deadline{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native origin cache remained busy").into())}std::thread::sleep(std::time::Duration::from_millis(5));}
+   Err(std::sync::TryLockError::WouldBlock)=>{if semio_framework_async::awake_instant()>=deadline{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native origin cache remained busy").into())}std::thread::sleep(std::time::Duration::from_millis(5));}
   }
  }
 }
@@ -278,12 +278,12 @@ fn prepare_compiled_actor(compiled: &mut semio_plugin_host::CompiledHandle, plug
     const FUEL: u64 = 32_000_000_000;
     const PROGRESS_INTERVAL: u64 = 1 << 24;
     const WALL: std::time::Duration = std::time::Duration::from_secs(1_800);
-    let began = std::time::Instant::now();
+    let began = semio_framework_async::awake_instant();
     let mut next_report = 0;
     let mut spent = 0;
     let prepared = compiled.prepare_owned_actor(FUEL, |fuel| {
         spent = fuel;
-        if began.elapsed() >= WALL || scope.cancel().is_cancelled_now() {
+        if semio_framework_async::awake_instant().duration_since(began) >= WALL || scope.cancel().is_cancelled_now() {
             return false;
         }
         if fuel >= next_report {
@@ -293,7 +293,7 @@ fn prepare_compiled_actor(compiled: &mut semio_plugin_host::CompiledHandle, plug
         true
     });
     scope.checkpoint().map_err(activation_fault)?;
-    if began.elapsed() >= WALL {
+    if semio_framework_async::awake_instant().duration_since(began) >= WALL {
         return Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("preparing `{plugin_id}` reached its wall budget")).retryable());
     }
     if prepared.is_err() && spent == FUEL {

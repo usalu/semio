@@ -3,6 +3,8 @@
  * 🧫️ Pinned by `🧫️fixtures/🔐️gumball-lock.json`.
  */
 
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+
 export type WorldGumballLockV1 = { readonly axis: 0 | 1 | 2 | null; readonly plane: boolean; readonly typed: string };
 
 export type WorldGumballMotionV1 =
@@ -80,20 +82,22 @@ export function worldGumballConstrainV1(lock: WorldGumballLockV1, motion: WorldG
   return { kind: "scale", factors: AXES.map((at) => (still || motion.factors[at] !== 1 ? amount : 1)) as Triple };
 }
 
-/** 💬️ The line a drag shows and announces, from the already constrained motion. */
-export function worldGumballReadoutV1(lock: WorldGumballLockV1, motion: WorldGumballMotionV1, frame: readonly number[], locale: string): string {
-  const german = locale.toLowerCase().startsWith("de");
-  const number = new Intl.NumberFormat(german ? "de-DE" : "en-US", { maximumFractionDigits: 3, useGrouping: false });
+const READOUT_WORDS = {
+  en: { numbers: "en-US", translate: "Move", rotate: "Rotate", scale: "Scale", about: "about", plane: "in plane", along: "along" },
+  de: { numbers: "de-DE", translate: "Verschieben", rotate: "Drehen", scale: "Skalieren", about: "um", plane: "in Ebene", along: "entlang" },
+} as const;
+
+function readout(words: (typeof READOUT_WORDS)[keyof typeof READOUT_WORDS], lock: WorldGumballLockV1, motion: WorldGumballMotionV1, frame: readonly number[]): string {
+  const number = new Intl.NumberFormat(words.numbers, { maximumFractionDigits: 3, useGrouping: false });
   const show = (value: number) => number.format(Math.abs(value) < 5e-4 ? 0 : value);
-  const verb = motion.kind === "translate" ? (german ? "Verschieben" : "Move") : motion.kind === "rotate" ? (german ? "Drehen" : "Rotate") : german ? "Skalieren" : "Scale";
   const where =
     lock.axis === null
       ? ""
       : motion.kind === "rotate"
-        ? ` ${german ? "um" : "about"} ${NAMES[lock.axis]}`
+        ? ` ${words.about} ${NAMES[lock.axis]}`
         : lock.plane
-          ? ` ${german ? "in Ebene" : "in plane"} ${NAMES.filter((_, at) => at !== lock.axis).join("")}`
-          : ` ${german ? "entlang" : "along"} ${NAMES[lock.axis]}`;
+          ? ` ${words.plane} ${NAMES.filter((_, at) => at !== lock.axis).join("")}`
+          : ` ${words.along} ${NAMES[lock.axis]}`;
   let amounts: string;
   if (motion.kind === "rotate") amounts = `${show((motion.angle * 180) / Math.PI)}°`;
   else {
@@ -101,7 +105,12 @@ export function worldGumballReadoutV1(lock: WorldGumballLockV1, motion: WorldGum
     amounts = AXES.filter((at) => free(lock, at)).map((at) => show(parts[at])).join("; ");
   }
   const pending = lock.typed !== "" && worldGumballTypedValueV1(lock) === null ? ` [${lock.typed}]` : "";
-  return `${verb}${where}${lock.axis !== null || motion.kind !== "translate" ? ":" : ""} ${amounts}${pending}`;
+  return `${words[motion.kind]}${where}${lock.axis !== null || motion.kind !== "translate" ? ":" : ""} ${amounts}${pending}`;
+}
+
+/** 💬️ The line a drag shows and announces, from the already constrained motion. A locale without a row gets every language. */
+export function worldGumballReadoutV1(lock: WorldGumballLockV1, motion: WorldGumballMotionV1, frame: readonly number[], locale: string): string {
+  return localizedLabelTextV1({ en: readout(READOUT_WORDS.en, lock, motion, frame), de: readout(READOUT_WORDS.de, lock, motion, frame) }, locale);
 }
 
 /** 🧍️ The part of a gumball pose a lock works on. */

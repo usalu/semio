@@ -121,6 +121,21 @@
             "group": "material",
             "order": 50
           }
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.001,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Thermal expansion",
+              "de": "Wärmeausdehnung"
+            },
+            "unit": "1/K",
+            "group": "material"
+          }
         }
       },
       "x-semio-ui": {

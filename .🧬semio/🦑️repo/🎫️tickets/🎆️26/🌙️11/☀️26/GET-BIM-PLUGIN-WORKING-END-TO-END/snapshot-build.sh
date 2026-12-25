@@ -1,5 +1,6 @@
 #!/bin/sh
 # usage: snapshot-build.sh LOG SNAPSHOT_ROOT
+# DIRECT_BUN=<bun>: starts the script without the `repo` launcher, whose mesh check blocks while the fleet drive does not respond.
 # Describes bim from a managed snapshot with the live checkout's tool, again after capacity exits, at most 20 times.
 # Attempts follow each other at once: the lane pool holds a lane for 30 minutes after a run.
 log=${1:?absolute log path} root=${2:?snapshot root}
@@ -10,7 +11,8 @@ while :; do
   attempt=$((attempt + 1))
   start=$(wc -l 2>/dev/null <"$log" || echo 0)
   echo "[snapshot-build] attempt $attempt $(date '+%T') free $(df -g . | awk 'NR==2{print $4}') GiB root $root" >>"$log"
-  repo ./📜️script.ts components describe bim --snapshot-root "$root" >>"$log" 2>&1
+  if [ -n "${DIRECT_BUN:-}" ]; then "$DIRECT_BUN" ./📜️script.ts components describe bim --snapshot-root "$root" >>"$log" 2>&1
+  else repo ./📜️script.ts components describe bim --snapshot-root "$root" >>"$log" 2>&1; fi
   code=$?
   echo "[snapshot-build] attempt $attempt ended $code $(date '+%T')" >>"$log"
   [ $code -eq 0 ] && break

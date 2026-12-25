@@ -10,7 +10,6 @@ use crate::schema::scene_internals::{self, volume};
 use crate::standards::v1::subsets::any::io::text::inferences::scene_projection::volume_json;
 use crate::Grid3dSnapshot;
 use semio_framework::InteractiveJobClassification;
-use semio_plugin::world3d_camera_json;
 use semio_plugin::world3d_scene;
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
@@ -180,7 +179,6 @@ pub fn definition() -> WindowKindDefinition {
         ActionDefinition::bounded_catalog(ACTION_WORLD_SELECT, LocalizedLabel::native("Pick Cell In World", "Zelle in der Welt wählen"), ActionKind::Mutation),
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(ACTION_SET_HOVER, LocalizedLabel::native("Set Hover", "Hover festlegen"), ActionKind::View) },
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog(ACTION_WORLD_PICK, LocalizedLabel::native("World Pick", "Weltauswahl"), ActionKind::View) },
-        ActionDefinition::bounded_catalog("set-camera", LocalizedLabel::native("Set Camera", "Kamera setzen"), ActionKind::Mutation),
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Lösen"), ActionKind::Mutation),
     ]);
     for action in &mut definition.actions {
@@ -193,7 +191,6 @@ pub fn definition() -> WindowKindDefinition {
 /// 📝️ The staged form one verb declares. The example argument is a SELECT over the manifest's own
 /// append-only roster, so a pane can never stage an id this artifact publishes no example for.
 fn action_args(action_id: &str) -> Vec<ActionArgDef> {
-    let coordinate = |id: &'static str, label: &'static str| ActionArgDef::number(id, LocalizedLabel::native(label, label)).required().default_value(&0.0);
     let axis = || ActionArgDef::select("axis", LocalizedLabel::native("Axis", "Achse"), ["x", "y", "z"].into_iter().map(|axis| ActionArgOption::new(axis, LocalizedLabel::native(axis, axis))).collect()).required().default_value(&"z");
     let tile = || ActionArgDef::text("tileId", LocalizedLabel::native("Tile", "Kachel")).required();
     let rgba = || [("r", "Red", "Rot"), ("g", "Green", "Grün"), ("b", "Blue", "Blau"), ("a", "Alpha", "Alpha")].into_iter().map(|(id, en, de)| ActionArgDef::with_schema(id, LocalizedLabel::native(en, de), semio_framework::ArgSchema::number(Some(0.0), Some(255.0), Some(1.0), true)).default_value(&255u32)).collect::<Vec<_>>();
@@ -250,13 +247,6 @@ fn action_args(action_id: &str) -> Vec<ActionArgDef> {
             ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), [("RIGHT", "Right", "Rechts"), ("LEFT", "Left", "Links"), ("BACK", "Back", "Hinten"), ("FRONT", "Front", "Vorne"), ("TOP", "Top", "Oben"), ("BOTTOM", "Bottom", "Unten")].into_iter().map(|(token, en, de)| ActionArgOption::new(token, LocalizedLabel::native(en, de))).collect()).required().default_value(&"RIGHT"),
             ActionArgDef::toggle("allowed", LocalizedLabel::native("Allowed", "Erlaubt")).default_value(&true),
         ],
-        "set-camera" => vec![
-            coordinate("x", "X"), coordinate("y", "Y"), coordinate("z", "Z"),
-            ActionArgDef::number("targetX", LocalizedLabel::native("Target X", "Ziel X")).required().default_value(&0.0),
-            ActionArgDef::number("targetY", LocalizedLabel::native("Target Y", "Ziel Y")).required().default_value(&0.0),
-            ActionArgDef::number("targetZ", LocalizedLabel::native("Target Z", "Ziel Z")).required().default_value(&0.0),
-            ActionArgDef::number("zoom", LocalizedLabel::native("Zoom", "Zoom")).required().default_value(&1.0),
-        ],
         "set-active-tile" => vec![tile()],
         "pick-cell" => vec![ActionArgDef::text("cellId", LocalizedLabel::native("Cell", "Zelle")).required()],
         "pin-cells" => vec![ActionArgDef::text("tileId", LocalizedLabel::native("Tile (empty: armed tile)", "Kachel (leer: gewählte Kachel)"))],
@@ -294,6 +284,12 @@ pub fn framed_camera(document: &Grid3dSnapshot, config: &Grid3dWindowConfig) -> 
     let distance = (span * FRAMING_SPANS).max(FRAMING_MINIMUM_DISTANCE);
     ([target[0] + distance, target[1] - distance, target[2] + distance * 0.75], target)
 }
+
+/// 🎥️ The scene camera of a pane, zoom included, so the host recognises its own published pose and does not snap back.
+pub fn camera_json(document: &Grid3dSnapshot, config: &Grid3dWindowConfig) -> String {
+    let (position, target) = framed_camera(document, config);
+    serde_json::json!({ "position": position, "target": target, "up": [0.0, 0.0, 1.0], "fov": 45.0, "zoom": config.camera_zoom }).to_string()
+}
 //#endregion 📷️Camera
 
 //#region 🔖️Render
@@ -309,7 +305,6 @@ pub fn render(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: 
 /// `worldSelect {ids:[<cell key>]}`. The granularity has to be spelled for that fallback —
 /// `World3dHost` reads `mesh`/`object` as "address the hit by ARRAY INDEX" and dispatches `worldPick`.
 pub fn scene(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &[String], hovered: Option<&str>, utility: &str) -> semio_ui_declaration::ui::World3dScene {
-    let (position, target) = framed_camera(document, config);
     let writes = utility == UTILITY_PIN || utility == UTILITY_MASK;
     let volume = volume::volume(document, &volume::document_states(document), config.layers(), &volume::Marks::default());
     let (meshes, instances) = volume_json(&volume);
@@ -317,7 +312,7 @@ pub fn scene(document: &Grid3dSnapshot, config: &Grid3dWindowConfig, selected: &
         domain_id: (!writes).then(|| INTERACTION_DOMAIN.into()),
         domain_granularity_id: (!writes).then(|| INTERACTION_GRANULARITY_CELL.into()),
         ..world3d_scene(
-            world3d_camera_json(position, target, 45.0),
+            camera_json(document, config),
             meshes,
             instances,
             semio_plugin::world3d_selection_json_with_granularity(if writes { ACTION_WORLD_SELECT } else { "interactionSelect" }, selected, hovered, Some(INTERACTION_GRANULARITY_CELL)),

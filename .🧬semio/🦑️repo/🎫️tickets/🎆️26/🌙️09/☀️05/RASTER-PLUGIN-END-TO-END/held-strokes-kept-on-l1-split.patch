@@ -1,0 +1,460 @@
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs
+@@ -38,9 +38,9 @@
+ pub struct LayerPicture{pub named:String,pub shown:Option<String>}
+ 
+ /// 📎️ One finished stroke the surface still previews.
+-pub struct Held<P>{pub press:String,pub layer_id:String,pub target:PaintTarget,pub order:u64,seen:Option<String>,contained:bool,dispatched:bool,frames:u32,pub preview:P}
++pub struct Held<P>{pub press:String,pub layer_id:String,pub target:PaintTarget,pub order:u64,seen:Option<String>,contained:bool,pub preview:P}
+ 
+-/// 🗂️ The held previews of one surface in the order dispatched. Until a publication carries `presses`, a preview goes as
++/// 🗂️ The held previews of one surface in the order dispatched. None ends by time or for space. Until a publication carries `presses`, a preview goes as
+ /// soon as its layer shows other pixels than at its press.
+ pub struct HeldPreviews<P>{list:Vec<Held<P>>,orders:HashMap<String,u64>,ordered:VecDeque<String>,covers:HashMap<String,HashSet<String>>,covered:VecDeque<String>,presses:Presses,order:u64,listed:bool}
+ 
+@@ -67,13 +67,12 @@
+ 
+     pub fn add(&mut self,press:&str,layer_id:&str,target:PaintTarget,seen:Option<String>,preview:P){
+         let order=self.place(press);
+-        self.list.push(Held{press:press.to_owned(),layer_id:layer_id.to_owned(),target,order,seen,contained:false,dispatched:false,frames:0,preview});
++        self.list.push(Held{press:press.to_owned(),layer_id:layer_id.to_owned(),target,order,seen,contained:false,preview});
+     }
+ 
+     /// 📤️ Notes that the edit of `press` left the host, whether it holds a preview or not.
+     pub fn dispatched(&mut self,press:&str){
+         self.place(press);
+-        for held in self.list.iter_mut().filter(|held|held.press==press){held.dispatched=true;}
+     }
+ 
+     fn take(&mut self,mut gone:impl FnMut(&mut Held<P>)->bool)->Vec<Held<P>>{
+@@ -87,27 +86,12 @@
+     /// 🧯️ Ends the preview of a press whose dispatch failed.
+     pub fn remove(&mut self,press:&str)->Vec<Held<P>>{self.take(|held|held.press==press)}
+ 
+-    /// ⏳️ Counts one frame and ends the previews no publication can name after `limit` of them: every one before a guest
+-    /// published `presses`, afterwards only those whose edit never left the host.
+-    pub fn expire(&mut self,limit:u32)->Vec<Held<P>>{
+-        let listed=self.listed;
+-        self.take(|held|{held.frames=held.frames.saturating_add(1);(!listed||!held.dispatched)&&held.frames>limit})
+-    }
+-
+     /// 🔄️ Ends every preview because the guest lost its presses, and returns them with how many were not contained.
+     pub fn restart(&mut self)->(Vec<Held<P>>,usize){
+         let gone=std::mem::take(&mut self.list);
+         let lost=gone.iter().filter(|held|!held.contained).count();
+         self.presses.clear();
+         (gone,lost)
+-    }
+-
+-    /// 🧺️ Ends the oldest previews while there are more than `count` or they cost more than `budget`; the newest stays.
+-    pub fn evict(&mut self,budget:usize,count:usize,cost:impl Fn(&P)->usize)->Vec<Held<P>>{
+-        let mut total=self.list.iter().map(|held|cost(&held.preview)).sum::<usize>();
+-        let mut drop=0;
+-        while drop+1<self.list.len()&&(total>budget||self.list.len()-drop>count){total-=cost(&self.list[drop].preview);drop+=1;}
+-        self.list.drain(..drop).collect()
+     }
+ 
+     /// 📥️ Takes the `presses` member of a publication, `None` when it has none.
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs
+@@ -1,5 +1,7 @@
+ //! 🩹️ What one finished stroke changes in the picture of its layer, cropped to the pixels it touches, so that it can be laid
+ //! again over every newer picture until that picture contains it.
++use super::super::live_stroke::{LiveInk,LiveStroke};
++use std::sync::Arc;
+ 
+ /// 🎨️ How the pixels of a patch meet the picture below: painted over it, erasing it by their alpha, or replacing the
+ /// pixels the mask marks.
+@@ -8,7 +10,19 @@
+ /// 🌈️ A gradient of a whole layer, kept as its parameters and sampled when laid.
+ pub struct Gradient{pub start:[f64;2],pub end:[f64;2],pub radial:bool,pub opacity:f64,pub stops:Vec<(u32,[u8;4])>,pub selection:Option<Vec<u8>>}
+ 
+-pub enum PatchPixels{Cropped{pixels:Vec<u8>,blend:PatchBlend},Gradient(Gradient)}
++pub enum PatchPixels{Cropped{pixels:Vec<u8>,blend:PatchBlend},Gradient(Gradient),Replay(Replay)}
++
++/// 📜️ A brush, pencil or eraser stroke kept as what it is painted from: it costs its samples, not its area, and lays the
++/// same pixels again.
++pub struct Replay{pub size:f64,pub hardness:f64,pub opacity:f64,pub ink:LiveInk,pub selection:Option<Arc<Vec<u8>>>,pub path:Vec<[f64;2]>}
++
++impl Replay{
++    fn rendered(&self,extent:(u32,u32))->Option<Patch>{
++        let mut stroke=LiveStroke::new(extent,self.size,self.hardness,self.opacity,self.ink,self.selection.as_deref().cloned());
++        for &point in &self.path{stroke.extend(point);}
++        stroke.patch()
++    }
++}
+ 
+ /// 🩹️ A change to a picture of `extent` pixels inside `rect` `[x0,y0,x1,y1]`.
+ pub struct Patch{pub extent:(u32,u32),pub rect:[u32;4],pub pixels:PatchPixels}
+@@ -27,12 +41,14 @@
+         match &self.pixels{
+             PatchPixels::Cropped{pixels,blend}=>pixels.len()+match blend{PatchBlend::Replace(mask)=>mask.len(),_=>0},
+             PatchPixels::Gradient(gradient)=>gradient.selection.as_ref().map_or(0,Vec::len)+gradient.stops.len()*8,
++            PatchPixels::Replay(replay)=>replay.path.len()*std::mem::size_of::<[f64;2]>(),
+         }
+     }
+ 
+     /// 🖌️ Lays the patch on an RGBA picture of `extent`; a picture of another size stays as it is.
+     pub fn lay(&self,extent:(u32,u32),image:&mut [u8])->bool{
+         if extent!=self.extent{return false;}
++        if let PatchPixels::Replay(replay)=&self.pixels{return replay.rendered(extent).is_some_and(|patch|patch.lay(extent,image));}
+         let [left,top,right,bottom]=self.rect;
+         let (width,span)=(extent.0 as usize,(right-left) as usize);
+         for y in top..bottom{
+@@ -49,6 +65,7 @@
+                             PatchBlend::Replace(mask)=>if mask[local]!=0{target.copy_from_slice(&source)},
+                         }
+                     }
++                    PatchPixels::Replay(_)=>{}
+                     PatchPixels::Gradient(gradient)=>{
+                         let (dx,dy)=(gradient.end[0]-gradient.start[0],gradient.end[1]-gradient.start[1]);
+                         let length=dx*dx+dy*dy;
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs
+@@ -4,7 +4,7 @@
+ //! holds the patched view while the picture itself is kept aside. A preview never outlives its stroke: a failed edit is
+ //! sent once more (`📮️resend`), and what is lost for good drops its preview and is counted for the shell to tell.
+ use super::super::{layer_pixel_buffer_key,LayerNode,RasterHost};
+-use semio_framework_surface_paint_stroke::held_previews::{patch::{Gradient,Patch,PatchPixels},Held,HeldPreviews,LayerPicture};
++use semio_framework_surface_paint_stroke::held_previews::{patch::{Gradient,Patch,PatchPixels,Replay},Held,HeldPreviews,LayerPicture};
+ use semio_framework_surface_paint_stroke::live_stroke::LiveStroke;
+ use semio_framework_surface_paint_stroke::resend::{Resends,Style};
+ use super::retouch_preview::{image_key,PreviewBuffer,RetouchPreview};
+@@ -15,11 +15,8 @@
+ use std::collections::{BTreeMap,HashMap};
+ use std::sync::Arc;
+ 
+-/// 🎞️ The frames a preview waits before it is dropped when no publication can name it.
+-pub(crate) const SETTLE_FRAMES:u32=180;
+-/// 🧺️ The bytes and the previews one surface holds at most; the oldest go first.
++/// 🧺️ The bytes of held previews above which older strokes are kept as their recipes instead of their pixels.
+ pub(crate) const HELD_PREVIEW_BYTES:usize=128<<20;
+-pub(crate) const HELD_PREVIEW_COUNT:usize=1024;
+ 
+ /// 👻️ What stands over the composite until the composite itself shows the patch.
+ pub(crate) enum Overlay{Stroke(LiveStroke),Image(Arc<canvas::RasterImage>,Affine)}
+@@ -34,10 +31,19 @@
+     }
+ }
+ 
+-pub(crate) struct Preview{patch:Option<Patch>,overlay:Option<Overlay>,world:Affine}
++pub(crate) struct Preview{patch:Option<Patch>,recipe:Option<Replay>,overlay:Option<Overlay>,world:Affine}
+ 
+ impl Preview{
+     fn cost(&self)->usize{self.patch.as_ref().map_or(0,Patch::cost)+self.overlay.as_ref().map_or(0,Overlay::cost)}
++
++    /// 🎯️ The selection the stroke was painted through, wherever the preview keeps it now.
++    fn selection(&mut self)->Option<&mut Arc<Vec<u8>>>{
++        match (&mut self.recipe,&mut self.patch){
++            (Some(recipe),_)=>recipe.selection.as_mut(),
++            (None,Some(Patch{pixels:PatchPixels::Replay(replay),..}))=>replay.selection.as_mut(),
++            _=>None,
++        }
++    }
+ }
+ 
+ #[derive(Default)]
+@@ -48,7 +54,7 @@
+ struct Patched{truth:Arc<PixelImage>,stamp:Option<Vec<u64>>,laid:Vec<u64>,rect:[u32;4]}
+ 
+ #[derive(Default)]
+-pub(crate) struct HeldStrokes{previews:HeldPreviews<Preview>,fading:Vec<(String,Overlay,Affine)>,pictures:HashMap<String,Picture>,patched:HashMap<String,Patched>,serial:u64,resends:Resends}
++pub(crate) struct HeldStrokes{previews:HeldPreviews<Preview>,fading:Vec<(String,Overlay,Affine)>,pictures:HashMap<String,Picture>,patched:HashMap<String,Patched>,serial:u64,resends:Resends,budget:Option<usize>}
+ 
+ impl HeldStrokes{
+     /// 🧹️ Releases one tile, preview, picture or buffer per call; `true` once empty.
+@@ -219,10 +225,10 @@
+         let world=gesture.world;
+         let extent=gesture.extent;
+         if let Some(live)=gesture.live.take(){
+-            return Preview{patch:live.patch(),overlay:Some(Overlay::Stroke(live)),world};
+-        }
+-        if let Some(retouch)=gesture.retouch.as_ref(){return Preview{patch:retouch.patch(),overlay:None,world};}
+-        let (EditParams::Gradient{radial,..},[start,end,..])=(gesture.command.params,gesture.points.as_slice()) else{return Preview{patch:None,overlay:None,world}};
++            return Preview{patch:live.patch(),recipe:Some(live.recipe()),overlay:Some(Overlay::Stroke(live)),world};
++        }
++        if let Some(retouch)=gesture.retouch.as_ref(){return Preview{patch:retouch.patch(),recipe:None,overlay:None,world};}
++        let (EditParams::Gradient{radial,..},[start,end,..])=(gesture.command.params,gesture.points.as_slice()) else{return Preview{patch:None,recipe:None,overlay:None,world}};
+         let (start,end)=(*start,*end);
+         let target=if gesture.command.target==PaintTarget::Mask{"mask"}else{"pixels"};
+         let selection=self.selection_coverage(&gesture.command.layer_id,target,extent.0,extent.1);
+@@ -231,14 +237,15 @@
+         let gradient=Gradient{start,end,radial,opacity:f64::from(self.brush_opacity),stops,selection};
+         let patch=Patch{extent,rect:[0,0,extent.0,extent.1],pixels:PatchPixels::Gradient(gradient)};
+         let overlay=self.gradient_preview(extent,start,end).map(|(image,scale)|Overlay::Image(image,scale));
+-        Preview{patch:Some(patch),overlay,world}
++        Preview{patch:Some(patch),recipe:None,overlay,world}
+     }
+ 
+     /// ⏳️ Holds the preview of the released `gesture`.
+     pub(crate) fn settle(&mut self,mut gesture:PaintGesture){
+         let (id,target)=(gesture.command.layer_id.clone(),gesture.command.target);
+         let seen=self.target_key(&id,target).filter(|key|self.buffers.paint.contains_key(key)).map(|key|self.held.pictures.get(&key).map_or(0,|picture|picture.serial).to_string());
+-        let preview=self.finished_preview(&mut gesture);
++        let mut preview=self.finished_preview(&mut gesture);
++        self.share_selection(&mut preview);
+         if let Some(retouch)=gesture.retouch.as_ref(){self.outdate_view(retouch.key());}
+         self.held.previews.add(&gesture.command.press,&id,target,seen,preview);
+         self.settle_held();
+@@ -274,11 +281,10 @@
+     /// 🏁️ One frame of the held previews: what no publication can name expires, the oldest go past the memory bound and
+     /// an overlay goes once the composite shows its patch.
+     pub(crate) fn advance_held(&mut self){
+-        let mut gone=self.held.previews.expire(SETTLE_FRAMES);
+-        gone.extend(self.observe_held());
+-        gone.extend(self.held.previews.evict(HELD_PREVIEW_BYTES,HELD_PREVIEW_COUNT,Preview::cost));
++        let gone=self.observe_held();
+         self.release_held(gone);
+         self.queue_resend();
++        self.compact_held();
+         if self.composite.pending{return;}
+         self.held.fading.clear();
+         let laid=self.held.patched.values().flat_map(|patched|patched.laid.iter().copied()).collect::<std::collections::HashSet<_>>();
+@@ -286,6 +292,32 @@
+             if laid.contains(&held.order){held.preview.overlay=None;}
+         }
+     }
++
++    /// 🫂️ Strokes painted through one selection hold it once.
++    fn share_selection(&mut self,preview:&mut Preview){
++        let Some(own)=preview.selection() else{return};
++        let shared=self.held.previews.entries_mut().iter_mut().filter_map(|held|held.preview.selection()).find(|held|**held==*own);
++        if let Some(shared)=shared{*own=Arc::clone(shared);}
++    }
++
++    /// 🗜️ Never drops a stroke for space: the oldest brush and eraser strokes give up their pixels and keep their recipe
++    /// until what the previews hold is within the budget. The pictures stay as they are, one buffer a layer.
++    fn compact_held(&mut self){
++        let budget=self.held.budget.unwrap_or(HELD_PREVIEW_BYTES);
++        let mut total=self.held.previews.entries().iter().map(|held|held.preview.cost()).sum::<usize>();
++        for held in self.held.previews.entries_mut(){
++            if total<=budget{break;}
++            let Some(patch)=held.preview.patch.as_mut().filter(|patch|matches!(patch.pixels,PatchPixels::Cropped{..})) else{continue};
++            let Some(recipe)=held.preview.recipe.take() else{continue};
++            total=total.saturating_sub(patch.cost());
++            patch.pixels=PatchPixels::Replay(recipe);
++            total+=patch.cost();
++        }
++    }
++
++    /// 🧪️ Makes space tight for a law about compaction.
++    #[cfg(test)]
++    pub(crate) fn set_held_budget(&mut self,bytes:usize){self.held.budget=Some(bytes);}
+ 
+     fn release_held(&mut self,gone:Vec<Held<Preview>>){
+         for held in gone{
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! segment has laid on it, by the final kernel's rule, so a new sample costs its own segment and never the path before it.
+ //! Only the tiles a sample changed are rebuilt.
+ use canvas::RasterImage;
+-use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
++use super::held_previews::patch::{Patch,PatchBlend,PatchPixels,Replay};
+ use semio_framework_pixels::editing::stroke_segment_coverage;
+ use std::{collections::BTreeMap,sync::Arc};
+ 
+@@ -15,15 +15,16 @@
+ 
+ struct Tile{coverage:Vec<u8>,pixels:Vec<u8>,image:Option<Arc<RasterImage>>}
+ 
+-pub struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>}
++pub struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,path:Vec<[f64;2]>,selection:Option<Arc<Vec<u8>>>,tiles:BTreeMap<(u32,u32),Tile>}
+ 
+ impl LiveStroke{
+     pub fn new(extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,selection:Option<Vec<u8>>)->Self{
+-        Self{extent,size,hardness,opacity,ink,selection,last:None,tiles:BTreeMap::new()}
++        Self{extent,size,hardness,opacity,ink,selection:selection.map(Arc::new),last:None,path:Vec::new(),tiles:BTreeMap::new()}
+     }
+ 
+     /// ✍️ Paints the segment from the sample before to `point`, in layer pixels.
+     pub fn extend(&mut self,point:[f64;2]){
++        self.path.push(point);
+         let from=self.last.replace(point).unwrap_or(point);
+         let (pair,reach)=([from,point],self.size/2.0);
+         let (width,height)=self.extent;
+@@ -61,6 +62,9 @@
+         })
+     }
+ 
++    /// 📜️ What the stroke is painted from: enough to lay it again without keeping its pixels.
++    pub fn recipe(&self)->Replay{Replay{size:self.size,hardness:self.hardness,opacity:self.opacity,ink:self.ink,selection:self.selection.clone(),path:self.path.clone()}}
++
+     /// 🧮️ The bytes the tiles hold.
+     pub fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize}
+ 
+diff --git a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs
+@@ -218,3 +218,46 @@
+     let again=resends.queue.pop_front().unwrap();
+     assert_eq!((again.phase,again.points),(None,whole.points.clone()));
+ }
++
++/// 🐢️ Two hundred brush and eraser strokes against a store that answers each a thousand frames late, with space so tight
++/// that every held stroke is kept as its recipe: at every point the surface shows what an immediate store shows.
++#[test]
++fn a_late_store_shows_what_an_immediate_store_shows(){
++    const STROKES:usize=200;
++    const LATE:usize=1000;
++    const FRAMES:usize=10;
++    let fixture=fixture();
++    let strokes=fixture["host"]["strokes"].as_array().unwrap();
++    let(mut slow,mut quick)=(Guest::new(""),Guest::new(""));
++    slow.host.set_held_budget(1);
++    let(mut views,mut sent):(Vec<Vec<u8>>,Vec<String>)=(Vec::new(),Vec::new());
++    let mut answered=0;
++    let answer=|guest:&mut Guest,index:usize,press:&str,view:&[u8]|{
++        guest.applied.push(("ink".into(),press.to_owned()));
++        guest.name("ink",&format!("ink-{}",index+1));
++        guest.publish();
++        guest.deliver("ink",&format!("ink-{}",index+1),view);
++    };
++    for index in 0..STROKES{
++        let utility=if index%5==4{"paintEraser"}else{"paintBrush"};
++        let at=&strokes[index%strokes.len()];
++        let press=quick.paint("ink",utility,at);
++        let view=quick.view("ink");
++        answer(&mut quick,index,&press,&view);
++        sent.push(slow.paint("ink",utility,at));
++        views.push(view);
++        for frame in 0..FRAMES{
++            slow.host.advance_held();
++            while (answered+LATE/FRAMES)*FRAMES<=index*FRAMES+frame{
++                answer(&mut slow,answered,&sent[answered].clone(),&views[answered]);
++                answered+=1;
++            }
++            assert_eq!(slow.view("ink"),quick.view("ink"),"stroke {index} frame {frame}");
++        }
++    }
++    assert_eq!(slow.host.held_presses().len(),STROKES-answered);
++    for index in answered..STROKES{answer(&mut slow,index,&sent[index].clone(),&views[index]);}
++    assert!(slow.host.held_presses().is_empty());
++    assert_eq!(slow.view("ink"),quick.view("ink"));
++    assert_eq!(slow.host.take_lost_strokes(),0);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -178,7 +178,7 @@
+   const [stack,setStack]=useState<PreviewStack|null>(null);
+   const aboveCanvases=useRef(new Map<string,HTMLCanvasElement>());
+   const settling=useRef<number|null>(null);
+-  const holding=useRef<{press:string;timer:number;layerId:string;matrix:readonly number[];path:readonly PixelPoint[]}|null>(null);
++  const holding=useRef<{press:string;layerId:string;matrix:readonly number[];path:readonly PixelPoint[]}|null>(null);
+   const [previews]=useState(()=>new HeldPreviews());
+   const [resends]=useState(()=>new Resends());
+   const notify=useContext(TransientNoticePortContext);
+@@ -191,7 +191,7 @@
+   const frozen=useRef(new Map<string,FrozenPreview>());
+   const heldLayer=useRef<HTMLDivElement>(null);
+   const releasing=useRef(false),editing=useRef(0);
+-  const awaiting=useRef(false),heldGradient=useRef<GradientDraft|null>(null);
++  const heldGradient=useRef<GradientDraft|null>(null);
+   const settled=useRef(0);
+   const modifiers=useRef<Pick<PointerEvent,"shiftKey"|"altKey"|"ctrlKey"|"metaKey">>({shiftKey:false,altKey:false,ctrlKey:false,metaKey:false});
+   const released=useRef<Uint8Array|null>(null);
+@@ -210,7 +210,7 @@
+   const layerAsset=()=>active?.imageKey?parsePaint2dAssets(assetsJson)[active.imageKey]:undefined;
+   const release=()=>{
+     if(!holding.current)return;
+-    clearTimeout(holding.current.timer);holding.current=null;heldGradient.current=null;releasing.current=true;schedulePaint(true);
++    holding.current=null;heldGradient.current=null;releasing.current=true;schedulePaint(true);
+   };
+   /** 👁️ What this publication says about one layer's or mask's picture. */
+   const picture=(layerId:string,of:"pixels"|"mask")=>{
+@@ -277,8 +277,6 @@
+     pendingLayers.settle(ended.current,shownPicture);
+     schedulePaint(false);
+   };
+-  /** ⏱️ A guest that names no presses is given `patience` milliseconds before its drawn stroke is taken back. */
+-  const expire=(press:string,patience:number)=>{window.setTimeout(()=>{if(mounted.current&&!previews.correlated&&pendingLayers.has(press))drop(previews.remove(press));},patience);};
+   /** 🖊️ Draws the finished stroke of `press` into its layer's buffer and shows it from there; `false` where this surface
+    * cannot composite the document or the buffer does not fit, and the preview stays above the picture instead. */
+   const drawHeld=(press:string,paint:PendingPaint|null):boolean=>{
+@@ -338,23 +336,21 @@
+     };
+     wait();
+   };
+-  /** ⏳️ Holds the finished preview of `press` over the surface until the publication says it is there. A guest that names no presses is also given `patience` milliseconds without the layer naming a new image. */
+-  const hold=(press:string,patience:number,path:readonly PixelPoint[]=[])=>{
++  /** ⏳️ Holds the finished preview of `press` over the surface until the publication says it is there. */
++  const hold=(press:string,path:readonly PixelPoint[]=[])=>{
+     if(!active)return;
+     if(holding.current?.press!==press){
+       const now=picture(active.id,target);
+       previews.add(press,active.id,target,now?.shown??now?.named??"");
+     }
+-    if(holding.current)clearTimeout(holding.current.timer);
+-    holding.current={press,layerId:holding.current?.press===press?holding.current.layerId:active.id,matrix:holding.current?.press===press?holding.current.matrix:active.matrix,path:holding.current?.press===press?holding.current.path:path,
+-      timer:window.setTimeout(()=>{if(!previews.correlated){if(awaiting.current)hold(press,patience,path);else drop(previews.remove(press));}},patience)};
++    holding.current={press,layerId:holding.current?.press===press?holding.current.layerId:active.id,matrix:holding.current?.press===press?holding.current.matrix:active.matrix,path:holding.current?.press===press?holding.current.path:path};
+   };
+   /** 🧊️ Copies what the live canvases still hold of the last finished press, so that the next one can use them. */
+   const freeze=()=>{
+     if(handover.current)paintPending(true);
+     const held=holding.current;
+     if(!held||!previews.entries.some(entry=>entry.press===held.press))return;
+-    clearTimeout(held.timer);holding.current=null;
++    holding.current=null;
+     const region=retouched.current?.region,page=documentCanvas(documentJson),hidden=hiddenByPreview()??[];
+     if(region){const context=regionCanvas.current?.getContext("2d");if(context)region.paint((image,x,y)=>{const data=context.createImageData(image.width,image.height);data.data.set(image.pixels);context.putImageData(data,x,y);},()=>false);}
+     const parts:FrozenPreview["parts"]=[];
+@@ -492,7 +488,6 @@
+     })().catch(cause=>{if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:String(cause));});
+     return ()=>controller.abort();
+   },[sourceData,otherData]);
+-  awaiting.current=!!layerAsset()&&layerAsset()!.data===undefined;
+   const composes=(isStrokeTool(tool)||tool==="gradient"||!pendingLayers.empty)&&!!documentCanvas(documentJson);
+   const pictures=composes?regionImageKeys(documentJson).map(key=>key+(pictureKey(key)??"")).join():"";
+   useEffect(()=>{
+@@ -725,8 +720,7 @@
+       if(!mounted.current)return;
+       const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;
+       if(kind==="refused"||kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
+-      else if(press&&holding.current?.press===press)hold(press,1500);
+-      else if(press&&pendingLayers.has(press))expire(press,1500);
++      else if(press&&holding.current?.press===press)hold(press);
+       if(kind==="refused") {
+         if(result && typeof result==="object" && "detail" in result && result.detail==="interactive-job.cancelled")setMessage(text?.cancelled??"");
+         else setError(text?.refused??"");
+@@ -802,8 +796,8 @@
+       const args=step.commit&&gradientArgs(active.id,step.commit,paintTools);
+       if(args){
+         const press=nextPress();setCursor(null);freeze();
+-        if(drawHeld(press,finishedPaint([],null,step.commit!))){expire(press,5000);paintPending(false);}
+-        else{heldGradient.current=step.commit!;hold(press,5000);}
++        if(drawHeld(press,finishedPaint([],null,step.commit!))){paintPending(false);}
++        else{heldGradient.current=step.commit!;hold(press);}
+         void dispatchEdit("paintGradient",{...args,press});
+       }
+       schedulePaint(true);return true;
+@@ -936,11 +930,11 @@
+     const draft=gradient.current,offset=strokeOffset.current;gradient.current=null;strokeOffset.current=null;
+     const press=open?.gesture??nextPress();
+     const drawn=isStrokeTool(tool)&&path.length>0&&drawHeld(press,finishedPaint(isRetouchTool(tool)?path:strokePath.current,offset,null));
+-    if(drawn){expire(press,5000);handover.current=true;paintPending(false);}
++    if(drawn){handover.current=true;paintPending(false);}
+     else if(isStrokeTool(tool)&&path.length&&(live.current||retouched.current)){
+       released.current=retouched.current?.preview.pixels.slice()??null;
+       if(released.current&&exact.current&&active)exact.current={...exact.current,image:{width:active.width,height:active.height,pixels:released.current}};
+-      hold(press,5000,path.slice());
++      hold(press,path.slice());
+     }
+     points.current=[];pointer.current=null;schedulePaint(true);
+     flushResends();
+@@ -950,8 +944,8 @@
+     if(tool==="gradient") {
+       const args=draft&&gradientArgs(active.id,{...draft,end},paintTools);
+       if(args){
+-        if(drawHeld(press,finishedPaint(path,null,{...draft!,end}))){expire(press,5000);paintPending(false);}
+-        else{heldGradient.current=draft&&{...draft,end};hold(press,5000);}
++        if(drawHeld(press,finishedPaint(path,null,{...draft!,end}))){paintPending(false);}
++        else{heldGradient.current=draft&&{...draft,end};hold(press);}
+         if(!active.locked)void dispatchEdit("paintGradient",{...args,press});
+       }
+       return;

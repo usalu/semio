@@ -16,7 +16,7 @@ pub const BODY_VIEWPORT: &str = "norm.en1993.view.viewport";
 //#region 🔖️Definition
 /// 🧱️ Stitched into the viewer manifest by `crate::create_en1993_viewer`.
 pub fn definition() -> WindowKindDefinition {
-    semio_s_plugin_norm_app_surface::viewport_window_definition("en1993", LocalizedLabel::native("Model", "Modell"), BODY_VIEWPORT, "box")
+    semio_s_plugin_norm_app_surface::view_viewport_window_definition("en1993", LocalizedLabel::native("Model", "Modell"), BODY_VIEWPORT, "box")
 }
 //#endregion 🔖️Definition
 

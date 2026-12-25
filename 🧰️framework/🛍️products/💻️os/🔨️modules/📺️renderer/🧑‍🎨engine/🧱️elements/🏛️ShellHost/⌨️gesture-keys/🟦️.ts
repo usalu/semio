@@ -30,6 +30,11 @@ export function drawingSurfaceWindowV1(target: EventTarget | null): string | nul
   return target && "closest" in target ? ((target as Element).closest("[data-drawing-surface]")?.getAttribute("data-window-instance-id") ?? null) : null;
 }
 
+/** 🛡️ Whether a canvas uses Escape itself, ahead of every open pane and panel: a gesture runs, or the focused drawing surface has a tool to leave. */
+export function canvasKeepsEscapeV1(state: Readonly<{ running: boolean; surface: boolean; utility: string }>): boolean {
+  return state.running || (state.surface && state.utility !== "" && state.utility !== "select");
+}
+
 export type GestureKeyStateV1 = {
   readonly key: string;
   readonly modified: boolean;

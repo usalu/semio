@@ -1,0 +1,64 @@
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `Vec<u8>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `ManuallyDrop<std::option::Option<RasterCompositeWork>>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `std::option::Option<ImageRowEncoder>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `ManuallyDrop<std::option::Option<ExportData>>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `RetainedCloneClose`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `original_work::ImageExportWork`, which implements the `Drop` trait
+  --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:41:45
+   |
+41 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `std::option::Option<ScaledBands>`, which does not implement the `Copy` trait
+
+error[E0502]: cannot borrow `*self` as immutable because it is also borrowed as mutable
+   --> /private/tmp/l2/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:202:474
+    |
+202 | ...ta=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoded();self.done=encoded&&data.pending.is_...
+    |       --------- mutable borrow occurs here                                       ^^^^ immutable borrow occurs here ------------ mutable borrow later used here
+
+error: aborting due to 7 previous errors
+
+Some errors have detailed explanations: E0502, E0509.
+For more information about an error, try `rustc --explain E0502`.

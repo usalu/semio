@@ -2073,8 +2073,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Set the layers and the reinforcement, then press Enter", "de": "Schichten und Bewehrung festlegen, dann Enter drücken"},
-              "reuse": {"en": "Set the layers and the reinforcement, then press Enter", "de": "Schichten und Bewehrung festlegen, dann Enter drücken"}
+              "native": {"en": "Set the layers and the reinforcement, then click or press Enter", "de": "Schichten und Bewehrung festlegen, dann klicken oder Enter drücken"},
+              "reuse": {"en": "Set the layers and the reinforcement, then click or press Enter", "de": "Schichten und Bewehrung festlegen, dann klicken oder Enter drücken"}
             },
             "position": {
               "kind": "if",

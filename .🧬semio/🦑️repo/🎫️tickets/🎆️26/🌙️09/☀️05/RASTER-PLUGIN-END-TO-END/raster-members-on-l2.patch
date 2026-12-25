@@ -1,0 +1,153 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -172,7 +172,6 @@
+ mod host_event_birth_tests;
+ 
+ impl ArtifactEditor for RasterPlayApp {
+-    type Members=semio_s_artifact_stdio_semio::SemioMembers;
+     /// 📢️ The localized notices of the raster refusals (design §20.12).
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🎟️registration/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🎟️registration/🧪️tests/🦀️.rs
+@@ -13,5 +13,5 @@
+  fn windows<D:OriginalInstanceDeclarations<EditorApp<RasterPlayApp>,ConfigWindows=ConfigWindows,TransientWindows=TransientWindows>>(){}
+  windows::<RasterInstanceDeclarations>();
+  assert_eq!(fixture["persistedWindowOwners"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()).collect::<Vec<_>>(),[RasterCompositeWindowConfigOwner::WINDOW_KIND_ID,RasterNavigatorWindowConfigOwner::WINDOW_KIND_ID]);assert_eq!(fixture["transientWindowOwners"][0],RasterCompositeWindowTransientOwner::WINDOW_KIND_ID);
+- assert_eq!(std::any::TypeId::of::<<RasterPlayApp as ArtifactEditor>::Members>(),std::any::TypeId::of::<semio_s_artifact_stdio_semio::SemioMembers>());
++ assert_eq!(std::any::TypeId::of::<<RasterPlayApp as ArtifactEditor>::Members>(),std::any::TypeId::of::<semio_os_kernel::NoMembers>());
+ }
+--- a/🌎️hub/🧩️compositions/🖨️raster/🦀️.rs
++++ b/🌎️hub/🧩️compositions/🖨️raster/🦀️.rs
+@@ -17,8 +17,8 @@
+     }
+ }
+ 
+-impl From<OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>> for RasterApps {
+-    fn from(app: OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>) -> Self {
++impl From<OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>> for RasterApps {
++    fn from(app: OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>) -> Self {
+         Self::RasterEditor(app.into())
+     }
+ }
+--- a/🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/🦀️.rs
++++ b/🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/🦀️.rs
+@@ -7,6 +7,6 @@
+ semio_framework_dispatch_macros::dyn_enum_close! {
+     /// 🗃️ The one-app fleet of the raster editor surface, routed by the composition's own fleet enum.
+     pub enum RasterEditorApps: PluginApp {
+-        RasterEditor(OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_s_artifact_stdio_semio::SemioMembers>),
++        RasterEditor(OriginalVcsApp<EditorApp<semio_s_artifact_raster_raster_editor::RasterPlayApp>,semio_os_kernel::NoMembers>),
+     }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -69,7 +69,6 @@
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ semio-s-artifact-raster-raster-mutations-layers = { workspace = true }
+ semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+-semio-s-artifact-stdio-semio = { workspace = true }
+ semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
+ 
+ semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+--- a/🌎️hub/🧩️compositions/🖨️raster/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🖨️raster/📦️packages/🦀️rust/Cargo.toml
+@@ -36,7 +36,6 @@
+ semio-framework = { path = "../../../../../🧰️framework/📦️packages/🦀️rust" }
+ semio-plugin = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+ semio-plugin-instance-construction = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust" }
+-semio-s-artifact-stdio-semio = { workspace = true }
+ semio-framework-dispatch-macros = { path = "../../../../../🧰️framework/🔨️modules/🔀️dispatch/📦️packages/🦀️rust" }
+ semio-framework-schema = { path = "../../../../../🧰️framework/🔨️modules/🧬️schema/📦️packages/🦀️rust" }
+ # 🧵️ The generated `🧬️mutations/💾️binary` decoders yield through `semio_framework_job::StepOutcome`,
+--- a/🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/📦️packages/🦀️rust/Cargo.toml
+@@ -25,4 +25,3 @@
+ semio-plugin = { workspace = true }
+ semio-plugin-instance-construction = { workspace = true }
+ semio-s-artifact-raster-raster-editor = { workspace = true }
+-semio-s-artifact-stdio-semio = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -156,9 +156,6 @@
+ [workspace.dependencies.semio-s-artifact-stdio-png]
+ path = "../../../🗄️stdio/🗿️artifacts/📷️png/📦️packages/🦀️rust"
+ 
+-[workspace.dependencies.semio-s-artifact-stdio-semio]
+-path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust"
+-
+ [workspace.dependencies.semio-s-artifact-stdio-semio-base]
+ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
+@@ -29,7 +29,6 @@
+     static ONCE: std::sync::Once = std::sync::Once::new();
+     ONCE.call_once(|| {
+         ensure_stdio_image_and_png_registered();
+-        semio_s_artifact_stdio_semio_base_registry::io::register();
+         semio_s_artifact_stdio_semio_drawing::io::register();
+         for conversion in [semio_s_artifact_stdio_semio_drawing_import::CONVERSION, semio_s_artifact_stdio_semio_drawing_export::CONVERSION] { (conversion.register)(); }
+     });
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -39,7 +39,6 @@
+ semio-s-artifact-stdio-pdf = { workspace = true }
+ semio-s-artifact-stdio-png = { workspace = true }
+ semio-s-artifact-stdio-semio-base = { workspace = true }
+-semio-s-artifact-stdio-semio-base-registry = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📇️registry/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
+ semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -12290,7 +12290,6 @@
+  "semio-s-artifact-stdio-jpg",
+  "semio-s-artifact-stdio-json",
+  "semio-s-artifact-stdio-png",
+- "semio-s-artifact-stdio-semio",
+  "semio-s-artifact-stdio-svg",
+  "semio-s-artifact-stdio-tiff",
+  "serde_json",
+@@ -12319,7 +12318,6 @@
+  "semio-plugin",
+  "semio-plugin-instance-construction",
+  "semio-s-artifact-raster-raster-editor",
+- "semio-s-artifact-stdio-semio",
+ ]
+ 
+ [[package]]
+@@ -74701,7 +74699,6 @@
+  "semio-s-artifact-raster-raster-mutations",
+  "semio-s-artifact-raster-raster-mutations-layers",
+  "semio-s-artifact-raster-raster-mutations-pixels",
+- "semio-s-artifact-stdio-semio",
+  "semio-ui-contract",
+  "semio-ui-locale",
+ ]
+@@ -75237,7 +75234,6 @@
+  "semio-s-artifact-stdio-pdf",
+  "semio-s-artifact-stdio-png",
+  "semio-s-artifact-stdio-semio-base",
+- "semio-s-artifact-stdio-semio-base-registry",
+  "semio-s-artifact-stdio-semio-drawing",
+  "semio-s-artifact-stdio-semio-drawing-export",
+  "semio-s-artifact-stdio-semio-drawing-import",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -10064,7 +10064,6 @@
+  "semio-s-artifact-raster-raster-mutations",
+  "semio-s-artifact-raster-raster-mutations-layers",
+  "semio-s-artifact-raster-raster-mutations-pixels",
+- "semio-s-artifact-stdio-semio",
+  "semio-ui-contract",
+  "semio-ui-locale",
+  "serde_json",
+@@ -10881,7 +10880,6 @@
+  "semio-s-artifact-stdio-pdf",
+  "semio-s-artifact-stdio-png",
+  "semio-s-artifact-stdio-semio-base",
+- "semio-s-artifact-stdio-semio-base-registry",
+  "semio-s-artifact-stdio-semio-drawing",
+  "semio-s-artifact-stdio-semio-drawing-export",
+  "semio-s-artifact-stdio-semio-drawing-import",

@@ -22,19 +22,26 @@ pub struct FieldDelta<K, V> {
     pub confirmed: usize,
 }
 
-/// 🧮 The bookkeeping of an update beside the values: the links of the last run, the regions the diff touched (`None` when nothing is known of the last run, so every entity is examined), the entities whose
-/// dependency hash moved in this run and the replaced values.
+/// ✂️ One change of the input a field has not fully caught up with: the first run that saw it, the regions its diff touched and the entities whose value moved since.
+pub(super) struct Period<K> {
+    pub(super) since: u64,
+    pub(super) touched: TouchedPaths,
+    pub(super) moved: HashSet<K>,
+}
+
+/// 🧮 The bookkeeping of an update beside the values: the links of the last run, the changes of the input since the last whole run (`periods`, oldest first; a link is looked at again only when one that began
+/// after it reaches it), the first run whose links the kept periods can still vouch for (`floor`), the entities whose dependency hash moved and the replaced values.
 pub(super) struct Track<K, V> {
     pub(super) links: HashMap<K, Link<K>>,
     pub(super) digest: [u64; 4],
     pub(super) epoch: u64,
-    pub(super) touched: Option<TouchedPaths>,
     pub(super) reuse: bool,
-    pub(super) moved: HashSet<K>,
     pub(super) changes: Vec<FieldChange<K, V>>,
     pub(super) carried: usize,
     pub(super) confirmed: usize,
     pub(super) swept: bool,
+    pub(super) periods: Vec<Period<K>>,
+    pub(super) floor: u64,
 }
 
 fn lanes(bytes: &[u8; 32]) -> [u64; 4] {
@@ -50,9 +57,13 @@ impl<K: Clone + Eq + std::hash::Hash + ToValue, V> Track<K, V> {
     where
         K: Ord,
     {
-        let (Some(touched), true) = (self.touched.as_ref(), self.reuse) else { return false };
+        if !self.reuse {
+            return false;
+        }
         let Some(link) = self.links.get_mut(&step.key) else { return false };
-        let clean = link.parents == step.parents && values.contains_key(&step.key) && !F::touched_by(snapshot, &step.key, touched) && (self.moved.is_empty() || !step.parents.iter().any(|parent| self.moved.contains(parent)));
+        let seen = link.epoch;
+        let reached = || self.periods.iter().rev().take_while(|period| period.since > seen).any(|period| F::touched_by(snapshot, &step.key, &period.touched) || step.parents.iter().any(|parent| period.moved.contains(parent)));
+        let clean = seen >= self.floor && link.parents == step.parents && values.contains_key(&step.key) && !reached();
         if clean {
             link.epoch = self.epoch;
             self.carried += 1;
@@ -93,7 +104,9 @@ impl<K: Clone + Eq + std::hash::Hash + ToValue, V> Track<K, V> {
                 self.links.insert(step.key.clone(), Link { hash, parents: step.parents.clone(), entry, epoch: self.epoch });
             }
         }
-        self.moved.insert(step.key.clone());
+        if let Some(period) = self.periods.last_mut() {
+            period.moved.insert(step.key.clone());
+        }
         self.changes.push(FieldChange { key: step.key.clone(), old });
     }
 

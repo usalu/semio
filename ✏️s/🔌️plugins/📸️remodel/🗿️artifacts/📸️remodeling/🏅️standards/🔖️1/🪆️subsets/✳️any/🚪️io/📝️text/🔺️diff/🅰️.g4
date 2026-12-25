@@ -4,7 +4,7 @@
 grammar Remodeling_remodeling_diff;
 
 diff: '{' lane* '}' ;
-lane: artifactLane | schemaLane | idLane | streamsLane | assetsLane | durableArtifactsLane | calibrationLane | paramsLane | gcpsLane | resultsLane ;
+lane: artifactLane | schemaLane | idLane | streamsLane | assetsLane | durableArtifactsLane | calibrationLane | paramsLane | gcpsLane | resultsLane | framePriorsLane | placementLane | regionLane ;
 artifactLane: 'artifact' '=' value ;
 schemaLane: 'schema' '=' value ;
 idLane: 'id' '=' value ;
@@ -15,6 +15,9 @@ calibrationLane: 'calibration' '=' value ;
 paramsLane: 'params' '=' value ;
 gcpsLane: 'gcps' '=' value ;
 resultsLane: 'results' '=' value ;
+framePriorsLane: 'framePriors' '=' value ;
+placementLane: 'placement' '=' value ;
+regionLane: 'region' '=' value ;
 value: 'null' | 'true' | 'false' | number | TEXT | array | object ;
 number: INT | FLOAT ;
 array: '[' value* ']' ;

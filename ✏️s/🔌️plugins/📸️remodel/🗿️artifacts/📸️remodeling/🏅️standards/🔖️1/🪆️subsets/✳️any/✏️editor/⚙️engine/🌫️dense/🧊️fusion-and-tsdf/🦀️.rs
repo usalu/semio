@@ -35,77 +35,55 @@ fn normal_angle_ok(n0: [f32; 3], n1: [f32; 3], cos_thresh: f32) -> bool {
     dot.abs() >= cos_thresh
 }
 
-/// 🧩️ Fuses per-view depth maps into one [`PointCloud`]: for every valid pixel of every view,
-/// unprojects to world space, then checks agreement against every *other* view by reprojecting the
-/// point into that view's depth map (relative depth difference within
-/// `cfg.max_relative_depth_diff`, and — when both sides have normal data — a normal-angle check
-/// against `cfg.max_normal_angle_deg`). Points reaching `cfg.min_consistent_views` agreeing views
-/// (counting the originating view) are kept, positioned at the average of every agreeing view's own
-/// unprojection of that surface point.
+/// 🗳️ Confidence, `(ZNCC + 1) / 2`, a depth needs to count as tight support or to contradict another view's point.
+const TIGHT_CONFIDENCE: f32 = 0.75;
+
+/// 🗳️ Share of [`FusionConfig::max_relative_depth_diff`] within which two depths support each other tightly.
+const TIGHT_DEPTH_SHARE: f64 = 1.0 / 3.0;
+
+/// 🗳️ Farthest, in pixels, a tightly supporting view's surface point reprojects from the pixel it supports.
+const TIGHT_REPROJECTION_PX: f64 = 1.0;
+
+/// 👁️ How many [`FusionConfig::max_relative_depth_diff`] a view has to see behind a point to contradict it.
+const SEE_THROUGH_DEPTH_DIFFS: f64 = 2.0;
+
+/// 🏝️ Distance in pixels at which a weakly supported pixel still needs a surface around it: a silhouette that
+/// PatchMatch fattened is no wider than its matching window, so its pixels have none on the outer side.
+const INTERIOR_REACH_PX: i32 = 4;
+
+/// 🏝️ Relative depth step the surroundings of an interior pixel stay within.
+const INTERIOR_DEPTH_STEP: f32 = 0.1;
+
+/// 🗳️ Whether a pixel's evidence keeps it, counting further views only: no more views see through its point than agree
+/// with it, and either enough views agree loosely, or two agree tightly, or one does on a pixel inside its map that no
+/// view sees through (a concave corner two cameras saw).
+fn supported(minimum_views: usize, loose: usize, tight: usize, violations: usize, interior: bool) -> bool {
+    violations <= loose && (loose >= minimum_views.saturating_sub(1) || loose >= 1 && (tight >= 2 || tight == 1 && violations == 0 && interior))
+}
+
+/// 🏝️ Whether the map holds a surface of a similar depth on all four sides of `(x, y)`.
+fn inside_surface(map: &DepthMap, x: u32, y: u32, depth: f32) -> bool {
+    [(-INTERIOR_REACH_PX, 0), (INTERIOR_REACH_PX, 0), (0, -INTERIOR_REACH_PX), (0, INTERIOR_REACH_PX)].iter().all(|&(dx, dy)| {
+        let (Some(column), Some(row)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) else { return false };
+        map.get(column, row).is_some_and(|other| (other - depth).abs() <= INTERIOR_DEPTH_STEP * depth)
+    })
+}
+
+/// 👁️ Whether the view of `map` sees past a point at depth `point_depth` projected to `(x, y)`: the pixel and its
+/// neighbours two away all measure farther, so an edge the projection merely grazes does not count.
+fn sees_through(map: &DepthMap, x: u32, y: u32, point_depth: f64, margin: f64) -> bool {
+    [(0, 0), (-2, 0), (2, 0), (0, -2), (0, 2)].iter().all(|&(dx, dy)| {
+        let (Some(column), Some(row)) = (x.checked_add_signed(dx), y.checked_add_signed(dy)) else { return true };
+        map.get(column, row).is_none_or(|depth| f64::from(depth) - point_depth > margin * f64::from(depth))
+    })
+}
+
+/// 🧩️ Fuses per-view depth maps into one [`PointCloud`] in one call: [`FusionPreparation`] run to its end without a
+/// point maximum.
 pub fn fuse_depth_maps(views: &[(remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], depth_maps: &[DepthMap], cfg: &FusionConfig) -> PointCloud {
-    let to_worlds: Vec<semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Se3> = views.iter().map(|(pose, _)| pose.0.inverse()).collect();
-    let cos_thresh = cfg.max_normal_angle_deg.to_radians().cos();
-    let mut positions = Vec::new();
-    let mut normals = Vec::new();
-    let mut confidence = Vec::new();
-
-    for (vi, (pose, intr)) in views.iter().enumerate() {
-        let Some(dm) = depth_maps.get(vi) else { continue };
-        let _ = pose;
-        for y in 0..dm.height {
-            for x in 0..dm.width {
-                let Some(d) = dm.get(x, y) else { continue };
-                let idx = depthmap_index(dm.width, x, y);
-                let n0 = world_normal(&to_worlds[vi], unpack_normal(dm.normal[idx]));
-                let ray = intr.unproject_ray([f64::from(x), f64::from(y)]);
-                let point_cam = [ray[0] * f64::from(d), ray[1] * f64::from(d), ray[2] * f64::from(d)];
-                let point_world = to_worlds[vi].act(point_cam);
-
-                let mut agree_positions = vec![point_world];
-                for (vj, (pose2, intr2)) in views.iter().enumerate() {
-                    if vj == vi {
-                        continue;
-                    }
-                    let Some(dm2) = depth_maps.get(vj) else { continue };
-                    let point_cam2 = pose2.0.act(point_world);
-                    let Some(px2) = intr2.project(point_cam2) else { continue };
-                    let (ox, oy) = (px2[0].round(), px2[1].round());
-                    if ox < 0.0 || oy < 0.0 || ox as u32 >= dm2.width || oy as u32 >= dm2.height {
-                        continue;
-                    }
-                    let Some(d2) = dm2.get(ox as u32, oy as u32) else { continue };
-                    let rel_diff = (point_cam2[2] - f64::from(d2)).abs() / f64::from(d2).max(1e-6);
-                    if rel_diff > f64::from(cfg.max_relative_depth_diff) {
-                        continue;
-                    }
-                    let idx2 = depthmap_index(dm2.width, ox as u32, oy as u32);
-                    if !normal_angle_ok(n0, world_normal(&to_worlds[vj], unpack_normal(dm2.normal[idx2])), cos_thresh) {
-                        continue;
-                    }
-                    let other_ray = intr2.unproject_ray(px2);
-                    let other_point_cam = [other_ray[0] * f64::from(d2), other_ray[1] * f64::from(d2), other_ray[2] * f64::from(d2)];
-                    agree_positions.push(to_worlds[vj].act(other_point_cam));
-                }
-
-                if agree_positions.len() >= cfg.min_consistent_views {
-                    let mut avg = [0.0; 3];
-                    for p in &agree_positions {
-                        for (a, v) in avg.iter_mut().zip(p.iter()) {
-                            *a += v;
-                        }
-                    }
-                    let inv = 1.0 / agree_positions.len() as f64;
-                    for a in avg.iter_mut() {
-                        *a *= inv;
-                    }
-                    positions.push(avg);
-                    normals.push(n0);
-                    confidence.push(unpack_confidence(dm.confidence[idx]));
-                }
-            }
-        }
-    }
-    PointCloud { positions, normals, colors: Vec::new(), confidence, classification: Vec::new() }
+    let mut preparation = FusionPreparation::new(0, usize::MAX);
+    while !preparation.advance(views, depth_maps, cfg, usize::MAX) {}
+    preparation.finish().unwrap_or_default()
 }
 
 /// 🧩️ Per-pixel fusion checkpoint. A source pixel and each cross-view consistency comparison are
@@ -118,11 +96,16 @@ pub struct FusionPreparation {
     pub(super) point_world: Option<[f64; 3]>,
     agreeing_sum: [f64; 3],
     pub(super) agreeing_count: usize,
+    /// 🗳️ Further views agreeing tightly with the active pixel.
+    tight_count: usize,
+    /// 👁️ Views that see through the active pixel's point.
+    violations: usize,
+    /// 🏝️ Whether the active pixel has a surface around it in its own map.
+    interior: bool,
     source_normal: [f32; 3],
     source_confidence: f32,
     pub(super) output: PointCloud,
-    /// ✅️ Per view, one bit per pixel: set when that pixel's point reached `min_consistent_views`
-    /// agreeing views. Every pixel is judged whatever the output cap, so a TSDF integration can keep
+    /// ✅️ Per view, one bit per pixel: set when that pixel's evidence keeps its point (see [`supported`]). Every pixel is judged whatever the output cap, so a TSDF integration can keep
     /// exactly the multi-view-consistent depths (see [`TsdfIntegrationPreparation::advance_masked`]).
     consistent: Vec<Vec<u64>>,
     /// 🪢️ Every `stride`-th consistent pixel enters the cloud; it doubles whenever the cloud is full, so a thinned cloud
@@ -148,6 +131,9 @@ impl FusionPreparation {
             point_world: None,
             agreeing_sum: [0.0; 3],
             agreeing_count: 0,
+            tight_count: 0,
+            violations: 0,
+            interior: false,
             source_normal: [0.0; 3],
             source_confidence: 0.0,
             output: PointCloud { positions: Vec::with_capacity(capacity), normals: Vec::with_capacity(capacity), confidence: Vec::with_capacity(capacity), ..PointCloud::default() },
@@ -157,7 +143,7 @@ impl FusionPreparation {
     }
 
     pub(super) fn finish_pixel(&mut self, minimum: usize) {
-        let consistent = self.agreeing_count >= minimum;
+        let consistent = supported(minimum, self.agreeing_count.saturating_sub(1), self.tight_count, self.violations, self.interior);
         if consistent {
             self.mark_consistent();
             self.accepted += 1;
@@ -233,6 +219,9 @@ impl FusionPreparation {
                 self.point_world = Some(world);
                 self.agreeing_sum = world;
                 self.agreeing_count = 1;
+                self.tight_count = 0;
+                self.violations = 0;
+                self.interior = inside_surface(source, x, y, depth);
                 self.source_normal = world_normal(&views[self.view].0 .0.inverse(), unpack_normal(source.normal[self.pixel]));
                 self.source_confidence = unpack_confidence(source.confidence[self.pixel]);
                 self.comparison = 0;
@@ -259,8 +248,13 @@ impl FusionPreparation {
                 continue;
             }
             let Some(depth) = compared_map.get(ox as u32, oy as u32) else { continue };
+            let loose = f64::from(cfg.max_relative_depth_diff);
             let relative_difference = (camera_point[2] - f64::from(depth)).abs() / f64::from(depth).max(1e-6);
-            if relative_difference > f64::from(cfg.max_relative_depth_diff) {
+            if relative_difference > loose {
+                let confident = unpack_confidence(compared_map.confidence[depthmap_index(compared_map.width, ox as u32, oy as u32)]) >= TIGHT_CONFIDENCE;
+                if confident && camera_point[2] > 0.0 && sees_through(compared_map, ox as u32, oy as u32, camera_point[2], SEE_THROUGH_DEPTH_DIFFS * loose) {
+                    self.violations += 1;
+                }
                 continue;
             }
             let compared_index = depthmap_index(compared_map.width, ox as u32, oy as u32);
@@ -274,6 +268,13 @@ impl FusionPreparation {
                 *sum += coordinate;
             }
             self.agreeing_count += 1;
+            let confident = self.source_confidence >= TIGHT_CONFIDENCE && unpack_confidence(compared_map.confidence[compared_index]) >= TIGHT_CONFIDENCE;
+            if confident && relative_difference <= TIGHT_DEPTH_SHARE * loose {
+                let back = views[self.view].1.project(views[self.view].0 .0.act(agreeing_world));
+                if back.is_some_and(|back| (back[0] - f64::from(x)).hypot(back[1] - f64::from(y)) <= TIGHT_REPROJECTION_PX) {
+                    self.tight_count += 1;
+                }
+            }
         }
         if self.view >= views.len().min(depth_maps.len()) {
             self.complete = true;
@@ -403,7 +404,7 @@ impl TsdfVolume {
 
     /// 🎯️ One view's observation of one voxel: the voxel centre is projected into the depth map and
     /// its depth-axis distance in front of the measured surface, clamped to the truncation, enters the
-    /// running weighted average. A voxel far in front is carved as free space; one more than a
+    /// running average, weighted by the depth's confidence and grazing angle. A voxel far in front is carved as free space; one more than a
     /// truncation behind the surface is not observed. Behind the surface the weight falls off towards
     /// the truncation, so one view's hidden side does not overrule the views that look at it.
     fn observe_voxel(&mut self, block_coord: [i32; 3], index: usize, depth: &DepthMap, mask: Option<&[u64]>, camera: &(remodeling_camera::CameraPose, remodeling_camera::Intrinsics), weight_by_grazing_angle: bool) {
@@ -424,12 +425,14 @@ impl TsdfVolume {
         }
         let mut weight = 1.0;
         if weight_by_grazing_angle {
+            let confidence = f64::from(unpack_confidence(depth.confidence[nearest])).max(0.05);
             let normal = to_f64_3(unpack_normal(depth.normal[nearest]));
             let ray = camera.1.unproject_ray(pixel);
             let lengths = (normal.iter().map(|c| c * c).sum::<f64>() * ray.iter().map(|c| c * c).sum::<f64>()).sqrt();
             if lengths > 1e-6 {
                 weight = ((normal[0] * ray[0] + normal[1] * ray[1] + normal[2] * ray[2]) / lengths).abs().max(0.05);
             }
+            weight *= confidence;
         }
         if signed < -self.voxel_size && self.truncation > self.voxel_size {
             weight *= (self.truncation + signed) / (self.truncation - self.voxel_size);

@@ -28,7 +28,7 @@ pub fn render(kinds: &Kinds, windows: &TreeWindows<'_>, locale: Locale) -> UiAss
         .window_section(windows, "trinity-catalogue.nodes", Some(ui_label(Message::NodeKinds.text(locale))?), true, &kinds.nodes, node_row)?
         .window_section(windows, "trinity-catalogue.edges", Some(ui_label(Message::EdgeKinds.text(locale))?), true, &kinds.edges, edge_row)?
         .window_section(windows, "trinity-catalogue.examples", Some(ui_label(Message::Examples.text(locale))?), true, &examples, |example| {
-            tree_item_with_action(format!("trinity-catalogue.example.{}", example.id), ui_label(example.label.resolve(semio_ui_locale::Terminology::default(), locale))?, None, rewriting_action("setActiveExample", Some(ui_args([("exampleId", example.id)])?))?)
+            tree_item_with_action(format!("trinity-catalogue.example.{}", example.id), ui_label(example.label.resolve(semio_ui_locale::Terminology::Native, locale))?, None, rewriting_action("setActiveExample", Some(ui_args([("exampleId", example.id)])?))?)
         })?
         .selected([])?
         .build()

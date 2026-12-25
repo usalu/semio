@@ -6,7 +6,7 @@ import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceH
 import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { worldFaceOrientationMaterialV1 } from "../../🎨️mesh-render/🧭️face-orientation/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
-import { worldShadingOpacityV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
+import { worldShadingOpacityV1, worldShadingShowsHiddenEdgesV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
 import { WORLD_INSTANCE_UNIT_SCALE, worldInstancePosition } from "../🧊️instance-node/🟦️.tsx";
 import { type createWorldInstanceChromeStore } from "../🪟️instance-chrome-store/🟦️.ts";
 import { advanceWorldBatchFill, createWorldBatchStatusStore, WORLD_INSTANCE_BATCH_SLICE_MS, worldBatchCapacity, worldBatchStatusText, worldOutlineAllowance, writeWorldInstanceMatrix, writeWorldInstanceOutline, type WorldBatchStatus, type WorldInstanceBatch } from "../🧩️instance-batches/🟦️.ts";
@@ -57,7 +57,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
   const authored = !oriented && factor === 1 && visuals.appearance && !visuals.appearance.closed ? visuals.appearance.materials : null;
   const opacity = (batch.disabled ? palette.disabled.opacity : 1) * factor;
   const mesh = useMemo(() => {
-    const material = authored ?? (oriented ? worldFaceOrientationMaterialV1() : new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }));
+    const material = authored ?? (oriented ? worldFaceOrientationMaterialV1() : new MeshStandardMaterial({ color: "#ffffff", vertexColors, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, flatShading: batch.flatShading, metalness: 0, roughness: 1, transparent: opacity < 1, opacity, depthWrite: factor === 1 }));
     const next = new InstancedMesh(geometry, material, capacity);
     next.count = 0;
     next.frustumCulled = false;
@@ -75,12 +75,12 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
     buffer.setAttribute("position", new BufferAttribute(new Float32Array(outlined * source.length), 3));
     buffer.setDrawRange(0, 0);
     buffer.boundingBox = new Box3();
-    const next = new LineSegments(buffer, new LineBasicMaterial({ depthTest: false }));
+    const next = new LineSegments(buffer, new LineBasicMaterial({ depthTest: !worldShadingShowsHiddenEdgesV1(shading) }));
     next.frustumCulled = false;
     next.renderOrder = 2;
     next.raycast = () => {};
     return next;
-  }, [outlined, source]);
+  }, [outlined, shading, source]);
   useEffect(() => () => {
     lines?.geometry.dispose();
     (lines?.material as LineBasicMaterial | undefined)?.dispose();

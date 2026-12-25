@@ -1,0 +1,693 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs	2026-12-24 15:55:49
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs	2026-12-24 15:55:49
+@@ -71,7 +71,7 @@
+ fn import_invalid()->ValueError{ValueError::invariant("Raster original reserved import lost its required media or candidate")}
+ impl RasterImportDraft{
+  fn decode_step(&mut self,source:Option<&mut String>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+-  if !self.png.started(){if let Some(bytes)=self.ingress.bytes.as_deref(){base64_ingress::image_storage::admit_header(bytes)?;}}
++  if !self.png.started(){self.png.admit_header(self.ingress.bytes.as_deref())?;}
+   if self.ingress.failure.is_some(){let source=&mut self.ingress.failure;self.codec_failure.capture_original(cx,||base64_ingress::CodecFailure::Base64(source.take().unwrap()))?;return Ok(())}
+   if self.png.failure.is_some(){let source=&mut self.png.failure;self.codec_failure.capture_original(cx,||base64_ingress::CodecFailure::Png(source.take().unwrap()))?;return Ok(())}
+   if self.codec_failure.pending(){if let Some(failure)=semio_framework_job::admit_original_domain_failure(&mut self.codec_failure,cx)?{return Err(failure)}return Ok(())}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 15:46:19
+@@ -0,0 +1,63 @@
++/** 📏️ Whether a picture may be decoded, judged from its header: the TypeScript twin of the guest's admission. */
++
++export const MARGIN_BYTES = 80 * 1024 * 1024;
++export const MAXIMUM_SIDE = 16_384;
++export const MAXIMUM_PIXELS = 67_108_864;
++export const TILE_SIDE = 128;
++
++/** 🪪️ What a PNG or JPEG header states about the memory its decode holds. */
++export interface PictureHeader {
++  width: number;
++  height: number;
++  componentBlocks: number[];
++}
++
++/** 🚧️ Why a picture is not decoded. */
++export type Refusal = { kind: "format"; width: number; height: number } | { kind: "memory"; width: number; height: number; needed: number };
++
++/** 🔎️ Reads the header of a PNG or JPEG file; `null` for another format or a file that states no size. */
++export function pictureHeader(bytes: Uint8Array): PictureHeader | null {
++  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
++  if ([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((value, at) => bytes[at] === value) && String.fromCharCode(...bytes.subarray(12, 16)) === "IHDR") {
++    return bytes.length >= 24 ? { width: view.getUint32(16), height: view.getUint32(20), componentBlocks: [] } : null;
++  }
++  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
++  for (let at = 2; bytes[at] === 0xff; ) {
++    const marker = bytes[at + 1];
++    if (marker === undefined || marker === 0xd9 || marker === 0xda) return null;
++    if (marker === 0xff) at += 1;
++    else if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) at += 2;
++    else if (marker >= 0xc0 && marker <= 0xc2) return jpegFrame(bytes.subarray(at + 4));
++    else if (at + 4 <= bytes.length) at += 2 + view.getUint16(at + 2);
++    else return null;
++  }
++  return null;
++}
++
++function jpegFrame(frame: Uint8Array): PictureHeader | null {
++  const count = frame[5] ?? 0;
++  if ((count !== 1 && count !== 3) || frame.length < 8 + 3 * (count - 1)) return null;
++  const height = frame[1]! * 256 + frame[2]!;
++  const width = frame[3]! * 256 + frame[4]!;
++  const sampling = Array.from({ length: count }, (_, index) => [frame[7 + 3 * index]! >> 4, frame[7 + 3 * index]! & 15] as const);
++  if (sampling.some(([across, down]) => across < 1 || across > 4 || down < 1 || down > 4)) return null;
++  const acrossUnits = Math.ceil(width / (Math.max(...sampling.map(([across]) => across)) * 8));
++  const downUnits = Math.ceil(height / (Math.max(...sampling.map(([, down]) => down)) * 8));
++  return { width, height, componentBlocks: sampling.map(([across, down]) => acrossUnits * across * downUnits * down) };
++}
++
++/** 🧱️ The blocks a decode holds. */
++export function decodeBlocks(header: PictureHeader, rotated: boolean): number[] {
++  const pixels = header.width * header.height * 4;
++  const across = rotated ? Math.max(header.width, header.height) : header.width;
++  return [...header.componentBlocks.flatMap((count) => [count * 256, count * 64]), pixels, ...(rotated ? [pixels] : []), across * TILE_SIDE * 4];
++}
++
++/** ⚖️ Admits a picture inside the tile format's size whose blocks and margin `hold` can reserve together. */
++export function admit(header: PictureHeader, rotated: boolean, hold: (blocks: number[]) => boolean): Refusal | null {
++  const { width, height } = header;
++  if (width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || width * height > MAXIMUM_PIXELS) return { kind: "format", width, height };
++  const blocks = decodeBlocks(header, rotated);
++  const needed = blocks.reduce((sum, bytes) => sum + bytes, 0);
++  return hold([...blocks, MARGIN_BYTES]) ? null : { kind: "memory", width, height, needed };
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 15:55:49
+@@ -0,0 +1,120 @@
++//! 📏️ Whether a picture may be decoded here, judged from its header before any pixel is allocated: every block the
++//! decode holds is reserved at once beside a margin and given back, so the answer is what is really free.
++
++use semio_framework_diagnostic::{Fault, FaultOrigin};
++use semio_framework_pixels_tiles::{MAXIMUM_PIXELS, MAXIMUM_SIDE, TILE_SIDE};
++
++/// 🧷️ Memory that has to stay free beside a decode.
++pub const MARGIN_BYTES: u64 = 80 << 20;
++
++/// 🪪️ What a PNG or JPEG header states about the memory its decode holds; a PNG keeps no component blocks.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PictureHeader {
++    pub width: u32,
++    pub height: u32,
++    pub component_blocks: Vec<u64>,
++}
++
++/// 🚧️ Why a picture is not decoded.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Refusal {
++    Format { width: u32, height: u32 },
++    Memory { width: u32, height: u32, needed: u64 },
++}
++
++impl Refusal {
++    /// 🗣️ The fault whose notice names the picture's size.
++    pub fn fault(self) -> Fault {
++        let (code, width, height) = match self {
++            Self::Format { width, height } => ("raster.import.format-limit", width, height),
++            Self::Memory { width, height, .. } => ("raster.import.memory", width, height),
++        };
++        let fault = Fault::new(FaultOrigin::App, code, format!("{width} × {height}")).with_param("width", width.to_string()).with_param("height", height.to_string());
++        match self {
++            Self::Memory { needed, .. } => fault.with_param("needed", needed.div_ceil(1_000_000).to_string()),
++            Self::Format { .. } => fault,
++        }
++    }
++}
++
++/// 🔎️ Reads the header of a PNG or JPEG file; `None` for another format or a file that states no size.
++pub fn picture_header(bytes: &[u8]) -> Option<PictureHeader> {
++    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.get(12..16) == Some(b"IHDR".as_slice()) {
++        let side = |at: usize| bytes.get(at..at + 4).and_then(|four| four.try_into().ok()).map(u32::from_be_bytes);
++        return Some(PictureHeader { width: side(16)?, height: side(20)?, component_blocks: Vec::new() });
++    }
++    if !bytes.starts_with(&[0xff, 0xd8]) {
++        return None;
++    }
++    let mut at = 2usize;
++    loop {
++        if *bytes.get(at)? != 0xff {
++            return None;
++        }
++        match *bytes.get(at + 1)? {
++            0xff => at += 1,
++            0x01 | 0xd0..=0xd8 => at += 2,
++            0xd9 | 0xda => return None,
++            0xc0..=0xc2 => return jpeg_frame(bytes.get(at + 4..)?),
++            _ => at += 2 + usize::from(u16::from_be_bytes([*bytes.get(at + 2)?, *bytes.get(at + 3)?])),
++        }
++    }
++}
++
++fn jpeg_frame(frame: &[u8]) -> Option<PictureHeader> {
++    let height = u32::from(u16::from_be_bytes([*frame.get(1)?, *frame.get(2)?]));
++    let width = u32::from(u16::from_be_bytes([*frame.get(3)?, *frame.get(4)?]));
++    let count = usize::from(*frame.get(5)?);
++    if !matches!(count, 1 | 3) {
++        return None;
++    }
++    let sampling = (0..count).map(|index| frame.get(7 + 3 * index).map(|both| (u64::from(both >> 4), u64::from(both & 15)))).collect::<Option<Vec<_>>>()?;
++    if sampling.iter().any(|&(across, down)| !(1..=4).contains(&across) || !(1..=4).contains(&down)) {
++        return None;
++    }
++    let across_units = u64::from(width).div_ceil(sampling.iter().map(|&(across, _)| across).max()? * 8);
++    let down_units = u64::from(height).div_ceil(sampling.iter().map(|&(_, down)| down).max()? * 8);
++    Some(PictureHeader { width, height, component_blocks: sampling.iter().map(|&(across, down)| across_units * across * down_units * down).collect() })
++}
++
++/// 🧱️ The blocks a decode holds: four bytes per coefficient and one per sample of every JPEG block, the decoded
++/// picture, its upright copy when the file is rotated, and one tile row on the way to the store.
++pub fn decode_blocks(header: &PictureHeader, rotated: bool) -> Vec<u64> {
++    let pixels = u64::from(header.width) * u64::from(header.height) * 4;
++    let across = if rotated { header.width.max(header.height) } else { header.width };
++    let mut blocks = header.component_blocks.iter().flat_map(|&count| [count * 256, count * 64]).collect::<Vec<_>>();
++    blocks.push(pixels);
++    if rotated {
++        blocks.push(pixels);
++    }
++    blocks.push(u64::from(across) * u64::from(TILE_SIDE) * 4);
++    blocks
++}
++
++/// ⚖️ Admits a picture inside the tile format's size whose blocks and margin `hold` can reserve together.
++pub fn admit(header: &PictureHeader, rotated: bool, hold: impl FnOnce(&[u64]) -> bool) -> Result<(), Refusal> {
++    let (width, height) = (header.width, header.height);
++    if width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
++        return Err(Refusal::Format { width, height });
++    }
++    let mut blocks = decode_blocks(header, rotated);
++    let needed = blocks.iter().sum();
++    blocks.push(MARGIN_BYTES);
++    if hold(&blocks) { Ok(()) } else { Err(Refusal::Memory { width, height, needed }) }
++}
++
++/// 🤲️ Reserves every block at once and gives all of them back.
++pub fn hold(blocks: &[u64]) -> bool {
++    let mut held = Vec::with_capacity(blocks.len());
++    blocks.iter().all(|&bytes| {
++        let mut block = Vec::<u8>::new();
++        let reserved = usize::try_from(bytes).is_ok_and(|bytes| block.try_reserve_exact(bytes).is_ok());
++        core::hint::black_box(block.as_ptr());
++        held.push(block);
++        reserved
++    })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	2026-12-24 15:46:20
+@@ -0,0 +1,32 @@
++import { describe, expect, test } from "bun:test";
++import sharp from "sharp";
++import { MARGIN_BYTES, admit, pictureHeader, type PictureHeader } from "../🟦️.ts";
++import law from "./fixture.json";
++
++const within = (free: number) => (blocks: number[]) => blocks.reduce((sum, bytes) => sum + bytes, 0) <= free;
++const header = ({ width, height, componentBlocks }: PictureHeader): PictureHeader => ({ width, height, componentBlocks });
++
++describe("decode admission", () => {
++  test("headers state their size and blocks", () => {
++    for (const row of law.headers) expect(pictureHeader(new Uint8Array(Buffer.from(row.hex, "hex"))), row.name).toEqual(header(row));
++  });
++  test("an encoder's files are read as sharp reads them", async () => {
++    for (const chromaSubsampling of ["4:2:0", "4:4:4"] as const) {
++      const file = await sharp({ create: { width: 113, height: 57, channels: 3, background: { r: 1, g: 2, b: 3 } } }).jpeg({ chromaSubsampling }).toBuffer();
++      const read = pictureHeader(new Uint8Array(file))!;
++      const seen = await sharp(file).metadata();
++      expect([read.width, read.height, read.componentBlocks.length]).toEqual([seen.width!, seen.height!, seen.channels!]);
++    }
++  });
++  test("a picture just fits and just does not", () => {
++    expect(law.marginBytes).toBe(MARGIN_BYTES);
++    for (const row of law.pictures) {
++      expect(admit(header(row), row.rotated, within(row.neededBytes + MARGIN_BYTES)), row.name).toBeNull();
++      expect(admit(header(row), row.rotated, within(row.neededBytes + MARGIN_BYTES - 1)), row.name).toEqual({ kind: "memory", width: row.width, height: row.height, needed: row.neededBytes });
++      expect(admit(header(row), row.rotated, within(law.freeBytes)) === null, row.name).toBe(row.admittedInFreeBytes);
++    }
++  });
++  test("the format limit is told before memory is asked", () => {
++    for (const row of law.format) expect(admit({ width: row.width, height: row.height, componentBlocks: [] }, false, () => true)?.kind === "format").toBe(row.refused);
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 15:46:20
+@@ -0,0 +1,142 @@
++{
++ "marginBytes": 83886080,
++ "freeBytes": 440401920,
++ "headers": [
++  {
++   "name": "jpeg 4:2:0",
++   "hex": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffdb0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828ffc00011080017002903012200021101031101",
++   "width": 41,
++   "height": 23,
++   "componentBlocks": [
++    24,
++    6,
++    6
++   ]
++  },
++  {
++   "name": "jpeg 4:4:4 progressive",
++   "hex": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffdb0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828ffc20011080017002903011100021101031101",
++   "width": 41,
++   "height": 23,
++   "componentBlocks": [
++    18,
++    18,
++    18
++   ]
++  },
++  {
++   "name": "jpeg grey",
++   "hex": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffc0000b080017002901011100",
++   "width": 41,
++   "height": 23,
++   "componentBlocks": [
++    18
++   ]
++  },
++  {
++   "name": "png",
++   "hex": "89504e470d0a1a0a0000000d49484452000000290000001708020000001972f17c",
++   "width": 41,
++   "height": 23,
++   "componentBlocks": []
++  }
++ ],
++ "pictures": [
++  {
++   "name": "24 MP 4:2:0",
++   "width": 6000,
++   "height": 4000,
++   "componentBlocks": [
++    375000,
++    93750,
++    93750
++   ],
++   "rotated": false,
++   "neededBytes": 279072000,
++   "admittedInFreeBytes": true
++  },
++  {
++   "name": "24 MP 4:2:0 rotated",
++   "width": 6000,
++   "height": 4000,
++   "componentBlocks": [
++    375000,
++    93750,
++    93750
++   ],
++   "rotated": true,
++   "neededBytes": 375072000,
++   "admittedInFreeBytes": false
++  },
++  {
++   "name": "24 MP 4:4:4",
++   "width": 6000,
++   "height": 4000,
++   "componentBlocks": [
++    375000,
++    375000,
++    375000
++   ],
++   "rotated": false,
++   "neededBytes": 459072000,
++   "admittedInFreeBytes": false
++  },
++  {
++   "name": "24 MP 4:4:4 rotated",
++   "width": 6000,
++   "height": 4000,
++   "componentBlocks": [
++    375000,
++    375000,
++    375000
++   ],
++   "rotated": true,
++   "neededBytes": 555072000,
++   "admittedInFreeBytes": false
++  },
++  {
++   "name": "50 MP 4:2:0",
++   "width": 8688,
++   "height": 5792,
++   "componentBlocks": [
++    786264,
++    196566,
++    196566
++   ],
++   "rotated": false,
++   "neededBytes": 583138560,
++   "admittedInFreeBytes": false
++  },
++  {
++   "name": "50 MP png",
++   "width": 8688,
++   "height": 5792,
++   "componentBlocks": [],
++   "rotated": false,
++   "neededBytes": 205731840,
++   "admittedInFreeBytes": true
++  }
++ ],
++ "format": [
++  {
++   "width": 8192,
++   "height": 8192,
++   "refused": false
++  },
++  {
++   "width": 8193,
++   "height": 8192,
++   "refused": true
++  },
++  {
++   "width": 16384,
++   "height": 1,
++   "refused": false
++  },
++  {
++   "width": 16385,
++   "height": 1,
++   "refused": true
++  }
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	2026-12-24 15:46:19
+@@ -0,0 +1,50 @@
++use super::*;
++
++fn law() -> serde_json::Value {
++    serde_json::from_str(include_str!("fixture.json")).unwrap()
++}
++
++fn header(row: &serde_json::Value) -> PictureHeader {
++    PictureHeader {
++        width: row["width"].as_u64().unwrap() as u32,
++        height: row["height"].as_u64().unwrap() as u32,
++        component_blocks: row["componentBlocks"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()).collect(),
++    }
++}
++
++#[test]
++fn headers_state_their_size_and_blocks() {
++    for row in law()["headers"].as_array().unwrap() {
++        let hex = row["hex"].as_str().unwrap();
++        let bytes: Vec<u8> = (0..hex.len() / 2).map(|at| u8::from_str_radix(&hex[2 * at..2 * at + 2], 16).unwrap()).collect();
++        assert_eq!(picture_header(&bytes), Some(header(row)), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn a_picture_just_fits_and_just_does_not() {
++    let law = law();
++    assert_eq!(law["marginBytes"].as_u64(), Some(MARGIN_BYTES));
++    for row in law["pictures"].as_array().unwrap() {
++        let (header, rotated, needed) = (header(row), row["rotated"].as_bool().unwrap(), row["neededBytes"].as_u64().unwrap());
++        let within = |free: u64| move |blocks: &[u64]| blocks.iter().sum::<u64>() <= free;
++        assert_eq!(admit(&header, rotated, within(needed + MARGIN_BYTES)), Ok(()), "{}", row["name"]);
++        assert_eq!(admit(&header, rotated, within(needed + MARGIN_BYTES - 1)), Err(Refusal::Memory { width: header.width, height: header.height, needed }), "{}", row["name"]);
++        assert_eq!(admit(&header, rotated, within(law["freeBytes"].as_u64().unwrap())).is_ok(), row["admittedInFreeBytes"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn the_format_limit_is_told_before_memory_is_asked() {
++    for row in law()["format"].as_array().unwrap() {
++        let header = PictureHeader { width: row["width"].as_u64().unwrap() as u32, height: row["height"].as_u64().unwrap() as u32, component_blocks: Vec::new() };
++        let refused = matches!(admit(&header, false, |_| true), Err(Refusal::Format { .. }));
++        assert_eq!(refused, row["refused"].as_bool().unwrap());
++    }
++}
++
++#[test]
++fn holding_reserves_real_blocks() {
++    assert!(hold(&[1024, 4096]));
++    assert!(!hold(&[1024, u64::MAX]));
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:49
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-framework-pixels-colour = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-io-base64 = { workspace = true }
+@@ -32,7 +33,6 @@
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ 
+ [dev-dependencies]
+-semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+ semio-s-artifact-raster-raster-io = { workspace = true, features = ["testkit"] }
+ serde_json = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:55:49
+@@ -7,6 +7,8 @@
+ 
+ #[path = "📏️image-storage/🦀️.rs"]
+ pub mod image_storage;
++#[path = "📏️admission/🦀️.rs"]
++pub mod admission;
+ #[path = "🎨️colour/🦀️.rs"]
+ mod colour;
+ 
+@@ -290,12 +292,22 @@
+ pub struct PngIngress{
+  pub construction:OriginalConstructionAdmission,
+  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
+- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,pub header:AssetMetadata,
++ jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,admitted:bool,pub header:AssetMetadata,
+ }
+ impl PngIngress{
+  pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
+  /// 🏷️ The stored form of what the file of `image` stated, taken once.
+  pub fn described(&mut self,image:&SemioImageSnapshot)->Option<String>{let mut header=std::mem::take(&mut self.header);header.add_text(image.metadata.iter().map(|entry|(entry.key.clone(),entry.value.clone())));header.line()}
++ /// 📏️ Judges a PNG or JPEG from its header before a decoder exists; an admitted picture may reach the tile format's size.
++ pub fn admit_header(&mut self,bytes:Option<&[u8]>)->Result<(),semio_framework_diagnostic::Fault>{
++  if self.admitted||self.started(){return Ok(())}
++  let Some(bytes)=bytes else{return Ok(())};
++  let Some(header)=admission::picture_header(bytes) else{return image_storage::admit_header(bytes)};
++  admission::admit(&header,encoded_orientation(bytes)!=Orientation::NoTransforms,admission::hold).map_err(admission::Refusal::fault)?;
++  self.admitted=true;
++  Ok(())
++ }
++ fn pixel_limit(&self)->usize{if self.admitted{semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize}else{MAX_IMAGE_PIXELS}}
+  fn foreign(&self)->bool{self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
+  pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
+  /// 📏️ RGBA8 bytes of the picture being decoded; `0` until its header is read.
+@@ -309,8 +321,9 @@
+   if self.job.is_none(){
+    if bytes.is_none(){return Err(ValueError::invariant("Raster PNG bytes are absent").into())}
+    let copy=size_of::<PngDecodeJob>()+size_of::<PngDecodeInput>();
++   let max_pixels=self.pixel_limit();
+    admit_original_construction_settled(cx,&mut self.construction,&mut self.job,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+-    let input=PngDecodeInput{data:bytes.take().unwrap(),max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES,max_chunks:65536};
++    let input=PngDecodeInput{data:bytes.take().unwrap(),max_pixels,max_bytes:MAXIMUM_ENCODED_BYTES,max_chunks:65536};
+     let result=match PngDecodeJob::new(input){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:2*size_of::<Option<Vec<u8>>>()+size_of::<PngDecodeInput>(),..Default::default()}))}};
+     RetainedWorkOutcome{result,work:1}
+    })?;
+@@ -389,9 +402,10 @@
+   let source=bytes.as_deref().ok_or_else(||ValueError::invariant("Raster image bytes are absent"))?;
+   if source.starts_with(&[255,216,255]){
+    let copy=size_of::<JpegDecodeJob>()+size_of::<JpegDecodeInput>();
++   let max_pixels=self.pixel_limit();
+    admit_original_construction_settled(cx,&mut self.construction,&mut self.jpeg,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+     let data=bytes.take().unwrap();self.orientation=encoded_orientation(&data);
+-    let result=match JpegDecodeJob::new(JpegDecodeInput{data,max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES,max_segments:65536,max_working_bytes:536870912}){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=jpeg_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<JpegDecodeInput>(),..Default::default()}))}};
++    let result=match JpegDecodeJob::new(JpegDecodeInput{data,max_pixels,max_bytes:MAXIMUM_ENCODED_BYTES,max_segments:65536,max_working_bytes:536870912}){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=jpeg_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<JpegDecodeInput>(),..Default::default()}))}};
+     RetainedWorkOutcome{result,work:1}
+    })?;return Ok(())
+   }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json	2026-12-24 15:45:30
+@@ -1 +1 @@
+-{"schema":"raster.mounted-pixel-policy.v1","maximumPixels":16777216,"rgbaBytesPerPixel":4,"preparation":{"maximumItems":1024,"maximumCopyBytes":1048576},"maintenance":{"maximumItems":4096,"maximumCopyBytes":1048576},"close":{"maximumItems":64,"maximumCopyBytes":1048576},"maximumCapacityBytes":67108864,"maximumReleaseBytes":67108864,"maximumDepth":4096,"sourceAllocationInitializesPixels":false,"maximumInitializationBytes":32768,"widths":[{"pointerBytes":4,"imageHeaderBytes":20},{"pointerBytes":8,"imageHeaderBytes":32}],"phases":[{"kind":"flood-masks","bytesPerPixel":2,"arcHeaders":1},{"kind":"flood-queue","bytesPerPixel":4,"arcHeaders":0},{"kind":"rgba-output","bytesPerPixel":4,"arcHeaders":0}],"callerIntersections":[{"callerCapacity":1048576,"callerRelease":1048576,"expectedCapacity":1048576,"expectedRelease":1048576},{"callerCapacity":134217728,"callerRelease":134217728,"expectedCapacity":67108864,"expectedRelease":67108864}]}
++{"schema":"raster.mounted-pixel-policy.v1","maximumPixels":67108864,"rgbaBytesPerPixel":4,"preparation":{"maximumItems":1024,"maximumCopyBytes":1048576},"maintenance":{"maximumItems":4096,"maximumCopyBytes":1048576},"close":{"maximumItems":64,"maximumCopyBytes":1048576},"maximumCapacityBytes":268435456,"maximumReleaseBytes":268435456,"maximumDepth":4096,"sourceAllocationInitializesPixels":false,"maximumInitializationBytes":32768,"widths":[{"pointerBytes":4,"imageHeaderBytes":20},{"pointerBytes":8,"imageHeaderBytes":32}],"phases":[{"kind":"flood-masks","bytesPerPixel":2,"arcHeaders":1},{"kind":"flood-queue","bytesPerPixel":4,"arcHeaders":0},{"kind":"rgba-output","bytesPerPixel":4,"arcHeaders":0}],"callerIntersections":[{"callerCapacity":1048576,"callerRelease":1048576,"expectedCapacity":1048576,"expectedRelease":1048576},{"callerCapacity":134217728,"callerRelease":134217728,"expectedCapacity":134217728,"expectedRelease":134217728},{"callerCapacity":536870912,"callerRelease":536870912,"expectedCapacity":268435456,"expectedRelease":268435456}]}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs	2026-12-24 15:45:30
+@@ -3,7 +3,7 @@
+ /// 🖼️ This per-turn policy lends no lifetime stock and never increases the original caller's currencies.
+ pub const fn raster_mounted_owner_policy()->MountedOwnerPolicyV1{
+  let mut policy=MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+- let bytes=semio_framework_pixels::editing::MAX_IMAGE_PIXELS*4;
++ let bytes=semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize*4;
+  policy.preparation.maximum_items=1024;
+  policy.preparation.maximum_copy_bytes=1<<20;
+  policy.preparation.maximum_capacity_bytes=bytes;
+@@ -22,7 +22,7 @@
+   let law:serde_json::Value=serde_json::from_str(include_str!("fixture.json")).unwrap();
+   let policy=raster_mounted_owner_policy();
+   let n=|value:&serde_json::Value,key:&str|value[key].as_u64().unwrap()as usize;
+-  assert_eq!(semio_framework_pixels::editing::MAX_IMAGE_PIXELS,n(&law,"maximumPixels"));
++  assert_eq!(semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize,n(&law,"maximumPixels"));
+   for (grant,bounds) in [(policy.preparation,&law["preparation"]),(policy.maintenance,&law["maintenance"]),(policy.close,&law["close"])]{
+    assert_eq!(grant.maximum_items,n(bounds,"maximumItems"));
+    assert_eq!(grant.maximum_copy_bytes,n(bounds,"maximumCopyBytes"));
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs	2026-12-24 15:45:30
+@@ -4,7 +4,7 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
+-pub const MAX_FILE_BYTES: u32 = 16 * 1024 * 1024;
++pub const MAX_FILE_BYTES: u32 = 64 * 1024 * 1024;
+ const MAX_BASE64_BYTES: usize = (MAX_FILE_BYTES as usize).div_ceil(3) * 4;
+ pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:49
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-framework-pixels-export-scale = { workspace = true }
+ semio-s-artifact-raster-raster-editor-stroke-work = { workspace = true }
+ semio-s-artifact-raster-raster-editor-stroke = { workspace = true }
+@@ -82,7 +83,6 @@
+ semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+-semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
+ semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🦀️.rs	2026-12-24 15:55:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️image-store/🦀️.rs	2026-12-24 15:55:49
+@@ -45,7 +45,7 @@
+ 
+ fn code(error: TileImportError) -> &'static str {
+     match error {
+-        TileImportError::Extent => "raster.import.extent",
++        TileImportError::Extent => "raster.import.tiles-extent",
+         _ => "raster.tiles.invalid-image",
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧱️tile-import/🦀️.rs	2026-12-24 15:45:30
+@@ -3,8 +3,8 @@
+ //! Nothing is handed to the store before the whole picture decoded, the blobs are handed out children first and the root
+ //! last, and the reference is answered only after the last of them is stored. Cancelling is dropping the import.
+ 
+-use semio_framework_pixels::{editing::validate_extent, PngScanlineDecoder, PngScanlineStep, RasterError};
+-use semio_framework_pixels_tiles::{blob_links, image_link, Rect, TileBlobKind, TileError, TileHash, TileLink, TileWriter, TiledImageRef, Turn, TILE_SIDE};
++use semio_framework_pixels::{PngScanlineDecoder, PngScanlineStep, RasterError};
++use semio_framework_pixels_tiles::{blob_links, image_link, Rect, TileBlobKind, TileError, TileHash, TileLink, TileWriter, TiledImageRef, Turn, MAXIMUM_PIXELS, MAXIMUM_SIDE, TILE_SIDE};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// 👣️ Inflater advances of one unit while a PNG row is read.
+@@ -103,7 +103,8 @@
+ }
+ 
+ fn admitted(width: u32, height: u32) -> Result<(), TileImportError> {
+-    validate_extent(width, height).map(|_| ()).map_err(|_| TileImportError::Extent)
++    let stored = width > 0 && height > 0 && width <= MAXIMUM_SIDE && height <= MAXIMUM_SIDE && u64::from(width) * u64::from(height) <= MAXIMUM_PIXELS;
++    stored.then_some(()).ok_or(TileImportError::Extent)
+ }
+ 
+ impl TileImport {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-24 15:45:30
+@@ -238,12 +238,12 @@
+     {
+       "constant": "MAX_FILE_BYTES",
+       "source": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs",
+-      "value": 16777216,
++      "value": 67108864,
+       "codes": [
+         "raster.import.png-file"
+       ],
+-      "en": "16,777,216",
+-      "de": "16.777.216"
++      "en": "67,108,864",
++      "de": "67.108.864"
+     },
+     {
+       "constant": "RASTER_STROKE_MAXIMUM_LEAF_POINTS",
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-24 15:55:49
+@@ -110,8 +110,11 @@
+             ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels only. Switch from painting the mask to the pixels.", "Filter ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+-            ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
++            ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 67,108,864 bytes (64 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 67.108.864 Bytes (64 MiB) wählen.")),
+             ("raster.import.extent", LocalizedLabel::native("This image has more than 16,777,216 pixels (width × height). Scale it down and add it again.", "Dieses Bild hat mehr als 16.777.216 Pixel (Breite × Höhe). Verkleinern und erneut hinzufügen.")),
++            ("raster.import.tiles-extent", LocalizedLabel::native("This image has more than 16,384 pixels on a side or 67,108,864 pixels in all. Scale it down and add it again.", "Dieses Bild hat mehr als 16.384 Pixel je Seite oder 67.108.864 Pixel insgesamt. Verkleinern und erneut hinzufügen.")),
++            ("raster.import.format-limit", LocalizedLabel::native("This picture is {width} × {height}: more than 16,384 pixels on a side or 67,108,864 pixels in all. Your document is unchanged: scale it down and add it again.", "Dieses Bild ist {width} × {height} groß: mehr als 16.384 Pixel je Seite oder 67.108.864 Pixel insgesamt. Das Dokument bleibt unverändert: verkleinern und erneut hinzufügen.")),
++            ("raster.import.memory", LocalizedLabel::native("This picture is {width} × {height} and needs about {needed} MB to open, more than is free here. Your document is unchanged: scale it down, save it as a JPEG with colour subsampling, or reload and add it again.", "Dieses Bild ist {width} × {height} groß und braucht etwa {needed} MB zum Öffnen, mehr als hier frei ist. Das Dokument bleibt unverändert: verkleinern, als JPEG mit Farbunterabtastung speichern oder neu laden und erneut hinzufügen.")),
+             ("raster.import.store", LocalizedLabel::native("The image could not be stored, so nothing was added and your document is unchanged. If the browser storage is full, free space first, then add the image again.", "Das Bild konnte nicht gespeichert werden, deshalb wurde nichts hinzugefügt und das Dokument bleibt unverändert. Ist der Browserspeicher voll, zuerst Platz schaffen und das Bild dann erneut hinzufügen.")),
+             ("raster.import.layered", LocalizedLabel::native("This PSD or OpenRaster file cannot be read. Your document is unchanged: save it again in the program that made it, then choose the file again.", "Diese PSD- oder OpenRaster-Datei kann nicht gelesen werden. Das Dokument bleibt unverändert: die Datei im erzeugenden Programm erneut speichern und dann erneut wählen.")),
+             ("raster.import.layered-gone", LocalizedLabel::native("The file that was read is no longer waiting to be imported. Choose the file again.", "Die gelesene Datei wartet nicht mehr auf den Import. Die Datei erneut wählen.")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:55:49
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-dsl-record = { workspace = true }
+ semio-framework-dsl-record-derive = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️tile-repaint/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️tile-repaint/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️tile-repaint/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️tile-repaint/🦀️.rs	2026-12-24 15:45:30
+@@ -2,7 +2,6 @@
+ //! the target there. Nothing here reads a tile or computes a pixel.
+ 
+ use super::*;
+-use semio_framework_pixels::editing::validate_extent;
+ use semio_s_artifact_raster_raster_model::{asset_from_value, asset_metadata_line, asset_tile_line, asset_value, blank_image, value_child_id, value_key, Intent, LayerImage, RasterWitness, Action, PixelOperation};
+ 
+ /// ⚠️ Why a repaint cannot land: a state-dependent Error (the layer or its image is not there, or does not take this
+@@ -40,7 +39,9 @@
+ /// 🫥️ The value of a `width × height` target that shows no image.
+ pub fn blank_value(width: u32, height: u32, mask: bool) -> Result<LayerImage, Refusal> {
+     let invalid = || Refusal::Fatal("mutation.apply.image-invalid", format!("A {width}×{height} image is outside the pixel budget."));
+-    validate_extent(width, height).map_err(|_| invalid())?;
++    if width == 0 || height == 0 || width > semio_framework_pixels_tiles::MAXIMUM_SIDE || height > semio_framework_pixels_tiles::MAXIMUM_SIDE || u64::from(width) * u64::from(height) > semio_framework_pixels_tiles::MAXIMUM_PIXELS {
++        return Err(invalid());
++    }
+     Ok(LayerImage::Stored(blank_image(width, height, blank_pixel(mask)).map_err(|_| invalid())?.0))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-24 15:45:30
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-pixels/🦀️.rs	2026-12-24 15:45:30
+@@ -191,7 +191,9 @@
+         }
+         None => {
+             let [protocol::StoredReference::Image(image)] = protocol::StoredReference::parse(line).ok_or_else(invalid)?[..] else { return Err(invalid()) };
+-            semio_framework_pixels::editing::validate_extent(image.width, image.height).map_err(|_| invalid())?;
++            if image.width > semio_framework_pixels_tiles::MAXIMUM_SIDE || image.height > semio_framework_pixels_tiles::MAXIMUM_SIDE || u64::from(image.width) * u64::from(image.height) > semio_framework_pixels_tiles::MAXIMUM_PIXELS {
++                return Err(invalid());
++            }
+             LayerImage::Stored(tiled_image(image))
+         }
+     };

@@ -5,6 +5,7 @@
 
 import { type PluginUiRefreshRequest, type PluginUiRefreshResponse, type PluginUiRefreshSectionResponse, type UiRefreshSectionKey } from "@semio-tech/framework";
 import { type BuiltNode } from "@semio-tech/framework";
+import { SemioFaultError } from "@semio-tech/framework";
 import { DEFAULT_UI_DOCUMENT_LIMITS } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { OwnedUiPatchIntake } from "../../📃️UiDocumentStore/📥️intake/🟦️.ts";
 import { type OwnedUiPatchAcknowledgementEntry } from "@semio-tech/framework/actor/shard-client/ui-patch";
@@ -22,6 +23,7 @@ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.t
 import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTargets, uiRefreshSectionUnchanged } from "../🖼️surface-refresh/🟦️.ts";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
 import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
+import { renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
 import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
 import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
 
@@ -243,11 +245,27 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
     if (surface.view !== view) throw new Error("plugin-ui.read-stale");
     return { hash: view.hash, value };
   };
-  const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[]): Promise<PluginUiRefreshResponse> => {
+  const faulted = new Map<string, { readonly view: OwnedUiInstanceSurface["view"] | undefined; readonly reason: string; readonly turn: boolean }>();
+  const failures = new Map<string, number>();
+  const ownedUiRefreshResponse = async (instanceId: number, actorId: string, request: PluginUiRefreshRequest, effects: readonly WireVariant[], turnFault?: { readonly reason: string; readonly surfaces?: readonly string[] }): Promise<PluginUiRefreshResponse> => {
     const lease = lifecycleByInstance.get(instanceId);
     const owner = uiOwnerByInstance.get(instanceId);
     const surfaces = uiSurfaceByInstance.get(instanceId);
     if (!lease || !owner || !surfaces) throw new Error("plugin-ui.native-owner-required");
+    const bodies = [...(request.windows ?? []), ...(request.panels ?? [])].map((target) => ({ key: target.key, surfaceId: retainedSurfaceId(instanceId, target.key) }));
+    for (const { key, surfaceId } of bodies) {
+      const anew = takeSurfaceAnewV1(key);
+      if (anew) admission.rejections.clear(instanceId, surfaceId);
+      if (anew || faulted.get(surfaceId)?.turn) faulted.delete(surfaceId);
+    }
+    const mark = (surfaceId: string, reason: string, turn: boolean): void => {
+      if (!faulted.has(surfaceId)) failures.set(surfaceId, (failures.get(surfaceId) ?? 0) + 1);
+      faulted.set(surfaceId, { view: surfaces.get(surfaceId)?.view, reason, turn });
+    };
+    const markTurn = (reason: string, surfaceIds?: readonly string[]): void => {
+      for (const { surfaceId } of bodies) if (surfaceIds?.includes(surfaceId) !== false) mark(surfaceId, reason, true);
+    };
+    if (turnFault) markTurn(turnFault.reason, turnFault.surfaces);
     const notePaint = (surfaceId: string, key: string): void => {
       const installedAtMs = uiSurfaceInstalledAtMs.get(`${instanceId}:${surfaceId}`);
       if (installedAtMs === undefined) return;
@@ -292,7 +310,31 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
     inflight.add(read); uiReadsByInstance.set(instanceId, inflight);
     try {
       const projected = await read;
-      return { ...projected, requestedEffects: retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames })) };
+      let requestedEffects: ReturnType<typeof retainedUiRefreshEffects> = [];
+      try {
+        requestedEffects = retainedUiRefreshEffects(instanceId, effects, (frames) => turnOutcomes.push({ instanceId, frames }), (message) => {
+          const fault = renderFaultOfV1(message);
+          if (fault) mark(fault.surfaceId, fault.reason, false);
+        });
+      } catch (error) {
+        if (!(error instanceof SemioFaultError)) throw error;
+        markTurn(error.message);
+      }
+      const locale = request.viewState.locale;
+      const noticed = (targets: PluginUiRefreshRequest["windows"], responses: PluginUiRefreshSectionResponse[]): PluginUiRefreshSectionResponse[] =>
+        (targets ?? []).flatMap((target) => {
+          const surfaceId = retainedSurfaceId(instanceId, target.key), fault = faulted.get(surfaceId);
+          if (fault && surfaces.get(surfaceId)?.view !== fault.view) faulted.delete(surfaceId);
+          const current = faulted.get(surfaceId);
+          if (!current) {
+            failures.delete(surfaceId);
+            return responses.filter((response) => response.key === target.key);
+          }
+          const count = failures.get(surfaceId) ?? 1;
+          const hash = `render-fault:${locale}:${count < 2 ? 1 : 2}:${current.reason}`;
+          return [target.hash === hash ? { key: target.key, hash } : { key: target.key, hash, value: renderFaultNodeV1(locale, current.reason, target.key, count) }];
+        });
+      return { ...projected, windows: noticed(request.windows, projected.windows), panels: noticed(request.panels, projected.panels), requestedEffects };
     } finally {
       inflight.delete(read);
     }

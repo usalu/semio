@@ -1,0 +1,20 @@
+{
+  "title": "Graph Rewriting Production Ready For Port Graphs",
+  "emoji": "♻️",
+  "status": "open",
+  "description": "Get the graph rewriting plugin (trinity rewriting) production-ready for port graphs such as puzzle 2d: feature complete, fully interactive, rich previews, blazingly fast, robust, bug-free. Editing rules and seeing results must be completely immediate and must never hang on infinite loops.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-TRINITY/RUNNING-REWRITING",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 19:49:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "efdf149e66341fdd2ea9ff83d3f811aa7a08cd60",
+      "prompt": "Get the graph rewriting plugin (trinity rewriting) production-ready for port graphs such as puzzle 2d: feature complete, fully interactive, rich previews, blazingly fast, robust, bug-free. Editing rules and seeing results must be completely immediate and must never hang on infinite loops.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -59,6 +59,7 @@
         "command": "repo ./📜️script.ts wasm"
       },
       "outputs": ["{projectRoot}/.🧾️store/wasm.json"],
+      "inputs": ["default", "^default", { "env": "SEMIO_OWNED_SOURCE_SNAPSHOT" }],
       "cache": true,
       "metadata": {
         "semio": {

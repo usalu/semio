@@ -64,6 +64,9 @@ pub enum Wfc3dEditorCommand {
     /// 🧭️ The 3d preview pane's orbit pose; a `distance` of `0` returns the pane to framing the document.
     #[dsl(key = "change-orbit")]
     ChangeOrbit { target_x: f64, target_y: f64, target_z: f64, yaw: f64, pitch: f64, distance: f64 },
+    /// 📷️ The pose the 3d host reports after a camera gesture, as a position and the point it looks at.
+    #[dsl(key = "setCamera")]
+    SetCamera { position_x: f64, position_y: f64, position_z: f64, target_x: f64, target_y: f64, target_z: f64 },
     #[dsl(key = "change-active-tile")]
     ChangeActiveTile { tile_id: String },
     #[dsl(key = "solve")]
@@ -153,6 +156,7 @@ pub fn wfc3d_command_id(command: &Wfc3dEditorCommand) -> &'static str {
         Wfc3dEditorCommand::CreateRule { .. } => "create-rule",
         Wfc3dEditorCommand::DeleteRule { .. } => "delete-rule",
         Wfc3dEditorCommand::ChangeCamera { .. } => "change-camera",
+        Wfc3dEditorCommand::SetCamera { .. } => "setCamera",
         Wfc3dEditorCommand::ChangeActiveTile { .. } => "change-active-tile",
         Wfc3dEditorCommand::Solve => "solve",
         Wfc3dEditorCommand::PinSlots { .. } => "pin-slots",

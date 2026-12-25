@@ -484,3 +484,82 @@ Run: Python oracle replayed 35 vectors (corrected below: `restrict-slot/refuses-
 ### Compile check before the confirming run
 
 `check --workspace --all-targets --keep-going` on the frozen copy is clean (exit 0). Fixed: the cancel and grant tests read private fields of `Wfc3dInferenceJob` (new `position`, `has_engine_job`, `without_intermediate_results`); `skipped_notice` moved to `pin-slot`, whose crate lies below `set-slot-pins`; one `&&Wfc3dMutation` in the replay test. No test has run.
+
+### exportMedia in the declared-action test (24 December)
+
+`every_declared_action_bridges_through_command_from_action` now stages every choice argument with its first declared option and `importMediaFile` with a small file. Reason: the new `exportMedia` needs `format`. Written only, not compiled or run.
+
+### Check in tree2 (24 December)
+
+Duplicated test block in `🚪️io/🧪️tests/🔬️unit` removed (both copies identical); media tests use `.err().expect`. `check --workspace --all-targets --keep-going` with `WFC_TREE=tree2`: exit 0. No test has run.
+
+### Loss notice language, collapsed word, problem files in the browser (24 December)
+
+- The export loss notice is resolved in the command from the view's locale (as bitmap and other plugins do); without a view there is no notice. wfc2d, grid3d, wfc3d live; grid2d in `grid2d-loss-notice-language.patch`; bitmap already did this.
+- wfc3d says "Festgelegt" for the collapsed state in graph, inspector, legend and run reason.
+- Changed tests, reason: media and wfc2d dispatch tests pass the new locale argument; one loss-notice test per editor added. No Rust compiled or run.
+
+### Collapsed word and loss data (24 December, later)
+
+- The collapsed state is "Kollabiert" in wfc3d again (inspector, run reason, graph window and caption), by decision; wfc2d's "Decided by the solve" for a collapsed slot says "Von der Lösung kollabiert".
+- A loss notice without a view (agent interface, programmatic calls) is the framework's notice data (`notices_value`: code, params, both texts). wfc2d, grid3d, wfc3d live; grid2d in its patch; bitmap in `bitmap-loss-notice-data.patch`.
+- Changed tests, reason: the graph label and caption expect the decided word; the loss-notice tests expect data instead of silence. Nothing compiled or run.
+- Witness test graph lines expect "Kollabiert" in place of "Festgelegt", following the product word.
+
+## A refused file says why (24 December, written, not compiled)
+
+Pattern of grid2d. `export_file` and `import_file` return the framework `Notice`; one `REFUSALS` table in `🚪️io/🔀️exchange` (English and German, what is wrong and what to do, `{places}`) feeds the exchange and the editor's fault notices. The fault is the reason's code with its places; its message holds both texts as data. A parser's finding is marked "Technical detail". The loss notice is unchanged.
+
+| Code | When |
+| --- | --- |
+| `wfc3d.export.format` | a format that is not offered |
+| `wfc3d.export.nothing-placed` | a mesh or picture with no placed slot |
+| `wfc3d.export.encoder` | a writer failed |
+| `wfc3d.export.too-large` | the file does not fit one download |
+| `wfc3d.import.extension` | neither .json nor .txt |
+| `wfc3d.import.encoding` | not UTF-8 |
+| `wfc3d.import.json` | unreadable JSON |
+| `wfc3d.import.text` | unreadable text, with the line |
+| `wfc3d.import.document` | another document schema |
+| `wfc3d.import.member` | a member the document cannot hold |
+
+The former `wfc3d.media.*` codes are gone. Cases: `refused` in the exchange fixture (one per import reason, checked in both languages and as data), the two export refusals in the unit test, and a law that every row fills its places in both languages. Encoder and size limit have no triggering case, only the law.
+
+### Full run 20261224T033049798Z (24 December)
+
+506 passed, 1 failed, 2 ignored, 26 test programs. Failure: the whole-solve crossing law. Cause by reading: `preview_due`, `finish_child` and the restore turn published parent previews although `publish_intermediate` was off (grid3d gates all three); the time-based preview made the count depend on machine speed. Fixed (`announce_stage`), and the law now prints crossings by stage. Not yet rerun.
+- Added `pinning_every_slot_takes_bounded_steps_and_one_packed_operation_up_to_the_largest_document`: the renamed test `restricting_every_pinned_slot_...` had left no command test that pins all slots of the largest document. It also checks the by-id/by-position threshold and redo. Not compiled or run.
+
+## Mounted fill run tests (24 December, written by reading, not compiled or run)
+
+Tests: `✏️editor/🧪️tests/🎞️mounted-run/🦀️.rs` with `🧫️fixtures/🎞️mounted-run/🔣️.json` (4x4x6 slots, three compatible tiles): live repaint, pause and resume, step, cancel, edit during a pause, pin during a pause. Each app has its own instance id, because folds and run records are process-wide. No third-party oracle for these.
+
+Product faults found by reading and fixed:
+- **Preview ran one tick ahead of the run.** The job folded a tick when it published it; the framework receives it a turn later, and not at all while paused. A paused view showed the next decision and the first step changed nothing. `Wfc3dFillFolds` now holds the latest tick aside and folds it when a reader holds that revision or the job publishes past it.
+- **A cancelled run stayed keepable.** `Wfc3dShownAssignments` kept its decisions, so keep preview (and a later partial collapse) used an unseen, cancelled result. The job now puts the earlier record back when it closes without completing.
+
+- **Keep preview could pin one decision more than shown (closed).** The shown record is now written only where the fold takes a tick (reader holds it, job publishes past it, completed run closes), so picture and commands read the same ticks. A partial collapse captures the held tiles from that record when it is asked for (`Wfc3dRunScope`), because the replaced run's close restores the earlier record before the new job exists. Tests: `keeping_during_a_pause_pins_exactly_what_is_shown` (with one undo), `a_partial_collapse_during_a_pause_holds_exactly_what_is_shown`; two fill-crate tests take the new scope type.
+
+Checked by reading: keep stays one packed mutation and refuses excluded tiles; the final tick is a keyframe that resolves to itself (parts: folded on the last part), so the finished picture is complete (asserted in the resume test).
+
+wfc2d's `Wfc2dFillFolds` folds at publication too (read only, not changed).
+
+The mounted tests send commands by command address and declared or reserved actions by id (the action route answers `interactive-job.unknown-key` for a command). Added `every_action_the_windows_and_panels_offer_is_accepted_by_the_ui_dispatch`, after grid2d's.
+
+Skip list of `every_declared_action_bridges_through_command_from_action`: the `toolRun*` verbs are reserved framework actions that never reach `command_from_action` (now skipped by `is_tool_run_action_id`). `commit-fill` does reach it and was skipped only for lack of arguments; it is bridged now.
+
+To check in the run: one decision per step (`decided` + 1), a paused run stays paused without a job after an edit, the abort answers `closeJob`, `maximum_turns` covers 96 decisions. The fill fold and ledger tests belong to `semio-s-artifact-wfc-3d-fill`, so run that package too.
+
+## First mounted run (137 passed, 6 failed): fixes, written, not compiled
+
+- **Product:** solve and collapse selected during a live or paused run did nothing: the start is refused as busy. They now add a resume hop, and the live job takes the newer request (`Wfc3dRunScopes::request`), keeps its tick numbering and closes the old engine job with the run.
+- **Product:** the headless commit wrote one retained chunk per slot (`EncodeCommit` 32 crossings, about 4 KB in all). It now fills chunks of 12 KiB, as grid2d does. The result format is unchanged.
+- **Tests:** the retained result is the transient itself (`cells`); framework-reserved verbs (`copy` and the rest) are skipped by `is_framework_reserved_action_id`.
+
+## A new request while a solve is live (contract of 24 December), written, not compiled
+
+One run per view: commands address the view's preview window. A live run takes Collapse Selected and widening Solve with every shown slot kept; Solve on an unlimited run only resumes. A kept contradiction has its own reason (`kept-contradiction`), a request during a cancelled close answers `wfc3d.run.closing`, and a served request is forgotten. Mounted cases: the partial collapse (now with a decided slot selected) and `solving_during_a_paused_partial_collapse_widens_and_keeps_what_is_shown`. Open: the run panel and toolbar start on the focused window, so from the graph window they can open a second lane (framework). Closing notice and kept contradiction have law cases below the mounted level (command refusal, job close flag, step reason).
+
+## The shell's camera (written, not compiled)
+
+The World3D host reports a camera gesture as `setCamera` `{windowId, camera: {position, target, zoom, up?}}` and only if that action is declared. It is now a View action of wfc3d, turned into the persisted orbit (`OrbitPose::looking`), so the published camera equals the reported one and survives ticks and reloads; no document edit. The pitch limit moved to the pole minus 1e-4. Tests: `the_shell_camera_is_kept_and_published_back_unchanged` (`🧫️fixtures/🎥️shell-camera.json`), mounted `a_camera_turned_during_a_solve_stays`. Open: `zoom` is not kept (the pane is perspective), two preview panes share one orbit, the viewer declares no `setCamera`, and there is no fit-to-view action for this pane.

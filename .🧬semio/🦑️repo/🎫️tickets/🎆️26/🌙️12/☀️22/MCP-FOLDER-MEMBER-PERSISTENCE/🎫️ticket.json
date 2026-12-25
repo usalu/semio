@@ -1,0 +1,37 @@
+{
+  "title": "MCP Folder Member Persistence",
+  "emoji": "🗃️",
+  "status": "closed",
+  "description": "Fix how the MCP host saves an artifact with child documents (members) into a workspace folder: a save persists the parent and all members consistently, a member-only edit is written, nothing reports success for data it did not write, an existing archive is refreshed in the same save. Staged change only, no Cargo.",
+  "summary": "Staged, not landed: the MCP folder save writes the parent and every edited, imported or added member in one conditional event, replaces an existing archive in that event, and refuses instead of reporting success for data it did not write. The Rust code is uncompiled and its tests have not run. The TypeScript fixture, boundary and client-journey tests passed on the stage. See folder-member-save.md for findings, limits, follow-ups and Cargo commands.",
+  "goal": "R26-02/RUNNING-OS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 22:16:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Fix how the MCP host saves an artifact with child documents (members) into a workspace folder: a save persists the parent and all members consistently, a member-only edit is written, nothing reports success for data it did not write, an existing archive is refreshed in the same save. Staged change only, no Cargo.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 22:44:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "summary": "Staged, not landed: the MCP folder save writes the parent and every edited, imported or added member in one conditional event, replaces an existing archive in that event, and refuses instead of reporting success for data it did not write. The Rust code is uncompiled and its tests have not run. The TypeScript fixture, boundary and client-journey tests passed on the stage. See folder-member-save.md for findings, limits, follow-ups and Cargo commands.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/MCP-FOLDER-MEMBER-PERSISTENCE/folder-member-save.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/MCP-FOLDER-MEMBER-PERSISTENCE/stage/stage.json"
+        }
+      ]
+    }
+  ]
+}

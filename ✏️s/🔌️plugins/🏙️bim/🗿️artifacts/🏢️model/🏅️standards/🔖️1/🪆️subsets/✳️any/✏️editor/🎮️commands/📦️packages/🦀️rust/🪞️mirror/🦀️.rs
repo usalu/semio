@@ -110,6 +110,12 @@ pub mod editor {
                 pub use component::*;
             }
             #[path = "."]
+            pub mod tag_untagged {
+                #[path = "../../../🔖️tag-untagged/🦀️.rs"]
+                mod component;
+                pub use component::*;
+            }
+            #[path = "."]
             pub mod clipboard_actions {
                 #[path = "../../../📋️clipboard-actions/🦀️.rs"]
                 mod component;

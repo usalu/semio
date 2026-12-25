@@ -11,6 +11,8 @@ import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeyb
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { NEW_DOCUMENT_COMMAND_V1 } from "../../🆕️new-document/🟦️.ts";
+import { commitFocusedFieldV1, LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🗂️local-documents/🟦️.ts";
 import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
 import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
@@ -56,6 +58,17 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
       if (isOsCommandAddress(address) && commandId === OPEN_TASK_MANAGER_COMMAND_ID) {
         dispatch({ type: "SET_PANEL_PATH", anchor: "bottom-right", value: [FRAMEWORK_TASK_MANAGER_PANEL_ID] });
         dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
+      }
+      if (isOsCommandAddress(address) && commandId === NEW_DOCUMENT_COMMAND_V1.commandId) {
+        void documentTransferRef.current.newDocument();
+        return;
+      }
+      const documentCommand = isOsCommandAddress(address) ? Object.entries(LOCAL_DOCUMENT_COMMANDS_V1).find(([, command]) => command.id === commandId)?.[0] : undefined;
+      if (documentCommand !== undefined) {
+        if (documentCommand === "recent") documentTransferRef.current.showDocuments();
+        else if (documentCommand === "rename") void documentTransferRef.current.renameCurrentDocument();
+        else void documentTransferRef.current.saveDocument();
+        return;
       }
       if (isOsCommandAddress(address)) {
         dispatchOsCommand(commandId, args, commitUiPreference, dispatch, dockLayoutStore, dockUiStateStore, locks, scope.storage);
@@ -193,6 +206,21 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
     [mobile, onCommand, resolvedCommands],
   );
   useShellKeydown(scope.rootRef, handleCommandKeydown, [handleCommandKeydown]);
+
+  const handleDocumentKeydown = useCallback(
+    (event: globalThis.KeyboardEvent) => {
+      const platform = detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "");
+      const entry = resolvedCommands.find((candidate) => Object.values(LOCAL_DOCUMENT_COMMANDS_V1).some((command) => command.id === candidate.definition.id) && commandKeybindingChords(candidate.definition, platform).some((chord) => keyboardEventMatchesChord(event, chord.trim().toLowerCase())));
+      if (entry === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      commitFocusedFieldV1(typeof document !== "undefined" ? document.activeElement : null);
+      onCommand(entry.address);
+    },
+    [onCommand, resolvedCommands],
+  );
+  useShellKeydown(scope.rootRef, handleDocumentKeydown, [handleDocumentKeydown], "reserved");
 
   const unavailableReason = useCallback(
     (entry: { readonly definition: { readonly id: string } }): string | undefined => saveCommandUnavailableReasonV1(entry.definition.id, programTimeTravelActiveV1(historyStore.get(), resolveSyncTargetSession()), uiLocale),

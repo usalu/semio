@@ -292,7 +292,7 @@ async fn scalars_and_overlong_labels_stay_inside_the_ui_text_envelope() {
 
     let document = Fem2dSnapshotValue {
         regions: vec![FemRegion { id: "r1".into(), name: "R".repeat(900), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]], holes: Vec::new(), thickness: 0.2, material_id: "concrete".into(), mesh_size: 1.0 }],
-        materials: vec![semio_s_fem_material::planar::FemMaterialValue { id: "concrete".into(), name: "Concrete".into(), e: 30e9, nu: 0.2, rho: 2400.0 }],
+        materials: vec![semio_s_fem_material::planar::FemMaterialValue { id: "concrete".into(), name: "Concrete".into(), e: 30e9, nu: 0.2, rho: 2400.0, alpha: 0.0 }],
         ..Default::default()
     };
     let document = Fem2dSnapshotRetiring::new(Fem2dSnapshot::from_reference(document).expect("long-label panel fixture"));

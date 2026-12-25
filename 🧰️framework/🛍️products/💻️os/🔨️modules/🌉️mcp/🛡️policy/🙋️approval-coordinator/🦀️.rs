@@ -5,7 +5,7 @@ use semio_os_mcp_bridge::session::{BridgeHandle, ShellConnectionId};
 use semio_os_mcp_bridge::shell_command_dispatch::{BridgeSlot, active_shell_connection};
 use semio_os_mcp_bridge_codec::bridge::{ApprovalDecision, ApprovalWithdrawal, GatewayToShell};
 use semio_os_mcp_foundation::rendezvous::live_os_sessions;
-use semio_os_mcp_wire::notify::active_request_cancel_requested;
+use semio_os_mcp_wire::notify::{active_request_cancel_requested, await_human};
 
 //#region 🔖️ApprovalCoordinator
 
@@ -144,6 +144,7 @@ impl ApprovalCoordinator {
     }
 
     pub fn resolve(&self, request: &ApprovalRequest<'_>) -> ApprovalResolution {
+        let _human = await_human();
         let elicitation_state = match self.resolve_by_elicitation(request) {
             Ok(resolution) => return resolution,
             Err(state) => state,

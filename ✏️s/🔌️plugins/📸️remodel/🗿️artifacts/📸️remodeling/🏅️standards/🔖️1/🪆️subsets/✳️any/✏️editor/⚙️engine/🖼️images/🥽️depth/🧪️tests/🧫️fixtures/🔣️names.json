@@ -1,0 +1,202 @@
+{
+ "classify": [
+  {
+   "path": "IMG_1.mask.png",
+   "kind": "mask",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1_MASK.PNG",
+   "kind": "mask",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "set/masks/IMG_1.png",
+   "kind": "mask",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "set\\Masks\\IMG_1.jpg.png",
+   "kind": "mask",
+   "stem": "IMG_1.jpg"
+  },
+  {
+   "path": "IMG_1.pfm",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "scan/IMG_1.EXR",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1.depth.png",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1_depth.png",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "depth/IMG_1.png",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "Depths/sub/IMG_1.png",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1.conf.png",
+   "kind": "confidence",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1_confidence.png",
+   "kind": "confidence",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "confidence/IMG_1.png",
+   "kind": "confidence",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "depth/IMG_1.conf.png",
+   "kind": "confidence",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "depth/conf/IMG_1.png",
+   "kind": "confidence",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "masks/IMG_1_depth.png",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "masks/IMG_1.pfm",
+   "kind": "depth",
+   "stem": "IMG_1"
+  },
+  {
+   "path": "IMG_1_mask.pfm",
+   "kind": "depth",
+   "stem": "IMG_1_mask"
+  },
+  {
+   "path": "IMG_1.png",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "IMG_1.jpg",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "masks/IMG_1.jpg",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "masks",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "depth/.png",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "_mask.png",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "unmasked/IMG_1.png",
+   "kind": null,
+   "stem": null
+  },
+  {
+   "path": "",
+   "kind": null,
+   "stem": null
+  }
+ ],
+ "match": [
+  {
+   "stem": "IMG_1",
+   "frames": [
+    "IMG_0.jpg",
+    "IMG_1.jpg"
+   ],
+   "index": 1
+  },
+  {
+   "stem": "img_1",
+   "frames": [
+    "photos/IMG_1.JPG"
+   ],
+   "index": 0
+  },
+  {
+   "stem": "IMG_1.jpg",
+   "frames": [
+    "IMG_1.png",
+    "IMG_1.jpg"
+   ],
+   "index": 1
+  },
+  {
+   "stem": "IMG_1",
+   "frames": [
+    "IMG_1.jpg",
+    "IMG_1.png"
+   ],
+   "index": null
+  },
+  {
+   "stem": "IMG_1.jpg",
+   "frames": [
+    "a/IMG_1.jpg",
+    "b/img_1.JPG"
+   ],
+   "index": null
+  },
+  {
+   "stem": "IMG_1",
+   "frames": [
+    "IMG_1",
+    "IMG_1.jpg"
+   ],
+   "index": 0
+  },
+  {
+   "stem": "IMG_2",
+   "frames": [
+    "IMG_1.jpg"
+   ],
+   "index": null
+  },
+  {
+   "stem": "IMG",
+   "frames": [
+    "IMG_1.jpg"
+   ],
+   "index": null
+  },
+  {
+   "stem": "IMG_1",
+   "frames": [],
+   "index": null
+  }
+ ]
+}

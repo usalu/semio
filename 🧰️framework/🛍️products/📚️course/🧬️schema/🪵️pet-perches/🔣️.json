@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "semio://course/pet-perches/v1",
   "title": "Course Pet Perches",
-  "description": "🪵 Where the pets of the course stand and what they keep clear of, per device layout: the floor they stand on (the footer line of the client, one strip across the phone, the tablet and the desktop alike), the parts of a screen they never cross (what a learner drags, the zones it is dropped on, the navigation bar), what a press acts on before it is a pet's, and the lane each layout keeps clear above the floor on every screen, the settings included. The layouts partition the widths without a gap or an overlap.",
+  "description": "🪵 Where the pets of the course stand and what they keep clear of, per device layout: the floor they stand on (the footer line of the client, one strip across the phone, the tablet and the desktop alike), the parts of a screen they never cross (what a learner drags, the zones it is dropped on, the navigation bar), what a press acts on before it is a pet's, and the height of the lane above the floor each layout plans for, and whether the page reserves it on every screen, the settings included. The layouts partition the widths without a gap or an overlap.",
   "type": "object",
   "required": [
     "floor",
@@ -21,7 +21,8 @@
       "required": [
         "id",
         "from",
-        "lane"
+        "lane",
+        "reserved"
       ],
       "additionalProperties": false,
       "properties": {
@@ -46,6 +47,10 @@
           "type": "string",
           "pattern": "^[0-9]+(\\.[0-9]+)?rem$",
           "description": "The height of the strip above the floor that the page keeps clear."
+        },
+        "reserved": {
+          "type": "boolean",
+          "description": "Whether the page ends above the lane: a phone does not, its content runs beneath the pets and only the end of a scroller keeps the lane's height free."
         }
       }
     }
@@ -92,18 +97,21 @@
         "id": "phone",
         "from": 0,
         "to": 767,
-        "lane": "3.25rem"
+        "lane": "3.25rem",
+        "reserved": false
       },
       {
         "id": "tablet",
         "from": 768,
         "to": 1023,
-        "lane": "4rem"
+        "lane": "4rem",
+        "reserved": true
       },
       {
         "id": "desktop",
         "from": 1024,
-        "lane": "4rem"
+        "lane": "4rem",
+        "reserved": true
       }
     ]
   }

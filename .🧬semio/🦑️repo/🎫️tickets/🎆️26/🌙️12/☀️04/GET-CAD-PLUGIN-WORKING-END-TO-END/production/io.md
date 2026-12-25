@@ -62,3 +62,60 @@ Short names as in `brief.md`. Nothing was compiled. Marks: **run** (executed), *
 New: `ANY/🚪️io/📥️import-objects/🦀️.rs`, `📤️export-run/🦀️.rs`, `🗺️geometry-import/🏠️house/🦀️.rs`, `🧪️tests/📥️sample-files/🦀️.rs`; `✏️editor/🧵️retained-command-tools/📤️export/🦀️.rs`; `✏️editor/🎮️commands/📥️io/🧪️tests/🔬️unit/🦀️.rs`; `📚️examples/🏠️house/…`, `🖼️assets/🏠️house-plan/🖼️.png`, `🖼️assets/📥️samples/*`; fixtures `📣️export-notices`, `📥️import-samples`; `T/production/check-module-paths.py`, `write-import-samples.mjs`, `draw-house-plan.mjs`.
 Fetched: the nine leaves (five of them then edited: the four imports and the STEP export).
 Edited: `ANY/🚪️io/🦀️.rs`, `🛡️import-admission`, `🗺️geometry-import/🦀️.rs`, all import leaves, STEP export leaf, io tests; editor `🦀️` neighbours: `🎮️commands/📥️io`, `🎮️commands/🗺️model-definition`, `🧵️retained-command-tools`, `🪟️editor-and-interaction-scope`, `🧭️app-manifest`, `📤️media-export-job`, `🎭️modes/✏️edit/🛠️tools/🧭️transform` (+ `Cargo.toml`), editor tests; `📚️examples/🎬️demo` (`🦀️.rs`, test); `🧪️tests/🔬️rust-package-commands`, `📦️packages/🦀️rust/📋️project.json`; stdio STEP `📐️geometry/🦀️.rs`; two `Cargo.lock`.
+
+## 6. Second round (2026-12-24, ~05:15–06:00)
+
+Still nothing compiled. This section supersedes §3 and §4 where they differ.
+
+### House document
+- **Run** (`T/production/check-house.py`, repository Python): an independent reader of the record text parses the whole document; `jsonschema` validation against `🧬️schema/📸️snapshot/🔣️.json` answers 8 errors, all `orientation`/`scale` required on references — the existing demo document answers the same 8, so the schema is stricter than the text printer (not fixed). No Python reference reader for the CAD text exists; the reader is mine, the Rust parser was not run.
+- **Rendered and looked at** (`🗑️generated/house.png`, z-buffer of the Rust `PARTS` table with the layer colours; not the app's renderer): a small house with porch, door, window and roof; reads well. No door leaf or glazing.
+
+### IFC import and export (done, manifests changed)
+- Import: `📥️import/…/🏗️ifc/🔖️4` reads with stdio's Part 21 codec and `stdio-ifc-geometry` (not the IFC artifact crate): one object per product with geometry, name, layer, styled colour, project length unit → metres. IFC 2x3 by header.
+- Export: `📤️export/…/🏗️ifc/🔖️4` writes IFC4, one `IfcBuildingElementProxy` with a triangulated face set per solid, metres, layer name, colour.
+- `.ifc` joins the format table, chooser, drop route, sniff (Rust and TS: `FILE_SCHEMA` names IFC), fixtures. Manifests: cad-io and CAD workspace `Cargo.toml`, CAD `Cargo.lock` (+`ifc-geometry`, +`ifc-geometry-rings`), hub `Cargo.lock` (edge). Locks edited by hand, not verified by cargo.
+- Loss notices: import and export, English and German, fixtures `📣️import-notices` and `📣️export-notices`; the picked job passes `request.ui_axes`.
+- Exported STEP/IFC/glTF layers now carry layer names instead of layer ids.
+- Tests written, **not run**: IFC round trip and import notices in `📥️sample-files`. The IFC files were never read by a third-party IFC library (IfcOpenShell is in the repository Python environment; an oracle test on a compiled export is owed). No third-party IFC sample was added.
+
+### SVG and PDF (prepared, not mounted)
+- **Slim route found (read):** `Effect::IconRenderExport` — the host draws SVG (and PNG) from an inline GLB data URL, with visible and hidden lines, outlines, sections and scale, outside the guest. CAD needs no new crate and no manifest edit. Prepared in `T/production/pending-svg-export/` (request builder, effect, test). Untested: whether the host expects glTF Y-up camera coordinates, and the inline size budget for large models.
+- **PDF:** the host request knows only `svg` and `png`. The codec route costs 52 crates. Cheaper candidates: run `cad → drawing` (existing hub edge) → PDF in the stdio guest, or add PDF to the host renderer. stdio's drawing export `entries()` lists svg, dxf and png only, not pdf. Decision open.
+
+### Oracles and target
+- The target now runs Python through `uv run --locked --no-sync python` (repository environment: `jsonschema`, Pillow) and runs `mutate-cad-1` through the repository Python host with a plan built by `buildCasePlan`.
+- **Run directly** (not through the graph, as asked): TypeScript 20/20 pass; `mutate-cad-1` 90/90 scenarios pass; 23 other oracles: 21 pass, 2 fail — `🌐️languages/🐍️.py` and `🌐️languages/🧮️commit-geometry`. Their failures changed between two runs while interaction assets were being edited by another agent; I did not touch them. The target fails until they pass.
+- **Not run:** `verify-language-oracles` through `repo run` (cancelled: the graph planner reserved 3.5 GB). Its mutate block was therefore never executed as written.
+
+### Extensions and hub composition
+- **Read:** the four CAD extensions declare `commands: []` and no artifact kinds; they depend on plugin `cad` only. Nothing to align.
+- The hub composition `📐️cad` registers the same Rust declaration, so it follows the code. Its **generated** descriptor `🧩️component/🔣️.json` is stale: export kinds `dwg, gltf, json, obj, step, stl` (missing `dxf, ply, png, ifc`), `importCadFile` as before. It must be regenerated from a built component; not hand edited.
+
+## Round 3 (SVG, PDF, schema, language oracles, outside readers)
+
+### 1. SVG export (read; not compiled, not run)
+- `saveCurrent` offers `svg` (row 12 of `CAD_FORMATS`, fidelity `drawing`). The export run writes the pane's solids to GLB, then emits `Effect::IconRenderExport` with `cad_drawing_request` (window camera, orthographic, fit 5 %, visible/hidden/outline lines, up +Z, +Y for a plan view). The host already stands GLB Y-up back to Z-up (`glb_world_frame`, read).
+- Models over 16 MiB of base64 are refused (`cad.export.drawing-too-large`, en/de). Loss notice en/de.
+- Files: snapshot schema, `🧾️formats/🔣️.json`, `🚪️io/🟦️.ts`, declared-formats and export-notices fixtures, `🎮️commands/📥️io` + its unit tests, fault notices, kit (the emit admission now accepts `IconRenderExport`), editor file-effect test, io unit test. No manifest change.
+- Untested: everything in Rust; the host drawing itself has not been run with this request (camera framing is the main risk). TS format test 8/8 (run, before the last Rust-only edits).
+
+### 2. PDF (read)
+No existing host means: `IconRenderFormat` is `svg|png`, no print effect in the kernel, no `window.print`/print-to-PDF found in the renderer. PDF is left out; a `saveCurrent` with `pdf` is refused with `cad.export.pdf-unavailable` (en/de: export SVG and print it).
+
+### 3. `orientation`/`scale` schema errors (run)
+The Rust reader defaults `orientation`, `scale` and `opacity` (`#[value(default)]`), and the `replace-references` payload schema does not require them. The artifact schema was wrong: the three are no longer `required`. `check-house.py`: 0 schema errors. Document contract oracle (170 snapshots, 56 diffs): pass. The TS type still says `T | null` (not optional).
+
+### 4. `🌐️languages` oracles (run: both exit 0)
+- `🐍️.py`: expected asset counts now typology 64, action 120, interaction 94, attribute 87 (no duplicate ids; typology/interaction growth confirmed by the tools agent, action +63 and attribute +1 accepted as found, author unknown); a path-valued commit param named `text` is no label.
+- `🧮️commit-geometry/🐍️.py`: added `annotation_cases()` (annotate.*, measure.angle/keep.dimension, plane.*; values from vector geometry); `--check` compares numbers to 1e-9 because `math.dist` differs in the last digit between the system Python 3.9 that wrote the fixture and 3.14.
+
+### 5. Outside-reader check of our exports (prepared; run after native binaries exist)
+Writer: the cad-io library test binary (`semio-s-artifact-cad-cad-io`, `--lib`), test `writes_the_export_check_files`; it writes `check.{step,ifc,glb,stl}` only when `SEMIO_CAD_EXPORT_CHECK_DIR` is set.
+
+    SEMIO_CAD_EXPORT_CHECK_DIR=<T>/🗑️generated/exports <cad-io test binary> writes_the_export_check_files
+    <repo python> -I <T>/production/check-exports-ifc.py <T>/🗑️generated/exports
+    node <T>/production/check-exports-occt.mjs <T>/🗑️generated/exports
+
+Expected: box 2×3×4 m "Walls" #336699 (volume 24, 6 STEP faces, 12 IFC triangles) and cylinder r1 h2 "Posts" #cc3333 (volume 2π, 3 STEP faces); IFC4 in metres; OpenCASCADE reads millimetres (24e9 mm³, extent 2000×3000×4000).
+Tried (run): the OpenCASCADE script on the third-party sample STEP (10 mm box, reads 1000 mm³, 6 faces); the IFC script on an IfcOpenShell-made stand-in (all checks on the box pass; the stand-in's second body is not a cylinder). Neither has read a file of ours. GLB and STL are written but no script reads them. Colours and layers of STEP are not checked by the OpenCASCADE script.

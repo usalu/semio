@@ -314,6 +314,9 @@ pub fn pilot_languages() -> &'static [semio_framework_dsl::LanguageSpec] {
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 #[cfg(test)]
+#[path = "🧪️tests/🧊️mesh-files/🦀️.rs"]
+mod mesh_files;
+#[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 #[path = "📝️text/🦀️.rs"]

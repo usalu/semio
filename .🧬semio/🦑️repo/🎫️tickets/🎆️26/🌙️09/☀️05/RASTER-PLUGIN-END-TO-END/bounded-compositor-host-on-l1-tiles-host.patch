@@ -1,0 +1,210 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/🦀️.rs
+@@ -56,6 +56,8 @@
+     Loading,
+     Cancelled,
+     Unavailable,
++    /// 🪫️ The surface refused a picture for memory.
++    Memory,
+ }
+ 
+ /// 📢️ The sentence and the control a paint surface shows while a picture is missing, and where.
+@@ -256,9 +258,11 @@
+         (false, PaintImageState::Loading) => "Loading images…",
+         (false, PaintImageState::Cancelled) => "Loading cancelled",
+         (false, PaintImageState::Unavailable) => "Image unavailable",
++        (false, PaintImageState::Memory) => "Not enough memory to show every layer. Remove or merge layers.",
+         (true, PaintImageState::Loading) => "Bilder werden geladen …",
+         (true, PaintImageState::Cancelled) => "Laden abgebrochen",
+         (true, PaintImageState::Unavailable) => "Bild nicht verfügbar",
++        (true, PaintImageState::Memory) => "Nicht genug Speicher, um jede Ebene anzuzeigen. Ebenen entfernen oder zusammenführen.",
+     }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🎨️paint-content/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🎨️paint-content/🦀️.rs
+@@ -43,7 +43,7 @@
+     let (window, surface) = (fixture["window"].as_str().unwrap(), fixture["surface"].as_str().unwrap());
+     for (language, german) in [("en", false), ("de", true)] {
+         let words = &fixture["status"][language];
+-        for (name, state) in [("loading", PaintImageState::Loading), ("cancelled", PaintImageState::Cancelled), ("unavailable", PaintImageState::Unavailable)] {
++        for (name, state) in [("loading", PaintImageState::Loading), ("cancelled", PaintImageState::Cancelled), ("unavailable", PaintImageState::Unavailable), ("memory", PaintImageState::Memory)] {
+             assert_eq!(words[name].as_str(), Some(paint_image_status(german, state)));
+         }
+         assert_eq!((words["cancel"].as_str(), words["retry"].as_str()), (Some(paint_loading_action(german, false)), Some(paint_loading_action(german, true))));
+--- a/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🎨️paint-content/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🎨️paint-content/🧫️fixtures/🔣️.json
+@@ -4,6 +4,7 @@
+    "loading": "Loading images…",
+    "cancelled": "Loading cancelled",
+    "unavailable": "Image unavailable",
++   "memory": "Not enough memory to show every layer. Remove or merge layers.",
+    "cancel": "Cancel",
+    "retry": "Retry"
+   },
+@@ -11,6 +12,7 @@
+    "loading": "Bilder werden geladen …",
+    "cancelled": "Laden abgebrochen",
+    "unavailable": "Bild nicht verfügbar",
++   "memory": "Nicht genug Speicher, um jede Ebene anzuzeigen. Ebenen entfernen oder zusammenführen.",
+    "cancel": "Abbrechen",
+    "retry": "Erneut laden"
+   }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -122,7 +122,7 @@
+     #[wasm_bindgen(js_name = renderProgressJson)]
+     pub fn render_progress_json(&self)->String{
+         let state=self.state.borrow();let host=&state.host;
+-        if host.uploads_pending()||(host.upload_error.is_some()&&!host.composite_pending()){host.upload_progress_json()}else{host.composite_progress_json()}
++        if host.uploads_pending()||(host.upload_refusal().is_some()&&!host.composite_pending()){host.upload_progress_json()}else{host.composite_progress_json()}
+     }
+ 
+     #[wasm_bindgen(js_name = cancelRender)]
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ use semio_framework_pixels::{editing::PixelProgress,PngScanlineDecoder,PngScanlineStep,RasterImage as PixelImage};
+-use std::collections::VecDeque;
++use std::collections::{BTreeSet,HashSet,VecDeque};
+ 
+ // #region 🔖️Upload
+ /// 🧮️ One unit is one compressed or inflated byte; a finished scanline is charged twice its raw bytes.
+@@ -10,11 +10,16 @@
+ /// 🎞️ The slice a scene build advances itself.
+ pub(super) const SCENE_UPLOAD_UNITS:usize=32768;
+ 
++/// 🪣️ The most decoded picture bytes the surface holds where the environment states no other budget.
++pub(super) const PICTURE_BUDGET:usize=1536<<20;
++/// 📢️ The error a surface reports while a picture is refused for memory; hosts say it in the language of the reader.
++pub(super) const MEMORY_REFUSAL:&str="raster.surface.memory";
++
+ /// 🧵️ One queued decode and every key that receives its image.
+ struct PendingUpload {keys:Vec<String>,tag:Option<String>,decoder:PngScanlineDecoder,image:PixelImage,rows:u32,started:bool}
+ 
+ #[derive(Default)]
+-pub(super) struct UploadQueue {pending:VecDeque<PendingUpload>,generation:u64}
++pub(super) struct UploadQueue {pending:VecDeque<PendingUpload>,generation:u64,refused:BTreeSet<String>}
+ 
+ impl UploadQueue {
+     fn changed(&mut self){self.generation=self.generation.checked_add(1).expect("upload generation exhausted");}
+@@ -22,6 +27,7 @@
+     pub fn contains(&self,key:&str)->bool{self.pending.iter().any(|upload|upload.keys.iter().any(|held|held==key))}
+     /// ✂️ Takes `key` out of the queue; a decode that no other key waits for is dropped.
+     pub fn remove(&mut self,key:&str){
++        self.refused.remove(key);
+         if !self.contains(key){return;}
+         for upload in &mut self.pending{upload.keys.retain(|held|held!=key);}
+         self.pending.retain(|upload|!upload.keys.is_empty());
+@@ -45,12 +51,14 @@
+     }
+     pub fn cancel(&mut self){if !self.pending.is_empty(){self.pending.clear();self.changed();}}
+     pub fn close_step(&mut self)->bool{if self.pending.pop_front().is_some(){self.changed();false}else{true}}
+-    pub fn begin(&mut self,key:&str,tag:Option<String>,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{
++    pub fn begin(&mut self,key:&str,tag:Option<String>,bytes:&[u8],room:usize)->Result<(),FrameworkSurfacePaintError>{
+         if bytes.len()>67108864{return Err(semio_framework_pixels::RasterError::Codec("PNG byte limit exceeded".into()).into());}
+         let decoder=PngScanlineDecoder::new(bytes)?;
+         let (width,height)=(decoder.width(),decoder.height());
+         let extent=(width as usize).checked_mul(height as usize).filter(|pixels|*pixels<=16777216).and_then(|pixels|pixels.checked_mul(4)).ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG pixel limit exceeded".into()))?;
+         self.skip_outdated(key);
++        if extent>room{self.refused.insert(key.to_owned());self.changed();return Ok(());}
++        self.refused.remove(key);
+         self.pending.push_back(PendingUpload {keys:vec![key.to_owned()],tag,decoder,image:PixelImage {width,height,pixels:Vec::with_capacity(extent)},rows:0,started:false});
+         self.changed();
+         Ok(())
+@@ -82,14 +90,26 @@
+ impl RasterHost {
+     /// 📥️ Queues a PNG for budgeted decoding under `key`, refusing a malformed header at once; a pending upload of the same
+     /// key that has not begun is replaced, the one being decoded still arrives first.
+-    pub fn begin_upload_image_key(&mut self,key:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,None,bytes)}
++    pub fn begin_upload_image_key(&mut self,key:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;let room=self.picture_room(key);self.uploads.begin(key,None,bytes,room)}
+     /// 🏷️ [`RasterHost::begin_upload_image_key`] for bytes a publication names `name`.
+-    pub fn begin_upload_named_image_key(&mut self,key:&str,name:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;self.uploads.begin(key,Some(name.to_owned()),bytes)}
++    pub fn begin_upload_named_image_key(&mut self,key:&str,name:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.upload_error=None;let room=self.picture_room(key);self.uploads.begin(key,Some(name.to_owned()),bytes,room)}
+     pub fn begin_upload_layer_image(&mut self,layer_id:&str,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{self.begin_upload_image_key(&layer_pixel_buffer_key(layer_id),bytes)}
+     pub fn uploads_pending(&self)->bool{!self.uploads.is_empty()}
++    /// 🧮️ The bytes left for a picture of `key`: the budget less every other picture, shared ones once, and every queued decode.
++    fn picture_room(&self,key:&str)->usize{
++        let mut seen=HashSet::new();
++        let held:usize=self.buffers.paint.iter().filter(|(other,_)|other.as_str()!=key).filter(|(_,image)|seen.insert(Arc::as_ptr(image))).map(|(_,image)|image.pixels.len()).sum();
++        let queued:usize=self.uploads.pending.iter().filter(|upload|upload.keys.iter().any(|other|other!=key)).map(|upload|upload.image.width as usize*upload.image.height as usize*4).sum();
++        PICTURE_BUDGET.saturating_sub(held.saturating_add(queued))
++    }
++    /// 📢️ The refusal to report: a failed decode, else a picture that found no room.
++    pub(super) fn upload_refusal(&self)->Option<&str>{self.upload_error.as_deref().or_else(||(!self.uploads.refused.is_empty()).then_some(MEMORY_REFUSAL))}
++    /// 🪫️ Whether a picture found no room, for a shell that words it itself.
++    pub fn memory_refused(&self)->bool{!self.uploads.refused.is_empty()}
+     /// 🩶️ Gives `key` a flat picture of `width`×`height` until its own arrives, and answers that picture's identity.
+     pub fn show_placeholder_key(&mut self,key:&str,width:u32,height:u32,rgba:[u8;4])->Option<usize>{
+         let pixels=(width as usize).checked_mul(height as usize).filter(|pixels|(1..=16777216).contains(pixels)).ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG pixel limit exceeded".into()))?;
++        if pixels*4>self.picture_room(key){return None;}
+         self.set_picture(key,Arc::new(PixelImage {width,height,pixels:rgba.repeat(pixels)}));
+         self.settle_held();
+         self.images_changed();
+@@ -99,9 +119,14 @@
+     /// unmistakable for content.
+     pub fn begin_canvas_image_key(&mut self,key:&str,width:u32,height:u32)->Result<(),FrameworkSurfacePaintError>{
+         let pixels=(width as usize).checked_mul(height as usize).filter(|pixels|(1..=16777216).contains(pixels)).ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG pixel limit exceeded".into()))?;
++        self.uploads.remove(key);
++        if pixels*4>self.picture_room(key){
++            if self.forget_picture(key){self.images_changed();}
++            self.uploads.refused.insert(key.to_owned());
++            return Ok(());
++        }
+         let mut rgba=Vec::with_capacity(pixels*4);
+         for y in 0..height{for x in 0..width{rgba.extend_from_slice(if ((x+y)/8)%2==0{&[190,190,190,255]}else{&[140,140,140,255]});}}
+-        self.uploads.remove(key);
+         self.set_picture(key,Arc::new(PixelImage {width,height,pixels:rgba}));
+         self.settle_held();
+         self.images_changed();
+@@ -111,6 +136,7 @@
+     pub fn upload_image_piece_key(&mut self,key:&str,x:u32,y:u32,width:u32,height:u32,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{
+         let refused=||semio_framework_pixels::RasterError::Codec("Image piece outside its picture".into());
+         if width==0||height==0||width>128||height>128{return Err(refused().into());}
++        if self.uploads.refused.contains(key){return Ok(());}
+         if self.uploads.contains(key){self.drain_uploads()?;}
+         let mut decoder=PngScanlineDecoder::new(bytes)?;
+         let (across,down)=(decoder.width(),decoder.height());
+@@ -143,7 +169,7 @@
+     pub fn upload_generation(&self)->u64{self.uploads.generation}
+     /// 🛑️ Drops every queued upload; the installed images stay as they are.
+     pub fn cancel_uploads(&mut self){self.uploads.cancel();}
+-    pub fn upload_progress_json(&self)->String{let progress=self.uploads.progress();serde_json::json!({"pending":!progress.done,"completed":progress.completed,"total":progress.total,"error":self.upload_error}).to_string()}
++    pub fn upload_progress_json(&self)->String{let progress=self.uploads.progress();serde_json::json!({"pending":!progress.done,"completed":progress.completed,"total":progress.total,"error":self.upload_refusal()}).to_string()}
+     fn advance_uploads_typed(&mut self,units:usize)->Result<PixelProgress,FrameworkSurfacePaintError>{
+         match self.uploads.advance(units){
+             Ok(Some((keys,tag,image)))=>self.install_image(keys,tag,image),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -260,6 +260,11 @@
+     })
+ }
+ 
++/// 🪫️ Whether an attached paint surface refused a picture for memory.
++pub fn paint2d_memory_refused(host_id: &str) -> bool {
++    ENGINE_SURFACES.with(|cell| cell.borrow().get(host_id).and_then(|entry| entry.raster_host.as_ref()).is_some_and(|host| host.memory_refused()))
++}
++
+ /** 🗺️ The image key every layer and mask of a document paints from, by the place that names it; a pixel layer or a mask
+  * without an image is listed with an empty key. */
+ fn paint2d_image_slots(document: &str) -> std::collections::BTreeMap<String, String> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🎨️scene-render-entry/🦀️.rs
+@@ -631,12 +631,13 @@
+         Some(_) => Some(PaintImageState::Unavailable),
+         None => unavailable.then_some(PaintImageState::Unavailable),
+     };
++    let state = if semio_renderer_wgpu_engine_attach::engine_surface_attach::paint2d_memory_refused(&scene.host_id) { Some(PaintImageState::Memory) } else { state };
+     let notice = state.filter(|_| ctx.draw.try_reserve_retained_items(256).is_ok()).map(|state| {
+         let theme = ctx.theme;
+-        let percent = loading.filter(|loading| state != PaintImageState::Unavailable && loading.total > 0).map(|loading| (loading.received * 100 / loading.total).min(100) as u8);
++        let percent = loading.filter(|loading| !matches!(state, PaintImageState::Unavailable | PaintImageState::Memory) && loading.total > 0).map(|loading| (loading.received * 100 / loading.total).min(100) as u8);
+         let status = semio_renderer_wgpu_scene_state::paint_image_status(german, state);
+         let message = percent.map_or_else(|| status.to_owned(), |percent| format!("{status} {percent} %"));
+-        let action = (state != PaintImageState::Unavailable).then(|| semio_renderer_wgpu_scene_state::paint_loading_action(german, state == PaintImageState::Cancelled));
++        let action = (!matches!(state, PaintImageState::Unavailable | PaintImageState::Memory)).then(|| semio_renderer_wgpu_scene_state::paint_loading_action(german, state == PaintImageState::Cancelled));
+         let size = ctx.atlas.measure_text(&message, theme.font_size_small);
+         let label = action.map(|action| ctx.atlas.measure_text(action, theme.font_size_small));
+         let pad = theme.padding_standard;

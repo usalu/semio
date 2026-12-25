@@ -142,7 +142,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X> L
 
     /// 🎞️ Shares the `tool_run` view of the same borrows.
     pub fn tool_run_ref(&self) -> ToolRunRef<'v, A, M, X> {
-        ToolRunRef { stores: self.stores, child_composition: self.child_composition, tool_runs: self.tool_runs, extension: PhantomData }
+        ToolRunRef { stores: self.stores, child_composition: self.child_composition, tool_runs: self.tool_runs, provisional_revisions: self.tool_machines.provisional_revisions(), extension: PhantomData }
     }
 
     /// 📶️ Shares the `ladders` view of the same borrows.

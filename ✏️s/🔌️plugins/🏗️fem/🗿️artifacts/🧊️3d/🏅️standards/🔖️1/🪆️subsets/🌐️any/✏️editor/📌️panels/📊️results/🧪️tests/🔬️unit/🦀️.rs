@@ -1,5 +1,4 @@
 use super::*;
-use semio_s_fem_app_surface::FemResultsAnimation;
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::Fem3dLabels;
 
 fn labels() -> &'static Fem3dLabels {
@@ -30,8 +29,12 @@ impl Drop for Boot {
 }
 
 fn panel_json(window: &Fem3dResultsWindowConfig) -> String {
+    panel_json_at(window, None)
+}
+
+fn panel_json_at(window: &Fem3dResultsWindowConfig, clock: Option<&FemPlaybackClock>) -> String {
     let doc = boot();
-    let node = render(&doc, Some(window), None, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
+    let node = render(&doc, Some(window), clock, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection")
 }
 
@@ -65,8 +68,7 @@ async fn results_panel_tags_every_control_with_its_window() {
 async fn results_panel_play_button_switches_to_pause_while_running() {
     let stopped = panel_json(&Fem3dResultsWindowConfig::default());
     assert!(stopped.contains(labels().play.as_str()), "{stopped}");
-    let running = Fem3dResultsWindowConfig { animation: FemResultsAnimation { playing: true, ..FemResultsAnimation::default() }, ..Fem3dResultsWindowConfig::default() };
-    let running = panel_json(&running);
+    let running = panel_json_at(&Fem3dResultsWindowConfig::default(), Some(&FemPlaybackClock { playing: true, ..FemPlaybackClock::REST }));
     assert!(running.contains("\"icon\":\"pause\""), "{running}");
 }
 
@@ -147,11 +149,9 @@ async fn results_panel_renders_the_chosen_mode_and_index() {
 /// whose change dispatches the `playing` field, so the button reflects the state and Pause is the same control un-pressed.
 #[semio_framework_async_macros::async_test]
 async fn results_panel_play_control_is_a_pressed_toggle_that_follows_the_transport() {
-    let mut config = Fem3dResultsWindowConfig::default();
-    config.animation.playing = false;
+    let config = Fem3dResultsWindowConfig::default();
     let idle = panel_json(&config);
-    config.animation.playing = true;
-    let running = panel_json(&config);
+    let running = panel_json_at(&config, Some(&FemPlaybackClock { playing: true, ..FemPlaybackClock::REST }));
     let control = |json: &str| {
         let end = json.find("\"key\":\"fem3d-play-results.transport.play\"").expect("play control");
         json[end.saturating_sub(420)..end].to_owned()

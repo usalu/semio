@@ -2280,8 +2280,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Drag or type the height, then press Enter", "de": "Höhe ziehen oder eingeben, dann Enter drücken"},
-              "reuse": {"en": "Drag or type the height, then press Enter", "de": "Höhe ziehen oder eingeben, dann Enter drücken"}
+              "native": {"en": "Click or type the height", "de": "Höhe anklicken oder eingeben"},
+              "reuse": {"en": "Click or type the height", "de": "Höhe anklicken oder eingeben"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },
@@ -2372,8 +2372,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to create the box", "de": "Enter drücken, um den Quader zu erzeugen"},
-              "reuse": {"en": "Press Enter to create the box", "de": "Enter drücken, um den Quader zu erzeugen"}
+              "native": {"en": "Click or press Enter to create the box", "de": "Klicken oder Enter drücken, um den Quader zu erzeugen"},
+              "reuse": {"en": "Click or press Enter to create the box", "de": "Klicken oder Enter drücken, um den Quader zu erzeugen"}
             },
             "position": {"kind": "definition", "name": "promptAnchor"}
           },

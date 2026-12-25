@@ -72,7 +72,7 @@ pub fn with_captions(surface: BuiltNode, captions: Vec<String>) -> semio_plugin:
 
 /// 🖼️ The results canvas under its DOM captions.
 fn results_surface(layers: Vec<Value>, captions: Vec<String>, camera: &Viewport2d, window_instance_id: Option<&str>, active_utility: &str, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::Fem2dCanvasLayers { layers_json, overlay_layers_json } = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers(layers, window_instance_id, active_utility, None);
+    let semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::Fem2dCanvasLayers { layers_json, overlay_layers_json } = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers(layers, window_instance_id, None, active_utility, None);
     let surface = semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, lanes: Vec::new(), overlay_layers_json: Some(overlay_layers_json) }, semio_plugin::surface_name(locale, "Results view", "Ergebnisansicht"))?;
     with_captions(surface, captions)
 }
@@ -153,7 +153,7 @@ fn clip_by_value(poly: &[ValuedPoint], threshold: f64, keep_above: bool) -> Vec<
 
 /// 🌡️ A stress-contour legend: a small vertical stack of `VON_MISES_BANDS` swatches plus min/max text
 /// labels, anchored to the right of the model's scene bounds.
-fn von_mises_legend_layers(doc: &Fem2dSnapshot, min: f64, max: f64) -> Vec<Value> {
+fn contour_legend_layers(doc: &Fem2dSnapshot, min: f64, max: f64, unit: &str) -> Vec<Value> {
     let (_, top, right) = model_scene_bounds(doc);
     let left = right + LEGEND_GAP;
     let mut layers = Vec::with_capacity(VON_MISES_BANDS.len() + 2);
@@ -162,8 +162,8 @@ fn von_mises_legend_layers(doc: &Fem2dSnapshot, min: f64, max: f64) -> Vec<Value
         layers.push(filled_triangle_layer(&format!("legend-swatch-{i}-a"), (left, y), (left + 16.0, y), (left + 16.0, y + 14.0), color, 1.0));
         layers.push(filled_triangle_layer(&format!("legend-swatch-{i}-b"), (left, y), (left + 16.0, y + 14.0), (left, y + 14.0), color, 1.0));
     }
-    layers.push(fem2d_canvas_text_layer("legend-label-min", left + 20.0, top + VON_MISES_BANDS.len() as f64 * 14.0, &format!("{min:.1} Pa"), 11.0));
-    layers.push(fem2d_canvas_text_layer("legend-label-max", left + 20.0, top + 8.0, &format!("{max:.1} Pa"), 11.0));
+    layers.push(fem2d_canvas_text_layer("legend-label-min", left + 20.0, top + VON_MISES_BANDS.len() as f64 * 14.0, &format!("{min:.1} {unit}"), 11.0));
+    layers.push(fem2d_canvas_text_layer("legend-label-max", left + 20.0, top + 8.0, &format!("{max:.1} {unit}"), 11.0));
     layers
 }
 //#endregion 🔖️StressContourHelpers
@@ -290,7 +290,7 @@ pub fn render(
     doc: &Fem2dSnapshot,
     display: &ResultDisplay,
     camera: &Viewport2d,
-    window: &config::Fem2dResultsWindowConfig,
+    animation: &semio_s_fem_app_surface::FemResultsAnimation,
     interaction: &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot,
     operation: Option<semio_plugin::AppRenderOperationContext>,
     window_instance_id: Option<&str>,
@@ -299,13 +299,12 @@ pub fn render(
     labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels,
     locale: semio_plugin::Locale,
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let animation = &window.animation;
-    if let Some(operation) = operation {
+    if let Some(operation) = operation.filter(|_| !doc.requires_cold_analysis()) {
         return render_mounted(doc, display, camera, interaction, animation, operation, window_instance_id, authority, active_utility, labels, locale);
     }
     let key = results_cache_key(operation);
     match display.mode {
-        DisplayMode::Static => render_static(doc, display.source_id.as_deref(), camera, interaction, animation, key, window_instance_id, active_utility, labels, locale),
+        DisplayMode::Static => render_static(doc, display.source_id.as_deref(), display.contour_scalar, camera, interaction, animation, key, window_instance_id, active_utility, labels, locale),
         DisplayMode::Modal(mode_index) => render_modal(doc, mode_index, camera, interaction, animation, key, window_instance_id, active_utility, labels, locale),
         DisplayMode::Buckling(mode_index) => render_buckling(doc, display.source_id.as_deref(), mode_index, camera, interaction, animation, key, window_instance_id, active_utility, labels, locale),
     }
@@ -399,6 +398,9 @@ fn render_mounted(
             captions.push(stale_caption(caption.trim_end(), view.stale, labels));
         } else {
             captions.push(labels.pending.as_str().to_owned());
+        }
+        if display.contour_scalar != semio_s_fem_app_surface::ContourScalar::VonMises {
+            captions.push(labels.live_contour_unsupported.as_str().to_owned());
         }
         captions.extend(playback_caption(animation, labels));
         (layers, captions)
@@ -531,6 +533,7 @@ fn reaction_labels<'a>(doc: &Fem2dSnapshot, reactions: impl Iterator<Item = (&'a
 fn render_static(
     doc: &Fem2dSnapshot,
     source_id: Option<&str>,
+    contour: semio_s_fem_app_surface::ContourScalar,
     camera: &Viewport2d,
     interaction: &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot,
     animation: &semio_s_fem_app_surface::FemResultsAnimation,
@@ -549,14 +552,19 @@ fn render_static(
         let Some(result) = results.get(&case_id) else {
             return Err(format!("{}: {case_id}", labels.result_missing.as_str()));
         };
-        Ok(static_layers(doc, result, interaction, amplitude))
+        Ok(static_layers(doc, result, contour, interaction, amplitude))
     });
     let (layers, captions) = match scene {
-        Ok(Ok(layers)) => (layers, playback_caption(animation, labels).into_iter().collect::<Vec<_>>()),
+        Ok(Ok(layers)) => (layers, key.filter(|_| doc.requires_cold_analysis()).map(|_| labels.live_unsupported.as_str().to_owned()).into_iter().chain(playback_caption(animation, labels)).collect::<Vec<_>>()),
         Ok(Err(message)) => return placeholder(Label::data(message)),
-        Err(error) => return placeholder(Label::data(format!("{}: {error}", labels.analysis_error.as_str()))),
+        Err(error) => return placeholder(Label::data(failure_caption(doc, labels.analysis_error.as_str(), &error, labels))),
     };
     results_surface(layers, captions, camera, window_instance_id, active_utility, locale)
+}
+
+/// 🚫️ The caption of a failed cold analysis: the localized refusal of adaptive refinement, else the heading with the engine's reason.
+fn failure_caption(doc: &Fem2dSnapshot, heading: &str, error: &dyn std::fmt::Display, labels: &semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels) -> String {
+    if doc.mesh.as_ref().is_some_and(|mesh| mesh.adaptive.enabled) { labels.adaptive_unsupported.as_str().to_owned() } else { format!("{heading}: {error}") }
 }
 
 /// 📊️ Every layer one static frame paints. `amplitude` is the waveform read of the playback phase:
@@ -565,6 +573,7 @@ fn render_static(
 fn static_layers(
     doc: &Fem2dSnapshot,
     result: &semio_s_fem_model::StaticResult,
+    contour: semio_s_fem_app_surface::ContourScalar,
     interaction: &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot,
     amplitude: f64,
 ) -> Vec<Value> {
@@ -607,11 +616,11 @@ fn static_layers(
     }
 
     //#region 🔖️StressContour
-    let nodal_von_mises = semio_s_artifact_fem_2d_engine::fem2d_engine::mesh_preview::fem2d_nodal_von_mises(doc, result).unwrap_or_default();
+    let nodal_values = semio_s_artifact_fem_2d_engine::fem2d_engine::mesh_preview::fem2d_nodal_stress(doc, result, contour.stress_scalar()).unwrap_or_default();
     let mesh_triangles = fem2d_region_mesh_triangles(doc);
     let mut valued_triangles: Vec<StressContourTriangle> = Vec::new();
     for (_, tri_points, node_ids) in &mesh_triangles {
-        if let (Some(&v0), Some(&v1), Some(&v2)) = (nodal_von_mises.get(&node_ids[0]), nodal_von_mises.get(&node_ids[1]), nodal_von_mises.get(&node_ids[2])) {
+        if let (Some(&v0), Some(&v1), Some(&v2)) = (nodal_values.get(&node_ids[0]), nodal_values.get(&node_ids[1]), nodal_values.get(&node_ids[2])) {
             valued_triangles.push((*tri_points, [v0, v1, v2]));
         }
     }
@@ -637,7 +646,7 @@ fn static_layers(
                 }
             }
         }
-        layers.extend(von_mises_legend_layers(doc, min, max));
+        layers.extend(contour_legend_layers(doc, min, max, contour.unit()));
     }
     //#endregion 🔖️StressContour
 
@@ -668,7 +677,7 @@ fn render_modal(
     });
     let (layers, captions) = match mode {
         Ok(result) => result,
-        Err(error) => return placeholder(Label::data(format!("{}: {error}", labels.modal_error.as_str()))),
+        Err(error) => return placeholder(Label::data(failure_caption(doc, labels.modal_error.as_str(), &error, labels))),
     };
     results_surface(layers, captions, camera, window_instance_id, active_utility, locale)
 }
@@ -708,7 +717,7 @@ fn render_buckling(
     });
     let (layers, captions) = match mode {
         Ok(result) => result,
-        Err(error) => return placeholder(Label::data(format!("{}: {error}", labels.buckling_error.as_str()))),
+        Err(error) => return placeholder(Label::data(failure_caption(doc, labels.buckling_error.as_str(), &error, labels))),
     };
     results_surface(layers, captions, camera, window_instance_id, active_utility, locale)
 }
@@ -716,15 +725,14 @@ fn render_buckling(
 
 /// 🪟️ The first results-window instance of the layout — the one the results panel addresses when
 /// the panel itself has no window context.
-pub fn results_window_instance_id(view_state: &semio_plugin::ViewModel) -> Option<String> {
+pub fn results_window_instance_id(view_state: &semio_plugin::ViewModel) -> Option<&str> {
     let is_results = |id: &str| view_state.window_instances.iter().any(|window| window.id == id && window.window_kind_id == WINDOW_KIND_ID);
     view_state
         .window_id
         .as_deref()
         .filter(|id| is_results(id))
         .or_else(|| view_state.focused_window_id.as_deref().filter(|id| is_results(id)))
-        .map(str::to_string)
-        .or_else(|| view_state.window_instances.iter().find(|window| window.window_kind_id == WINDOW_KIND_ID).map(|window| window.id.clone()))
+        .or_else(|| view_state.window_instances.iter().find(|window| window.window_kind_id == WINDOW_KIND_ID).map(|window| window.id.as_str()))
 }
 
 //#region 🧪️Tests

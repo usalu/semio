@@ -42,8 +42,8 @@ async fn render_lists_name_version_and_every_collection_count() {
 
 #[semio_framework_async_macros::async_test]
 async fn every_node_stays_under_the_tree_kit_sibling_ceiling() {
-    let model = crate::model::Model::default();
-    let groups = semio_s_artifact_energy_model_structure::energy_structure_overview(&model);
+    let document = EnergyModelSnapshot::empty().unwrap();
+    let groups = semio_s_artifact_energy_model_structure::energy_structure_overview(&document.model.read());
     let root_children = 3 + groups.len();
     assert!(root_children <= semio_s_artifact_energy_model_structure::STRUCTURE_TREE_SIBLING_CEILING, "root has {root_children} children");
     for group in &groups {
@@ -59,14 +59,14 @@ async fn every_node_stays_under_the_tree_kit_sibling_ceiling() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_structure_tree_speaks_english_and_german() {
-    let model = crate::model::Model::default();
+    let document = EnergyModelSnapshot::empty().unwrap();
     let labels = |locale| {
         fn walk(node: &semio_s_artifact_energy_model_structure::TreeNodeView, out: &mut Vec<String>) {
             out.push(node.label.clone());
             node.children.iter().for_each(|child| walk(child, out));
         }
         let mut out = Vec::new();
-        semio_s_artifact_energy_model_structure::energy_structure_tree(&model, locale).roots.iter().for_each(|root| walk(root, &mut out));
+        semio_s_artifact_energy_model_structure::energy_structure_tree(&document.model.read(), locale).roots.iter().for_each(|root| walk(root, &mut out));
         out
     };
     let (en, de) = (labels(semio_ui_locale::Locale::En), labels(semio_ui_locale::Locale::De));

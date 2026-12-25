@@ -1,0 +1,79 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -106,14 +106,15 @@
+                 return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+             };
+             let imported = formats::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes).map_err(|_| refused())?;
+-            if base64_ingress::image_storage::admit_document(&imported).is_err() {
+-                semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(imported);
+-                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.image-too-large").into());
+-            }
+             let rows = formats::raster_document_append_mutations(input.snapshot, imported).map_err(|_| refused())?;
+             if rows.len() > JSON_ITEMS {
+                 rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
+                 return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.json-too-many-layers").into());
++            }
++            let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
++            if base64_ingress::image_storage::admit_mutations(input.snapshot, &rows, locale).is_err() {
++                rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
++                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.image-too-large").into());
+             }
+             self.import.mutations = Some(rows);
+             self.import.decoded = true;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -107,7 +107,7 @@
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.json", LocalizedLabel::native("This JSON file cannot be opened: it is damaged, or it is not an image document exported as JSON. Export the image as JSON again and choose that file.", "Diese JSON-Datei kann nicht geöffnet werden: Sie ist beschädigt oder kein als JSON exportiertes Bilddokument. Das Bild erneut als JSON exportieren und diese Datei wählen.")),
+             ("raster.import.json-too-many-layers", LocalizedLabel::native("This JSON document brings more than 512 changes, too many to add in one step. Merge or delete layers in the source document, export it again and import that file.", "Dieses JSON-Dokument bringt mehr als 512 Änderungen mit, zu viele für einen Schritt. Im Quelldokument Ebenen vereinen oder löschen, erneut exportieren und diese Datei importieren.")),
+-            ("raster.import.image-too-large", LocalizedLabel::native("The images in this JSON document are too large: together they may take 73,400,320 bytes (70 MiB). Make the images or the canvas smaller in the source document, export it again and import that file.", "Die Bilder in diesem JSON-Dokument sind zu groß: Zusammen dürfen sie 73.400.320 Bytes (70 MiB) belegen. Im Quelldokument die Bilder oder die Arbeitsfläche verkleinern, erneut exportieren und diese Datei importieren.")),
++            ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 73,400,320 bytes (70 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 73.400.320 Bytes (70 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
+             ("raster.import.bmp-header", LocalizedLabel::native("This BMP header version is not supported.", "Diese BMP-Kopfversion wird nicht unterstützt.")),
+             ("raster.import.bmp-depth", LocalizedLabel::native("Only BMP with 1, 4, 8, 16, 24 or 32 bits per pixel is supported.", "Nur BMP mit 1, 4, 8, 16, 24 oder 32 Bit je Pixel wird unterstützt.")),
+             ("raster.import.bmp-compression", LocalizedLabel::native("BMP with embedded JPEG or PNG data or Huffman compression is not supported.", "BMP mit eingebetteten JPEG- oder PNG-Daten oder Huffman-Kompression wird nicht unterstützt.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
+@@ -5,6 +5,7 @@
+   "imageEditBytes": 66977792,
+   "syncableImageBytes": 258048,
+   "cases": [
++    { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 64000008, "admitted": false, "noticed": true },
+     { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 50233344, "heldBytes": 0, "admitted": true, "noticed": true },
+     { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 50233345, "heldBytes": 0, "admitted": false, "noticed": true },
+     { "entry": "file-import-jpeg", "width": 3072, "height": 3840, "rawBytes": 50233344, "heldBytes": 0, "admitted": true, "noticed": true },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
+@@ -204,3 +204,33 @@
+     assert!(!app.has_pending_typed_operations(), "the outdated import retires");
+     assert_eq!(rebase_layers(&app), 9, "the edit holds and no layer of the outdated document arrives");
+ }
++
++/// 📚️ A JSON import adds to the document, so its images are judged together with the ones already there.
++#[semio_framework_async_macros::async_test]
++async fn a_json_import_is_refused_when_its_images_do_not_fit_beside_the_current_ones() {
++    use semio_plugin::PluginApp;
++    let _turns = semio_plugin::artifact_app_laws::arm_host_worker_turns();
++    let mut identity = rebase_identity();
++    let mut source_app = context::app().await;
++    rebase_admit(&mut source_app, "local", &mut identity, 1500).await;
++    rebase_drive(&mut source_app, "local", &mut identity, 2_000_000).await;
++    let source = source_app.snapshot().expect("the source document");
++    let json = semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&source).expect("raster json export");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(source);
++    let mut app = context::app().await;
++    for _ in 0..3 {
++        rebase_admit(&mut app, "local", &mut identity, 2000).await;
++        rebase_drive(&mut app, "local", &mut identity, 2_000_000).await;
++    }
++    assert_eq!(rebase_layers(&app), 3, "three photos fit");
++    let payload = format!("data:application/json;base64,{}", semio_framework_io_base64::base64_standard_encode(&json));
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("example.json", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
++    }
++    rebase_drive(&mut app, "local", &mut identity, 2_000_000).await;
++    assert!(!app.has_pending_typed_operations(), "the import retires");
++    assert_eq!(rebase_layers(&app), 3, "nothing of the refused document arrives");
++}

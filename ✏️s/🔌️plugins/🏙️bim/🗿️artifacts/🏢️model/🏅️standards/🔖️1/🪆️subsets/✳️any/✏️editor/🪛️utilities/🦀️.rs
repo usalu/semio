@@ -92,6 +92,7 @@ utilities! {
     "align", utility_align, "align-start-vertical", "modify", PLAN_WORLD, Some("z"), Some("armAlign");
     "split", utility_split, "split", "modify", PLAN_WORLD, Some("shift+z"), Some("armSplit");
     "corner", utility_corner, "corner-down-right", "modify", PLAN_WORLD, Some("shift+q"), Some("armCorner");
+    "fillet", utility_fillet, "spline", "modify", PLAN_WORLD, Some("alt+f"), Some("armFillet");
     "match", utility_match, "paintbrush", "modify", PLAN_WORLD, Some("shift+p"), Some("armMatch");
     "paste", utility_paste, "clipboard", "modify", PLAN_WORLD, Some("mod+v"), Some("armPaste");
     "dimension", utility_dimension, "dimension", "annotate", PLAN_SECTION, Some("shift+d"), Some("armDimension");

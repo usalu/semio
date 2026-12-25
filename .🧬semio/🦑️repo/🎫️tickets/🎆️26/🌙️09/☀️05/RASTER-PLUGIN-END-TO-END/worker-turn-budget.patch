@@ -1,0 +1,293 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-24 12:54:46
+@@ -70,6 +70,18 @@
+ 
+     /// 🍰️ The release bytes of one turn that each of the two phases sharing it is guaranteed: command ingress before the typed-operation continuation, which a turn reserve holds back for the continuation. One indivisible backing retires whole in a single step, so every backing either phase reserves must fit this share or its retirement can never be funded.
+     pub const fn turn_release_share(self) -> usize { self.preparation.maximum_release_bytes / 2 }
++
++    /// 🧺️ Most `preparation`-sized worker steps whose items one turn may sum; a safety bound only, the worker wall ends the turn first.
++    pub const WORKER_TURN_STEPS: usize = 64;
++
++    /// 📋️ Most `preparation`-sized copy grants one worker turn may sum, fewer than its steps so it never drains a host stock.
++    pub const WORKER_TURN_COPY_STEPS: usize = 16;
++
++    /// 🏃️ What one turn lends a mounted worker: items of [`Self::WORKER_TURN_STEPS`] steps, copy of [`Self::WORKER_TURN_COPY_STEPS`], capacity, release and depth of one.
++    pub const fn worker_turn(self) -> RetainedCloneGrant {
++        let preparation = self.preparation;
++        RetainedCloneGrant { maximum_items: preparation.maximum_items.saturating_mul(Self::WORKER_TURN_STEPS), maximum_copy_bytes: preparation.maximum_copy_bytes.saturating_mul(Self::WORKER_TURN_COPY_STEPS), ..preparation }
++    }
+ 
+     /// 📏️ Checks the schema's portable target-width bounds without granting omitted authority.
+     pub fn validate(self) -> Result<Self, ValueError> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 12:54:46
+@@ -64,7 +64,7 @@
+             let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,turn.map_or(retained,|(_,g)|semio_plugin_reactor_app::remaining_plugin_turn_grant(g,spent))));
+             if turn.is_some_and(|(kind,_)|kind!=closing){break;}
+             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};
+-            let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,retained)));
++            let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(if closing{policy}else{mounted_policy.worker_turn()},retained)));
+             let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent));
+             let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));
+             let progress=match &stepped{Ok(step)=>step.progress().unwrap_or_default(),Err(failure)=>failure.retained_progress()};
+@@ -80,7 +80,7 @@
+             else{assert!(operation.publication_ownership_progress.is_none(),"worker preparation receipt awaits its original recipient");operation.publication_ownership_progress=Some((grant,spent));}
+         }
+         let unfunded=failure.is_none()&&spent==RetainedCloneProgress::default()&&!cx.should_yield();
+-        let policy_offered=turn.is_some_and(|(closing,offered)|offered==if closing{mounted_policy.close}else{mounted_policy.preparation});
++        let policy_offered=turn.is_some_and(|(closing,offered)|{let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};policy.restricted_by(offered)==policy});
+         let stalled=self.tool_operations.get_mut(operation_id).filter(|operation|operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
+             if !(unfunded&&operation.producer_build_pending()){operation.publication_stall_streak=0;return None}
+             if !policy_offered{return None}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs	2026-12-24 12:54:46
+@@ -394,7 +394,7 @@
+             fixture_renew_turn(cx, fresh_fuel, fresh_grant)?;
+         }
+         let maintenance_end=(cx.retained_progress().copied_bytes,std::time::Instant::now());
+-        fixture_renew_turn(cx,fresh_fuel,fresh_grant.restricted_by(mounted_policy.preparation))?;
++        fixture_renew_turn(cx,fresh_fuel,fresh_grant.restricted_by(if crate::artifact_app_laws::host_worker_turns_armed(){mounted_policy.worker_turn()}else{mounted_policy.preparation}))?;
+         let publication_start=(cx.retained_progress().copied_bytes,std::time::Instant::now(),cx.retained_progress().copied_items);
+         let census_start=semio_plugin_operation::typed_operation_unit_census();
+         app.advance_typed_operation_publication(identity,cx).await?;
+@@ -511,7 +511,7 @@
+         recipient.push(TypedOperationFixtureOwnershipReceipt::Constructor { kind, phase, grant, progress });
+     }
+     if let Some((operation, grant, progress, _)) = app.take_typed_operation_preparation_receipt() {
+-        if grant.restricted_by(policy.preparation) != grant { return Err(semio_framework::Fault::from(format!("registered fixture preparation receipt grant exceeds its original caller authority: grant {grant:?}, authority {:?}", policy.preparation))); }
++        if grant.restricted_by(policy.worker_turn()) != grant { return Err(semio_framework::Fault::from(format!("registered fixture preparation receipt grant exceeds its original caller authority: grant {grant:?}, authority {:?}", policy.preparation))); }
+         if !progress.fits(grant) || grant.maximum_depth == 0 && progress != RetainedCloneProgress::default() { return Err(semio_framework::Fault::from("registered fixture preparation receipt progress exceeds its original caller grant")); }
+         recipient.push(TypedOperationFixtureOwnershipReceipt::Preparation { operation, grant, progress });
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 12:54:46
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 12:54:46
+@@ -142,6 +142,33 @@
+   for _ in 0..10000{if ingress.empty(){break}caller.work_turn(grant,4096,|cx|{let demand=ingress.close_demands(cx.retained_grant().maximum_copy_bytes)?;if !ingress.construction.terminal_is_empty(){ingress.construction.close_step(cx)?;return Ok(())}semio_framework_job::close_original_effect_step(cx,demand,|effect|ingress.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap()}assert!(ingress.empty());caller.finish();
+  }
+  #[test]
++ fn png_import_takes_bounded_steps_and_closes_when_stopped_between_them(){
++  let law:serde_json::Value=serde_json::from_str(include_str!("🧪️turn-budget/fixture.json")).unwrap();
++  let n=|key:&str|law[key].as_u64().unwrap() as usize;
++  let side=n("side") as u32;
++  let pixels:Vec<u8>=(0..side*side).flat_map(|at|[(at%side) as u8,(at/side) as u8,(at%7) as u8,255]).collect();
++  let png_bytes=semio_framework_pixels::encode_png_rgba8(side,side,&pixels).unwrap();
++  let grant=semio_framework_value::RetainedCloneGrant{maximum_items:n("itemsPerStep"),maximum_copy_bytes:n("copyBytesPerStep"),..OriginalWorkFixture::stock()};
++  for stop_after in [usize::MAX,n("stopAfterSteps")]{
++   let mut caller=OriginalWorkFixture::new();let mut png=PngIngress::default();let mut source=Some(png_bytes.clone());let mut steps=0;
++   while png.phase!=5&&steps<stop_after{
++    caller.work_turn(grant,n("fuelPerStep") as u64,|cx|png.step(&mut source,cx).map(|_|())).unwrap();
++    steps+=1;assert!(steps<=n("maximumSteps"),"{steps} steps");
++   }
++   assert_eq!(png.phase==5,stop_after==usize::MAX);
++   for _ in 0..100_000{
++    if png.empty(){break}
++    caller.work_turn(grant,4096,|cx|{
++     if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}
++     let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;
++     semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;
++     Ok(())
++    }).unwrap();
++   }
++   assert!(png.empty());caller.finish();
++  }
++ }
++ #[test]
+  fn original_png_refuses_impossible_capacity_and_waits_for_a_fresh_grant(){
+   let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧪️structured-wire/image-cases.json")).unwrap();
+   let row=&fixture["cases"][0];
+@@ -406,7 +433,7 @@
+   if demand.capacity_bytes>cx.original_turn_ceiling().0.maximum_capacity_bytes{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Raster image decode allocation exceeds the capacity of any turn").into())}
+   let mut grant=cx.retained_grant();
+   if grant.maximum_items==0||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(false)}
+-  grant.maximum_items=grant.maximum_items.min(if done||demand.capacity_bytes!=0{1}else{256});
++  if done||demand.capacity_bytes!=0{grant.maximum_items=1;}
+   if demand.capacity_bytes==0{grant.maximum_capacity_bytes=0;}
+   if done{return self.take_foreign(grant,cx)}
+   let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-24 12:54:46
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	2026-12-24 12:54:46
+@@ -4,3 +4,4 @@
+ include!("../🔬️unit/🏔️mounted-boot-laws/🦀️.rs");
+ include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+ include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/🧮️import-turns/🦀️.rs");
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/🦀️.rs	2026-12-24 12:54:46
+@@ -0,0 +1,76 @@
++/// 🧮️ A photo import settles in few turns: one turn runs many worker steps, not one item budget's worth.
++#[semio_framework_async_macros::async_test]
++async fn a_photo_import_settles_within_its_turn_bound() {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++    let law: serde_json::Value = serde_json::from_str(include_str!("fixture.json")).unwrap();
++    let side = law["side"].as_u64().unwrap() as u32;
++    let mut seed = 12345_u32;
++    let pixels: Vec<u8> = (0..side * side)
++        .flat_map(|index| {
++            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345) & 0x7fff_ffff;
++            let grain = ((seed >> 16) & 15) as u8;
++            [((index % side) as u8).wrapping_add(grain), ((index / side) as u8).wrapping_add(grain), 128 + grain * 4, 255]
++        })
++        .collect();
++    let png = semio_framework_pixels::encode_png_rgba8(side, side, &pixels).expect("png");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&png));
++    let observer: &'static mut Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    let mut identity = EntityIdentityAuthority::new(1usize << 24, observer).expect("host authoring identity admission");
++    let mut app = context::app().await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++    }
++    let _turns = semio_plugin::artifact_app_laws::arm_host_worker_turns();
++    let maximum = law["maximumTurns"].as_u64().unwrap() as usize;
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx(), maximum).await.expect("the import settles within its turn bound");
++    let current = app.snapshot().expect("the imported document");
++    assert_eq!(current.layers.len(), 1, "the photo is a layer");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
++}
++
++/// 🛑️ A cancel between browser-sized turns ends the import without a layer.
++#[semio_framework_async_macros::async_test]
++async fn a_photo_import_cancelled_between_long_turns_publishes_nothing() {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++    let law: serde_json::Value = serde_json::from_str(include_str!("fixture.json")).unwrap();
++    let side = law["side"].as_u64().unwrap() as u32;
++    let mut seed = 12345_u32;
++    let pixels: Vec<u8> = (0..side * side)
++        .flat_map(|index| {
++            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345) & 0x7fff_ffff;
++            let grain = ((seed >> 16) & 15) as u8;
++            [((index % side) as u8).wrapping_add(grain), ((index / side) as u8).wrapping_add(grain), 128 + grain * 4, 255]
++        })
++        .collect();
++    let png = semio_framework_pixels::encode_png_rgba8(side, side, &pixels).expect("png");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&png));
++    let observer: &'static mut Observer<'static> = Box::leak(Box::new(|_: semio_framework_value::native_encoding::NativeEncodeProgress| true));
++    let mut identity = EntityIdentityAuthority::new(1usize << 24, observer).expect("host authoring identity admission");
++    let mut app = context::app().await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    let mut admitted = None;
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
++        let response = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++        if let (Some(operation), Some(generation)) = (response.output.get("operationId").and_then(|value| value.as_str()), response.output.get("generation").and_then(|value| value.as_str())) {
++            admitted = Some((operation.parse::<u64>().expect("operation id"), generation.parse::<u64>().expect("generation")));
++        }
++    }
++    let _turns = semio_plugin::artifact_app_laws::arm_host_worker_turns();
++    let (_, _, complete) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx(), law["turnsBeforeCancel"].as_u64().unwrap() as usize).await.expect("funded import turn");
++    assert!(!complete, "one turn's item bound cannot finish this image");
++    let (operation, generation) = admitted.expect("the final PNG chunk admits an operation");
++    let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
++    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut identity, app.1.cx(), policy.close).await.expect("exact import cancellation");
++    let (_, _, complete) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut identity, app.1.cx(), 100_000).await.expect("funded cancellation retirement");
++    assert!(complete, "the cancelled import retires");
++    let current = app.snapshot().expect("the unchanged document");
++    assert!(current.layers.is_empty(), "a cancelled import publishes no layer");
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/fixture.json	2026-12-24 12:54:46
+@@ -0,0 +1 @@
++{"side":256,"maximumTurns":100,"turnsBeforeCancel":1}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🧪️turn-budget/fixture.json	2026-12-24 12:54:46
+@@ -0,0 +1 @@
++{"side":256,"itemsPerStep":1024,"copyBytesPerStep":1048576,"fuelPerStep":4096,"maximumSteps":4000,"stopAfterSteps":3}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/📡️host-events-intents-and-streamed-tick/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/📡️host-events-intents-and-streamed-tick/🦀️.rs	2026-12-24 12:54:46
+@@ -247,7 +247,46 @@
+         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+     }
+ 
++
++    /// 🏗️ LAW: a caller that lends more than one preparation step still ends an unfundable producer build in its typed fault.
+     #[semio_framework_async_macros::async_test]
++    async fn an_unfundable_producer_build_faults_when_the_caller_lends_more_than_preparation() {
++        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
++        let poor = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++        let poor_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: poor, maintenance: poor, close: poor };
++        let rich_policy = artifact_app_laws::fixture_mounted_policy();
++        let identity_started = std::time::Instant::now();
++        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
++            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
++        };
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
++
++        let mut app = Box::pin(VcsArtifactApp::<TestApp, store::NoMembers>::with_registry(TestApp::<false>::default(), semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::migrated_contract_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), poor_policy, &mut identity)).await.expect("the reference snapshot births");
++        artifact_app_laws::settle_store_constructor(&mut app, poor_policy);
++        app.bind_instance_id(meta().instance_id).await;
++        let _ = artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::Increment, &meta(), rich_policy, &mut identity, cx).await.expect("the admission itself is funded");
++        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.retained_grant());
++        let host_turn = artifact_app_laws::arm_host_turn_grant(semio_plugin_mounted_owner::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation);
++        for _ in 0..4096 {
++            if semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app).contains(" Worker ") { break }
++            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("the funded turn is renewed");
++            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("a funded drive is no fault");
++        }
++        assert!(semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app).contains(" Worker "), "the admitted operation reaches its worker stage");
++        assert!(fresh_grant.maximum_items > poor.maximum_items && fresh_grant.maximum_copy_bytes > poor.maximum_copy_bytes, "the caller lends more than one preparation step");
++        for _ in 0..512 {
++            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("the untouched turn is renewed");
++            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("an unfundable build is contained");
++        }
++        let settled = semio_plugin_reactor_app::PluginApp::typed_operation_diagnostic(&app);
++        assert!(!settled.contains(" Worker ") || settled.contains("term=true"), "the unfundable build left its worker stage under a generous caller grant: {settled}");
++        drop(host_turn);
++        artifact_app_laws::close_registered_fixture_app(&mut app, rich_policy, cx).expect("original contract fixture paid terminal close");
++
++        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
++    }
++
++    #[semio_framework_async_macros::async_test]
+     async fn a_streamed_tick_reports_only_its_own_new_operation() {
+         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs	2026-12-24 12:54:46
+@@ -39,7 +39,19 @@
+ 
+ /// 🌐️ Narrows every fixture turn renewal on this thread to the per-turn grant `grant` a host issues (the browser's is far below the native fixture's), while the lifetime stock stays the fixture's.
+ pub fn arm_host_turn_grant(grant:RetainedCloneGrant)->HostTurnGrantGuard{HOST_TURN_GRANT.with(|slot|slot.set(Some(grant)));HostTurnGrantGuard(())}
++
++thread_local!{static HOST_WORKER_TURNS:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
++
++/// 🔒️ Returns the fixture to one worker step per turn when the law that armed longer turns ends, also on unwind.
++pub struct HostWorkerTurnsGuard(());
++impl Drop for HostWorkerTurnsGuard{fn drop(&mut self){let _=HOST_WORKER_TURNS.try_with(|slot|slot.set(false));}}
++
++/// 🏃️ Lends every fixture publication turn on this thread the worker turn a browser host allows; without it a turn holds one worker step, so a law can stop an operation between steps.
++pub fn arm_host_worker_turns()->HostWorkerTurnsGuard{HOST_WORKER_TURNS.with(|slot|slot.set(true));HostWorkerTurnsGuard(())}
+ 
++/// 🏃️ Whether browser-sized worker turns are armed on this thread.
++pub fn host_worker_turns_armed()->bool{HOST_WORKER_TURNS.with(|slot|slot.get())}
++
+ /// 🌐️ Whether a host turn grant is armed on this thread.
+ pub fn host_turn_grant_armed()->bool{HOST_TURN_GRANT.with(|slot|slot.get().is_some())}
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs	2026-12-24 12:54:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs	2026-12-24 12:54:46
+@@ -154,7 +154,7 @@
+ mod fixture_dispatch_steps_and_document_loading;
+ pub use fixture_dispatch_steps_and_document_loading::{
+     assert_editor_genesis_children_declared, assert_viewer_genesis_children_declared,
+-    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, settle_framework_reserved_admission_counted, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
++    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, arm_host_worker_turns, host_worker_turns_armed, HostWorkerTurnsGuard, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, settle_framework_reserved_admission_counted, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
+     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
+     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
+     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️task-resume/🦀️.rs	2026-12-24 12:55:20
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️task-resume/🦀️.rs	2026-12-24 12:55:20
+@@ -123,7 +123,7 @@
+             app.queue_task_resume_command(follow_up(x).await, &window_meta!("local")).expect("the follow-up queues");
+         }
+         for _ in 0..cut {
+-            app.advance_typed_operation_publication(&mut fixture_identity(), scope.cx()).await.expect("one funded publication unit");
++            scope.cx().with_retained_loan(resume_policy().preparation, |same| semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut fixture_identity(), same)).map_err(semio_framework_job::OriginalTurnFailure::from)).expect("one funded publication unit");
+             drop(app.take_task_resume_outcome());
+         }
+         scope.cx().original_cancel_token().cancel_now();

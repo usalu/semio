@@ -1,0 +1,196 @@
+ONLY IF SAVING FAILS. Do not apply otherwise. Apply on top of image-limits-on-l2-2026-12-24.patch (patch -p1).
+Downscales an import above 11,796,480 pixels and says so (EN/DE). Not built. Known follow-up: the mounted law
+raster_refused_file_import_leaves_no_layer_or_asset (layer-and-camera-laws) then has to fill the document first.
+
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -182,12 +182,40 @@
+     None
+ }
+ 
++/// 🔬️ Most pixels an imported image keeps; a larger one is scaled down on import and the person is told.
++pub const IMPORT_FIT_PIXELS: u64 = 11_796_480;
++
++/// 📐️ The extent an imported `width × height` image keeps: itself, or the same shape within [`IMPORT_FIT_PIXELS`].
++pub fn fitted_extent(width: u32, height: u32) -> (u32, u32) {
++    let area = u64::from(width) * u64::from(height);
++    if area <= IMPORT_FIT_PIXELS {
++        return (width, height);
++    }
++    let scale = (IMPORT_FIT_PIXELS as f64 / area as f64).sqrt();
++    let side = |value: u32| ((f64::from(value) * scale) as u32).max(1);
++    (side(width), side(height))
++}
++
++/// 📣️ Says that an image was scaled down on import, followed by any other notice about it.
++pub fn fit_notice(from: (u32, u32), to: (u32, u32), other: Option<String>, locale: &str) -> String {
++    let notice = if locale.starts_with("de") {
++        format!("Das Bild wurde beim Import von {} × {} auf {} × {} Pixel verkleinert.", from.0, from.1, to.0, to.1)
++    } else {
++        format!("The image was scaled down from {} × {} to {} × {} pixels on import.", from.0, from.1, to.0, to.1)
++    };
++    match other {
++        Some(other) => format!("{notice} {other}"),
++        None => notice,
++    }
++}
++
+ /// 🚦️ Judges an encoded image by its header against the pixel limit and the document's budget, before any pixel is decoded.
+ pub fn admit_header(snapshot: &RasterSnapshot, bytes: &[u8], locale: &str) -> Result<(), Fault> {
+     let Some((width, height)) = header_extent(bytes) else { return Ok(()) };
+     if u64::from(width) * u64::from(height) > semio_framework_pixels::editing::MAX_IMAGE_PIXELS as u64 {
+         return Err(Fault::new(FaultOrigin::App, IMAGE_TOO_LARGE_CODE, super::PIXEL_LIMIT_REFUSAL));
+     }
++    let (width, height) = fitted_extent(width, height);
+     admit_new_image(snapshot, width, height, locale).map(|_| ())
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -535,11 +535,12 @@
+ }
+ 
+ #[derive(Default)]
+-pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub name:Option<InlineText>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
++pub struct RasterCandidateBuilder{pub construction:OriginalConstructionAdmission,pub fitted_from:Option<(u32,u32)>,fit:Option<(semio_framework_pixels_resample::ResizeJob,Vec<u8>)>,pub name:Option<InlineText>,pub transform:RasterTransform,strings:[Option<String>;5],frames:Option<Vec<SemioImageFrame>>,metadata:Option<Vec<SemioImageMetadataEntry>>,row:usize,phase:u8,retirement:RetainedCloneClose}
+ impl RasterCandidateBuilder{
+  pub fn step(&mut self,png:&mut PngIngress,candidate:&mut Option<Candidate>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if candidate.is_some(){return Ok(true)}
+   if !png.ready(){return Ok(false)}
++  if !self.fit_step(png,cx)?{return Ok(false)}
+   if self.phase<5{
+    let name=self.name.as_ref().map_or("Imported Image",InlineText::as_str);let index=self.phase as usize;let(prior,tail)=self.strings.split_at_mut(index);let literal=match index{0=>"image-in-asset",1=>"layer",2=>name,3=>prior[0].as_ref().ok_or_else(||ValueError::invariant("Raster asset identity is absent"))?.as_str(),_=>STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};let capacity=if index<2{raster_id_bytes(literal).ok_or_else(||ValueError::invariant("Raster identity extent overflow"))?}else{literal.len()};let copy=size_of::<String>()+capacity;
+    let phase=&mut self.phase;admit_original_construction_settled(cx,&mut self.construction,&mut tail[0],OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:capacity,release_bytes:0,depth:1},1,|_,_|{
+@@ -558,6 +559,7 @@
+  }
+  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}for value in &self.strings{if value.is_some(){return self.retirement.next_owner_demands::<String>(true,&None,body)}}if self.frames.is_some(){return self.retirement.next_owner_demands::<Vec<SemioImageFrame>>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<SemioImageMetadataEntry>>(true,&None,body)}Ok(Default::default())}
+  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
++  self.fit=None;
+   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
+   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
+    for value in &mut self.strings{if value.is_some(){return Ok(self.retirement.begin_granted(value,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}}
+@@ -566,7 +568,31 @@
+   })();
+   RetirementPollExit::settle(effect,result)
+  }
+- pub fn empty(&self)->bool{self.strings.iter().all(Option::is_none)&&self.frames.is_none()&&self.metadata.is_none()&&self.retirement.is_empty()}
++ /// 🔬️ Scales a decoded image above the import extent, a bounded piece per turn; `true` once it fits.
++ fn fit_step(&mut self,png:&mut PngIngress,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  use semio_framework_pixels_resample::{Filter,Rect,ResizeJob};
++  let refused=|_|ValueError::literal(ValueRefusalKind::InvalidValue,"raster.image.too-large");
++  let Some(image)=png.image.as_mut() else{return Ok(true)};
++  let to=image_storage::fitted_extent(image.width,image.height);
++  if to==(image.width,image.height){return Ok(true)}
++  if cx.fuel_remaining()==0{return Ok(false)}
++  if self.fit.is_none(){
++   let job=ResizeJob::new((image.width,image.height),to,Filter::Bicubic,Rect{x:0,y:0,width:to.0,height:to.1}).map_err(refused)?;
++   let length=to.0 as usize*to.1 as usize*4;let mut output=Vec::new();output.try_reserve_exact(length).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"raster.image.too-large"))?;output.resize(length,0);
++   self.fit=Some((job,output));return Ok(false)
++  }
++  let units=cx.fuel_remaining().min(16_384);
++  let Some((job,output))=self.fit.as_mut() else{return Ok(false)};
++  let progress=job.step(&image.pixels,output,units as usize).map_err(refused)?;
++  cx.consume_work(units);
++  if progress.done{
++   let Some((_,output))=self.fit.take() else{return Ok(false)};
++   self.fitted_from=Some((image.width,image.height));(image.width,image.height,image.pixels)=(to.0,to.1,output);
++   if let Some(properties)=png.properties.as_mut(){(properties.width,properties.height)=to;}
++  }
++  Ok(false)
++ }
++ pub fn empty(&self)->bool{self.fit.is_none()&&self.strings.iter().all(Option::is_none)&&self.frames.is_none()&&self.metadata.is_none()&&self.retirement.is_empty()}
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ semio-framework-pixels-bmp = { workspace = true }
+ semio-framework-pixels-tiff = { workspace = true }
+ semio-framework-pixels-webp = { workspace = true }
++semio-framework-pixels-resample = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+ semio-framework-value = { workspace = true }
+ semio-os-spr = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -176,6 +176,10 @@
+         let properties = self.import.png.properties.ok_or_else(import_invalid)?;
+         let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+         let notice = base64_ingress::image_storage::admit_new_image(input.snapshot, properties.width, properties.height, locale)?;
++        let notice = match self.import.builder.fitted_from {
++            Some(from) => Some(base64_ingress::image_storage::fit_notice(from, (properties.width, properties.height), notice, locale)),
++            None => notice,
++        };
+         let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+         let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
+         let mut emit = None;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
+@@ -145,6 +145,7 @@
+     let bytes=std::mem::size_of::<Option<Vec<RasterMutation>>>()+std::mem::size_of::<Option<Emission>>();
+     let properties=self.png.properties.ok_or_else(import_invalid)?;
+     let notice=base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;
++    let notice=match self.builder.fitted_from{Some(from)=>Some(base64_ingress::image_storage::fit_notice(from,(properties.width,properties.height),notice,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))),None=>notice};
+     let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity()+std::mem::size_of::<semio_framework::kernel::Effect>());
+     admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,_|{
+      let taken=self.mutations.take();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
+@@ -102,3 +102,17 @@
+         }
+     }
+ }
++
++#[test]
++fn an_oversized_import_keeps_its_shape_within_the_fit_extent() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("fit.json")).unwrap();
++    assert_eq!(IMPORT_FIT_PIXELS, fixture["fitPixels"].as_u64().unwrap());
++    let pair = |value: &serde_json::Value| (value[0].as_u64().unwrap() as u32, value[1].as_u64().unwrap() as u32);
++    for row in fixture["cases"].as_array().unwrap() {
++        let (from, to) = (pair(&row["from"]), pair(&row["to"]));
++        assert_eq!(fitted_extent(from.0, from.1), to, "{row}");
++        for locale in ["en", "de"] {
++            assert!(fit_notice(from, to, None, locale).contains(&format!("{} × {}", to.0, to.1)), "{row}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.json
+@@ -66,13 +66,13 @@
+   {
+    "width": 4096,
+    "height": 3072,
+-   "admitted": false,
++   "admitted": true,
+    "base64": "iVBORw0KGgoAAAANSUhEUgAAEAAAAAwA"
+   },
+   {
+    "width": 3585,
+    "height": 3840,
+-   "admitted": false,
++   "admitted": true,
+    "base64": "iVBORw0KGgoAAAANSUhEUgAADgEAAA8A"
+   },
+   {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.json
+@@ -0,0 +1 @@
++{"fitPixels": 11796480, "cases": [{"from": [1000, 1000], "to": [1000, 1000]}, {"from": [3900, 3000], "to": [3900, 3000]}, {"from": [4000, 3000], "to": [3965, 2974]}, {"from": [3000, 4000], "to": [2974, 3965]}, {"from": [4032, 3024], "to": [3965, 2974]}, {"from": [4096, 4096], "to": [3434, 3434]}, {"from": [16384, 1024], "to": [13738, 858]}]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.test.ts
+@@ -0,0 +1,14 @@
++/** 🧪️ Checks the shared fit vectors against sharp: each fitted extent is within the limit and keeps the shape sharp keeps. */
++import { expect, test } from "bun:test";
++import sharp from "sharp";
++import fixture from "./fit.json";
++
++test("🔬️ a fitted import keeps its shape within the limit", async () => {
++  for (const { from, to } of fixture.cases) {
++    const [width, height] = [to[0]!, to[1]!];
++    expect(width * height).toBeLessThanOrEqual(fixture.fitPixels);
++    const source = await sharp({ create: { width: from[0]!, height: from[1]!, channels: 3, background: "#ffffff" } }).png().toBuffer();
++    const { info } = await sharp(source).resize({ width, fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
++    expect(Math.abs(info.height - height), `${from}`).toBeLessThanOrEqual(1);
++  }
++});

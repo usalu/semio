@@ -1,8 +1,8 @@
 //! 🔺️ Sparse diff builder for `ReplaceSupport`.
 //!
 //! Guards, in the order they run: `mutation.target-missing` (Error) on the selected id,
-//! `mutation.target-mismatch` (Error) when the replacement renames it, the SAME `node_id` resolution
-//! `create-support` runs (`mutation.target-missing`, Error), and finally `mutation.no-op`.
+//! `mutation.target-mismatch` (Error) when the replacement renames it, the SAME support resolution
+//! `create-support` runs, and finally `mutation.no-op`.
 use super::ReplaceSupport;
 use semio_s_artifact_fem_2d_diff::standards::v1::subsets::any::schema::diff::Fem2dDiff;
 use semio_s_artifact_fem_2d_diff::standards::v1::subsets::any::schema::diff::Fem2dSupportsDelta;
@@ -18,7 +18,7 @@ pub fn diff(payload: &ReplaceSupport, base: &Fem2dSnapshotValue) -> protocol::Mu
     if let Some(rejection) = guards::identity_matches("support", &payload.id, &payload.new_support.id) {
         return rejection;
     }
-    if let Some(rejection) = guards::node_reference(base, &payload.new_support.node_id) {
+    if let Some(rejection) = guards::resolve_support(base, &payload.new_support) {
         return rejection;
     }
     if !semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::canonical(&payload.new_support.fixed) { return protocol::MutationOutcome::fatal("mutation.invariant", "Support restraints must be canonical.", [payload.id.clone()]); }

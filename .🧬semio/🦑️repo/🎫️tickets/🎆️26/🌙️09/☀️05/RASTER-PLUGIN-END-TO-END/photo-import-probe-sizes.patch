@@ -1,0 +1,33 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+@@ -31,8 +31,11 @@
+         semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
+         eprintln!("[probe {side}] chunk {} copied={}", chunk.chunk, copied(&mut app));
+     }
+-    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("retained PNG publication");
+-    eprintln!("[probe {side}] imported copied={}", copied(&mut app));
++    let outcome = semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1_000_000).await;
++    let total = copied(&mut app);
++    let turns = outcome.as_ref().map(|(_, turns)| *turns).ok();
++    eprintln!("[probe-row] side={side} noise={noise} png={} payload={} turns={turns:?} copied={total} per_png_byte={:.1} per_payload_byte={:.1}", png.len(), payload.len(), total as f64 / png.len() as f64, total as f64 / payload.len() as f64);
++    outcome.expect("retained PNG publication");
+     let current = app.snapshot().expect("the imported document");
+     assert_eq!(current.layers.len(), 1, "the photo is a layer");
+     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&current.layers[0]).to_owned();
+@@ -47,6 +50,16 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_100() {
++    probe_photo_import(100, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_250() {
++    probe_photo_import(250, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn photo_import_probe_noise_500() {
+     probe_photo_import(500, true).await;
+ }

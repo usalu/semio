@@ -1,0 +1,1376 @@
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs
+@@ -1,9 +1,40 @@
+-//! 🕹️ The host side of the move (`transformMove`), free transform (`transformFree`) and crop (`transformCrop`) tools: what
+-//! they act on, the ephemeral preview, pointer and keyboard handling and the one edit a commit publishes.
+-
+-use super::*;
+-use super::transform_gesture::*;
++//! 🕹️ The move (`transformMove`), free transform (`transformFree`) and crop (`transformCrop`) tools of surface paint: what
++//! they act on, the ephemeral preview, pointer and keyboard handling and the one edit a commit publishes. The host they work
++//! on is a [`TransformHost`].
++
++use canvas::camera::{self, Camera, Viewport};
++use canvas::{raster, Affine, BezPath, Circle, Color, FillRule, Point, Rect, Scene, Stroke};
++use semio_framework_pixels::compositing::layers::{RasterStackContent, RasterStackLayer};
+ use semio_framework_pixels_resample::TransformControls;
++use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
++use semio_framework_surface_paint_document::LayerNode;
++use semio_framework_surface_paint_pixel_keys::{PixelKeyInput, PixelKeyOutcome};
++use semio_framework_surface_paint_snapping::{SnapBox, Snapper};
++use semio_framework_surface_paint_transform_gesture::*;
++use std::sync::Arc;
++
++/// 🔌️ What the transform tools read and change of the raster host they work on.
++pub trait TransformHost {
++    fn tool(&self) -> &TransformTool;
++    fn tool_mut(&mut self) -> &mut TransformTool;
++    fn utility(&self) -> &str;
++    fn selected_ids(&self) -> &[String];
++    fn mask_target(&self) -> bool;
++    fn layers(&self) -> &[LayerNode];
++    fn stack(&self) -> &[RasterStackLayer];
++    fn stack_mut(&mut self) -> &mut [RasterStackLayer];
++    fn image(&self, key: &str) -> Option<&Arc<semio_framework_pixels::RasterImage>>;
++    fn insert_image(&mut self, key: String, image: Arc<semio_framework_pixels::RasterImage>);
++    fn remove_image(&mut self, key: &str);
++    fn placement(&self, id: &str, selecting: bool) -> Option<(Affine, (u32, u32))>;
++    fn camera(&self) -> &Camera;
++    fn viewport(&self) -> &Viewport;
++    fn invalidate_composite(&mut self);
++    fn document_canvas(&self) -> Option<SnapBox>;
++    fn snapper(&self, exclude: &[String]) -> Snapper;
++    fn sync_announcements(&mut self);
++    fn say(&mut self, text: String);
++}
+ 
+ const MOVE: &str = "transformMove";
+ const FREE: &str = "transformFree";
+@@ -91,12 +122,6 @@
+     (right > left && bottom > top).then(|| PixelSelection { layer_id: value.layer_id, target: value.target, width: value.width, height: value.height, spans, bounds: [left as u32, top as u32, (right - left) as u32, (bottom - top) as u32] })
+ }
+ 
+-impl TransformTool {
+-    pub(super) fn modifiers(&self) -> Modifiers {
+-        self.modifiers
+-    }
+-}
+-
+ #[derive(Clone, PartialEq)]
+ struct Subject {
+     layer_id: String,
+@@ -122,8 +147,9 @@
+     pub tab_passes: bool,
+ }
+ 
++/// 🕹️ The state of the three tools: the published pixel selection, the gesture in flight and the edit waiting to be taken.
+ #[derive(Default)]
+-pub(super) struct TransformTool {
++pub struct TransformTool {
+     selection: Option<PixelSelection>,
+     selection_json: Option<String>,
+     session: Option<Session>,
+@@ -152,12 +178,12 @@
+     None
+ }
+ 
+-fn pictures_of(host: &RasterHost, node: &LayerNode, into: Affine, images: &mut Vec<(String, [f64; 6])>, bounds: &mut [f64; 4]) {
++fn pictures_of(host: &impl TransformHost, node: &LayerNode, into: Affine, images: &mut Vec<(String, [f64; 6])>, bounds: &mut [f64; 4]) {
+     match node {
+         LayerNode::Pixel { id, visible: true, width, height, image_key, .. } => {
+             let key = image_key.clone().unwrap_or_else(|| layer_pixel_buffer_key(id));
+             let (w, h) = (f64::from(*width), f64::from(*height));
+-            let extent = host.buffers.paint.get(&key).map_or((*width, *height), |image| (image.width, image.height));
++            let extent = host.image(&key).map_or((*width, *height), |image| (image.width, image.height));
+             let placement = into * Affine::new([w / f64::from(extent.0.max(1)), 0.0, 0.0, h / f64::from(extent.1.max(1)), -w / 2.0, -h / 2.0]);
+             for (x, y) in [(0.0, 0.0), (f64::from(extent.0), 0.0), (f64::from(extent.0), f64::from(extent.1)), (0.0, f64::from(extent.1))] {
+                 let point = placement * Point::new(x, y);
+@@ -221,12 +247,35 @@
+     move |point| inverted(world, snapper.snap(apply(world, point))).unwrap_or(point)
+ }
+ 
+-impl RasterHost {
+-    /// ✂️ The published pixel selection the transform tools move; `true` when it changed.
++impl TransformTool {
++    /// ⌨️ The modifier keys held during the current pointer gesture.
++    pub fn modifiers(&self) -> Modifiers {
++        self.modifiers
++    }
++
++    pub fn set_modifiers(&mut self, shift: bool, ctrl: bool, alt: bool) {
++        self.modifiers = Modifiers { shift, ctrl, alt };
++    }
++
++    /// ✂️ Takes the published pixel selection; `true` when it changed.
++    pub fn set_selection(&mut self, json: Option<&str>) -> bool {
++        if self.selection_json.as_deref() == json {
++            return false;
++        }
++        self.selection_json = json.map(str::to_owned);
++        self.selection = json.and_then(parse_selection);
++        true
++    }
++
++    /// ✂️ Whether `primary`, the primary selected layer, holds the pixel selection the move tool would drag.
++    pub fn selects_pixels(&self, primary: Option<&String>) -> bool {
++        self.selection.as_ref().is_some_and(|selection| primary == Some(&selection.layer_id))
++    }
++
+     /// 🎯️ The coverage a stroke on `target` of layer `id`, `width` by `height` pixels, is clipped to; `None` without a
+     /// pixel selection on exactly that image.
+-    pub(super) fn selection_coverage(&self, id: &str, target: &str, width: u32, height: u32) -> Option<Vec<u8>> {
+-        let selection = self.transform.selection.as_ref().filter(|selection| selection.layer_id == id && selection.target == target && selection.width == width && selection.height == height)?;
++    pub fn selection_coverage(&self, id: &str, target: &str, width: u32, height: u32) -> Option<Vec<u8>> {
++        let selection = self.selection.as_ref().filter(|selection| selection.layer_id == id && selection.target == target && selection.width == width && selection.height == height)?;
+         let mut coverage = vec![0; width as usize * height as usize];
+         for &(start, length, value) in &selection.spans {
+             coverage[start..start + length].fill(value);
+@@ -234,481 +283,471 @@
+         Some(coverage)
+     }
+ 
+-    pub fn set_pixel_selection(&mut self, json: Option<&str>) -> bool {
+-        if self.transform.selection_json.as_deref() == json {
+-            return false;
+-        }
+-        self.transform.selection_json = json.map(str::to_owned);
+-        self.transform.selection = json.and_then(parse_selection);
+-        self.transform_reset();
+-        true
+-    }
+-
+-    /// ⌨️ The modifier keys held during the current pointer gesture.
+-    pub fn set_pointer_modifiers(&mut self, shift: bool, ctrl: bool, alt: bool) {
+-        self.transform.modifiers = Modifiers { shift, ctrl, alt };
+-    }
+-
+-    /// ⌥️ Whether Alt is held in the pointer gesture in flight.
+-    pub(super) fn pointer_alt(&self) -> bool {
+-        self.transform.modifiers.alt
+-    }
+-
+-    pub(super) fn pointer_shift(&self) -> bool {
+-        self.transform.modifiers.shift
+-    }
+-
+-    /// ✂️ Whether the primary selected layer holds the pixel selection the move tool would drag.
+-    pub(super) fn transform_selects_pixels(&self) -> bool {
+-        self.transform.selection.as_ref().is_some_and(|selection| self.selected_ids.first() == Some(&selection.layer_id))
+-    }
+-
+-    /// 👁️ Puts every previewed layer back before the picture is read.
+-    pub(super) fn transform_show(&mut self) {
+-        self.transform_hide(Vec::new());
+-        self.transform_punch(None);
+-    }
+-
+-    pub fn transform_edit(&self) -> Option<&TransformEdit> {
+-        self.transform.edit.as_ref()
+-    }
+-
+-    pub fn take_transform_edit(&mut self) -> Option<TransformEdit> {
+-        self.transform.edit.take()
+-    }
+-
+-    pub fn transform_chip_state(&self) -> TransformChipState {
+-        match self.active_utility.as_str() {
+-            FREE => self.transform.session.as_ref().map_or_else(TransformChipState::default, |session| TransformChipState { flip: true, confirm: !session.committed && !is_identity(&session.state), tab_passes: self.transform.tab_released }),
+-            CROP => TransformChipState { flip: false, confirm: self.transform.crop.is_some(), tab_passes: true },
++    pub fn edit(&self) -> Option<&TransformEdit> {
++        self.edit.as_ref()
++    }
++
++    pub fn take_edit(&mut self) -> Option<TransformEdit> {
++        self.edit.take()
++    }
++
++    /// 🎛️ The controls the active tool `utility` offers now.
++    pub fn chip_state(&self, utility: &str) -> TransformChipState {
++        match utility {
++            FREE => self.session.as_ref().map_or_else(TransformChipState::default, |session| TransformChipState { flip: true, confirm: !session.committed && !is_identity(&session.state), tab_passes: self.tab_released }),
++            CROP => TransformChipState { flip: false, confirm: self.crop.is_some(), tab_passes: true },
+             _ => TransformChipState::default(),
+         }
+     }
+-
+-    /// 📣️ Puts `text` into the surface's polite live region.
+-    pub fn announce(&mut self, text: &str) {
+-        self.sync_keyboard();
+-        self.keyboard.announcement = text.into();
+-    }
+-
+-    pub(super) fn transform_reset(&mut self) {
+-        self.transform.session = None;
+-        self.transform.crop = None;
+-        self.transform.focus = 0;
+-        self.transform_hide(Vec::new());
+-        self.transform_punch(None);
+-    }
+-
+-    /// 🕳️ Composites `wanted` without its selected pixels while their preview moves, and restores any other layer.
+-    fn transform_punch(&mut self, wanted: Option<&str>) {
+-        let held = self.transform.punched.as_ref().map(|(id, _)| (id.as_str(), stack_key(&self.document.stack, id).is_some_and(|key| key.as_deref() == Some(REMAINDER))));
+-        if held.map(|(id, applied)| (Some(id), applied)) == wanted.map(|id| (Some(id), true)) {
+-            return;
+-        }
+-        let mut changed = false;
+-        if let Some((id, original)) = self.transform.punched.take() {
+-            if stack_key(&self.document.stack, &id).is_some_and(|key| key.as_deref() == Some(REMAINDER)) {
+-                set_stack_key(Arc::make_mut(&mut self.document.stack).as_mut_slice(), &id, original);
+-            }
+-            self.buffers.paint.remove(REMAINDER);
++}
++
++/// 👁️ Puts every previewed layer back before the picture is read.
++pub fn show(host: &mut impl TransformHost) {
++    hide(host, Vec::new());
++    punch(host, None);
++}
++
++/// 🔄️ Drops the gesture in flight and puts every previewed layer back.
++pub fn reset(host: &mut impl TransformHost) {
++    let tool = host.tool_mut();
++    tool.session = None;
++    tool.crop = None;
++    tool.focus = 0;
++    hide(host, Vec::new());
++    punch(host, None);
++}
++
++/// 🕳️ Composites `wanted` without its selected pixels while their preview moves, and restores any other layer.
++fn punch(host: &mut impl TransformHost, wanted: Option<&str>) {
++    let held = host.tool().punched.as_ref().map(|(id, _)| (id.as_str(), stack_key(host.stack(), id).is_some_and(|key| key.as_deref() == Some(REMAINDER))));
++    if held.map(|(id, applied)| (Some(id), applied)) == wanted.map(|id| (Some(id), true)) {
++        return;
++    }
++    let mut changed = false;
++    if let Some((id, original)) = host.tool_mut().punched.take() {
++        if stack_key(host.stack(), &id).is_some_and(|key| key.as_deref() == Some(REMAINDER)) {
++            set_stack_key(host.stack_mut(), &id, original);
++        }
++        host.remove_image(REMAINDER);
++        changed = true;
++    }
++    if let Some((id, original)) = wanted.and_then(|id| Some((id, stack_key(host.stack(), id)?.clone()))) {
++        if let Some(remainder) = remainder(host, id, original.as_deref()) {
++            host.insert_image(REMAINDER.to_owned(), Arc::new(remainder));
++            set_stack_key(host.stack_mut(), id, Some(REMAINDER.to_owned()));
++            host.tool_mut().punched = Some((id.to_owned(), original));
+             changed = true;
+         }
+-        if let Some((id, original)) = wanted.and_then(|id| Some((id, stack_key(&self.document.stack, id)?.clone()))) {
+-            if let Some(remainder) = self.remainder(id, original.as_deref()) {
+-                self.buffers.paint.insert(REMAINDER.to_owned(), Arc::new(remainder));
+-                set_stack_key(Arc::make_mut(&mut self.document.stack).as_mut_slice(), id, Some(REMAINDER.to_owned()));
+-                self.transform.punched = Some((id.to_owned(), original));
+-                changed = true;
+-            }
+-        }
+-        if changed {
+-            self.invalidate_composite();
+-        }
+-    }
+-
+-    fn remainder(&self, id: &str, image_key: Option<&str>) -> Option<semio_framework_pixels::RasterImage> {
+-        let selection = self.transform.selection.as_ref()?;
+-        let fallback = layer_pixel_buffer_key(id);
+-        let image = self.buffers.paint.get(image_key.unwrap_or(&fallback))?;
+-        if (image.width, image.height) != (selection.width, selection.height) {
+-            return None;
+-        }
+-        let mut remainder = semio_framework_pixels::RasterImage::clone(image);
+-        for (start, length, coverage) in &selection.spans {
+-            for alpha in remainder.pixels.iter_mut().skip(start * 4 + 3).step_by(4).take(*length) {
+-                *alpha = ((u32::from(*alpha) * u32::from(255 - *coverage) + 127) / 255) as u8;
+-            }
+-        }
+-        Some(remainder)
+-    }
+-
+-    fn transform_hide(&mut self, ids: Vec<String>) {
+-        if self.transform.hidden.is_empty() && ids.is_empty() {
+-            return;
+-        }
+-        let stack = Arc::make_mut(&mut self.document.stack);
+-        let mut changed = false;
+-        for id in self.transform.hidden.iter().filter(|id| !ids.contains(id)) {
+-            changed |= set_visible(stack, id, true);
+-        }
+-        for id in &ids {
+-            changed |= set_visible(stack, id, false);
+-        }
+-        self.transform.hidden = ids;
+-        if changed {
+-            self.invalidate_composite();
+-        }
+-    }
+-
+-    fn subjects(&self) -> Vec<Subject> {
+-        let tool = self.active_utility.as_str();
+-        let Some(first) = self.selected_ids.first() else { return Vec::new() };
+-        let target = if self.paint_target == PaintTarget::Pixels { TransformTarget::Pixels } else { TransformTarget::Mask };
+-        if let Some(selection) = self.transform.selection.as_ref().filter(|selection| &selection.layer_id == first && (selection.target == "mask") == (target == TransformTarget::Mask)) {
+-            if let Some((world, extent)) = gesture::target(self, &self.document.layers, first, Affine::IDENTITY, false) {
+-                if extent == (selection.width, selection.height) {
+-                    let [x, y, width, height] = selection.bounds.map(f64::from);
+-                    return vec![Subject { layer_id: first.clone(), selection: Some(target), frame: Frame { x, y, width, height, placement: IDENTITY }, world: world.as_coeffs(), images: Vec::new() }];
+-                }
+-            }
+-        }
+-        let count = if tool == MOVE { self.selected_ids.len() } else { 1 };
+-        self.selected_ids
+-            .iter()
+-            .take(count)
+-            .filter_map(|id| {
+-                let (parent, node) = find(&self.document.layers, id, Affine::IDENTITY)?;
+-                let transform = match node {
+-                    LayerNode::Pixel { transform, .. } | LayerNode::Group { transform, .. } => *transform,
+-                    LayerNode::Adjustment => return None,
+-                };
+-                let (mut images, mut bounds) = (Vec::new(), [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY]);
+-                pictures_of(self, node, Affine::IDENTITY, &mut images, &mut bounds);
+-                (bounds[2] > bounds[0] && bounds[3] > bounds[1]).then(|| Subject { layer_id: id.clone(), selection: None, frame: Frame { x: bounds[0], y: bounds[1], width: bounds[2] - bounds[0], height: bounds[3] - bounds[1], placement: transform.as_coeffs() }, world: parent.as_coeffs(), images })
+-            })
+-            .collect()
+-    }
+-
+-    fn transform_session(&mut self) -> bool {
+-        let subjects = self.subjects();
+-        if self.transform.session.as_ref().is_some_and(|session| session.subjects != subjects) {
+-            self.transform.session = None;
+-            self.transform.focus = 0;
+-        }
+-        if self.transform.session.is_none() && !subjects.is_empty() {
+-            let state = initial_state(&subjects[0].frame);
+-            self.transform.session = Some(Session { subjects, state, drag: None, committed: false, pictures: Vec::new() });
+-        }
+-        self.transform.session.is_some()
+-    }
+-
+-    fn transform_crop(&mut self) -> Option<CropRect> {
+-        let canvas = self.document_canvas()?;
+-        let bounds = CropRect { x: canvas.x, y: canvas.y, width: canvas.width, height: canvas.height };
+-        if self.transform.crop.as_ref().is_none_or(|(original, _, _)| *original != bounds) {
+-            self.transform.crop = Some((bounds, bounds, None));
+-        }
+-        self.transform.crop.as_ref().map(|crop| crop.1)
+-    }
+-
+-    fn camera_matrix(&self) -> [f64; 6] {
+-        camera::camera_content_affine(&self.camera, &self.viewport).as_coeffs()
+-    }
+-
+-    pub(super) fn transform_pointer_down(&mut self, sx: f64, sy: f64) {
+-        let world = self.screen_to_world(sx, sy);
+-        let world = [world.x, world.y];
+-        let view = self.camera_matrix();
+-        self.transform.tab_released = false;
+-        if self.active_utility == CROP {
+-            let Some(rect) = self.transform_crop() else { return };
+-            let Some(handle) = crop_hit(rect, view, [sx, sy]) else { return };
+-            if let Some(crop) = self.transform.crop.as_mut() {
+-                crop.2 = Some((handle, world, rect));
+-            }
+-            return;
+-        }
+-        if self.transform.session.as_ref().is_some_and(|session| session.committed) {
+-            self.transform.session = None;
+-        }
+-        if !self.transform_session() {
+-            return;
+-        }
+-        let (tool_is_move, ctrl) = (self.active_utility == MOVE, self.transform.modifiers.ctrl);
+-        let Some(session) = self.transform.session.as_mut() else { return };
+-        let subject = &session.subjects[0];
+-        let Some(from) = inverted(subject.world, world) else { return };
+-        let handle = if tool_is_move { Some(Handle::Move) } else { hit_test(&subject.frame, &session.state, multiply(view, subject.world), [sx, sy], ctrl) };
+-        session.drag = handle.map(|handle| (handle, from, session.state));
+-    }
+-
+-    pub(super) fn transform_pointer_move(&mut self, sx: f64, sy: f64) {
+-        let cropping = matches!(self.transform.crop, Some((_, _, Some(_))));
+-        if !cropping && !self.transform.session.as_ref().is_some_and(|session| session.drag.is_some()) {
+-            return;
+-        }
+-        let world = self.screen_to_world(sx, sy);
+-        let world = [world.x, world.y];
+-        let modifiers = self.transform.modifiers;
+-        let moving: Vec<String> = self.transform.session.as_ref().map(|session| session.subjects.iter().map(|subject| subject.layer_id.clone()).collect()).unwrap_or_default();
+-        let snapper = self.snapper(&moving);
+-        if let Some((_, rect, Some((handle, from, start)))) = self.transform.crop.as_mut() {
+-            *rect = crop_drag(*start, *handle, *from, world, modifiers.shift, &snap_in(IDENTITY, snapper));
+-            return;
+-        }
+-        let tool_is_move = self.active_utility == MOVE;
+-        let Some(session) = self.transform.session.as_mut() else { return };
+-        let Some((handle, from, start)) = session.drag else { return };
+-        let subject = &session.subjects[0];
+-        let Some(to) = inverted(subject.world, world) else { return };
+-        let snap = snap_in(subject.world, snapper);
+-        if tool_is_move {
+-            let box_corner = corners(&subject.frame, subject.frame.placement)[0];
+-            let [dx, dy] = move_delta(from, to, modifiers.shift, box_corner, &snap);
+-            session.state.delta = [1.0, 0.0, 0.0, 1.0, dx, dy];
+-        } else if let Some(next) = drag(&subject.frame, &start, handle, from, to, modifiers, &snap) {
+-            session.state = next;
+-        }
+-    }
+-
+-    pub(super) fn transform_pointer_up(&mut self, sx: f64, sy: f64) {
+-        self.transform_pointer_move(sx, sy);
+-        if let Some((_, _, drag)) = self.transform.crop.as_mut() {
+-            *drag = None;
+-        }
+-        let tool_is_move = self.active_utility == MOVE;
+-        let Some(session) = self.transform.session.as_mut() else { return };
+-        if session.drag.take().is_none() || !tool_is_move {
+-            return;
+-        }
+-        let [_, _, _, _, dx, dy] = session.state.delta;
+-        if dx == 0.0 && dy == 0.0 {
+-            self.transform.session = None;
+-            return;
+-        }
+-        session.committed = true;
+-        let subject = &session.subjects[0];
+-        self.transform.edit = Some(match subject.selection {
++    }
++    if changed {
++        host.invalidate_composite();
++    }
++}
++
++fn remainder(host: &impl TransformHost, id: &str, image_key: Option<&str>) -> Option<semio_framework_pixels::RasterImage> {
++    let selection = host.tool().selection.as_ref()?;
++    let fallback = layer_pixel_buffer_key(id);
++    let image = host.image(image_key.unwrap_or(&fallback))?;
++    if (image.width, image.height) != (selection.width, selection.height) {
++        return None;
++    }
++    let mut remainder = semio_framework_pixels::RasterImage::clone(image.as_ref());
++    for (start, length, coverage) in &selection.spans {
++        for alpha in remainder.pixels.iter_mut().skip(start * 4 + 3).step_by(4).take(*length) {
++            *alpha = ((u32::from(*alpha) * u32::from(255 - *coverage) + 127) / 255) as u8;
++        }
++    }
++    Some(remainder)
++}
++
++fn hide(host: &mut impl TransformHost, ids: Vec<String>) {
++    if host.tool().hidden.is_empty() && ids.is_empty() {
++        return;
++    }
++    let previous = std::mem::take(&mut host.tool_mut().hidden);
++    let stack = host.stack_mut();
++    let mut changed = false;
++    for id in previous.iter().filter(|id| !ids.contains(id)) {
++        changed |= set_visible(stack, id, true);
++    }
++    for id in &ids {
++        changed |= set_visible(stack, id, false);
++    }
++    host.tool_mut().hidden = ids;
++    if changed {
++        host.invalidate_composite();
++    }
++}
++
++fn subjects(host: &impl TransformHost) -> Vec<Subject> {
++    let tool = host.utility();
++    let Some(first) = host.selected_ids().first() else { return Vec::new() };
++    let target = if host.mask_target() { TransformTarget::Mask } else { TransformTarget::Pixels };
++    if let Some(selection) = host.tool().selection.as_ref().filter(|selection| &selection.layer_id == first && (selection.target == "mask") == (target == TransformTarget::Mask)) {
++        if let Some((world, extent)) = host.placement(first, false) {
++            if extent == (selection.width, selection.height) {
++                let [x, y, width, height] = selection.bounds.map(f64::from);
++                return vec![Subject { layer_id: first.clone(), selection: Some(target), frame: Frame { x, y, width, height, placement: IDENTITY }, world: world.as_coeffs(), images: Vec::new() }];
++            }
++        }
++    }
++    let count = if tool == MOVE { host.selected_ids().len() } else { 1 };
++    host.selected_ids()
++        .iter()
++        .take(count)
++        .filter_map(|id| {
++            let (parent, node) = find(host.layers(), id, Affine::IDENTITY)?;
++            let transform = match node {
++                LayerNode::Pixel { transform, .. } | LayerNode::Group { transform, .. } => *transform,
++                LayerNode::Adjustment => return None,
++            };
++            let (mut images, mut bounds) = (Vec::new(), [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY]);
++            pictures_of(host, node, Affine::IDENTITY, &mut images, &mut bounds);
++            (bounds[2] > bounds[0] && bounds[3] > bounds[1]).then(|| Subject { layer_id: id.clone(), selection: None, frame: Frame { x: bounds[0], y: bounds[1], width: bounds[2] - bounds[0], height: bounds[3] - bounds[1], placement: transform.as_coeffs() }, world: parent.as_coeffs(), images })
++        })
++        .collect()
++}
++
++fn open_session(host: &mut impl TransformHost) -> bool {
++    let subjects = subjects(host);
++    let tool = host.tool_mut();
++    if tool.session.as_ref().is_some_and(|session| session.subjects != subjects) {
++        tool.session = None;
++        tool.focus = 0;
++    }
++    if tool.session.is_none() && !subjects.is_empty() {
++        let state = initial_state(&subjects[0].frame);
++        tool.session = Some(Session { subjects, state, drag: None, committed: false, pictures: Vec::new() });
++    }
++    tool.session.is_some()
++}
++
++fn open_crop(host: &mut impl TransformHost) -> Option<CropRect> {
++    let canvas = host.document_canvas()?;
++    let bounds = CropRect { x: canvas.x, y: canvas.y, width: canvas.width, height: canvas.height };
++    let tool = host.tool_mut();
++    if tool.crop.as_ref().is_none_or(|(original, _, _)| *original != bounds) {
++        tool.crop = Some((bounds, bounds, None));
++    }
++    tool.crop.as_ref().map(|crop| crop.1)
++}
++
++fn camera_matrix(host: &impl TransformHost) -> [f64; 6] {
++    camera::camera_content_affine(host.camera(), host.viewport()).as_coeffs()
++}
++
++fn world_point(host: &impl TransformHost, sx: f64, sy: f64) -> [f64; 2] {
++    let world = camera::screen_to_world(host.camera(), host.viewport(), Point::new(sx, sy));
++    [world.x, world.y]
++}
++
++/// 🖱️ Takes hold of a handle of the active tool at frame position `(sx, sy)`.
++pub fn pointer_down(host: &mut impl TransformHost, sx: f64, sy: f64) {
++    let world = world_point(host, sx, sy);
++    let view = camera_matrix(host);
++    host.tool_mut().tab_released = false;
++    if host.utility() == CROP {
++        let Some(rect) = open_crop(host) else { return };
++        let Some(handle) = crop_hit(rect, view, [sx, sy]) else { return };
++        if let Some(crop) = host.tool_mut().crop.as_mut() {
++            crop.2 = Some((handle, world, rect));
++        }
++        return;
++    }
++    if host.tool().session.as_ref().is_some_and(|session| session.committed) {
++        host.tool_mut().session = None;
++    }
++    if !open_session(host) {
++        return;
++    }
++    let (tool_is_move, ctrl) = (host.utility() == MOVE, host.tool().modifiers.ctrl);
++    let Some(session) = host.tool_mut().session.as_mut() else { return };
++    let subject = &session.subjects[0];
++    let Some(from) = inverted(subject.world, world) else { return };
++    let handle = if tool_is_move { Some(Handle::Move) } else { hit_test(&subject.frame, &session.state, multiply(view, subject.world), [sx, sy], ctrl) };
++    session.drag = handle.map(|handle| (handle, from, session.state));
++}
++
++/// 🏃️ Follows the drag in flight.
++pub fn pointer_move(host: &mut impl TransformHost, sx: f64, sy: f64) {
++    let cropping = matches!(host.tool().crop, Some((_, _, Some(_))));
++    if !cropping && !host.tool().session.as_ref().is_some_and(|session| session.drag.is_some()) {
++        return;
++    }
++    let world = world_point(host, sx, sy);
++    let modifiers = host.tool().modifiers;
++    let moving: Vec<String> = host.tool().session.as_ref().map(|session| session.subjects.iter().map(|subject| subject.layer_id.clone()).collect()).unwrap_or_default();
++    let snapper = host.snapper(&moving);
++    let tool_is_move = host.utility() == MOVE;
++    let tool = host.tool_mut();
++    if let Some((_, rect, Some((handle, from, start)))) = tool.crop.as_mut() {
++        *rect = crop_drag(*start, *handle, *from, world, modifiers.shift, &snap_in(IDENTITY, snapper));
++        return;
++    }
++    let Some(session) = tool.session.as_mut() else { return };
++    let Some((handle, from, start)) = session.drag else { return };
++    let subject = &session.subjects[0];
++    let Some(to) = inverted(subject.world, world) else { return };
++    let snap = snap_in(subject.world, snapper);
++    if tool_is_move {
++        let box_corner = corners(&subject.frame, subject.frame.placement)[0];
++        let [dx, dy] = move_delta(from, to, modifiers.shift, box_corner, &snap);
++        session.state.delta = [1.0, 0.0, 0.0, 1.0, dx, dy];
++    } else if let Some(next) = drag(&subject.frame, &start, handle, from, to, modifiers, &snap) {
++        session.state = next;
++    }
++}
++
++/// 🏁️ Releases the drag; a finished move queues its edit.
++pub fn pointer_up(host: &mut impl TransformHost, sx: f64, sy: f64) {
++    pointer_move(host, sx, sy);
++    let tool_is_move = host.utility() == MOVE;
++    let tool = host.tool_mut();
++    if let Some((_, _, drag)) = tool.crop.as_mut() {
++        *drag = None;
++    }
++    let Some(session) = tool.session.as_mut() else { return };
++    if session.drag.take().is_none() || !tool_is_move {
++        return;
++    }
++    let [_, _, _, _, dx, dy] = session.state.delta;
++    if dx == 0.0 && dy == 0.0 {
++        tool.session = None;
++        return;
++    }
++    session.committed = true;
++    let subject = &session.subjects[0];
++    tool.edit = Some(match subject.selection {
++        Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" },
++        None => TransformEdit::Nudge { dx, dy },
++    });
++}
++
++/// ✋️ Puts the drag in flight back to where it started.
++pub fn pointer_cancel(host: &mut impl TransformHost) {
++    let tool = host.tool_mut();
++    if let Some((_, rect, drag)) = tool.crop.as_mut() {
++        if let Some((_, _, start)) = drag.take() {
++            *rect = start;
++        }
++    }
++    if let Some(session) = tool.session.as_mut() {
++        if let Some((_, _, start)) = session.drag.take() {
++            session.state = start;
++        }
++    }
++}
++
++/// ⌨️ The design's keyboard table for the three tools; `None` leaves the key to the pixel keyboard and camera.
++pub fn key(host: &mut impl TransformHost, input: &PixelKeyInput<'_>, locale: &str) -> Option<PixelKeyOutcome> {
++    let tool = host.utility().to_owned();
++    if ![MOVE, FREE, CROP].contains(&tool.as_str()) || input.ctrl || input.meta {
++        return None;
++    }
++    let modifiers = Modifiers { shift: input.shift, ctrl: false, alt: input.alt };
++    let german = locale == "de";
++    host.sync_announcements();
++    if tool == CROP {
++        let rect = open_crop(host)?;
++        let original = host.tool().crop.as_ref()?.0;
++        if input.key == "Escape" {
++            if rect == original {
++                return None;
++            }
++            host.tool_mut().crop = None;
++            host.say(if german { "Zuschneiden abgebrochen" } else { "Crop cancelled" }.into());
++            return Some(PixelKeyOutcome::Consumed);
++        }
++        if input.key == "Enter" {
++            host.tool_mut().edit = Some(TransformEdit::Crop { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
++            return Some(PixelKeyOutcome::Edit);
++        }
++        let next = crop_key_step(rect, input.key, modifiers)?;
++        host.tool_mut().crop.as_mut()?.1 = next;
++        host.say(if german { format!("Zuschnitt {}, {}, Breite {}, Höhe {}", next.x, next.y, next.width, next.height) } else { format!("Crop {}, {}, width {}, height {}", next.x, next.y, next.width, next.height) });
++        return Some(PixelKeyOutcome::Consumed);
++    }
++    if !open_session(host) {
++        return None;
++    }
++    if tool == MOVE {
++        let step = match input.key { "ArrowLeft" => [-1.0, 0.0], "ArrowRight" => [1.0, 0.0], "ArrowUp" => [0.0, -1.0], "ArrowDown" => [0.0, 1.0], _ => return None };
++        let amount = if input.shift { 10.0 } else { 1.0 };
++        let [dx, dy] = [step[0] * amount, step[1] * amount];
++        let subject = &host.tool().session.as_ref()?.subjects[0];
++        let edit = match subject.selection {
+             Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" },
+             None => TransformEdit::Nudge { dx, dy },
+-        });
+-    }
+-
+-    pub(super) fn transform_pointer_cancel(&mut self) {
+-        if let Some((_, rect, drag)) = self.transform.crop.as_mut() {
+-            if let Some((_, _, start)) = drag.take() {
+-                *rect = start;
+-            }
+-        }
+-        if let Some(session) = self.transform.session.as_mut() {
+-            if let Some((_, _, start)) = session.drag.take() {
+-                session.state = start;
+-            }
+-        }
+-    }
+-
+-    /// ⌨️ The design's keyboard table for the three tools; `None` leaves the key to the pixel keyboard and camera.
+-    pub(super) fn transform_key(&mut self, input: &PixelKeyInput<'_>, locale: &str) -> Option<PixelKeyOutcome> {
+-        let tool = self.active_utility.clone();
+-        if ![MOVE, FREE, CROP].contains(&tool.as_str()) || input.ctrl || input.meta {
+-            return None;
+-        }
+-        let modifiers = Modifiers { shift: input.shift, ctrl: false, alt: input.alt };
+-        let german = locale == "de";
+-        self.sync_keyboard();
+-        if tool == CROP {
+-            let rect = self.transform_crop()?;
+-            let original = self.transform.crop.as_ref()?.0;
+-            if input.key == "Escape" {
+-                if rect == original {
+-                    return None;
++        };
++        let state = host.tool_mut();
++        state.edit = Some(edit);
++        state.session = None;
++        host.say(if german { format!("Verschoben um {dx}, {dy}") } else { format!("Moved by {dx}, {dy}") });
++        return Some(PixelKeyOutcome::Edit);
++    }
++    let focus = host.tool().focus;
++    match input.key {
++        "Tab" => {
++            let state = host.tool_mut();
++            if state.tab_released {
++                return None;
++            }
++            state.focus = cycle_focus(focus, input.shift);
++            let spoken = focus_name(locale, state.focus).into();
++            host.say(spoken);
++            Some(PixelKeyOutcome::Consumed)
++        }
++        "Escape" => {
++            let state = host.tool_mut();
++            let session = state.session.as_ref()?;
++            let idle = is_identity(&session.state) && session.drag.is_none() && focus == 0;
++            state.tab_released = true;
++            if idle {
++                return None;
++            }
++            reset(host);
++            host.say(if german { "Transformation abgebrochen" } else { "Transform cancelled" }.into());
++            Some(PixelKeyOutcome::Consumed)
++        }
++        "Enter" => {
++            let state = host.tool_mut();
++            let session = state.session.as_mut()?;
++            if session.committed || is_identity(&session.state) {
++                return Some(PixelKeyOutcome::Consumed);
++            }
++            let subject = &session.subjects[0];
++            let controls = controls(&subject.frame, &session.state)?;
++            session.committed = true;
++            state.edit = Some(match subject.selection {
++                Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls, filter: "bicubic" },
++                None => TransformEdit::Layer { layer_id: subject.layer_id.clone(), controls },
++            });
++            host.say(if german { "Transformation angewendet" } else { "Transform applied" }.into());
++            Some(PixelKeyOutcome::Edit)
++        }
++        key => {
++            let state = host.tool_mut();
++            let session = state.session.as_mut()?;
++            let next = key_step(&session.subjects[0].frame, &session.state, focus, key, modifiers)?;
++            session.state = next;
++            session.committed = false;
++            state.tab_released = false;
++            let spoken = describe(locale, &session.subjects[0].frame, &next);
++            host.say(spoken);
++            Some(PixelKeyOutcome::Consumed)
++        }
++    }
++}
++
++fn lifted(host: &impl TransformHost, subject: &Subject) -> Option<canvas::RasterImage> {
++    let selection = host.tool().selection.as_ref().filter(|_| subject.selection == Some(TransformTarget::Pixels))?;
++    let fallback = layer_pixel_buffer_key(&subject.layer_id);
++    let (_, node) = find(host.layers(), &subject.layer_id, Affine::IDENTITY)?;
++    let LayerNode::Pixel { image_key, .. } = node else { return None };
++    let image = host.image(image_key.as_deref().unwrap_or(&fallback))?;
++    if (image.width, image.height) != (selection.width, selection.height) {
++        return None;
++    }
++    let [left, top, width, height] = selection.bounds.map(|value| value as usize);
++    let stride = selection.width as usize;
++    let mut pixels = vec![0u8; width * height * 4];
++    for (start, length, coverage) in &selection.spans {
++        for index in *start..start + length {
++            let (x, y) = (index % stride, index / stride);
++            if x < left || y < top || x >= left + width || y >= top + height {
++                continue;
++            }
++            let (from, to) = (index * 4, ((y - top) * width + x - left) * 4);
++            pixels[to..to + 3].copy_from_slice(&image.pixels[from..from + 3]);
++            pixels[to + 3] = ((u32::from(image.pixels[from + 3]) * u32::from(*coverage) + 127) / 255) as u8;
++        }
++    }
++    Some(canvas::RasterImage::rgba8(width as u32, height as u32, Arc::new(pixels)))
++}
++
++fn picture(host: &impl TransformHost, subject: &Subject, key: &str) -> Option<canvas::RasterImage> {
++    if subject.selection.is_some() {
++        return lifted(host, subject);
++    }
++    let image = host.image(key)?;
++    Some(canvas::RasterImage::rgba8(image.width, image.height, Arc::new(image.pixels.clone())))
++}
++
++/// 🖼️ Draws the moved pictures over the composite and takes their sources out of it.
++pub fn preview(host: &mut impl TransformHost, scene: &mut Scene) {
++    let active = (host.utility() == MOVE || host.utility() == FREE) && open_session(host);
++    let Some(mut session) = host.tool_mut().session.take().filter(|_| active) else {
++        hide(host, Vec::new());
++        punch(host, None);
++        return;
++    };
++    let view = camera_matrix(host);
++    let moved = !is_identity(&session.state);
++    hide(host, if moved { session.subjects.iter().filter(|subject| subject.selection.is_none()).map(|subject| subject.layer_id.clone()).collect() } else { Vec::new() });
++    punch(host, session.subjects.iter().find(|subject| moved && subject.selection == Some(TransformTarget::Pixels)).map(|subject| subject.layer_id.as_str()));
++    for subject in session.subjects.iter().filter(|_| moved) {
++        let box_to_screen = multiply(view, multiply(subject.world, multiply(session.state.delta, subject.frame.placement)));
++        let lifted = subject.selection.map(|_| vec![(format!("selection:{}", subject.layer_id), [1.0, 0.0, 0.0, 1.0, subject.frame.x, subject.frame.y])]);
++        for (key, placement) in lifted.as_ref().unwrap_or(&subject.images) {
++            if !session.pictures.iter().any(|(name, _)| name == key) {
++                if let Some(picture) = picture(host, subject, key) {
++                    session.pictures.push((key.clone(), Arc::new(picture)));
+                 }
+-                self.transform.crop = None;
+-                self.keyboard.announcement = if german { "Zuschneiden abgebrochen" } else { "Crop cancelled" }.into();
+-                return Some(PixelKeyOutcome::Consumed);
+-            }
+-            if input.key == "Enter" {
+-                self.transform.edit = Some(TransformEdit::Crop { x: rect.x, y: rect.y, width: rect.width, height: rect.height });
+-                return Some(PixelKeyOutcome::Edit);
+-            }
+-            let next = crop_key_step(rect, input.key, modifiers)?;
+-            self.transform.crop.as_mut()?.1 = next;
+-            self.keyboard.announcement = if german { format!("Zuschnitt {}, {}, Breite {}, Höhe {}", next.x, next.y, next.width, next.height) } else { format!("Crop {}, {}, width {}, height {}", next.x, next.y, next.width, next.height) };
+-            return Some(PixelKeyOutcome::Consumed);
+-        }
+-        if !self.transform_session() {
+-            return None;
+-        }
+-        if tool == MOVE {
+-            let step = match input.key { "ArrowLeft" => [-1.0, 0.0], "ArrowRight" => [1.0, 0.0], "ArrowUp" => [0.0, -1.0], "ArrowDown" => [0.0, 1.0], _ => return None };
+-            let amount = if input.shift { 10.0 } else { 1.0 };
+-            let [dx, dy] = [step[0] * amount, step[1] * amount];
+-            let subject = &self.transform.session.as_ref()?.subjects[0];
+-            self.transform.edit = Some(match subject.selection {
+-                Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" },
+-                None => TransformEdit::Nudge { dx, dy },
+-            });
+-            self.transform.session = None;
+-            self.keyboard.announcement = if german { format!("Verschoben um {dx}, {dy}") } else { format!("Moved by {dx}, {dy}") };
+-            return Some(PixelKeyOutcome::Edit);
+-        }
+-        let focus = self.transform.focus;
+-        match input.key {
+-            "Tab" => {
+-                if self.transform.tab_released {
+-                    return None;
+-                }
+-                self.transform.focus = cycle_focus(focus, input.shift);
+-                self.keyboard.announcement = focus_name(locale, self.transform.focus).into();
+-                Some(PixelKeyOutcome::Consumed)
+-            }
+-            "Escape" => {
+-                let session = self.transform.session.as_ref()?;
+-                let idle = is_identity(&session.state) && session.drag.is_none() && focus == 0;
+-                self.transform.tab_released = true;
+-                if idle {
+-                    return None;
+-                }
+-                self.transform_reset();
+-                self.keyboard.announcement = if german { "Transformation abgebrochen" } else { "Transform cancelled" }.into();
+-                Some(PixelKeyOutcome::Consumed)
+-            }
+-            "Enter" => {
+-                let session = self.transform.session.as_mut()?;
+-                if session.committed || is_identity(&session.state) {
+-                    return Some(PixelKeyOutcome::Consumed);
+-                }
+-                let subject = &session.subjects[0];
+-                let controls = controls(&subject.frame, &session.state)?;
+-                session.committed = true;
+-                self.transform.edit = Some(match subject.selection {
+-                    Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls, filter: "bicubic" },
+-                    None => TransformEdit::Layer { layer_id: subject.layer_id.clone(), controls },
+-                });
+-                self.keyboard.announcement = if german { "Transformation angewendet" } else { "Transform applied" }.into();
+-                Some(PixelKeyOutcome::Edit)
+-            }
+-            key => {
+-                let session = self.transform.session.as_mut()?;
+-                let next = key_step(&session.subjects[0].frame, &session.state, focus, key, modifiers)?;
+-                session.state = next;
+-                session.committed = false;
+-                self.transform.tab_released = false;
+-                self.keyboard.announcement = describe(locale, &session.subjects[0].frame, &next);
+-                Some(PixelKeyOutcome::Consumed)
+-            }
+-        }
+-    }
+-
+-    fn lifted(&self, subject: &Subject) -> Option<canvas::RasterImage> {
+-        let selection = self.transform.selection.as_ref().filter(|_| subject.selection == Some(TransformTarget::Pixels))?;
+-        let fallback = layer_pixel_buffer_key(&subject.layer_id);
+-        let (_, node) = find(&self.document.layers, &subject.layer_id, Affine::IDENTITY)?;
+-        let LayerNode::Pixel { image_key, .. } = node else { return None };
+-        let image = self.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback))?;
+-        if (image.width, image.height) != (selection.width, selection.height) {
+-            return None;
+-        }
+-        let [left, top, width, height] = selection.bounds.map(|value| value as usize);
+-        let stride = selection.width as usize;
+-        let mut pixels = vec![0u8; width * height * 4];
+-        for (start, length, coverage) in &selection.spans {
+-            for index in *start..start + length {
+-                let (x, y) = (index % stride, index / stride);
+-                if x < left || y < top || x >= left + width || y >= top + height {
+-                    continue;
+-                }
+-                let (from, to) = (index * 4, ((y - top) * width + x - left) * 4);
+-                pixels[to..to + 3].copy_from_slice(&image.pixels[from..from + 3]);
+-                pixels[to + 3] = ((u32::from(image.pixels[from + 3]) * u32::from(*coverage) + 127) / 255) as u8;
+-            }
+-        }
+-        Some(canvas::RasterImage::rgba8(width as u32, height as u32, Arc::new(pixels)))
+-    }
+-
+-    fn picture(&self, subject: &Subject, key: &str) -> Option<canvas::RasterImage> {
+-        if subject.selection.is_some() {
+-            return self.lifted(subject);
+-        }
+-        let image = self.buffers.paint.get(key)?;
+-        Some(canvas::RasterImage::rgba8(image.width, image.height, Arc::new(image.pixels.clone())))
+-    }
+-
+-    /// 🖼️ Draws the moved pictures over the composite and takes their sources out of it.
+-    pub(super) fn transform_preview(&mut self, scene: &mut Scene) {
+-        let active = (self.active_utility == MOVE || self.active_utility == FREE) && self.transform_session();
+-        let Some(mut session) = self.transform.session.take().filter(|_| active) else {
+-            self.transform_hide(Vec::new());
+-            self.transform_punch(None);
+-            return;
+-        };
+-        let view = self.camera_matrix();
+-        let moved = !is_identity(&session.state);
+-        self.transform_hide(if moved { session.subjects.iter().filter(|subject| subject.selection.is_none()).map(|subject| subject.layer_id.clone()).collect() } else { Vec::new() });
+-        self.transform_punch(session.subjects.iter().find(|subject| moved && subject.selection == Some(TransformTarget::Pixels)).map(|subject| subject.layer_id.as_str()));
+-        for subject in session.subjects.iter().filter(|_| moved) {
+-            let box_to_screen = multiply(view, multiply(subject.world, multiply(session.state.delta, subject.frame.placement)));
+-            let lifted = subject.selection.map(|_| vec![(format!("selection:{}", subject.layer_id), [1.0, 0.0, 0.0, 1.0, subject.frame.x, subject.frame.y])]);
+-            for (key, placement) in lifted.as_ref().unwrap_or(&subject.images) {
+-                if !session.pictures.iter().any(|(name, _)| name == key) {
+-                    if let Some(picture) = self.picture(subject, key) {
+-                        session.pictures.push((key.clone(), Arc::new(picture)));
+-                    }
+-                }
+-                if let Some((_, picture)) = session.pictures.iter().find(|(name, _)| name == key) {
+-                    raster::draw_image_arc(scene, picture, Affine::new(multiply(box_to_screen, *placement)));
+-                }
+-            }
+-        }
+-        self.transform.session = Some(session);
+-    }
+-
+-    /// 🖼️ Draws the tool's outlines and handles, in screen pixels.
+-    pub(super) fn transform_overlay(&mut self, scene: &mut Scene) {
+-        let view = self.camera_matrix();
+-        if self.active_utility == CROP {
+-            if let Some(rect) = self.transform_crop() {
+-                self.crop_overlay(scene, view, rect);
+-            }
+-            return;
+-        }
+-        let tool_is_free = self.active_utility == FREE;
+-        let Some(session) = self.transform.session.as_ref() else { return };
+-        for subject in &session.subjects {
+-            let box_to_screen = multiply(view, multiply(subject.world, multiply(session.state.delta, subject.frame.placement)));
+-            let points = corners(&subject.frame, box_to_screen);
+-            let mut outline = BezPath::new();
+-            outline.move_to((points[0][0], points[0][1]));
+-            for point in &points[1..] {
+-                outline.line_to((point[0], point[1]));
+-            }
+-            outline.close_path();
+-            scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, chrome(false), None, &outline);
+-            if tool_is_free {
+-                for index in 0..8 {
+-                    let [x, y] = apply(box_to_screen, handle_local(&subject.frame, index));
+-                    let color = chrome(self.transform.focus == index + 1);
+-                    scene.fill(FillRule::NonZero, Affine::IDENTITY, color, None, &Rect::new(x - 4.0, y - 4.0, x + 4.0, y + 4.0));
+-                }
+-                let [x, y] = apply(box_to_screen, session.state.pivot);
+-                let color = chrome(self.transform.focus == PIVOT_FOCUS);
+-                scene.stroke(&Stroke::new(2.0), Affine::IDENTITY, color, None, &Circle::new(Point::new(x, y), 5.0));
+-            }
+-        }
+-    }
+-
+-    fn crop_overlay(&self, scene: &mut Scene, view: [f64; 6], rect: CropRect) {
+-        let [left, top] = apply(view, [rect.x, rect.y]);
+-        let [right, bottom] = apply(view, [rect.x + rect.width, rect.y + rect.height]);
+-        let (width, height) = (f64::from(self.viewport.width), f64::from(self.viewport.height));
+-        for [x0, y0, x1, y1] in surround([left, top, right, bottom], [width, height]) {
+-            scene.fill(FillRule::NonZero, Affine::IDENTITY, Color::from_rgba8(0, 0, 0, 120), None, &Rect::new(x0, y0, x1, y1));
+-        }
+-        scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, chrome(false), None, &Rect::new(left, top, right, bottom));
+-        let frame = Frame { x: rect.x, y: rect.y, width: rect.width, height: rect.height, placement: IDENTITY };
+-        for index in 0..8 {
+-            let [x, y] = apply(view, handle_local(&frame, index));
+-            scene.fill(FillRule::NonZero, Affine::IDENTITY, chrome(false), None, &Rect::new(x - 4.0, y - 4.0, x + 4.0, y + 4.0));
+-        }
+-    }
+-}
++            }
++            if let Some((_, picture)) = session.pictures.iter().find(|(name, _)| name == key) {
++                raster::draw_image_arc(scene, picture, Affine::new(multiply(box_to_screen, *placement)));
++            }
++        }
++    }
++    host.tool_mut().session = Some(session);
++}
++
++/// 🖼️ Draws the tool's outlines and handles, in screen pixels.
++pub fn overlay(host: &mut impl TransformHost, scene: &mut Scene) {
++    let view = camera_matrix(host);
++    if host.utility() == CROP {
++        if let Some(rect) = open_crop(host) {
++            crop_overlay(host.viewport(), scene, view, rect);
++        }
++        return;
++    }
++    let tool_is_free = host.utility() == FREE;
++    let tool = host.tool();
++    let Some(session) = tool.session.as_ref() else { return };
++    for subject in &session.subjects {
++        let box_to_screen = multiply(view, multiply(subject.world, multiply(session.state.delta, subject.frame.placement)));
++        let points = corners(&subject.frame, box_to_screen);
++        let mut outline = BezPath::new();
++        outline.move_to((points[0][0], points[0][1]));
++        for point in &points[1..] {
++            outline.line_to((point[0], point[1]));
++        }
++        outline.close_path();
++        scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, chrome(false), None, &outline);
++        if tool_is_free {
++            for index in 0..8 {
++                let [x, y] = apply(box_to_screen, handle_local(&subject.frame, index));
++                let color = chrome(tool.focus == index + 1);
++                scene.fill(FillRule::NonZero, Affine::IDENTITY, color, None, &Rect::new(x - 4.0, y - 4.0, x + 4.0, y + 4.0));
++            }
++            let [x, y] = apply(box_to_screen, session.state.pivot);
++            let color = chrome(tool.focus == PIVOT_FOCUS);
++            scene.stroke(&Stroke::new(2.0), Affine::IDENTITY, color, None, &Circle::new(Point::new(x, y), 5.0));
++        }
++    }
++}
++
++fn crop_overlay(viewport: &Viewport, scene: &mut Scene, view: [f64; 6], rect: CropRect) {
++    let [left, top] = apply(view, [rect.x, rect.y]);
++    let [right, bottom] = apply(view, [rect.x + rect.width, rect.y + rect.height]);
++    let (width, height) = (f64::from(viewport.width), f64::from(viewport.height));
++    for [x0, y0, x1, y1] in surround([left, top, right, bottom], [width, height]) {
++        scene.fill(FillRule::NonZero, Affine::IDENTITY, Color::from_rgba8(0, 0, 0, 120), None, &Rect::new(x0, y0, x1, y1));
++    }
++    scene.stroke(&Stroke::new(1.0), Affine::IDENTITY, chrome(false), None, &Rect::new(left, top, right, bottom));
++    let frame = Frame { x: rect.x, y: rect.y, width: rect.width, height: rect.height, placement: IDENTITY };
++    for index in 0..8 {
++        let [x, y] = apply(view, handle_local(&frame, index));
++        scene.fill(FillRule::NonZero, Affine::IDENTITY, chrome(false), None, &Rect::new(x - 4.0, y - 4.0, x + 4.0, y + 4.0));
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,34 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-transform"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint: the move, free transform and crop tools over a transform host"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-transform"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
++semio-framework-pixels-resample = { path = "../../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
++semio-framework-surface-paint-compositing = { path = "../../../🧩️compositing/📦️packages/🦀️rust" }
++semio-framework-surface-paint-document = { path = "../../../📄️document-json/📦️packages/🦀️rust" }
++semio-framework-surface-paint-pixel-keys = { path = "../../../🎹️pixel-keys/📦️packages/🦀️rust" }
++semio-framework-surface-paint-snapping = { path = "../../../🧲️snapping/📦️packages/🦀️rust" }
++semio-framework-surface-paint-transform-gesture = { path = "../../../🔄️transform-gesture/📦️packages/🦀️rust" }
++serde = { version = "1.0.219", features = ["derive"] }
++serde_json = "1.0.140"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-surface-paint-transform-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🕹️transform-tool/🦀️.rs
+@@ -0,0 +1,171 @@
++//! 🕹️ The move, free transform and crop tools on the raster host: what the transform crate reads of the host, and the
++//! public switches and pointer, key and scene routes.
++
++use super::super::{gesture, Affine, Arc, Camera, LayerNode, PaintTarget, PixelKeyInput, PixelKeyOutcome, RasterHost, Scene, SnapBox, Snapper, TransformChipState, TransformEdit, Viewport};
++use semio_framework_pixels::compositing::layers::RasterStackLayer;
++use semio_framework_surface_paint_transform as tools;
++
++impl tools::TransformHost for RasterHost {
++    fn tool(&self) -> &tools::TransformTool {
++        &self.transform
++    }
++
++    fn tool_mut(&mut self) -> &mut tools::TransformTool {
++        &mut self.transform
++    }
++
++    fn utility(&self) -> &str {
++        &self.active_utility
++    }
++
++    fn selected_ids(&self) -> &[String] {
++        &self.selected_ids
++    }
++
++    fn mask_target(&self) -> bool {
++        self.paint_target != PaintTarget::Pixels
++    }
++
++    fn layers(&self) -> &[LayerNode] {
++        &self.document.layers
++    }
++
++    fn stack(&self) -> &[RasterStackLayer] {
++        &self.document.stack
++    }
++
++    fn stack_mut(&mut self) -> &mut [RasterStackLayer] {
++        Arc::make_mut(&mut self.document.stack).as_mut_slice()
++    }
++
++    fn image(&self, key: &str) -> Option<&Arc<semio_framework_pixels::RasterImage>> {
++        self.buffers.paint.get(key)
++    }
++
++    fn insert_image(&mut self, key: String, image: Arc<semio_framework_pixels::RasterImage>) {
++        self.buffers.paint.insert(key, image);
++    }
++
++    fn remove_image(&mut self, key: &str) {
++        self.buffers.paint.remove(key);
++    }
++
++    fn placement(&self, id: &str, selecting: bool) -> Option<(Affine, (u32, u32))> {
++        gesture::target(self, &self.document.layers, id, Affine::IDENTITY, selecting)
++    }
++
++    fn camera(&self) -> &Camera {
++        &self.camera
++    }
++
++    fn viewport(&self) -> &Viewport {
++        &self.viewport
++    }
++
++    fn invalidate_composite(&mut self) {
++        self.invalidate_composite();
++    }
++
++    fn document_canvas(&self) -> Option<SnapBox> {
++        self.document_canvas()
++    }
++
++    fn snapper(&self, exclude: &[String]) -> Snapper {
++        self.snapper(exclude)
++    }
++
++    fn sync_announcements(&mut self) {
++        self.sync_keyboard();
++    }
++
++    fn say(&mut self, text: String) {
++        self.keyboard.announcement = text;
++    }
++}
++
++impl RasterHost {
++    pub(crate) fn selection_coverage(&self, id: &str, target: &str, width: u32, height: u32) -> Option<Vec<u8>> {
++        self.transform.selection_coverage(id, target, width, height)
++    }
++
++    /// ✂️ The published pixel selection the transform tools move; `true` when it changed.
++    pub fn set_pixel_selection(&mut self, json: Option<&str>) -> bool {
++        let changed = self.transform.set_selection(json);
++        if changed {
++            self.transform_reset();
++        }
++        changed
++    }
++
++    /// ⌨️ The modifier keys held during the current pointer gesture.
++    pub fn set_pointer_modifiers(&mut self, shift: bool, ctrl: bool, alt: bool) {
++        self.transform.set_modifiers(shift, ctrl, alt);
++    }
++
++    /// ⌥️ Whether Alt is held in the pointer gesture in flight.
++    pub(crate) fn pointer_alt(&self) -> bool {
++        self.transform.modifiers().alt
++    }
++
++    pub(crate) fn pointer_shift(&self) -> bool {
++        self.transform.modifiers().shift
++    }
++
++    pub(crate) fn transform_selects_pixels(&self) -> bool {
++        self.transform.selects_pixels(self.selected_ids.first())
++    }
++
++    pub(crate) fn transform_show(&mut self) {
++        tools::show(self);
++    }
++
++    pub fn transform_edit(&self) -> Option<&TransformEdit> {
++        self.transform.edit()
++    }
++
++    pub fn take_transform_edit(&mut self) -> Option<TransformEdit> {
++        self.transform.take_edit()
++    }
++
++    pub fn transform_chip_state(&self) -> TransformChipState {
++        self.transform.chip_state(&self.active_utility)
++    }
++
++    /// 📣️ Puts `text` into the surface's polite live region.
++    pub fn announce(&mut self, text: &str) {
++        self.sync_keyboard();
++        self.keyboard.announcement = text.into();
++    }
++
++    pub(crate) fn transform_reset(&mut self) {
++        tools::reset(self);
++    }
++
++    pub(crate) fn transform_pointer_down(&mut self, sx: f64, sy: f64) {
++        tools::pointer_down(self, sx, sy);
++    }
++
++    pub(crate) fn transform_pointer_move(&mut self, sx: f64, sy: f64) {
++        tools::pointer_move(self, sx, sy);
++    }
++
++    pub(crate) fn transform_pointer_up(&mut self, sx: f64, sy: f64) {
++        tools::pointer_up(self, sx, sy);
++    }
++
++    pub(crate) fn transform_pointer_cancel(&mut self) {
++        tools::pointer_cancel(self);
++    }
++
++    pub(crate) fn transform_key(&mut self, input: &PixelKeyInput<'_>, locale: &str) -> Option<PixelKeyOutcome> {
++        tools::key(self, input, locale)
++    }
++
++    pub(crate) fn transform_preview(&mut self, scene: &mut Scene) {
++        tools::preview(self, scene);
++    }
++
++    pub(crate) fn transform_overlay(&mut self, scene: &mut Scene) {
++        tools::overlay(self, scene);
++    }
++}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -55,7 +55,7 @@
+     /// 🖌️ (c) Preview/Effect — gradient and retouch settings and the host-local clone and heal source point.
+     pub(super) pixel_tools: pixel_tools::PixelToolState,
+     /// 🕹️ (c) Preview/Effect — the move, free transform and crop gesture in flight.
+-    pub(super) transform: transform_tool::TransformTool,
++    pub(super) transform: TransformTool,
+     /// 🖐️ (c) Preview/Effect — pan-gesture-in-progress flag, discarded on release.
+     pub(super) panning: bool,
+     pub(super) brush_color: [u8; 4],
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+@@ -61,12 +61,14 @@
+ mod raster_host;
+ pub use raster_host::*;
+ 
++#[path = "🖥️raster-host/🕹️transform-tool/🦀️.rs"]
++mod host_transform;
++
+ pub use semio_framework_surface_paint_transform_gesture as transform_gesture;
+ 
+-#[path = "🕹️transform-tool/🦀️.rs"]
+-mod transform_tool;
++use semio_framework_surface_paint_transform::TransformTool;
+ pub use semio_framework_pixels_resample::TransformControls;
+-pub use transform_tool::{TransformChipState, TransformEdit, TransformTarget};
++pub use semio_framework_surface_paint_transform::{TransformChipState, TransformEdit, TransformTarget};
+ 
+ #[path = "🔤️content-tool/🦀️.rs"]
+ mod content_tool;
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs
+@@ -107,7 +107,7 @@
+     /// While Ctrl or Cmd is held nothing snaps.
+     pub fn snapper(&self, exclude: &[String]) -> Snapper {
+         let aids = &self.view_aids;
+-        if !aids.settings.snapping || self.transform.modifiers.ctrl {
++        if !aids.settings.snapping || self.transform.modifiers().ctrl {
+             return Snapper::off();
+         }
+         let mut layers = Vec::new();
+@@ -140,7 +140,7 @@
+         let mut snapper = self.snapper(&[]);
+         if let Some(index) = drag.index {
+             let guides: Vec<Guide> = self.view_aids.guides.iter().enumerate().filter(|(at, _)| *at != index).map(|(_, guide)| *guide).collect();
+-            if self.view_aids.settings.snapping && !self.transform.modifiers.ctrl {
++            if self.view_aids.settings.snapping && !self.transform.modifiers().ctrl {
+                 let mut layers = Vec::new();
+                 layer_boxes(&self.document.layers, Affine::IDENTITY, &[], &mut layers);
+                 snapper = Snapper::new(&SnapScene { canvas: self.view_aids.canvas, guides: &guides, layers: &layers, grid: self.view_aids.settings.grid.then(|| f64::from(self.view_aids.settings.grid_spacing)) }, self.camera.zoom);
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,7 @@
+ semio-framework-pixels-adjust = { path = "../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }
+ semio-framework-pixels-resample = { path = "../../../../🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
+ ui_styling = { path = "../../../../🖱️ui/🎨️styling/📦️packages/🦀️rust", package = "semio-ui-styling" }
++semio-framework-surface-paint-transform = { path = "../../🕹️transform-tool/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-transform-gesture = { path = "../../🔄️transform-gesture/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-document = { path = "../../📄️document-json/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-compositing = { path = "../../🧩️compositing/📦️packages/🦀️rust" }
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -430,6 +430,7 @@
+     "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -2542,6 +2542,12 @@
+       "name": "@semio-tech/framework-surface-paint-transform-gesture-rs",
+       "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "@semio-tech/framework-surface-paint-transform-rs",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
+     },
+     {

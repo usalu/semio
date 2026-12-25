@@ -158,7 +158,7 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
           </div>
         </button>
         {!mobile && showMaximize ? (
-          <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.focus`} text={isMaximized ? unfocusLabel : focusLabel} always>
+          <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.focus`} text={`${isMaximized ? unfocusLabel : focusLabel}: ${tab.title}`} always>
             <button
               type="button"
               data-slot="mode-dock-tab-focus"
@@ -173,7 +173,7 @@ const ModeDockTabBar = reactHostPort.forwardRef<HTMLDivElement, ModeDockTabBarPr
             </button>
           </ChromeControlHint>
         ) : null}
-        <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.close`} text={closeLabel} always>
+        <ChromeControlHint id={`framework.modeDock.${controlPath}.tab.${tab.id}.close`} text={`${closeLabel}: ${tab.title}`} always>
           <button
             type="button"
             data-slot="mode-dock-tab-close"

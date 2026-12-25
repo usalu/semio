@@ -32,7 +32,7 @@ impl graph::SlotGraphView for Wfc2dGraphView<'_> {
             .collect()
     }
     fn graph_edges(&self) -> Vec<graph::GraphEdgeView> {
-        self.0.edges.iter().map(|edge| graph::GraphEdgeView { id: artifact_panel::edge_target_id(edge), from_slot_id: edge.from_slot_id.clone(), to_slot_id: edge.to_slot_id.clone(), relation: edge.relation.clone() }).collect()
+        self.0.edges.iter().map(|edge| graph::GraphEdgeView { id: edge.id.clone(), from_slot_id: edge.from_slot_id.clone(), to_slot_id: edge.to_slot_id.clone(), relation: edge.relation.clone() }).collect()
     }
 }
 
@@ -67,7 +67,7 @@ pub fn wfc2d_graph_overlay(document: &Wfc2dSnapshot, view: &Wfc2dCollapseView, s
             (slot.id.clone(), graph::GraphNodeMark { caption: caption(state, room), icon: Some(icon), status })
         })
         .collect();
-    graph::GraphOverlay { marks, selection: selection.to_vec(), highlighted: view.wave_edges.iter().map(|id| format!("edge:{id}")).collect() }
+    graph::GraphOverlay { marks, selection: selection.to_vec(), highlighted: view.wave_edges.clone() }
 }
 //#endregion 🔖️GraphView
 
@@ -77,7 +77,7 @@ pub struct Wfc2dEditor;
 
 //#region 🔖️Args
 /// 🔑️ The value of `key`; an edited control that names `key` in `field` sends it as `value`.
-fn arg<'a>(args: Option<&'a semio_framework_value::DslValue>, key: &str) -> Option<&'a semio_framework_value::DslValue> {
+pub(super) fn arg<'a>(args: Option<&'a semio_framework_value::DslValue>, key: &str) -> Option<&'a semio_framework_value::DslValue> {
     match args {
         Some(semio_framework_value::DslValue::Object(entries)) => {
             let edited = entries.iter().any(|(name, value)| name == "field" && matches!(value, semio_framework_value::DslValue::String(field) if field == key));
@@ -251,7 +251,6 @@ pub fn wfc2d_node_graph_edit(document: &Wfc2dSnapshot, operations_json: &str) ->
 
 /// ✂️ Cuts the adjacency `id` names, once per gesture, when the document holds it.
 fn wfc2d_cut_wire(document: &Wfc2dSnapshot, prepared: &mut Vec<Wfc2dMutation>, id: String) {
-    let id = id.strip_prefix("edge:").map(str::to_string).unwrap_or(id);
     if document.edges.iter().any(|edge| edge.id == id) && !prepared.iter().any(|leaf| matches!(leaf, Wfc2dMutation::DisconnectSlots(cut) if cut.id == id)) {
         prepared.push(disconnect_slots(id));
     }

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "packages": [
+    "semio-framework-job-context-ledger",
+    "semio-framework-job-context-step",
+    "semio-framework-trace",
+    "semio-framework-value-control-contract",
+    "semio-framework-value-native-outcome",
+    "semio-framework-value-native-record-machine",
+    "semio-os-mcp-plugin-runtime",
+    "semio-plugin-interpreter",
+    "semio-plugin-interpreter-instance",
+    "semio-plugin-interpreter-numeric"
+  ]
+}

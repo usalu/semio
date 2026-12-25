@@ -465,10 +465,10 @@ pub struct Puzzle5dPlannerToolRunJob {
     closing: bool,
 }
 
-/// 🎯️ The planner job a [`Puzzle5dPlannerToolRunJob`] steps: plain, or retargetable in place across base and count changes.
+/// 🎯️ The planner job a [`Puzzle5dPlannerToolRunJob`] steps: plain, or the fill planner, retargetable in place across base and count changes.
 enum Puzzle5dPlanner {
     Plain(ToolRunJob),
-    Retargetable(Box<dyn semio_plugin::ToolRunRetargetableJob<Puzzle3dConfig>>),
+    Fill(Box<semio_s_artifact_puzzle_3d_editor_modes::tools::fill::Puzzle3dFillToolRunJob>),
 }
 
 impl std::ops::Deref for Puzzle5dPlanner {
@@ -476,7 +476,7 @@ impl std::ops::Deref for Puzzle5dPlanner {
     fn deref(&self) -> &Self::Target {
         match self {
             Self::Plain(job) => job.as_ref(),
-            Self::Retargetable(job) => &**job,
+            Self::Fill(job) => &**job,
         }
     }
 }
@@ -485,7 +485,7 @@ impl std::ops::DerefMut for Puzzle5dPlanner {
     fn deref_mut(&mut self) -> &mut Self::Target {
         match self {
             Self::Plain(job) => job.as_mut(),
-            Self::Retargetable(job) => &mut **job,
+            Self::Fill(job) => &mut **job,
         }
     }
 }
@@ -495,8 +495,8 @@ impl Puzzle5dPlannerToolRunJob {
         Self { inner: Puzzle5dPlanner::Plain(inner), board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
     }
 
-    pub fn retargetable(inner: Box<dyn semio_plugin::ToolRunRetargetableJob<Puzzle3dConfig>>, board: Puzzle5dPlannerBoard) -> Self {
-        Self { inner: Puzzle5dPlanner::Retargetable(inner), board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
+    pub fn fill(inner: semio_s_artifact_puzzle_3d_editor_modes::tools::fill::Puzzle3dFillToolRunJob, board: Puzzle5dPlannerBoard) -> Self {
+        Self { inner: Puzzle5dPlanner::Fill(Box::new(inner)), board: Some(board), close_owners: Default::default(), pending: VecDeque::new(), outbox: Default::default(), closing: false }
     }
 
     fn payload_bytes(payload: &RetainedJobPayload) -> Result<Vec<u8>, Fault> {
@@ -623,16 +623,22 @@ impl Puzzle5dPlannerToolRunJob {
     }
 }
 
-impl semio_plugin::ToolRunRetargetableJob<Puzzle5dConfig> for Puzzle5dPlannerToolRunJob {
-    fn rebind(&mut self, identity: ToolRunIdentity) {
-        if let Puzzle5dPlanner::Retargetable(job) = &mut self.inner {
-            job.rebind(identity);
+impl semio_plugin::ToolRunRetargetableJob<Puzzle5dConfig, Puzzle5dPlaySnapshot, Puzzle5dMutation> for Puzzle5dPlannerToolRunJob {
+    fn rebind(&mut self, identity: ToolRunIdentity, _base: std::sync::Arc<Puzzle5dPlaySnapshot>) {
+        if let Puzzle5dPlanner::Fill(job) = &mut self.inner {
+            job.rebind_identity(identity);
         }
+    }
+
+    fn hold(&mut self, _held: &[&Puzzle5dMutation]) {}
+
+    fn restating(&self) -> bool {
+        false
     }
 
     fn reconfigure(&mut self, identity: ToolRunIdentity, config: std::sync::Arc<Puzzle5dConfig>) -> bool {
         match &mut self.inner {
-            Puzzle5dPlanner::Retargetable(job) => job.reconfigure(identity, std::sync::Arc::new(puzzle3d_config(&config))),
+            Puzzle5dPlanner::Fill(job) => semio_plugin::ToolRunRetargetableJob::reconfigure(&mut **job, identity, std::sync::Arc::new(puzzle3d_config(&config))),
             Puzzle5dPlanner::Plain(_) => false,
         }
     }

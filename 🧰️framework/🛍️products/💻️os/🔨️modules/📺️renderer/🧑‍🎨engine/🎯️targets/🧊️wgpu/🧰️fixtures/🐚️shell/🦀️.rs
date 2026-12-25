@@ -158,8 +158,8 @@ pub fn split_pane_app() -> AppDefinition {
     app.id = "pane-fixture".into();
     app.controller_id = "pane.controller".into();
     app.utilities = vec![
-        UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
-        UtilityDefinition { id: "pane.brush".into(), label: LocalizedLabel::data("Brush"), icon_id: "brush".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
+        UtilityDefinition { id: "pane.transform".into(), label: LocalizedLabel::data("Transform"), icon_id: "move".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
+        UtilityDefinition { id: "pane.brush".into(), label: LocalizedLabel::data("Brush"), icon_id: "brush".into(), group: None, group_label: None, keys: None, cursor: None, category: None, allows_actions_while_active: true, run: None },
     ];
     let window = |instance: &str, title: &str, size: f64| WindowLayoutNode::Stack {
         size: Some(size),

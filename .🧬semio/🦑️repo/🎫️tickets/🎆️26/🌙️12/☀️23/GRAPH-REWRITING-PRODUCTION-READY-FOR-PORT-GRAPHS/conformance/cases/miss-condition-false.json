@@ -1,0 +1,116 @@
+{
+ "name": "miss-condition-false",
+ "hand": "The only structural match fails the condition.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "w": 1
+    }
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "condition": {
+   "binary": {
+    "operator": "greater",
+    "left": {
+     "property": {
+      "var": "x",
+      "property": "w"
+     }
+    },
+    "right": {
+     "literal": 5.0
+    }
+   }
+  },
+  "conditionText": "x.w > 5",
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "explanation": {
+   "reason": "conditionFalse",
+   "elementOneOf": [],
+   "maxPartialSize": 1,
+   "partialOneOf": [
+    {
+     "nodes": {
+      "x": "a"
+     },
+     "edges": {}
+    }
+   ]
+  },
+  "truncated": false,
+  "matches": [],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "w": 1
+      }
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 //! 🧰️ Rewriting test support: the Nakagin working graph and the fixture rule state the codec, application, operation and editor laws share.
 
 use crate::standards::v1::subsets::any::schema::layout::RuleLayout;
-use crate::standards::v1::subsets::any::schema::rule::{default_parameter_bindings, Assignment, Lhs, ParameterKind, ParameterSpec, Pattern, Rhs};
+use crate::standards::v1::subsets::any::schema::rule::{default_parameter_bindings, ParameterKind, ParameterSpec, Rule, RuleAssignment, RuleEdge, RuleEndpoint, RuleNode, RuleRole};
 use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
 use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
 use semio_framework_graph_manifest::PropertyValue;
@@ -17,9 +17,23 @@ pub fn nakagin_fixture() -> JackSnapshot {
     graph
 }
 
+/// 📜️ The demo rule: relabel a piece that connects to the piece named `b`.
+pub fn fixture_rule() -> Rule {
+    let node = |var: &str| RuleNode { var: var.into(), kind: Some("Piece".into()), role: RuleRole::Preserve, ..RuleNode::default() };
+    let end = |node: &str| RuleEndpoint { node: node.into(), port: None };
+    Rule {
+        nodes: vec![node("a"), node("b")],
+        edges: vec![RuleEdge { var: "r".into(), kind: Some("Connection".into()), directed: true, source: end("a"), target: end("b"), ..RuleEdge::default() }],
+        condition: Some("a.name = 'b'".into()),
+        assignments: vec![RuleAssignment { var: "a".into(), property: "label".into(), expression: "$label".into() }],
+        parameters: vec![ParameterSpec { name: "label".into(), kind: ParameterKind::String, default: PropertyValue::String("nakagin-core".into()) }],
+        ..Rule::default()
+    }
+}
+
+/// 📸️ The demo document.
 pub fn fixture_rule_state() -> RewritingSnapshot {
-    let lhs = Lhs { pattern: Pattern { left_var: "a".into(), left_kind: "Piece".into(), edge_var: Some("r".into()), edge_kind: Some("Connection".into()), right_var: Some("b".into()), right_kind: Some("Piece".into()) }, where_clause: Some("a.name = 'b'".into()) };
-    let rhs = Rhs { set: vec![Assignment { var: "a".into(), prop: "label".into(), value: PropertyValue::String("$label".into()) }], parameters: vec![ParameterSpec { name: "label".into(), kind: ParameterKind::String, default: PropertyValue::String("nakagin-core".into()) }], ..Rhs::default() };
-    let parameter_bindings = default_parameter_bindings(&rhs);
-    RewritingSnapshot { working_graph: nakagin_fixture(), lhs, rhs, parameter_bindings, rule_layout: RuleLayout::new() }
+    let rule = fixture_rule();
+    let parameter_bindings = default_parameter_bindings(&rule);
+    RewritingSnapshot { working_graph: nakagin_fixture(), rule, parameter_bindings, rule_layout: RuleLayout::new() }
 }

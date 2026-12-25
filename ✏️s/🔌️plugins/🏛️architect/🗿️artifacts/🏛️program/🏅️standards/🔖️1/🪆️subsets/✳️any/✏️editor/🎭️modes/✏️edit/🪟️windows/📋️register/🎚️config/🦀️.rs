@@ -201,6 +201,7 @@ impl protocol::OpBinary for ArchitectRegisterWindowConfigMutation {
         semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| protocol::ProtocolError::Pack(store::PackError::from(error)))
     }
 }
+semio_os_kernel::original_decoded_operation_receiving!(ArchitectRegisterWindowConfigMutation);
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<ArchitectRegisterWindowConfig> for ArchitectRegisterWindowConfigMutation {
     fn exchange(self, post: &mut ArchitectRegisterWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {

@@ -2,7 +2,8 @@
  * shared context menu. Arrows move between menus, `Home`/`End` jump, `F10` enters the bar and `Escape` returns. */
 import { menuBarV1, type AppDefinition, type MenuBarMenuV1 } from "@semio-tech/framework";
 import { appShortcutRowsV1 } from "../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { ContextMenuController, type ContextMenuItem, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
+import { ContextMenuController, type ContextMenuItem, formatKeybindingShortcut, uiDataLabel, useShellScope } from "@semio-tech/ui-react";
+import { NAVBAR_LEADING_BAND_VARIABLE } from "@semio-tech/ui/modules/panel-anchor";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
 import { type UISearchItem } from "../🔎️ShellSearch/🟦️.tsx";
 import { resolveManifestLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -28,7 +29,8 @@ export function menuBarRows(menu: MenuBarMenuV1, entries: ReadonlyMap<string, UI
     ...(index > 0 ? [{ id: `menu-bar.${menu.id}.separator.${index}`, separator: true }] : []),
     ...section.map((id): ContextMenuItem => {
       const entry = entries.get(id)!;
-      return { id, label: uiDataLabel(entry.label), shortcut: entry.menu?.shortcut ?? shortcuts.get(entry.menu?.controlId ?? ""), onSelect: () => entry.onSelect() };
+      const keys = entry.menu?.shortcut ?? shortcuts.get(entry.menu?.controlId ?? "");
+      return { id, label: uiDataLabel(entry.label), shortcut: keys ? formatKeybindingShortcut(keys) : undefined, onSelect: () => entry.onSelect() };
     }),
   ]);
 }
@@ -48,7 +50,7 @@ export function menuBarStep(key: string, index: number, count: number): number |
 }
 
 export function ShellMenuBar({ items, app, locale, terminology, mobile = false }: { readonly items: readonly UISearchItem[]; readonly app: AppDefinition | null; readonly locale: "en" | "de"; readonly terminology: string; readonly mobile?: boolean }) {
-  const { storage } = useShellScope();
+  const { storage, rootRef } = useShellScope();
   const compact = useSyncExternalStore(subscribeNarrow, narrow, () => false) || mobile;
   const [overrides, setOverrides] = useState(() => readUiPreferences(storage).keybindingOverrides);
   useEffect(() => subscribeUiPreferences(storage, (preferences) => setOverrides(preferences.keybindingOverrides)), [storage]);
@@ -58,6 +60,11 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
     const rows = app ? appShortcutRowsV1(app as Parameters<typeof appShortcutRowsV1>[0], (label, language) => resolveManifestLabel(label as never, terminology, language)) : [];
     return new Map(rows.map((row) => [row.controlId, overrides[row.controlId] ?? row.keys] as const));
   }, [app, overrides, terminology]);
+  useEffect(() => {
+    const root = rootRef.current;
+    root?.style.setProperty(NAVBAR_LEADING_BAND_VARIABLE, "0px");
+    return () => { root?.style.removeProperty(NAVBAR_LEADING_BAND_VARIABLE); };
+  }, [rootRef]);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focused, setFocused] = useState(0);
   const [open, setOpen] = useState<{ readonly index: number; readonly x: number; readonly y: number } | null>(null);

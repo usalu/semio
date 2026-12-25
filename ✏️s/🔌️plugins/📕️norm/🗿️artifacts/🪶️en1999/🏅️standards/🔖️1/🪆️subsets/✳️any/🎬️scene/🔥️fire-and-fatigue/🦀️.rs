@@ -5,6 +5,7 @@ use super::checks::part_1_2;
 use super::kit::*;
 use super::layout::Layout;
 use super::scene::*;
+use super::norm::UnitId;
 use super::{facts, handles, SceneInput};
 
 const FIELD_SKIN: f64 = 0.001;
@@ -189,11 +190,11 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let Some((_, alloy)) = facts::member_parts(d, member) else { continue };
         let theta = member_temperature(d, fire, section);
         let Some(field) = part_1_2::temperature_field(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, fire.duration_s.max(0.0), theta) else { continue };
-        let theta_cr = clause_limit(input.report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id)).unwrap_or(550.0);
+        let theta_cr = clause_limit(input.report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id)).unwrap_or(UnitId::Celsius.to_si(550.0));
         let history = part_1_2::strip_history(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, &FIRE_TIMES_S);
         let end = along(&pose.frame.origin, &pose.frame.x, pose.length);
         for (k, (band, th)) in facts::gross_bands(section, &alloy).iter().zip(&field.thetas).enumerate() {
-            let ratio = th / theta_cr.max(1.0);
+            let ratio = UnitId::Celsius.to_si(*th) / theta_cr;
             let status = super::scene::utilisation_status(ratio, 0.8);
             let name = loc(&format!("Strip {} of {}: θ = {th:.0} °C", k + 1, member.id), &format!("Streifen {} von {}: θ = {th:.0} °C", k + 1, member.id));
             let (w, h) = (band.dy + 2.0 * FIELD_SKIN, band.dz + 2.0 * FIELD_SKIN);

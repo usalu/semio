@@ -61,9 +61,11 @@ describe("📢️ app fault notices", () => {
   });
 
   test("a notice fills only named params and is never half-filled", () => {
-    expect(fillFaultNotice("Die Widget-Art {kind} fehlt.", { kind: "brep.mesh.translate" })).toBe("Die Widget-Art brep.mesh.translate fehlt.");
-    expect(fillFaultNotice("Needs {kind}.", undefined)).toBeNull();
-    expect(fillFaultNotice("Needs {count}.", { kind: "x" })).toBeNull();
+    expect(fillFaultNotice("Die Widget-Art {kind} fehlt.", { kind: "brep.mesh.translate" }, "de")).toBe("Die Widget-Art brep.mesh.translate fehlt.");
+    expect(fillFaultNotice("{objects}", { "objects.en": "skipped", "objects.de": "übersprungen" }, "de")).toBe("übersprungen");
+    expect(fillFaultNotice("{objects}", { "objects.en": "skipped" }, "de")).toBeNull();
+    expect(fillFaultNotice("Needs {kind}.", undefined, "en")).toBeNull();
+    expect(fillFaultNotice("Needs {count}.", { kind: "x" }, "en")).toBeNull();
     expect(faultNoticePlaceholders("{a} and {b} and {a}")).toEqual(["a", "b"]);
     expect(faultNoticePlaceholders("{a")).toBeNull();
     expect([isFaultNoticeCode("generation3d.gumball.mesh-missing"), isFaultNoticeCode("history.full"), isFaultNoticeCode("app.command.Rejected")]).toEqual([true, false, false]);

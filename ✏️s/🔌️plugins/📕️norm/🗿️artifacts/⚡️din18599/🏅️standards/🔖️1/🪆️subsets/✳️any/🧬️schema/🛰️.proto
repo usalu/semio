@@ -116,10 +116,16 @@ message LightingSystem {
   double control_factor = 1;
 }
 
+enum PvOperatingMode {
+  siteUse = 0;
+  fullGridExport = 1;
+}
+
 message PvMonthlyEvidence {
   double mean_peak_power_kw = 1;
   double performance_factor = 2;
   repeated double plane_irradiation_kwh_m2 = 3;
+  PvOperatingMode operating_mode = 4;
 }
 
 message HeatLedCogenerationEvidence { bool heat_led = 1; double annual_delivered_heat_kwh = 2; double network_efficiency = 3; double cogeneration_heat_share = 4; double electricity_to_heat_ratio = 5; double cogeneration_total_efficiency = 6; double peak_heat_efficiency = 7; string reference = 8; }

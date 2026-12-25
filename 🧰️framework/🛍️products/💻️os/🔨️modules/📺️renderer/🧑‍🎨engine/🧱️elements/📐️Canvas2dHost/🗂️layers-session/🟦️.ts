@@ -780,7 +780,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     return Boolean(camera);
   }
 
-  private moveCamera(next: CanvasCamera): void {
+  /** 🎥️ Moves the camera as a gesture does: painted at once and published to the app. */
+  moveCamera(next: CanvasCamera): void {
     this.camera = next;
     this.onCameraChange(next, "gesture");
   }

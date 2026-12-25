@@ -8,7 +8,7 @@ import { groupOpenWithEntries } from "../../../🛠️ShellHelpers/🧾️transf
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { liveInstanceWindowFaultV1 } from "../../🩺️fault/🟦️.ts";
 import { mergeNoticeV1 } from "../⚖️merge-notice/🟦️.ts";
-import { COMMAND_REJECTED_FAULT_CODE, mutationCodeLabelKey, scheduleShellTransientNoticeDismissV1 } from "../../🎚️shell-model/🟦️.tsx";
+import { COMMAND_REJECTED_FAULT_CODE, mutationCodeLabelKey } from "../../🎚️shell-model/🟦️.tsx";
 import type { ShellCoreAfterDirectoryLaneAndLayout } from "../../📐️layout-hotkeys/🟦️.ts";
 import type { useCatalogState } from "../🔶️catalog/🟦️.ts";
 
@@ -57,16 +57,13 @@ export function useOpenEntriesState({ session, loadedPluginsRef, dispatch, plugi
   const hasOpenArtifactSurfaces = (openWithEntries?.viewer.length ?? 0) + (openWithEntries?.editor.length ?? 0) > 0;
 
   const transientNoticeIdRef = useRef(0);
-  const transientNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** 🧯️ Shows a non-blocking, auto-dismissing notice (contract freeze §2.3/§5) — replaces whatever
-   * notice is currently showing rather than queuing, since only one can render at a time. */
+  /** 🧯️ Shows a non-blocking notice (contract freeze §2.3/§5) — replaces whatever notice is currently showing rather than
+   * queuing, since only one can render at a time. {@link TransientNotice} times its own dismissal. */
   const showTransientNotice = useCallback(
-    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"]) => {
-      if (transientNoticeTimerRef.current) clearTimeout(transientNoticeTimerRef.current);
+    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"], details?: TransientNotice["details"]) => {
       transientNoticeIdRef.current += 1;
       const id = transientNoticeIdRef.current;
-      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action } });
-      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
+      dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action, details } });
     },
     [dispatch],
   );

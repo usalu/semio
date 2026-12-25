@@ -11,7 +11,7 @@ import {join} from "node:path";
 import {admitCargoBoundaryEarlyV1} from "../🚧️boundary/🟦️.ts";
 import {readFileSync} from "node:fs";
 import type {BuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import {renderCargoProfileConfigurationV1,type CargoProfilePolicyRequestV1} from "../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+import {cargoWorkspaceComputePackagesV1,renderCargoProfileConfigurationV1,type CargoProfilePolicyRequestV1} from "../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {rustupHostTripleV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🦀️rustup/🖥️host/🟦️.ts";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
@@ -47,14 +47,14 @@ export function cargoProfileSelectorsV1(workspace:string,manifest:string,mode:Bu
 }
 
 /** 🪪️ Resolves the manifest and repository policy of the Cargo workspace that owns a package. */
-export function cargoProfileOwnerV1(workspace:string,manifest:string):Readonly<{owner:string;kind:"repository"|"isolated"}>{
+export function cargoProfileOwnerV1(workspace:string,manifest:string):Readonly<{owner:string;kind:"repository"|"isolated";compute:readonly string[]}>{
  const owner=cargoWorkspaceForManifest(workspace,relative(workspace,resolve(workspace,manifest))).manifest;
  const document=runtimeParseTomlV1(readFileSync(join(workspace,owner),"utf8")) as {workspace?:{metadata?:{semio?:{repository?:unknown}}}};
- return{owner,kind:document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository"};
+ return{owner,kind:document.workspace?.metadata?.semio?.repository===undefined?"isolated":"repository",compute:cargoWorkspaceComputePackagesV1(document)};
 }
 
 /** 🎚️ Resolves the selected workspace's Cargo profile for the requested compiler target and composition. */
 export function cargoProfileConfigurationV1(workspace:string,manifest:string,request:CargoProfilePolicyRequestV1){
- const{owner,kind}=cargoProfileOwnerV1(workspace,manifest);
- return renderCargoProfileConfigurationV1(request,owner,kind);
+ const{owner,kind,compute}=cargoProfileOwnerV1(workspace,manifest);
+ return renderCargoProfileConfigurationV1(request,owner,kind,compute);
 }

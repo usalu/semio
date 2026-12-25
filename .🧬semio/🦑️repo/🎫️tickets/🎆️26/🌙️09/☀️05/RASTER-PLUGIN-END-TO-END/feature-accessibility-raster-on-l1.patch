@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs
+@@ -19,9 +19,10 @@
+   self.colour.inspected=true;
+   match inspect(bytes){Ok((transform,notes))=>{self.colour.transform=transform;self.colour.notes=notes;Ok(())},Err(refusal)=>Err(self.refuse(PngDecodeError::Invalid(refusal.message())))}
+  }
+- /// 🗣️ `notice` with what the import changed about the pixels (converted to sRGB, reduced to 8 bits) told in `locale`.
++ /// 🗣️ Says in `locale` that the image became a layer, what the import changed about its pixels (converted to sRGB, reduced to 8 bits) and `notice`.
+  pub fn notice_with(&self,notice:Option<String>,locale:&str)->Option<String>{
+-  let told:Vec<String>=self.colour.notes.message(locale).into_iter().chain(notice).collect();
++  let added=self.properties.map(|properties|if locale.starts_with("de"){format!("Bild mit {} × {} Pixeln als neue Ebene hinzugefügt.",properties.width,properties.height)}else{format!("Image of {} × {} pixels added as a new layer.",properties.width,properties.height)});
++  let told:Vec<String>=added.into_iter().chain(self.colour.notes.message(locale)).chain(notice).collect();
+   (!told.is_empty()).then(||told.join(" "))
+  }
+  /// 🖌️ Converts the next pixels of the decoded image; `true` once all are sRGB.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs
+@@ -126,6 +126,7 @@
+     let (description, icon_id) = if *clipping { (format!("{} · {description}", labels.clipping_mask.as_str()), "corner-down-right") } else { (description.to_owned(), icon_id) };
+     let description=if protection.editable {description} else {format!("{description} · {}",labels.locked.as_str())};
+     let description = if matches!(layer, RasterLayerNode::Pixel { alpha_locked: true, .. }) { format!("{description} · {}", labels.alpha_lock.as_str()) } else { description };
++    let description = if layer_visible(layer) { description } else { format!("{description} · {}", labels.layer_hidden.as_str()) };
+     let row_id = layer_row_id(layer);
+     let item = ui::tree_item(ui_label(layer_name(layer))?)
+         .try_id(&row_id)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -55,6 +55,7 @@
+         export_reason_mask: native_en "becomes pixels: mask", native_de "wird zu Pixeln: Maske", reuse_en "becomes pixels: mask", reuse_de "wird zu Pixeln: Maske";
+         export_reason_style: native_en "becomes pixels: layer style", native_de "wird zu Pixeln: Ebenenstil", reuse_en "becomes pixels: layer style", reuse_de "wird zu Pixeln: Ebenenstil";
+         export_reason_group: native_en "becomes pixels: group with effects", native_de "wird zu Pixeln: Gruppe mit Effekten", reuse_en "becomes pixels: group with effects", reuse_de "wird zu Pixeln: Gruppe mit Effekten";
++        layer_hidden: native_en "Hidden", native_de "Ausgeblendet", reuse_en "Hidden", reuse_de "Ausgeblendet";
+         style_panel: native_en "Layer Style", native_de "Ebenenstil", reuse_en "Layer Style", reuse_de "Ebenenstil";
+         style_panel_hint: native_en "Select one pixel or group layer to style it.", native_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.", reuse_en "Select one pixel or group layer to style it.", reuse_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.";
+         style_inner_shadow: native_en "Inner shadow", native_de "Schatten nach innen", reuse_en "Inner shadow", reuse_de "Schatten nach innen";

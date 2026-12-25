@@ -1,0 +1,35 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+@@ -271,10 +271,11 @@
+  let turn=M::admit_receiving(source,range,quantum_of(&stock));let admitted=turn.result?;let Some((mut cursor,progress))=admitted else{return Err(stalled("original receiving was denied admission"))};spend(&mut stock,progress,turn.work);
+  let turns=std::cell::Cell::new(0usize);let proceeding=std::cell::RefCell::new(proceed);let mut callback=|_|(*proceeding.borrow_mut())(turns.get());let mut native=NativeDecodeControl::new(stock.stock.maximum_capacity_bytes,&mut callback);let mut failure=None;
+  while !cursor.is_ready()&&failure.is_none(){
+-  if stock.fuel==0{failure=Some(stalled("original receiving exhausted its work"));break}
+   let items=match cursor.step_item_demand(source,body){Ok(items)=>items,Err(error)=>{failure=Some(error.into());break}};
+   let mut grant=quantum_of(&stock);grant.maximum_items=grant.maximum_items.max(items).min(stock.stock.maximum_items);
+   let requested=match cursor.step_work_demand(source,body){Ok(work)=>work,Err(error)=>{failure=Some(error.into());break}};
++  let needed=match semio_framework_value::invocation_extent(grant,requested){Ok((_,needed))=>needed,Err(error)=>{failure=Some(error.into());break}};
++  if stock.fuel<needed{failure=Some(stalled("original receiving exhausted its work"));break}
+   turns.set(turns.get()+1);
+   let (_,turn_work)=match semio_framework_value::invocation_extent(grant,requested.max(batch)){Ok(extent)=>extent,Err(error)=>{failure=Some(error.into());break}};
+   let mut work=TurnWork(turn_work.min(stock.fuel),dispatch.identity());let mut physical=TurnPhysical(grant,dispatch.identity(),Default::default());
+@@ -313,12 +314,18 @@
+  if !cursor.terminal_is_empty(){failure.get_or_insert(stalled("original receiving close exhausted its work"));std::mem::forget(cursor)}
+  match(failure,output){(Some(error),_)=>Err(error),(None,Some(output))=>Ok((output,turns.get())),(None,None)=>Err(stalled("original receiving produced no operation"))}
+ }
++/// ⛽️ The round trip's totals for one stored operation of `length` bytes: a flat allowance for its fields plus a share per byte, since receiving a string takes several units of work for every byte.
++fn round_trip_stock(length:usize)->ReceivingStock{
++ let stock=RetainedCloneGrant{maximum_items:(1<<20)+16*length,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:64};
++ ReceivingStock{stock,quantum:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64},fuel:(1<<20)+64*length as u64}
++}
++
+ /// ⚖️ Law: each value's own `encode_op` bytes, embedded in a larger source, are received by its original cursor into the value that the `decode_op` oracle returns.
+ pub fn check_receiving_round_trip<M:OpBinaryReceiving+PartialEq+std::fmt::Debug>(values:&[M])->Result<(),String>{
+- let stock=ReceivingStock{stock:RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:64},quantum:RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64},fuel:1<<20};
+  for(index,value)in values.iter().enumerate(){
+   let bytes=value.encode_op().map_err(|error|format!("value {index} encode: {error:?}"))?;let oracle=M::decode_op(&bytes).map_err(|error|format!("value {index} oracle decode: {error:?}"))?;
+   if&oracle!=value{return Err(format!("value {index} oracle differs: {oracle:?} != {value:?}"))}
++  let stock=round_trip_stock(bytes.len());
+   let mut source=vec![0xA5;3];source.extend_from_slice(&bytes);let end=source.len();source.extend_from_slice(&[0x5A;2]);
+   let received=receive_to_completion::<M>(&source,(3,end),stock).map_err(|error|format!("value {index} receive: {}",error.message()))?;
+   if received!=oracle{return Err(format!("value {index} receiving differs: {received:?} != {oracle:?}"))}

@@ -446,6 +446,7 @@
         "rejectedOps": 0
       }
     },
+    { "name": "a retraction to zero marks the tick although nothing was appended", "upserts": 0, "appendOps": 0, "retractTo": 0, "expect": { "pageOps": [], "appendOps": 0, "retractTo": 0, "rejectedOps": 0 } },
     {
       "name": "retract at the committed base emits nothing",
       "upserts": 0,

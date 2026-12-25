@@ -1,12 +1,21 @@
-//! 📷️ Ordinary photos at import: the EXIF facts of a JPEG, the focal length they imply in pixels, the upright
+//! 📷️ Ordinary photos at import: the EXIF facts of a JPEG or PNG, the focal length they imply in pixels, the upright
 //! orientation and an area-averaged resize. <https://www.cipa.jp/std/documents/e/DC-008-2012_E.pdf>
 
 use super::*;
 
-/// 📐️ Diagonal of the 36 × 24 mm frame that `FocalLengthIn35mmFilm` refers to.
+#[path = "🛰️capture-metadata/🦀️.rs"]
+mod capture_metadata;
+pub use capture_metadata::*;
+
+/// 📐️ Diagonal of the 36 × 24 mm frame. `FocalLengthIn35mmFilm` is converted along the diagonals (CIPA DCG-001), not the
+/// 36 mm width: on a 4:3 photo the two conventions differ by 4 %. <https://en.wikipedia.org/wiki/35_mm_equivalent_focal_length>
 const FULL_FRAME_DIAGONAL_MM: f64 = 43.266_615_305_567_87;
 /// 🧱️ Entries read per directory; real cameras write a few dozen.
 const MAX_DIRECTORY_ENTRIES: usize = 512;
+/// 🚧️ Focal ratios a file may state: below lies only a circular fisheye, above a lens no hand-held capture uses.
+const PLAUSIBLE_FOCAL_RATIO: std::ops::RangeInclusive<f64> = 0.3..=12.0;
+/// 🎚️ Focal lengths of equal rasters that differ by less than this share belong to one camera.
+pub const SAME_LENS_TOLERANCE: f64 = 0.02;
 
 /// 🏷️ EXIF facts of one photo; an absent or unreadable tag stays `None` and the orientation stays `1`.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,12 +27,13 @@ pub struct PhotoMetadata {
     pub focal_length_35mm: Option<f64>,
     pub focal_plane_pixels_per_mm: Option<f64>,
     pub capture_long_edge: Option<u32>,
+    pub digital_zoom: Option<f64>,
 }
 
 impl Default for PhotoMetadata {
     #[inline]
     fn default() -> Self {
-        Self { orientation: 1, make: None, model: None, focal_length_mm: None, focal_length_35mm: None, focal_plane_pixels_per_mm: None, capture_long_edge: None }
+        Self { orientation: 1, make: None, model: None, focal_length_mm: None, focal_length_35mm: None, focal_plane_pixels_per_mm: None, capture_long_edge: None, digital_zoom: None }
     }
 }
 
@@ -38,20 +48,17 @@ impl PhotoMetadata {
         }
     }
 
-    /// 🔭️ Focal length in pixels of the stored raster: from the 35 mm equivalent (proportional to the diagonal), else from
-    /// the focal length and the sensor resolution of a `source` sized capture resized to `stored`. `None` when the file
-    /// states neither or states an implausible value.
+    /// 🔭️ Focal length in pixels of the stored raster: from the 35 mm equivalent, else from the focal length, the sensor
+    /// resolution of the capture (`ExifImageWidth`/`Height`, else the `source` size) and the digital zoom, which the
+    /// equivalent already includes. `None` when the file states neither or only implausible values.
     #[inline]
     pub fn focal_length_pixels(&self, source: (u32, u32), stored: (u32, u32)) -> Option<f64> {
         let diagonal = f64::from(stored.0).hypot(f64::from(stored.1));
         let long_edge = f64::from(stored.0.max(stored.1));
         let from_equivalent = self.focal_length_35mm.map(|millimetres| millimetres / FULL_FRAME_DIAGONAL_MM * diagonal);
-        let from_sensor = || {
-            let capture = f64::from(self.capture_long_edge.unwrap_or_else(|| source.0.max(source.1)));
-            (capture > 0.0).then_some(())?;
-            Some(self.focal_length_mm? * self.focal_plane_pixels_per_mm? * long_edge / capture)
-        };
-        from_equivalent.or_else(from_sensor).filter(|pixels| pixels.is_finite() && *pixels >= 0.2 * long_edge && *pixels <= 20.0 * long_edge)
+        let capture = f64::from(self.capture_long_edge.unwrap_or_else(|| source.0.max(source.1)));
+        let from_sensor = self.focal_length_mm.zip(self.focal_plane_pixels_per_mm).filter(|_| capture > 0.0).map(|(millimetres, per_millimetre)| millimetres * per_millimetre * self.digital_zoom.unwrap_or(1.0) * long_edge / capture);
+        [from_equivalent, from_sensor].into_iter().flatten().find(|pixels| PLAUSIBLE_FOCAL_RATIO.contains(&(pixels / long_edge)))
     }
 }
 
@@ -60,7 +67,23 @@ struct Tiff<'a> {
     little: bool,
 }
 
-impl Tiff<'_> {
+impl<'a> Tiff<'a> {
+    fn open(bytes: &'a [u8]) -> Option<Self> {
+        let little = match bytes.get(..2) {
+            Some(b"II") => true,
+            Some(b"MM") => false,
+            _ => return None,
+        };
+        Some(Self { bytes, little })
+    }
+
+    /// ➗️ The unsigned rational at `at`; zero is a value.
+    fn ratio(&self, at: usize) -> Option<f64> {
+        let denominator = self.u32(at.checked_add(4)?)?;
+        (denominator != 0).then_some(())?;
+        Some(f64::from(self.u32(at)?) / f64::from(denominator))
+    }
+
     fn u16(&self, at: usize) -> Option<u16> {
         let pair: [u8; 2] = self.bytes.get(at..at.checked_add(2)?)?.try_into().ok()?;
         Some(if self.little { u16::from_le_bytes(pair) } else { u16::from_be_bytes(pair) })
@@ -76,14 +99,15 @@ impl Tiff<'_> {
         let entries = usize::from(self.u16(at).unwrap_or(0)).min(MAX_DIRECTORY_ENTRIES);
         (0..entries).filter_map(move |index| {
             let entry = at.checked_add(2 + index * 12)?;
-            let (tag, kind, count) = (self.u16(entry)?, self.u16(entry + 2)?, self.u32(entry + 4)? as usize);
+            let inline = entry.checked_add(8)?;
+            let (tag, kind, count) = (self.u16(entry)?, self.u16(inline - 6)?, self.u32(inline - 4)? as usize);
             let size = count.checked_mul(match kind {
                 3 => 2,
                 4 => 4,
                 5 | 10 => 8,
                 _ => 1,
             })?;
-            let value = if size <= 4 { entry + 8 } else { self.u32(entry + 8)? as usize };
+            let value = if size <= 4 { inline } else { self.u32(inline)? as usize };
             Some((tag, kind, count, value))
         })
     }
@@ -98,11 +122,7 @@ impl Tiff<'_> {
 
     fn positive(&self, kind: u16, at: usize) -> Option<f64> {
         let value = match kind {
-            5 => {
-                let denominator = self.u32(at + 4)?;
-                (denominator != 0).then_some(())?;
-                f64::from(self.u32(at)?) / f64::from(denominator)
-            }
+            5 => self.ratio(at)?,
             _ => f64::from(self.integer(kind, at)?),
         };
         (value > 0.0).then_some(value)
@@ -136,16 +156,27 @@ fn exif_payload(jpeg: &[u8]) -> Option<&[u8]> {
     }
 }
 
-/// 📥️ Reads orientation, camera and focal tags of a JPEG; any other or damaged input yields the default.
-pub fn read_jpeg_metadata(jpeg: &[u8]) -> PhotoMetadata {
+/// 🔎️ The TIFF structure inside the first `eXIf` chunk of a PNG.
+fn png_exif_payload(png: &[u8]) -> Option<&[u8]> {
+    let mut at = 8usize;
+    png.starts_with(b"\x89PNG\r\n\x1a\n").then_some(())?;
+    loop {
+        let header = png.get(at..at.checked_add(8)?)?;
+        let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
+        let end = (at + 8).checked_add(length)?;
+        match &header[4..] {
+            b"eXIf" => return png.get(at + 8..end),
+            b"IEND" => return None,
+            _ => at = end.checked_add(4)?,
+        }
+    }
+}
+
+/// 📥️ Reads orientation, camera and focal tags of a JPEG or PNG; any other or damaged input yields the default.
+pub fn read_photo_metadata(photo: &[u8]) -> PhotoMetadata {
     let mut metadata = PhotoMetadata::default();
-    let Some(bytes) = exif_payload(jpeg) else { return metadata };
-    let little = match bytes.get(..2) {
-        Some(b"II") => true,
-        Some(b"MM") => false,
-        _ => return metadata,
-    };
-    let tiff = Tiff { bytes, little };
+    let Some(bytes) = exif_payload(photo).or_else(|| png_exif_payload(photo)) else { return metadata };
+    let Some(tiff) = Tiff::open(bytes) else { return metadata };
     let Some(first) = tiff.u32(4) else { return metadata };
     let mut exif_directory = None;
     for (tag, kind, count, value) in tiff.directory(first as usize) {
@@ -158,12 +189,14 @@ pub fn read_jpeg_metadata(jpeg: &[u8]) -> PhotoMetadata {
         }
     }
     let Some(exif_directory) = exif_directory else { return metadata };
-    let (mut resolution, mut unit, mut width, mut height) = (None, 2, None, None);
+    let (mut resolution, mut vertical_resolution, mut unit, mut width, mut height) = (None, None, 2, None, None);
     for (tag, kind, _, value) in tiff.directory(exif_directory as usize) {
         match tag {
             0x920A => metadata.focal_length_mm = tiff.positive(kind, value),
             0xA405 => metadata.focal_length_35mm = tiff.positive(kind, value),
             0xA20E => resolution = tiff.positive(kind, value),
+            0xA20F => vertical_resolution = tiff.positive(kind, value),
+            0xA404 => metadata.digital_zoom = tiff.positive(kind, value),
             0xA210 => unit = tiff.integer(kind, value).unwrap_or(2),
             0xA002 => width = tiff.integer(kind, value),
             0xA003 => height = tiff.integer(kind, value),
@@ -176,7 +209,7 @@ pub fn read_jpeg_metadata(jpeg: &[u8]) -> PhotoMetadata {
         5 => 0.001,
         _ => 25.4,
     };
-    metadata.focal_plane_pixels_per_mm = resolution.map(|pixels| pixels / millimetres_per_unit);
+    metadata.focal_plane_pixels_per_mm = resolution.or(vertical_resolution).map(|pixels| pixels / millimetres_per_unit);
     metadata.capture_long_edge = width.max(height).filter(|edge| *edge > 0);
     metadata
 }
@@ -204,6 +237,24 @@ pub fn apply_orientation(image: ImageRgba8, orientation: u8) -> ImageRgba8 {
         }
     }
     ImageRgba8 { width: out_width as u32, height: out_height as u32, data }
+}
+
+/// 🎥️ One raster and the focal length in its pixels, as a stream's camera or a picked photo states them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shot {
+    pub width: u32,
+    pub height: u32,
+    pub focal_pixels: Option<f64>,
+}
+
+/// 🧲️ Which of `streams` takes `photo`: with a stated focal length the first of the same raster whose camera agrees with
+/// it, without one the first of the same raster, else the first without a camera. `None` asks for a stream of its own.
+pub fn matching_shot(streams: &[Shot], photo: Shot) -> Option<usize> {
+    let same_raster = |stream: &Shot| (stream.width, stream.height) == (photo.width, photo.height);
+    match photo.focal_pixels {
+        Some(focal) => streams.iter().position(|stream| same_raster(stream) && stream.focal_pixels.is_some_and(|other| (focal - other).abs() <= other * SAME_LENS_TOLERANCE)),
+        None => streams.iter().position(same_raster).or_else(|| streams.iter().position(|stream| stream.focal_pixels.is_none())),
+    }
 }
 
 /// 📏️ The largest size of the same aspect within `long_edge` and `pixels`; never larger than the source.
@@ -288,7 +339,7 @@ pub struct PreparedPhoto {
 /// would be stored above that bound is stored as a JPEG.
 pub fn prepare_photo(bytes: Vec<u8>, mime: &str, long_edge: u32, pixels: usize) -> Result<PreparedPhoto, ImageError> {
     let jpeg = mime.contains("jpeg") || mime.contains("jpg");
-    let metadata = if jpeg { read_jpeg_metadata(&bytes) } else { PhotoMetadata::default() };
+    let metadata = read_photo_metadata(&bytes);
     let png_image = if jpeg { None } else { Some(decode_png(&bytes)?) };
     let source = match &png_image {
         Some(image) => (image.width, image.height),

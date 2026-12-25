@@ -83,7 +83,7 @@ pub mod manual_collapse;
 mod command_enum_and_retained_routes;
 pub use command_enum_and_retained_routes::{
     wfc2d_command_id, Wfc2dEditorCommand, Wfc2dRetainedCommandJobFactory,
-    WFC_2D_NODE_GRAPH_EDIT, WFC_2D_RETAINED_OUTPUT_BYTES, WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_TOOL_IDS, WFC_2D_SET_ACTIVE_EXAMPLE,
+    WFC_2D_NODE_GRAPH_EDIT, WFC_2D_RETAINED_OUTPUT_BYTES, WFC_2D_RETAINED_RAW_BYTES, WFC_2D_RETAINED_TOOL_IDS, WFC_2D_SET_ACTIVE_EXAMPLE, wfc2d_closing_refusal,
 };
 use command_enum_and_retained_routes::{wfc2d_retained_extent, Wfc2dCommandWork, WFC_2D_RETAINED_WORK_ITEMS};
 
@@ -94,7 +94,7 @@ pub use graph_view_args_and_gestures::{
     WFC_2D_GRAPH_VIEW_SCALE, wfc2d_graph_overlay,
 };
 use graph_view_args_and_gestures::{
-    arg_bool, arg_f64, arg_list, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
+    arg, arg_bool, arg_f64, arg_list, arg_optional_string, arg_string, arg_u64, require_edge, wfc2d_authored_media, wfc2d_fresh_edge_id, wfc2d_fresh_id, wfc2d_unknown_body, require_fresh,
     require_rule, require_slot, require_tile,
 };
 

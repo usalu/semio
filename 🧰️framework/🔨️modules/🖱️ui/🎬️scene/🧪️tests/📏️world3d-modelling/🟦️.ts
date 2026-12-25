@@ -55,7 +55,7 @@ test("the typed parsers return the normalized value of every valid fixture", () 
 
 test("the typed parsers reject every invalid fixture, schema-level and semantic", () => {
   for (const entry of fixture.invalid) expect(parsers[entry.def]!(entry.value), `${entry.name} (${entry.reason})`).toBeNull();
-  const item = fixture.valid[0]!.normalized.items![2]!;
+  const item = fixture.valid.find((entry) => entry.name === "annotations-mixed")!.normalized.items![2]!;
   expect(parseWorld3dAnnotationLayer({ items: Array.from({ length: 512 }, (_, index) => ({ ...item, id: `m${index}` })) })).not.toBeNull();
   expect(parseWorld3dAnnotationLayer({ items: Array.from({ length: 513 }, (_, index) => ({ ...item, id: `m${index}` })) })).toBeNull();
   for (const hostile of [null, undefined, 4, "x", [], { items: "no" }, { items: [null] }]) expect(parseWorld3dAnnotationLayer(hostile)).toBeNull();

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
+import { commandNoProgressMessageV1, createNoProgressWatchV1, commandStalledMessageV1, commandStalledTextV1, createCommandStallWatchV1, isCommandStalledFaultV1 } from "../🟦️.ts";
 
 const clock = () => {
   const timers: Array<() => void> = [];
@@ -48,4 +48,20 @@ test("the stalled-command fault is named and reads in both languages", () => {
   expect(commandStalledTextV1("stdio-pdf", "media-in", "en-US")).toContain("made no progress");
   expect(commandStalledTextV1("stdio-pdf", "media-in", "de-DE")).toContain("keinen Fortschritt");
   expect(isCommandStalledFaultV1("plugin.command-page-invalid")).toBe(false);
+});
+
+test("a guest that answers more work without visible progress is stopped at the bound, naming the step in both languages", () => {
+  let at = 0;
+  const noProgress = createNoProgressWatchV1(() => at, 1_000);
+  expect([400, 900].map((now) => ((at = now), noProgress.observe(false)))).toEqual([undefined, undefined]);
+  at = 950;
+  expect(noProgress.observe(true)).toBeUndefined();
+  at = 1_949;
+  expect(noProgress.observe(false)).toBeUndefined();
+  at = 1_950;
+  expect(noProgress.observe(false)).toBe(1_000);
+  const message = commandNoProgressMessageV1("remodel", "importFrames", "continuation 7/64", 1_000);
+  expect(message).toContain("plugin.command-no-progress");
+  expect(message).toContain("without any visible progress and was stopped at: continuation 7/64");
+  expect(message).toContain("ohne sichtbaren Fortschritt");
 });

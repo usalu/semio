@@ -80,7 +80,7 @@ mod document_archive_load;
 mod paged_parent;
 #[cfg(feature = "artifact-app-testing")]
 pub use paged_parent::PagedArchiveParent;
-pub use document_archive_load::{ArchiveWorkProducer, ArchiveWorkTurn, OriginalDocumentArchiveAdmission,document_archive_history_decoder, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, PendingDocumentArchiveMember, StallWait, STALL_WAIT_TICK_US};
+pub use document_archive_load::{ArchiveWorkProducer, ArchiveWorkTurn, OriginalDocumentArchiveAdmission,document_archive_history_decoder, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, PendingDocumentArchiveMember, StallWait, STALL_WAIT_CREDIT_US, STALL_WAIT_TICK_US};
 
 pub use semio_plugin_operation::original_catalog_constructor::{ArtifactStoreConstructorKind, ArtifactStoreConstructorPhase};
 

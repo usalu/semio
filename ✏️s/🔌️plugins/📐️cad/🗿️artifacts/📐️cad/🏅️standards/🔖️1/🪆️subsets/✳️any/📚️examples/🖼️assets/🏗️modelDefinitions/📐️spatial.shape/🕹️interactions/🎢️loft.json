@@ -843,8 +843,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Press Enter to create the loft", "de": "Enter drücken, um den Loft zu erzeugen"},
-              "reuse": {"en": "Press Enter to create the loft", "de": "Enter drücken, um den Loft zu erzeugen"}
+              "native": {"en": "Click or press Enter to create the loft", "de": "Klicken oder Enter drücken, um den Loft zu erzeugen"},
+              "reuse": {"en": "Click or press Enter to create the loft", "de": "Klicken oder Enter drücken, um den Loft zu erzeugen"}
             },
             "position": {"kind": "const", "value": [0, 0, 0.6]}
           },

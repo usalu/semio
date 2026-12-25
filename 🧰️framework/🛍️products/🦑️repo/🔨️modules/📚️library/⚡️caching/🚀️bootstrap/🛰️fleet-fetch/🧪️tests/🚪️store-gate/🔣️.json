@@ -4,7 +4,7 @@
     { "access": "ok", "storeKept": true, "notices": 0 },
     { "access": "missing", "storeKept": false, "notices": 2 },
     { "access": "denied", "storeKept": false, "notices": 2 },
-    { "access": "waiting-for-consent", "storeKept": false, "notices": 2 },
+    { "access": "slow", "storeKept": false, "notices": 2 },
     { "access": "stalled", "storeKept": false, "notices": 2 }
   ]
 }

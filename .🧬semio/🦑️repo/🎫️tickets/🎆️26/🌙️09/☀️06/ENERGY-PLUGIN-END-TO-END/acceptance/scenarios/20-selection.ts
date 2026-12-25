@@ -1,11 +1,11 @@
-import {panel, rows, select, until, INSPECTOR, type Scenario} from "../lib.ts";
+import {panel, rows, select, until, INSPECTION, MODEL, type Scenario} from "../lib.ts";
 
 export const scenario: Scenario = {id: "selection", title: "Select in the tree and in 3D", async run(context) {
-  const row = await select(context, "surface", /wall|wand/iu);
+  const row = await select(context, "surface", /·\s*(exteriorWall|interiorWall)$/u);
   context.check("tree selects a surface", row !== null, row ?? "no tree row opened a surface form");
   await context.shot("tree");
   await panel(context, "inspection");
-  const host = context.page.locator('[data-surface-id*="energy.model.3d"]').first();
+  const host = context.page.locator(MODEL).first();
   const box = await host.boundingBox();
   if (!context.check("3d window has an extent", box && box.width > 100 && box.height > 100, JSON.stringify(box))) return;
   let picked: string | null = null;
@@ -18,6 +18,6 @@ export const scenario: Scenario = {id: "selection", title: "Select in the tree a
     if (found) {picked = found.value; context.measure("3d pick to selection", found.elapsed); break;}
   }
   context.check("3d pick selects", picked, picked?.slice(0, 200) ?? "no selection after five clicks");
-  context.check("inspector follows", (await rows(context, `panel:${INSPECTOR}/`)).length > 0);
+  context.check("inspector follows", (await rows(context, INSPECTION)).length > 0);
   await context.shot("3d");
 }};

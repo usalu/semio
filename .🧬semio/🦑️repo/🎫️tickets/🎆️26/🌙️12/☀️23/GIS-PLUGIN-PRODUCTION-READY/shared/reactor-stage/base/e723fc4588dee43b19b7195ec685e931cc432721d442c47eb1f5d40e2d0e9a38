@@ -1,0 +1,2048 @@
+cargo-features = [ "trim-paths" ]
+
+[workspace]
+resolver = "2"
+members = [
+    "📦️packages/🦀️rust",
+    "🔨️modules/⏪️time-travel/📦️packages/🦀️rust",
+    "🔨️modules/⏪️time-travel/🕹️actions/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/👥️entities/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/🕹️actions/📦️packages/🦀️rust",
+    "🔨️modules/⏯️tool-run/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/⏱️trace/📦️packages/🦀️rust",
+    "🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/⏰️timer-wheel/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/🎭️testkit/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/🚦️sync-primitives/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/🧪️tests/🍰️companion-wasm-pool/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/⏳️async/🧱️boxed-slots/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧪️testing/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️data/🏷️properties/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️data/🔁️mappings/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🔍️trace/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🛤️path/📏️flatten/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🛤️path/🖊️stroke/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust",
+    "🔨️modules/◻️2d/🧹️retire/📦️packages/🦀️rust",
+    "🔨️modules/⚠️diagnostic/📦️packages/🦀️rust",
+    "🔨️modules/✍️editor/📦️packages/🦀️rust",
+    "🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust",
+    "🔨️modules/🌉️abi/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🏭️factory/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📋️original-vector/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📋️queue/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📦️aliases/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📦️allocation-return/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📦️call/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📦️owner/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🛤️frontier/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🧬️contract/🧪️tests/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/✨️derive/⚙️expansion/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/✨️derive/🚪️io/📝️text/📸️snapshot/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🌳️intrinsic/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🌳️tree/🟰️equal/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🎟️control/📨️reply/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🎟️control/🧬️contract/🎟️source-turn/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/💾️resident/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️list/🟰️equal/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📋️registry/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📝️shared-utf8/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📦️paged/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📶️sort/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📸️snapshot/🔒️registry/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🔗️read/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🔗️source-hold/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🗂️ordered/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️action/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/♻️retirement/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🏭️construction/🪡️field/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧪️tests/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🎟️reservation/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/📖️source/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧱️bulk/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/📋️list/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🔐️shared-slots/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🛡️try-map/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️testing/👥️presence-retirement/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️tests/🪜️companion-2/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧪️tests/🪜️companion-3/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🌱️dynamic/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/📋️paged-list/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️lease/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/✏️edit/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/🔢️bounded-ord/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🧪️tests/🌐️integration/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️retained-clone/🧬️contract/🧮️array-cursor/🔎️selection/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧺️collection/📐️sorted/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🧾️dictionary/📦️packages/🦀️rust",
+    "🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/⏳️async/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/⚠️error/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌐️http/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️intrinsic/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🏭️schema/🗂️index/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🛫️encode/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🛬️decode/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🛬️decode/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🧪️tests/🎞️intrinsic-media/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🌱️value/🫳️preflight/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/📐️format/🎮️retained/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/📐️format/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/📐️format/🗂️catalog/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔌️io/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🎯️float-writer/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🛫️encode/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🛫️encode/🫳️borrowed/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🗂️member-index/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🗜️gzip/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🚰️source/📦️packages/🦀️rust",
+    "🔨️modules/🎓️onboarding/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/🎞️media-jobs/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/📜️history/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/🖼️ui/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🎟️retained-turn/⚠️failure/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🎟️retained-turn/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/💼️job/📨️publication/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/📖️vocabulary/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🧩️component/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/🧵️pack/📦️packages/🦀️rust",
+    "🔨️modules/🎯️action-bus/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🧭️routing/🏠️workspace/📦️packages/🦀️rust",
+    "🔨️modules/🏗️mesh-engine/🎯️component-references/📦️packages/🦀️rust",
+    "🔨️modules/🏗️mesh-engine/📋️model/📦️packages/🦀️rust",
+    "🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/📷️snapshot/📦️packages/🦀️rust",
+    "🔨️modules/📏️intrinsic-size/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/➗️vector/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/🌙️bulge/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/🕸️mesh/📦️packages/🦀️rust",
+    "🔨️modules/📐️geometry/🦴️skeleton/📦️packages/🦀️rust",
+    "🔨️modules/📚️compiler/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/⚔️conflict/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/⚙️codec/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/⚠️error/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🆔️ids/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/📨️messages/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/📨️messages/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🔺️diff/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️key/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️selection-index/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📐️format/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📡️wire/👥️presence/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📡️wire/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📡️wire/🕹️interaction/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🔐️crypto/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🔗️causal/🔀️transition/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🗂️index/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🔗️causal/🔀️transition/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust",
+    "🔨️modules/🔀️dispatch/📦️packages/🦀️rust",
+    "🔨️modules/🔄️machine/✨️derive/📦️packages/🦀️rust",
+    "🔨️modules/🔄️machine/📦️packages/🦀️rust",
+    "🔨️modules/🔏️hash/📦️packages/🦀️rust",
+    "🔨️modules/🔢️number/📦️packages/🦀️rust",
+    "🔨️modules/🔢️number/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🔤️typeset/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧩️compositing/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/⏯️layout-run/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/🖊️drawing/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/🗣️dsl/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust",
+    "🔨️modules/🕸️graph/🧮️algorithms/📦️packages/🦀️rust",
+    "🔨️modules/🕹️interaction/📦️packages/🦀️rust",
+    "🔨️modules/🖌️raster/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🏃️host/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🏛️frame/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/📈️charts/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/📟️vt/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/📟️vt/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🧩️widgets/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/⌨️tui/🧱️cell-model/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/⏳️reveal-grace/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🌳️tree/🚚️world-resources/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🌳️retained/🏟️arena/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎨️styling/🎭️theme/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎨️styling/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️action/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/✂️text-splice/🧬️native/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🌉️surface/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🌍️world3d/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📄️views/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🎬️scenes/📜️doc/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🕸️node-graph/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📐️math/🎥️camera/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📐️math/🎯️picking/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📐️math/🧮️algebra/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📦️pack/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🎬️companion-scene/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧪️tests/🎛️companion-control/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📥️input/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📥️input/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🔘️controls/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/📶️progress-celebrate-and-widget-painters/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔄️interactive-state-sync/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🖼️ui-image-sources-skeleton-and-overlays/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎨️shaders/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🔌️device/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🏷️types/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🎬️execution/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🔧️pipeline/🏭️factory/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🕸️mesh/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🖼️raster/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧱️layout-stack/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧱️layout-stack/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🪀️widgets/🧰️kit/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🪶️light/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/📜️declaration/📐️layout/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🔤️typography/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🔨️modules/📏️border-presentation/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/✨️shader-contract/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🎯️targets/🌋️vulkan/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🎯️targets/🍎️metal/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🎯️targets/🧊️webgpu/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🎯️targets/🪟️d3d12/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/📮️packet/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🔌️device/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🕹️interaction/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖌️render/🖋️text/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖥️host/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖥️host/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖼️raster/🧵️ownership/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/📡️exchange/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/🖼️presentation/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧪️testing/🎨️paint-policy/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-prepared-laws/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/⚙️operations/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🆔️identity/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🌱️values/⚖️compare/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🌱️values/📋️copy/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🎬️action/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🏗️builder/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/📏️budget/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🔤️text/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🖼️presentation/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🧩️component/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🧪️conformance/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧬️contract/🪢️text-edit/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧱️elements/🔲️WindowFrame/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧱️elements/🔽️Select/🧭️behavior/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🪟️surface/🪪️identity/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🪟️viewport/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔣️icons/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌍️regions/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🌿️nature/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🍽️food/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🎯️activities/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🔗️joined-forms/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🔣️symbols/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/😀️faces/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🚩️flags/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🧑️people/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🧰️objects/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🧳️travel/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🪉️supplement/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/➕️latin-ext/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🔣️symbols/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🧮️math/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/➕️latin-ext/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/🏛️latin/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/🪆️cyrillic/📖️regular/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/🎬️scene/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/📷️camera/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/🔌️runtime-assets/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust",
+    "🔨️modules/🖼️canvas/🪪️icon-codec/📦️packages/🦀️rust",
+    "🔨️modules/🗜️deflate/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/📖️grammar/📝️syntax/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🔍️lexer/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🔤️token/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/📐️model/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/📐️model/🧳️ownership/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/🖋️notation/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/🖨️printing/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/🪆️binding/🏛️ownership/🧪️tests/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/🫳️borrowed/🧵️cursor/📦️packages/🦀️rust",
+    "🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🏔️terrain/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🕸️node-graph/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🗺️tiled-map/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🗺️tiled-map/🧮️model/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🗺️tiled-map/🧱️vector-tiles/📦️mvt-decoder/📦️packages/🦀️rust",
+    "🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust",
+    "🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/⏱️control/🧪️testing/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/⏱️control/🧪️tests/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/⏱️failure-owner/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/📦️codec/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🔌️ports/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🔢️binary/📥️source/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🔤️base64/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🪶️sqlite-snapshot/🔁️transfer/🫴️receiving/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests/🌅️companion/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🎞️media/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🔡️mutation-inputs/🏗️compiler/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🔡️mutation-inputs/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🕹️actions/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🖼️view-model/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧩️contribution/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧭️address/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧮️arg-schema/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧱️app-surface/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧱️app-surface/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🛂️manifest/🧾️plugin-manifest/📦️packages/🦀️rust",
+    "🔨️modules/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust",
+    "🔨️modules/🛠️tool-machine/📦️packages/🦀️rust",
+    "🔨️modules/🛠️tool-machine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🌀️rigid/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🌀️conic-family/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️session-cursors/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪡️spline-trim/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/〰️polynomial/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/📏️tolerance/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧭️arrangement/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/📝️journal/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🔎️quality/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🔁️reconstruction/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🧪️tests/📦️targets/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🧪️tests/🧰️support/📦️packages/🦀️rust",
+    "🔨️modules/🧊️3d/🧿️collision/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/🎮️mutation/🏭️inventory/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/🧫️fixture-update/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/✨️derive/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/📽️projection/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/🗿️artifact-reference/🔗️borrow/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust",
+    "🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust",
+    "🔨️modules/🧮️expression/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🌫️diffusion/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🎚️config/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🎛️processors/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🔍️decoding/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🔤️vocabulary/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🚂️engine/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🚧️constraints/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🧪️testing/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🎯️sampling/🧺️workspace/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/📶️rank/📦️packages/🦀️rust",
+    "🔨️modules/🧮️math/🧮️algebra/🔲️dense/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/⏸️park/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/📒️ledger/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/📸️capture/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/🛫️encoding/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⏱️context/🧱️step/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🏃️headless/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🏃️work/🎟️grant/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/👶️scope/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📝️text/🧳️owned/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📡️progress/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/⏸️continuation/🎟️source/📒️book/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/⏸️continuation/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/📤️publication/🪙️escrow/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/🚦️result/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/🤝️loan/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🔭️preview/🎟️drive/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🕰️clock-identity-and-budget/⏱️recorded/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🕰️clock-identity-and-budget/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🗄️registry/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🛬️receiving/🎟️native-turn/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🧪️conformance/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🧪️tests/🔬️unit/📦️packages/🦀️rust",
+    "🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🛬️decoder/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/⚠️failure/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🔢️numeric-semantics/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/📑️command-page/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust",
+]
+exclude = [
+    "**/🏅️standards/**",
+    "**/👽️guest/**",
+    "**/🔮️oracles/**",
+    "🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust",
+    "🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust",
+    "🔨️modules/🎠️kernel/📤️return/🔤️json/📦️packages/🦀️rust",
+    "🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📜️protocol/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌱️growth-companion/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🏗️build/🧰️js-runtime/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️embedded",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/⏱️verification/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🎟️owner/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📈️grow/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📏️measurement/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📥️borrower/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️retirement-backend/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/⚖️decisions/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧾️metadata/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪶️extent/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🔒️leases/📋️status/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust",
+    "🔨️modules/🏃️process/🪪️agent-sessions/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/👁️watch-policy/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/📜️event-log/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust",
+    "🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust",
+    "🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust",
+    "🔨️modules/📚️compiler/📖️syntax/🟨️ecma/📦️packages/🦀️rust",
+    "🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🌈️colour/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🎛️adjust/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🎞️gif/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📤️export/📏️scale/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📤️export/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/📸️jpeg/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🕸️webp/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎞️job/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎨entropy/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/🎼️huffman/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️vp8l/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🗂️tiff/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧇️bmp/📥️decode/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust",
+    "🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
+    "🔨️modules/🖱️ui/🧱️elements/🔲️WindowFrame/📦️packages/🦀️rust",
+    "🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️testing/💰️backing/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/⚖️transient-preparation-law/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/⚖️typed-input-law/📦️packages/🦀️rust",
+    "🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust",
+    "🔨️modules/🫙️blob-port/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/⚙️kinematics/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/🎬️staging/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/🎭️character/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/📜️contract/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/📝️draft/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/🖱️interaction/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/🚧️clearance/📦️packages/🦀️rust",
+    "🛍️products/🐾️pets/🔨️modules/🧭️traversal/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🎚️config/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🎚️config/🧪️tests/🌈️companion-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🎚️config/🧪️tests/🌌️companion-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🛡️change-merge-policy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🌉️bridge/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🗃️model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧩️components/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️cursors/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧲️handle-drag/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🎯️focus/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🕹️gestures/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🖼️scene/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🗃️model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🧭️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/➕️normal/🪣️fill/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🌍️hub-remote/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🌐️inference-hub/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🌱️process-arena/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🎛️shell-channel/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🎯️server/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📖️folder-pair/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🔎️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📐️schema-contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📚️catalog-compiler/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📡️wire/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/📮️http-transport/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🔌️channel-port/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🔗️hub-pair/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🔬️probe-document/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🔭️inference-tools/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🙋️consent/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🧰️capabilities/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🧱️foundation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🧲️channel-routing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🧳️gateway-tools/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🧶️bridge-codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🪝️action-dispatch/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🪟️workspace-host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌉️mcp/🪢️bridge-session/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🌐️geometry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🎒️mesh/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/📜️contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🔗️artifact-nodes/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🎞️actions-b/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🎬️actions-a/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🧩️domain-adapter/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✒️host-edits/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🎞️session/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📤️publication/📡️invocation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/✏️authoring/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️receiving/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗃️operators/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧱️model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/📑️copy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧾️document/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧮️evaluation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌿️vcs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌿️vcs/🚚️owned-apply/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🌿️vcs/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🎒️pack/⌨️cli/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🎒️pack/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏃️run/🧱️base/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/♻️retirement/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌳️checkpoint-graph/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🗄️stage/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧯️close/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/✉️envelope/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🎚️config/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🎞️projection/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📥️lifted/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏃️runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🔁️replay/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📸️snapshot/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📑️mutation-report/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📨️messages/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/🏠️space/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📜️space-history/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🏭️factory/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/🧱️fields/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧪️tests/🔐️authority/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🍰️bin-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🗂️schema-exports/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/📬️publication/🤝️group/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📜️wire/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🚢️commit/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️testing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🧪️tests/🍰️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌅️bin-05/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌆️bin-02/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌲️bin-07/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌴️bin-06/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🍃️bin-08/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🍎️bin-09/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🍯️bin-10/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🏙️bin-01/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🛑️original-batch-abort/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧭️cursor/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🪆️child/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/💡️inference/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🧪️tests/🧶️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🚪️io/🧱️binary/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🧪️tests/🍯️companion-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🧪️tests/🍰️companion-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🌐️browser-actor/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📌️document-check-in-v1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📖️playbook/📜️contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/⌨️cli/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️tests/🧷️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/⚙️codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️testing/♻️retirement/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧪️tests/🥣️laws-companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🪤️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/🧪️tests/📥️reader/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️shell-keys/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏪️shell-history/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏰️deadlines/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏳️shell-async/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⚓️shell-dock/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/✍️engine-text/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/✒️scene-ink/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌅️shell-tests-chrome-3/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌆️shell-tests-windows-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌈️shell-tests-chrome-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌌️shell-tests-chrome-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌍️browser-worker/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/📤️output/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌲️shell-tests-chrome-5/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌴️shell-tests-chrome-4/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍃️shell-tests-chrome-6/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍇️frame-tests-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍎️shell-tests-input-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍯️shell-tests-input-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍰️shell-tests-input-3/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🍱️shell-view-chrome/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎚️shell-chrome-state/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎛️media-presenter/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎛️shell-prefs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️media-transfer/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎥️media-slots/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎥️video-render-host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎨️scene-canvas2d/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎪️host-winit/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎬️media-native/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎲️engine-board/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎹️shell-commands/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏃️app-runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏘️hub-workspace/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏙️shell-tests-windows-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐙️shell-state/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/👆️ui-engine-focus/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/👷️frame-job/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/💠️icon-host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📁️scene-text-vfs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📄️shell-docs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📐️surface-lane/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📒️shell-directory/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📨️runtime-mailbox/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📬️mailbox-core/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📰️scene-feeds/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📸️render-snapshot/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📺️frame-presentation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔀️shell-actions/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔃️shell-sync/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔄️canvas2d-host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔎️ui-engine-dump/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔐️hub-contracts/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔒️thread-isolation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔗️engine-attach/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔧️host-plumbing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔬️native-probe/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕸️engine-graph/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🕹️shell-input/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖌️canvas2d-paint/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖍️shell-view-paint/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖥️native-platform/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖱️ui-engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗂️asset-authority/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗃️kernel-retained/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗨️shell-view-overlays/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🗺️engine-registry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🙋️agent-elements/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚰️shell-frame-pumps/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚶️shell-session/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛂️doors/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛎️frame-actions/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛰️dock/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🤝️contracts/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥣️shell-tests-docs-3/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥧️shell-tests-docs-1/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥪️shell-tests-docs-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🦴️asset-decode/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧠️kernel-runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧩️component/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧮️scene-tables/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧯️test-support/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧰️fixtures/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧲️shell-plugins/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧶️scene-ink-tests/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧷️engine-attach-tests/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧾️frame-transaction/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧿️ui-engine-tests/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪀️shell-view-panels/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪜️engine-attach-tests-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪞️scene-render/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪣️pending-raster/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪤️runtime-mailbox-tests/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪧️shell-view-chrome-overlays/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🫧️shell-surfaces/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎓️HubFirstRun/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/⏱️camera/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📐️svg/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/🎯️targets/🧊️wgpu/📤️export/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🏃️run/⚡️admission/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🏃️run/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🏃️run/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🔁️workflow/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🔁️workflow/📸️snapshot/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🔁️workflow/🕸️graph/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🔁️workflow/🧬️schema/⚖️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔁️workflow/🗿️artifacts/🔁️workflow/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/♻️cancellation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🏪️stores/🧪️tests/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/📦️instances/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📥️cold-pair/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/🎟️source/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📝️forms/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔌️extension-invocation-and-command-ingress/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🩹️patches/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🌐host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🔌️program/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🪆️child-vcs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🧾️commit-witness/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🎞️media/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/staged-form/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📖️original-read/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📋️clipboard/🧰️staging/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🗂️natural-file-and-media-artifacts/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪆️child/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/📋️child-row/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/⚡️effects/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🎭️guest-runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🔤️encoding/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🧬️codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/🎛️session/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📃️policy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🚪️io/🎛️operation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️testing/🧩️component/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️testing/🧩️component/🗿️artifacts/🚫️snapshot-refusal/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🏛️guest-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧭️routers/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/💼️spawned-job-ledger/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🚚️process-transport/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🧪️tests/🏛️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🧵️executor/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧩️component-stage/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🫧️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🚪️io/📞️imports/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️components/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🪟️mounted/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/⚖️declared-verb-verdicts/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧰️fixtures-publication/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧰️fixtures/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/♻️source-retention-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/✍️authored-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🎒️wire-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📢️publication-laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️history-edit-acceptance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-carriers/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🪟️surface-fixture/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/⌨️original-typing/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/🧪️tests/🪟️native-window/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🎟️natural-publication/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🧷️declared-capture/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🛬️lifted/🌳️tree/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧩️extensions/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍅️tests-17/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍆️tests-19/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍇️tests-07/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍈️tests-10/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍉️tests-06/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍊️tests-03/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍋️tests-04/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍌️tests-05/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍍️tests-14/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍎️tests-01/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍐️tests-02/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍑️tests-12/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍒️tests-11/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍓️tests-08/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🔧️tests-11-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🔩️tests-05-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥑️tests-18/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥝️tests-16/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥥️tests-15/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥦️tests-05-5/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥬️tests-05-4/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥭️tests-13/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧩️tests-mounted-fixtures/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧯️test-support/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧰️tests-02-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧲️tests-06-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧵️tests-14-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🧶️tests-04-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪙️tests-08-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪛️tests-09-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪜️tests-01-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪜️tests-mounted-grant/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪝️tests-12-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪡️tests-07-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪢️tests-03-2/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫐️tests-09/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫐️tests-20/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫑️tests-07-3/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫒️tests-05-3/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪆️child/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🧱️rich/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📜️contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📬️mutation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗂️registry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧬️preparation/🔁️replace/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🪪️identity/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🫧️transient/🧱️owner/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🖥️shell/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧩️expand/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧪️tests/🌆️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/🧪️tests/🌴️module-companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/🧪️tests/🥪️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🗣️dsl/🧹️fixture-sweep/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛎️services/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛎️services/🚪️native-io/📋️rows/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛎️services/🚪️native-io/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛎️services/🧪️tests/🍎️companion/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⌨️cli/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚔️conflict/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🎫️handle/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🏗️catalog-create/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/📖️catalog-read/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🔭️capability-open/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🥾️catalog-bootstrap/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/⚙️engine/🧱️catalog-codec/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🆔️ids/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🌐️cluster/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🎚️policy/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🎭️actor/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/👁️observe/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/💾️durability/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/📝️wal/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/📝️wal/🧾️log/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/📸️snapshot/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/📽️projection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔄️sync/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔄️sync/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔍️query/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔒️security/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔘️state/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔢️index/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🔮️preview/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🌐️neo4j/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🐘️postgres/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📁️fs/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📇️io-registry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📜️log/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🗃️memory/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🚦️io-driver/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧱️io-core/🧪️tests/🔬️laws/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🧵️driver-runtime/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🪶️sqlite/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗜️compact/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/📜️history/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/🧬️contract/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🛢️db/🧪️tests/🧯️fault-storage/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧩️extension/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🧬️semio/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🗿️artifacts/🗂️collection/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🗿️artifacts/🪐️space/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/📏️preflight/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/🔬️oracle/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🧪️tests/🪶️sqlite/🫴️native-caller/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪐️space/🪶️sqlite/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪡️list-delta/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🔨️modules/🪪️identity/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/📡️codec-abi/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/🔀️workflow/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/🖼️media-export-raster/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/🗂️registry/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/🧩️component/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🖥️host/🧱️instance/📦️packages/🦀️rust",
+    "🛍️products/💻️os/🧪️testing/⚖️scale/📦️packages/🦀️rust",
+    "🛍️products/📓️print/📦️packages/🦀️rust",
+    "🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust",
+    "🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/📚️course/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🔨️modules/👥️presence/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🧪️tests/🍰️companion-primitives/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🧪️tests/🎞️companion-runs/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🧪️tests/🧷️companion-support/📦️packages/🦀️rust",
+    "🛍️products/📚️course/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/🎭️authority/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/📡️gateway/👥️presence/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/🗄️storage/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/🚦️throttle/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/🛡️policy/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🔨️modules/🧬️contract/📦️packages/🦀️rust",
+    "🛍️products/🖥️server/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/📡️event-stream/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🏭️catalogue/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📖️help/🗃️data/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📣️replica-conflict-verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🗜️replica-store-verbs/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🧪️replica-verbs-conformance/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🪪️session/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🌳️tree/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🏛️laws/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧵️wire/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🏛️repo-domain/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📂️workspace/🖥️view/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📊️fleet/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/⌨️keys/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/⚙️settings/⌨️keymap/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️labels/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🌐️language-choice/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/👁️fleet-view/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📣️feedback/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🗂️plane/📥️read/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚀️launcher/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🏛️laws/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧱️core/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧱️invocation-catalog/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧾️launch/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎫️tickets/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧱️core/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🎯️goals/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🏃️test-runner/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📊️metrics/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📐️model/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📐️model/🪪️entity/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-declarations/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-spawn/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🔐️digest/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧮️aggregate/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🏭️generate/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📚️examples/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧱️core/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗄️stdio/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️cpp/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🔡️json-text/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🧱️unowned/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧰️context/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧱️scale-fixture/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧹️code-style/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/⏱️ledger/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🈵️out-of-space/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎚️test-policy/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏦️headroom/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/👟️kick/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🪫️relief/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧽️spill/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📊️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🛡️drain/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📊️reporting/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/📋️plan/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🌳️tree-epoch/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📌️pinned-snapshot/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🪧️door-board/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/📋️catalogues/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📋️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🗃️staging/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📝️worker-report/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌊️backlog/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📜️contract/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🏗️build-state/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📊️signals/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🩺️workers/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🛡️memory/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️prelaunch/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏗️emit/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📁️inventory/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📋️report/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎬️tasks/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🔒️in-use/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🔡️js-regex/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🛣️ecma-command-routes/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧩️semantic-census/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🤖️agent-clients/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🧹️normalization/🔮️oracles/📦️package-boundary-classification/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📜️statutes/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔌️mcp/🛡️front/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔌️mcp/🪢️wire/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔎️search/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔗️graphql/🏗️repo-schema/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔗️graphql/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🗂️codebase/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🗣️languages/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🚚️move/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🚧️blockers/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/↩️undo/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧯️gate/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧱️model/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏛️authority/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/👁️watcher/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💽️engine-persist/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/💾️state/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📇️book/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔏️rules/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔬️engine-compare/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️engine-ring/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚪️engine-gate/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️engine-base/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧵️engine-modules/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️manifest-proof/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️engine-retire/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚦️canary/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🧑️contributors/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🧩️providers/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🧾️yaml/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🪝️hooks/📦️packages/🦀️rust",
+    "🛍️products/🦑️repo/🔨️modules/🪪️identity/📦️packages/🦀️rust",
+]
+
+[workspace.metadata.semio.repository]
+schema-version = 1
+member-manifests = [
+    "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🔢️numeric-semantics/📦️packages/🦀️rust/Cargo.toml",
+    "📦️packages/🦀️rust/Cargo.toml",
+    "🔨️modules/**/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/📑️command-page/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🛬️decoder/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust/Cargo.toml",
+    "🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/⚠️failure/📦️packages/🦀️rust/Cargo.toml",
+]
+exclude-patterns = ["**/🏅️standards/**", "**/🔮️oracles/**", "**/👽️guest/**"]
+
+  [workspace.package]
+  version = "0.1.0"
+  edition = "2021"
+  rust-version = "1.95"
+
+  [workspace.dependencies]
+semio-framework-value-original-slot = { path = "🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust" }
+  wasm-bindgen = "0.2.106"
+
+    [workspace.dependencies.semio-framework-3d-brep-engine-session]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-plugin-original-turn-output]
+    path = "🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-plugin-original-actor-context]
+    path = "🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-offset-blend]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-queries-location]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-construction-editors]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-stitch]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-intersect-surfaces]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-diagnostic]
+    path = "🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
+
+    [workspace.dependencies.pack]
+    path = "🔨️modules/🎒️pack/📦️packages/🦀️rust"
+    package = "semio-framework-pack"
+
+    [workspace.dependencies.semio-framework-3d]
+    path = "🔨️modules/🧊️3d/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-analysis]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-intersect]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-tessellation]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-axial-face-preview]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪟️axial-face-preview/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-spline-trim]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🪡️spline-trim/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-validation]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-arena]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🏟️arena/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-contract]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-curve]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-polynomial]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/〰️polynomial/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-surface]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-tolerance]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/📏️tolerance/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-vector]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/➡️vector/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-engine]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-engine-session-cursors]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️session-cursors/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-native-registry]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-native-face-publication]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-topology]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-conics]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🌀️conic-family/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-transaction]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-spline-construction]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-kernel-contract]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-mesh-io]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-shape-value]
+    path = "🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-construction]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-solid-boundaries]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-arrangement]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧭️arrangement/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean-certified]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧱️certified-boundaries/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-boolean]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-sweep]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/➡️sweep/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-offset]
+    path = "🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-queries]
+    path = "🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-3d-brep-representation]
+    path = "🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-actor]
+    path = "🔨️modules/🎭️actor/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-artifact-reference]
+    path = "🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async]
+    path = "🔨️modules/⏳️async/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async-macros]
+    path = "🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async-testkit]
+    path = "🔨️modules/⏳️async/🎭️testkit/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async-slots]
+    path = "🔨️modules/⏳️async/🧱️boxed-slots/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async-sync]
+    path = "🔨️modules/⏳️async/🚦️sync-primitives/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-async-timer]
+    path = "🔨️modules/⏳️async/⏰️timer-wheel/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-expression]
+    path = "🔨️modules/🧮️expression/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-geometry]
+    path = "🔨️modules/📐️geometry/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-hash]
+    path = "🔨️modules/🔏️hash/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-registry]
+    path = "🔨️modules/🧵️job/🗄️registry/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-scope]
+    path = "🔨️modules/🧵️job/👶️scope/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-progress]
+    path = "🔨️modules/🧵️job/📡️progress/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-conformance]
+    path = "🔨️modules/🧵️job/🧪️conformance/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-fault-publication]
+    path = "🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-publication]
+    path = "🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-preview]
+    path = "🔨️modules/🧵️job/🔭️preview/🎟️drive/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-worker-authority]
+    path = "🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-worker]
+    path = "🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-receiving]
+    path = "🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-failure]
+    path = "🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-return]
+    path = "🔨️modules/🧵️job/📬️outcome/⏸️continuation/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-native-turn]
+    path = "🔨️modules/🧵️job/🛬️receiving/🎟️native-turn/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-context]
+    path = "🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-context-step]
+    path = "🔨️modules/🧵️job/⏱️context/🧱️step/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-context-ledger]
+    path = "🔨️modules/🧵️job/⏱️context/📒️ledger/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-park]
+    path = "🔨️modules/🧵️job/⏱️context/⏸️park/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-capture]
+    path = "🔨️modules/🧵️job/⏱️context/📸️capture/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-testing-caller]
+    path = "🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-clock]
+    path = "🔨️modules/🧵️job/🕰️clock-identity-and-budget/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job]
+    path = "🔨️modules/🧵️job/📦️packages/🦀️rust"
+
+
+    [workspace.dependencies.semio-framework-job-outcome]
+    path = "🔨️modules/🧵️job/📬️outcome/🚦️result/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-payload]
+    path = "🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-replacement]
+    path = "🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-return-escrow-publication]
+    path = "🔨️modules/🧵️job/📬️outcome/📤️publication/🪙️escrow/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-native-decode]
+    path = "🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-job-native-encoding]
+    path = "🔨️modules/🧵️job/⏱️context/🛫️encoding/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-mesh-engine]
+    path = "🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-number]
+    path = "🔨️modules/🔢️number/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-pack]
+    path = "🔨️modules/🎒️pack/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-replication]
+    path = "🔨️modules/📡️replication/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema]
+    path = "🔨️modules/🧬️schema/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema-composition]
+    path = "🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema-projection]
+    path = "🔨️modules/🧬️schema/📽️projection/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema-registry]
+    path = "🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-schema-state]
+    path = "🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-tool-run]
+    path = "🔨️modules/⏯️tool-run/📦️packages/🦀️rust"
+
+
+    [workspace.dependencies.semio-framework-tool-run-tick-wire]
+    path = "🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-trace]
+    path = "🔨️modules/⏱️trace/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-io-sqlite-model]
+    path = "🔨️modules/🚪️io/🪶️sqlite-snapshot/🏛️model/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-io-control]
+    path = "🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value]
+    path = "🔨️modules/🌱️value/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-ordered]
+    path = "🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-native-owned]
+    path = "🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-native-record-machine]
+    path = "🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-native-owned-try-map]
+    path = "🔨️modules/🌱️value/🛬️decode/🧳️owned/🛡️try-map/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-native-default]
+    path = "🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-native-storage]
+    path = "🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-persistent]
+    path = "🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-derive]
+    path = "🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust"
+
+
+    [workspace.dependencies.semio-framework-value-derive-expansion]
+    path = "🔨️modules/🌱️value/✨️derive/⚙️expansion/📦️packages/🦀️rust"
+
+    [workspace.dependencies.semio-framework-value-dictionary]
+    path = "🔨️modules/🌱️value/🧾️dictionary/📦️packages/🦀️rust"
+
+    [workspace.dependencies.serde]
+    version = "1.0.228"
+    features = [ "derive" ]
+
+    [workspace.dependencies.serde_json]
+    version = "1.0.149"
+    features = [ "raw_value" ]
+
+    [workspace.dependencies.tokio]
+    version = "1"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+
+  [workspace.lints.rust.future_incompatible]
+  level = "warn"
+  priority = -1
+
+  [workspace.lints.rust.rust_2018_idioms]
+  level = "warn"
+  priority = -1
+
+[workspace.lints.clippy]
+cloned_instead_of_copied = "warn"
+inefficient_to_string = "warn"
+map_unwrap_or = "warn"
+needless_pass_by_value = "warn"
+semicolon_if_nothing_returned = "warn"
+unnecessary_wraps = "warn"
+redundant_clone = "warn"
+
+  [workspace.lints.clippy.all]
+  level = "warn"
+  priority = -1
+
+[workspace.dependencies.semio-ui-contract-values]
+path = "🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-actions]
+path = "🔨️modules/🖱️ui/🧬️contract/🎬️action/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-presentation]
+path = "🔨️modules/🖱️ui/🧬️contract/🖼️presentation/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-components]
+path = "🔨️modules/🖱️ui/🧬️contract/🧩️component/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-operations]
+path = "🔨️modules/🖱️ui/🧬️contract/⚙️operations/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-builder]
+path = "🔨️modules/🖱️ui/🧬️contract/🏗️builder/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-validation]
+path = "🔨️modules/🖱️ui/🧬️contract/🛡️limits/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-text-edit]
+path = "🔨️modules/🖱️ui/🧬️contract/🪢️text-edit/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-ui-contract-typegen]
+path = "🔨️modules/🖱️ui/🧬️contract/🧬️schema/🟦️projection/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-filesystem-workspace]
+path = "🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-framework-value-snapshot-projection]
+path = "🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust"

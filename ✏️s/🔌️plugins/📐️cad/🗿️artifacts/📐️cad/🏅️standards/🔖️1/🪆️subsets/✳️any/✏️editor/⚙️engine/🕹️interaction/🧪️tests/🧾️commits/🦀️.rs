@@ -544,12 +544,14 @@ async fn every_interaction_commits_the_result_its_fixture_declares() {
     let fixture: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧾️interaction-commits/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
     let scene = field(&fixture, "scene");
     let cases = field(&fixture, "cases").as_array().expect("cases");
-    let mut covered: Vec<String> = cases.iter().map(|case| field(case, "interaction").as_str().expect("interaction").to_string()).collect();
+    let modelling: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🛠️modelling-tools/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let modelled = field(&modelling, "cases").as_array().expect("cases").iter().filter_map(|case| case.get("interaction")?.as_str());
+    let mut covered: Vec<String> = cases.iter().map(|case| field(case, "interaction").as_str().expect("interaction")).chain(modelled).map(str::to_string).collect();
     covered.sort();
     covered.dedup();
     let mut catalog_ids: Vec<String> = catalog().iter().map(|entry| entry.id.clone()).collect();
     catalog_ids.sort();
-    assert_eq!(covered, catalog_ids, "the fixture covers every catalog interaction");
+    assert_eq!(covered, catalog_ids, "the commit and modelling-tools fixtures cover every catalog interaction");
     let mut failures = Vec::new();
     for (index, case) in cases.iter().enumerate() {
         let id = field(case, "interaction").as_str().expect("interaction");
@@ -955,7 +957,7 @@ async fn a_wire_extrudes_along_the_committed_direction_flipped_or_slanted() {
         let params = [("wireId", DslValue::String("rect".into())), ("direction", vector(direction)), ("distance", number(distance)), ("bothSides", DslValue::Bool(false))];
         let (_, observed) = commit(&mut world, "spatial.shape.feature.extrude-wire", &params, |kernel, request| surfaces::extrude_wire_to_solid(kernel, request));
         near_bounds(observed.bounds, low, high);
-        assert_solid(&world, &observed.objects[0].id, volume, std::array::from_fn(|axis| (low[axis] + high[axis]) * 0.5));
+        assert_solid(&world, &observed.objects[0].id, volume, std::array::from_fn(|axis| (high[axis] - low[axis]) * 0.5));
     }
     let mut world = empty_world();
     polyline(&mut world, "rect", 73, &rectangle);

@@ -6,6 +6,9 @@ import type { DocumentArtifactBootstrapOwner, DocumentArtifactRebootstrapOwner }
 import { retireFolderCanonicalBootstrapMirror } from "../🌉️wire-bridge/🟦️.ts";
 import { ARTIFACT_BOOTSTRAP_DIAGNOSTIC_MAX_BYTES } from "../⚙️constants/🟦️.ts";
 import { dropDocumentExecutionTargetLease } from "../📥️execution-target-read/🟦️.ts";
+import { folderBinding } from "../🚦️document-status/🟦️.ts";
+import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "../📁️folder/🌐️browser/🟦️.ts";
+import { sharedBrowserFolderV1 } from "../📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
 import type { DirectoryCommandRequestV1 } from "@semio-tech/framework/directory/schema";
 
 /** 🆔️ One retained command operation. `request` is sealed once and re-sent byte-identically by
@@ -119,6 +122,8 @@ export function closeArtifactRuntime(runtimeKey: string): void {
   abortArtifactRebootstrap(state);
   abortArtifactBootstrap(state);
   state.docAbort.abort();
+  const folder = folderBinding(state.config);
+  if (folder && isBrowserFolderPathV1(folder.path)) sharedBrowserFolderV1().release(browserDocumentKeyV1(folder.path, state.config.documentId));
   documentServices.documentClosed(runtimeKey);
   dropDocumentExecutionTargetLease(state);
   state.socket?.close();

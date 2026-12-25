@@ -18,3 +18,9 @@ async fn editor_and_viewer_share_one_dialect() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio", super::StepCc3Editor, || semio_plugin::App { definition: super::create_step_cc3_editor(), examples: Vec::new() }, "../../🏅️standards/🔖️ap214/🪆️subsets/3️⃣cc3");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<StepCc3Editor>>(create_step_cc3_editor).await;
+}

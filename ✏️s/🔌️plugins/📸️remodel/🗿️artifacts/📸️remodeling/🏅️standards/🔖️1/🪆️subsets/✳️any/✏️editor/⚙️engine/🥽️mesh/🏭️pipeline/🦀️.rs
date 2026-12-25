@@ -8,6 +8,9 @@ pub const MESH_ATLAS_EDGE_MAX: u32 = 2048;
 const _: () = assert!((MESH_ATLAS_EDGE_MAX as usize) * (MESH_ATLAS_EDGE_MAX as usize) * 4 < 64 << 20, "an atlas must be released by one turn's 64 MiB grant");
 /// ⏱️ Elements one dispatch of an interactive topology, smoothing, unwrap or texture cursor visits.
 const MESH_ITEMS_PER_DISPATCH: usize = 256;
+/// 🏝️ Least supported area a further component of the surface keeps, as a share of the main one's: a second object
+/// of a third of the size stays, floaters and noise islands go.
+const COMPONENT_MINIMUM_SHARE: f64 = 0.1;
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -99,6 +102,8 @@ const STAGE_ORDER: [Stage; 16] = [
 #[derive(semio_framework_value::RetireOwned)]
 pub struct MeshPipeline {
     pub(super) mesh: TriMesh,
+    /// ⚖️ How well the volume observed each extracted vertex.
+    support: Vec<f32>,
     tsdf: Option<remodeling_dense::TsdfVolume>,
     extraction: Option<TsdfExtractionPreparation>,
     pub(super) params: MeshParams,
@@ -118,6 +123,10 @@ pub struct MeshPipeline {
     cleaning: Option<BoundedCleanPreparation>,
     repairing: Option<BoundedRepairPreparation>,
     orienting: Option<BoundedOrientPreparation>,
+    trimming: Option<BoundedRimPreparation>,
+    trimmed: bool,
+    welding: Option<BoundedWeldPreparation>,
+    welded: bool,
     hole_filling: Option<BoundedHoleFillPreparation>,
     validating: Option<BoundedValidationPreparation>,
     outward: Option<BoundedOutwardPreparation>,
@@ -133,6 +142,7 @@ impl MeshPipeline {
         let mesh = extract_tsdf(vol, iso, bounds_min, bounds_max);
         Self {
             mesh,
+            support: Vec::new(),
             tsdf: None,
             extraction: None,
             params,
@@ -152,6 +162,10 @@ impl MeshPipeline {
             cleaning: None,
             repairing: None,
             orienting: None,
+            trimming: None,
+            trimmed: false,
+            welding: None,
+            welded: false,
             hole_filling: None,
             validating: None,
             outward: None,
@@ -167,6 +181,7 @@ impl MeshPipeline {
         let failed = (params.atlas_size > MESH_ATLAS_EDGE_MAX).then(|| format!("a texture atlas of {} px exceeds the largest supported {MESH_ATLAS_EDGE_MAX} px", params.atlas_size));
         Self {
             mesh: TriMesh::new(),
+            support: Vec::new(),
             tsdf: Some(vol),
             extraction: Some(TsdfExtractionPreparation::new(iso, bounds_min, bounds_max)),
             params,
@@ -186,6 +201,10 @@ impl MeshPipeline {
             cleaning: None,
             repairing: None,
             orienting: None,
+            trimming: None,
+            trimmed: false,
+            welding: None,
+            welded: false,
             hole_filling: None,
             validating: None,
             outward: None,
@@ -200,6 +219,7 @@ impl MeshPipeline {
     pub fn from_mesh(mesh: TriMesh, params: MeshParams) -> Self {
         Self {
             mesh,
+            support: Vec::new(),
             tsdf: None,
             extraction: None,
             params,
@@ -219,6 +239,10 @@ impl MeshPipeline {
             cleaning: None,
             repairing: None,
             orienting: None,
+            trimming: None,
+            trimmed: false,
+            welding: None,
+            welded: false,
             hole_filling: None,
             validating: None,
             outward: None,
@@ -313,17 +337,20 @@ pub fn mesh_pipeline_step(state: &mut MeshPipeline, budget: usize) -> MeshPipeli
                     if !complete {
                         return MeshPipelineStatus::Working { stage: "marching_cubes", progress: 0.0 };
                     }
-                    state.mesh = state.extraction.take().and_then(TsdfExtractionPreparation::finish).expect("completed TSDF extraction");
+                    let mut extraction = state.extraction.take().expect("completed TSDF extraction");
+                    state.support = extraction.take_support();
+                    state.mesh = extraction.finish().expect("completed TSDF extraction");
                     state.tsdf = None;
                 }
             }
             Stage::Clean => {
                 if state.interactive {
-                    let preparation = state.cleaning.get_or_insert_with(|| BoundedCleanPreparation::new(&state.mesh, state.params.min_component_faces, state.params.min_component_bbox_fraction, state.params.guarantee_watertight));
+                    let preparation = state.cleaning.get_or_insert_with(|| BoundedCleanPreparation::new(&state.mesh, state.params.min_component_faces, state.params.min_component_bbox_fraction, COMPONENT_MINIMUM_SHARE).with_support(std::mem::take(&mut state.support)));
                     if !preparation.advance(&state.mesh, MESH_ITEMS_PER_DISPATCH) {
                         return MeshPipelineStatus::Working { stage: "clean", progress: state.stage_index as f32 / STAGE_ORDER.len() as f32 };
                     }
-                    state.mesh = state.cleaning.take().expect("completed cleanup").finish();
+                    let cleaned = state.cleaning.take().expect("completed cleanup");
+                    state.mesh = cleaned.finish();
                 } else {
                     clean_mesh(&mut state.mesh, state.params.min_component_faces, state.params.min_component_bbox_fraction);
                 }
@@ -352,6 +379,14 @@ pub fn mesh_pipeline_step(state: &mut MeshPipeline, budget: usize) -> MeshPipeli
             }
             Stage::HoleFill => {
                 let longest_loop = if state.params.guarantee_watertight { usize::MAX } else { state.params.hole_fill_max_boundary_verts };
+                if state.interactive && !state.trimmed {
+                    let preparation = state.trimming.get_or_insert_with(|| BoundedRimPreparation::new());
+                    if preparation.advance(&mut state.mesh, MESH_ITEMS_PER_DISPATCH) {
+                        state.trimming.take().expect("completed rim trimming").finish(&mut state.mesh);
+                        state.trimmed = true;
+                    }
+                    return MeshPipelineStatus::Working { stage: "hole_fill", progress: state.stage_index as f32 / STAGE_ORDER.len() as f32 };
+                }
                 if state.interactive {
                     let preparation = state.hole_filling.get_or_insert_with(|| BoundedHoleFillPreparation::new(longest_loop));
                     let before = state.mesh.triangles.len();
@@ -466,6 +501,14 @@ pub fn mesh_pipeline_step(state: &mut MeshPipeline, budget: usize) -> MeshPipeli
                 state.report = Some(report);
             }
             Stage::Lscm => {
+                if state.interactive && !state.welded {
+                    let preparation = state.welding.get_or_insert_with(BoundedWeldPreparation::new);
+                    if preparation.advance(&state.mesh, MESH_ITEMS_PER_DISPATCH) {
+                        state.welding.take().expect("completed weld").finish(&mut state.mesh);
+                        state.welded = true;
+                    }
+                    return MeshPipelineStatus::Working { stage: "lscm", progress: state.stage_index as f32 / STAGE_ORDER.len() as f32 };
+                }
                 if state.interactive {
                     let preparation = state.unwrapping.get_or_insert_with(|| BoundedUnwrapPreparation::new(&state.mesh, state.params.atlas_size).with_texel_density(photo_density(&state.mesh, &state.views)));
                     if !preparation.advance(&state.mesh, MESH_ITEMS_PER_DISPATCH) {

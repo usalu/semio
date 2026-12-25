@@ -129,7 +129,7 @@ impl ArtifactEditor for Puzzle5dPlayApp {
     }
 
     /// 🎯️ The fill tool's run and revalidate jobs, retargeted in place across base and count changes.
-    fn build_retargetable_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config>>>, Fault> {
+    fn build_retargetable_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         crate::editor::puzzle5d::precompute::fill::build_run_job(request)
     }
 
@@ -561,3 +561,12 @@ impl ArtifactEditor for Puzzle5dPlayApp {
     }
 }
 //#endregion 🔖️PlayApp
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this editor leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<super::Puzzle5dPlayApp>>(super::create_puzzle5d_app).await;
+    }
+}

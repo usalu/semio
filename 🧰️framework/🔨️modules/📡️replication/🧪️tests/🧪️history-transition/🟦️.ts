@@ -73,6 +73,10 @@ export async function registerTests3(vitest: NonNullable<ImportMeta["vitest"]>, 
         const archive = hex(transition.archiveHex);
         return [...varint(7), transition.redo ? 1 : 0, ...optional(transition.head), ...varint(transition.edits), ...varint(transition.archiveBytes), ...varint(archive.length), ...archive];
       }
+      case "members": {
+        const bytes = (value: string): number[] => [...varint(value.length / 2), ...hex(value)];
+        return [...varint(8), ...varint(transition.members.length), ...transition.members.flatMap((member: Transition) => [...text(member.owner), ...text(member.slot), ...text(member.childId), ...(member.genesisHex === null ? [0] : [1, ...bytes(member.genesisHex)]), ...bytes(member.eventsHex), ...varint(member.part), ...varint(member.parts), ...bytes(member.digestHex)])];
+      }
       default:
         throw new Error(`unknown transition kind ${transition.kind}`);
     }
@@ -93,7 +97,7 @@ export async function registerTests3(vitest: NonNullable<ImportMeta["vitest"]>, 
       const { fixture } = await load();
       expect(fixture.diffSchema).toBe(diffSchema);
       const accepted = fixture.cases.filter((row) => row.expect.outcome === "accepted");
-      expect(accepted.map((row) => row.expect.transition?.kind).sort()).toEqual(expect.arrayContaining(["branch", "checkout", "commit", "load", "reinstate", "repin", "revert", "supersede"]));
+      expect(accepted.map((row) => row.expect.transition?.kind).sort()).toEqual(expect.arrayContaining(["branch", "checkout", "commit", "load", "members", "reinstate", "repin", "revert", "supersede"]));
       const clock = { actor: fixture.idClock.actor, physical_ms: fixture.idClock.physicalMs, logical: fixture.idClock.logical };
       for (const row of accepted) {
         expect(toHex(encode(row.expect.transition!)), row.id).toBe(row.payloadHex);

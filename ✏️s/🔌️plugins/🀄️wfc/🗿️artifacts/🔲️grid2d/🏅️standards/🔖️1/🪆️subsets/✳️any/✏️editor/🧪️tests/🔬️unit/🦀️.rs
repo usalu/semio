@@ -2,6 +2,8 @@
 //! per-pane dispatch every command owes its own window.
 
 use crate::editor::grid2d::modes::edit;
+use crate::editor::grid2d::panels::artifact as artifact_panel;
+use crate::editor::grid2d::panels::inspection as inspection_panel;
 use crate::editor::grid2d::modes::edit::tools::fill as fill_tool;
 use crate::{editor::grid2d::modes::edit::windows::grid, editor::grid2d::modes::edit::windows::preview};
 use crate::{editor::grid2d::window, editor::grid2d::window::Grid2dWindowConfig};
@@ -832,3 +834,534 @@ async fn undo_beside_another_persons_pin_keeps_replicas_converged() {
     }
 }
 
+
+/// 📥️ An opened json or text file replaces the whole document as one operation; its undo restores the previous grid and its redo the opened one.
+#[test]
+fn undoing_an_import_restores_the_document_and_redo_brings_the_file_back() {
+    use crate::standards::v1::subsets::any::io::exchange::export_file;
+    let document = crate::examples::grid2d::pipes::document();
+    let mut opened = crate::examples::grid2d::terrain::document();
+    opened.seed += 1;
+    assert_ne!(opened, document);
+    let history = semio_plugin::HistoryView::empty();
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    for format in ["json", "txt"] {
+        let file = export_file(&opened, &Default::default(), format).unwrap_or_else(|reason| panic!("{format}: {}", reason.text.en));
+        let import = Grid2dEditorCommand::ImportMediaFile { name: file.name, payload: String::from_utf8(file.bytes).expect("utf-8") };
+        let emit = Grid2dEditor::dispatch(&import, &ArtifactView::new(&document, &history), &cfg, None, &Default::default()).expect("the file imports");
+        let [step] = emit.artifact_mutations.as_slice() else { panic!("{format}: one operation") };
+        let undo = crate::mutations::inverse_grid2d_mutation(&document, step).expect("an import inverts");
+        assert_eq!(undo.len(), 1, "{format}");
+        let imported = semio_os_kernel::os_vcs::apply_mutation(&document, step).expect("applies").0;
+        assert_eq!(imported, opened, "{format}");
+        let restored = semio_os_kernel::os_vcs::apply_mutation(&imported, &undo[0]).expect("undoes").0;
+        assert_eq!(restored, document, "{format}");
+        assert_eq!(semio_os_kernel::os_vcs::apply_mutation(&restored, step).expect("redoes").0, opened, "{format}");
+    }
+}
+
+/// 📌️ Pinning every selected cell of the largest grid is one operation below the sync limit, undone and redone exactly.
+#[test]
+fn pinning_every_cell_of_the_largest_grid_is_one_operation_that_undoes_and_redoes() {
+    let extent = crate::schema::snapshot::WFC_GRID2D_MAX_EXTENT;
+    let mut document = crate::examples::grid2d::pipes::document();
+    document.width = extent;
+    document.height = extent;
+    document.pinned.clear();
+    document.restricted.clear();
+    document.masked.clear();
+    let tile = document.tiles[0].id.clone();
+    let ids = (0..extent).flat_map(|y| (0..extent).map(move |x| crate::editor::grid2d::cells::cell_id(x, y))).collect();
+    let selection = protocol::DomainSelection { anchor_id: None, granularity: crate::editor::grid2d::cells::GRANULARITY_CELL.into(), ids };
+    let situation = crate::editor::grid2d::hand::Situation { selection: Some(&selection), ..Default::default() };
+    let history = semio_plugin::HistoryView::empty();
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::PinCells { tile_id: tile.clone() }, &ArtifactView::new(&document, &history), &cfg, None, &situation).expect("every cell pins");
+    let [step] = emit.artifact_mutations.as_slice() else { panic!("one operation") };
+    let bytes = <Grid2dMutation as protocol::OpBinary>::encode_op(step).expect("encodes");
+    std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("[grid2d-pin-all] {} bytes\n", bytes.len())).expect("stderr");
+    assert!(bytes.len() <= 258_048, "{} bytes", bytes.len());
+    assert_eq!(&<Grid2dMutation as protocol::OpBinary>::decode_op(&bytes).expect("decodes"), step);
+    let undo = crate::mutations::inverse_grid2d_mutation(&document, step).expect("inverts");
+    assert_eq!(undo.len(), 1);
+    let pinned = semio_os_kernel::os_vcs::apply_mutation(&document, step).expect("applies").0;
+    assert_eq!(pinned.pinned.len(), (extent * extent) as usize);
+    assert!(pinned.pinned.iter().all(|cell| cell.tile_id == tile));
+    let restored = semio_os_kernel::os_vcs::apply_mutation(&pinned, &undo[0]).expect("undoes").0;
+    assert_eq!(restored, document);
+    assert_eq!(semio_os_kernel::os_vcs::apply_mutation(&restored, step).expect("redoes").0, pinned);
+}
+
+/// 🖥️ One plugin-host turn of a mounted editor: maintenance, one publication turn, every result page acknowledged, every outbox drained, and the tool-run actions the run asks for dispatched back.
+async fn host_turn(app: &mut MountedApp, meta: &semio_plugin::ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Vec<String> {
+    use semio_plugin::artifact_app_laws as laws;
+    laws::fixture_next_host_turn(cx).expect("fresh host turn");
+    let stock = laws::OriginalFixtureCaller::event_stock();
+    if cx.original_total_retained_grant().maximum_copy_bytes <= stock.maximum_copy_bytes / 4 {
+        laws::fixture_succeed_event_stock(cx, stock).expect("successor event stock");
+        laws::fixture_next_host_turn(cx).expect("funded host turn");
+    }
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut receipts = Vec::new();
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("host receipts");
+    app.maintenance_step(cx, policy.maintenance).expect("maintenance grant");
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("maintenance receipts");
+    laws::fixture_next_host_turn(cx).expect("publication grant");
+    let grant = cx.retained_grant().restricted_by(policy.preparation);
+    laws::fixture_renew_turn(cx, laws::OriginalFixtureCaller::turn_fuel(), grant).expect("publication turn");
+    app.advance_typed_operation_publication(&mut laws::fixture_identity(), cx).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("publication receipts");
+    laws::fixture_next_host_turn(cx).expect("page turn");
+    while let Some(mut page) = laws::take_fixture_result_page(app, meta.instance_id, policy.preparation, cx).expect("result page") {
+        assert!(page.lane != semio_plugin::app::TypedOperationResultLane::Fault, "typed operation fault: {}", String::from_utf8_lossy(page.bytes()));
+        let token = laws::close_fixture_result_page(&mut page, policy.close, cx).expect("close result page");
+        assert!(app.acknowledge_typed_operation_result(token).expect("result ack"), "the exact result ack is admitted");
+    }
+    let mut effects = app.pending_effects(None, cx).await.expect("pending effects").unwrap_or_default();
+    while let Some(effect) = app.take_typed_operation_effect() {
+        effects.push(effect);
+    }
+    while app.take_typed_operation_event().is_some() {}
+    while app.take_typed_operation_ui_scope().is_some() {}
+    while app.take_typed_operation_completion().await.expect("completion").is_some() {}
+    while app.take_local_interaction_query_reply().is_some() {}
+    let mut solves = Vec::new();
+    for effect in effects {
+        if let semio_plugin::Effect::DispatchAction { action, args, .. } = effect {
+            let solve = match &args {
+                Some(semio_framework_value::DslValue::Object(entries)) => entries.iter().find_map(|(name, value)| match value {
+                    semio_framework_value::DslValue::String(json) if name == "solveJson" => Some(json.clone()),
+                    _ => None,
+                }),
+                _ => None,
+            };
+            if semio_plugin::is_tool_run_action_id(&action) || solve.is_some() {
+                Box::pin(laws::dispatch_fixture_action(app, &action, args.clone(), meta, &mut laws::fixture_identity(), cx, policy.close)).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+                solves.extend(solve);
+            }
+        }
+    }
+    solves
+}
+
+type MountedApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Grid2dEditor>>;
+
+/// ⌨️ Sends one grid window command the way the host does, by its command address.
+async fn grid_command(app: &mut MountedApp, instance: u32, command: &str, args: Option<semio_framework_value::DslValue>, cx: &mut semio_framework_job::StepContext<'_>) {
+    use semio_plugin::artifact_app_laws as laws;
+    let view = ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "grid-1".into(), window_kind_id: grid::WINDOW_KIND_ID.into() }, semio_plugin::ViewWindowInstance { id: "preview-1".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("grid-1").expect("declared grid window");
+    let meta = semio_plugin::ActionMeta { instance_id: instance, view_state: Some(std::sync::Arc::new(view)), ..laws::meta("local") };
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: semio_plugin::ArtifactApp::instance_id(&app.app).await.to_string() }, command_id: command.into() };
+    laws::dispatch_fixture_command(app, &address, args, None, &meta, &mut laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{command}: {fault:?}"));
+}
+
+/// 🎛️ A mounted editor on a `SIDE`×`SIDE` grid of the boot example with its preview window, the host that pumps it and every solve its runs delivered.
+struct Mounted {
+    app: MountedApp,
+    view: ViewModel,
+    meta: semio_plugin::ActionMeta,
+    solves: Vec<String>,
+    scope: semio_plugin::artifact_app_laws::OriginalFixtureScope,
+}
+
+const SIDE: u32 = 24;
+
+impl Mounted {
+    async fn open() -> Self {
+        use semio_plugin::artifact_app_laws as laws;
+        let scope = laws::OriginalFixtureScope::admit();
+        let mut app = laws::new_app_with_registry::<semio_plugin::EditorApp<Grid2dEditor>>(
+            || semio_plugin::App { definition: create_grid2d_editor(), examples: Vec::new() },
+            semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut laws::fixture_identity(),
+        )
+        .await;
+        static INSTANCES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1_000);
+        let instance = INSTANCES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        app.bind_instance_id(instance).await;
+        let view = ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "preview-1".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("preview-1").expect("declared preview window");
+        let meta = semio_plugin::ActionMeta { instance_id: instance, view_state: Some(std::sync::Arc::new(view.clone())), ..laws::meta("local") };
+        let mut mounted = Self { scope, app, view, meta, solves: Vec::new() };
+        mounted.command("resize-grid", Some(semio_framework::dsl_value!({ "width": SIDE, "height": SIDE }))).await;
+        mounted.until("the resize", |mounted| mounted.app.snapshot().is_ok_and(|document| document.width == SIDE && document.height == SIDE)).await;
+        mounted
+    }
+
+    async fn turn(&mut self) {
+        let solves = host_turn(&mut self.app, &self.meta, self.scope.cx()).await;
+        self.solves.extend(solves);
+    }
+
+    async fn turns(&mut self, count: usize) {
+        for _ in 0..count {
+            self.turn().await;
+        }
+    }
+
+    async fn until(&mut self, what: &str, holds: impl Fn(&Self) -> bool) {
+        for _ in 0..semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if holds(self) {
+                return;
+            }
+            self.turn().await;
+        }
+        panic!("{what} never happened: the run is {:?}", self.run());
+    }
+
+    async fn act(&mut self, action: &str, args: Option<semio_framework_value::DslValue>) {
+        use semio_plugin::artifact_app_laws as laws;
+        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        laws::dispatch_fixture_action(&mut self.app, action, args, &self.meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+    }
+
+    /// 🧹️ Clears the selection from the grid pane, the one window that declares the `cell` domain.
+    async fn clear_selection(&mut self) {
+        use semio_plugin::artifact_app_laws as laws;
+        let view = ViewModel { window_instances: self.view.window_instances.iter().cloned().chain([semio_plugin::ViewWindowInstance { id: "grid-1".into(), window_kind_id: grid::WINDOW_KIND_ID.into() }]).collect(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("grid-1").expect("declared grid window");
+        let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..self.meta.clone() };
+        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        laws::dispatch_fixture_action(&mut self.app, semio_framework::CLEAR_SELECTION_ACTION_ID, None, &meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("clearSelection: {fault:?}"));
+    }
+
+    async fn command(&mut self, command: &str, args: Option<semio_framework_value::DslValue>) {
+        grid_command(&mut self.app, self.meta.instance_id, command, args, self.scope.cx()).await;
+        self.turns(16).await;
+    }
+
+    async fn start(&mut self) {
+        let args = semio_framework::dsl_value!({ "toolId": fill_tool::TOOL_ID, "windowId": "preview-1" });
+        self.act(semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, Some(args)).await;
+    }
+
+    /// 🚦️ The state and the number of visible solve steps of the run the host would report to its peers.
+    fn run(&self) -> (&'static str, u64) {
+        self.app.tool_run_presence().map_or(("none", 0), |run| (run.state.wire_name(), run.completed))
+    }
+
+    async fn body(&mut self, key: &str) -> String {
+        semio_plugin::artifact_app_laws::render_registered_fixture_app_over(&mut self.app, key, None, &self.view, self.scope.cx()).await.unwrap_or_else(|fault| panic!("{key} renders: {fault:?}"))
+    }
+
+    async fn picture(&mut self) -> String {
+        let body = self.body(preview::BODY_KEY).await;
+        semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("canvas lanes").layers_json
+    }
+
+    fn idle_picture(&self) -> String {
+        preview::scene(&self.app.snapshot().expect("mounted document"), &Default::default(), "", None, Some(self.app.stores.store.content_revision_now()), Default::default()).layers_json
+    }
+
+    /// ⏸️ Starts a run, pauses it after its first decided cells and lets the publication in flight arrive.
+    async fn start_and_pause(&mut self) {
+        self.start().await;
+        self.until("a first visible step", |mounted| mounted.run().0 == "running" && mounted.run().1 > 0).await;
+        self.act(semio_framework_tool_run::TOOL_RUN_PAUSE_ACTION_ID, None).await;
+        assert_eq!(self.run().0, "paused", "pause answers in the same turn");
+        self.turns(16).await;
+    }
+
+    /// 🏁️ Lets the live run finish and returns the solve it delivered.
+    async fn finish(&mut self) -> String {
+        let delivered = self.solves.len();
+        self.until("the end of the run", |mounted| mounted.solves.len() > delivered && mounted.run().0 == "finalized").await;
+        self.solves[delivered].clone()
+    }
+
+    fn close(mut self) {
+        semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut self.app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.scope.cx()).expect("the mounted app closes");
+    }
+}
+
+/// 🔓️ The solve a run delivered, read over the document it was solved for.
+fn delivered_solve(solve: &str, document: &crate::schema::snapshot::Grid2dSnapshot) -> crate::schema::inferences::Grid2dInferenceCommit {
+    let cache = semio_framework_pack_json::from_json_str::<fill_tool::Grid2dCachedSolve>(solve, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("a cached solve");
+    cache.unpack(document).expect("the solve fits its document")
+}
+
+/// 🎞️ A fill run started in the mounted preview paints that window before any result is retained, and paints nothing once the document has a newer revision.
+#[semio_framework_async_macros::async_test]
+async fn the_mounted_preview_paints_a_live_run_only_on_the_revision_it_started_on() {
+    use semio_plugin::artifact_app_laws as laws;
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut app = laws::new_app_with_registry::<semio_plugin::EditorApp<Grid2dEditor>>(
+        || semio_plugin::App { definition: create_grid2d_editor(), examples: Vec::new() },
+        semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+        policy,
+        &mut laws::fixture_identity(),
+    )
+    .await;
+    app.bind_instance_id(1).await;
+    let view = ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "preview-1".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("preview-1").expect("preview window belongs to app");
+    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..laws::meta("local") };
+    let idle = |document: &crate::schema::snapshot::Grid2dSnapshot, revision| preview::scene(document, &Default::default(), "", None, Some(revision), Default::default()).layers_json;
+    let document = app.snapshot().expect("mounted document");
+    let revision = app.stores.store.content_revision_now();
+    let start = semio_framework::dsl_value!({ "toolId": fill_tool::TOOL_ID, "windowId": "preview-1" });
+    laws::dispatch_fixture_action(&mut app, semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, Some(start), &meta, &mut laws::fixture_identity(), scope.cx(), policy.close).await.expect("the fill run starts");
+    let mut painted = false;
+    for turn in 0..laws::OriginalFixtureCaller::maximum_turns() {
+        host_turn(&mut app, &meta, scope.cx()).await;
+        if turn % 32 == 0 {
+            let body = laws::render_registered_fixture_app_over(&mut app, preview::BODY_KEY, None, &view, scope.cx()).await.expect("the preview renders");
+            if laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("canvas lanes").layers_json != idle(&document, revision) {
+                painted = true;
+                break;
+            }
+        }
+    }
+    assert!(painted, "the live run never reached the mounted preview");
+    assert!(app.stores.transient_store.current().await.payload_json.is_empty(), "what is painted comes from the run, not from a retained result");
+    grid_command(&mut app, 1, "change-seed", Some(semio_framework::dsl_value!({ "seed": document.seed + 1 })), scope.cx()).await;
+    for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
+        if app.stores.store.content_revision_now() != revision {
+            break;
+        }
+        host_turn(&mut app, &meta, scope.cx()).await;
+    }
+    let changed = app.snapshot().expect("edited document");
+    let changed_revision = app.stores.store.content_revision_now();
+    assert_ne!(changed_revision, revision);
+    let body = laws::render_registered_fixture_app_over(&mut app, preview::BODY_KEY, None, &view, scope.cx()).await.expect("the preview renders");
+    assert_eq!(laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("canvas lanes").layers_json, idle(&changed, changed_revision), "a run of an older revision paints nothing");
+    laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("the mounted app closes");
+}
+
+/// 🎬️ The mounted preview shows one intermediate picture after the other while no result is retained.
+#[semio_framework_async_macros::async_test]
+async fn a_live_run_shows_successive_intermediate_pictures_before_anything_is_retained() {
+    let mut mounted = Mounted::open().await;
+    let idle = mounted.idle_picture();
+    mounted.start().await;
+    let mut pictures: Vec<String> = Vec::new();
+    let mut seen = 0;
+    while pictures.len() < 3 {
+        mounted.until("another visible step", |mounted| mounted.run().1 > seen).await;
+        seen = mounted.run().1;
+        let picture = mounted.picture().await;
+        assert!(mounted.solves.is_empty(), "the run ended after {} intermediate pictures", pictures.len());
+        if picture != idle && pictures.last() != Some(&picture) {
+            pictures.push(picture);
+        }
+    }
+    assert!(mounted.app.stores.transient_store.current().await.payload_json.is_empty());
+    mounted.close();
+}
+
+/// ⏯️ A paused run stands still, and resuming it delivers exactly what an uninterrupted run of the same seed delivers.
+#[semio_framework_async_macros::async_test]
+async fn a_paused_run_stands_still_and_resumes_to_the_result_of_an_uninterrupted_one() {
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    let uninterrupted = mounted.finish().await;
+    assert!(!delivered_solve(&uninterrupted, &mounted.app.snapshot().expect("document")).contradiction);
+    mounted.start_and_pause().await;
+    let delivered = mounted.solves.len();
+    let (standing, picture) = (mounted.run(), mounted.picture().await);
+    mounted.turns(64).await;
+    assert_eq!(mounted.run(), standing);
+    assert_eq!(standing.0, "paused");
+    assert_eq!(mounted.picture().await, picture);
+    assert_eq!(mounted.solves.len(), delivered, "a paused run delivers nothing");
+    mounted.act(semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, None).await;
+    assert_eq!(mounted.finish().await, uninterrupted);
+    mounted.close();
+}
+
+/// 🎯️ Collapse selected asked during a pause continues the paused run on the selection and keeps what it had decided.
+#[semio_framework_async_macros::async_test]
+async fn collapse_selected_during_a_pause_continues_the_run_and_keeps_what_was_decided() {
+    let mut alone = Mounted::open().await;
+    alone.command("select-right", None).await;
+    let delivered = alone.solves.len();
+    alone.command("collapse-selected", None).await;
+    alone.until("the partial run", |mounted| mounted.solves.len() > delivered && mounted.run().0 == "finalized").await;
+    let single = delivered_solve(&alone.solves[delivered], &alone.app.snapshot().expect("document")).assignments.len();
+    alone.close();
+    let mut mounted = Mounted::open().await;
+    mounted.start_and_pause().await;
+    for _ in 0..8 {
+        let before = mounted.run().1;
+        mounted.act(semio_framework_tool_run::TOOL_RUN_STEP_ACTION_ID, None).await;
+        mounted.until("the step", |mounted| mounted.run().1 > before).await;
+    }
+    let delivered = mounted.solves.len();
+    mounted.command("select-right", None).await;
+    mounted.command("collapse-selected", None).await;
+    mounted.until("the continued run", |mounted| mounted.solves.len() > delivered && mounted.run().0 == "finalized").await;
+    let continued = delivered_solve(&mounted.solves[delivered], &mounted.app.snapshot().expect("document"));
+    assert!(!continued.contradiction);
+    assert!(continued.assignments.len() > single, "the paused run's decisions are gone: {} against {single}", continued.assignments.len());
+    mounted.close();
+}
+
+/// 🚧️ A request while a cancelled run is still closing is answered with a notice instead of being dropped.
+#[test]
+fn a_request_while_a_cancelled_run_closes_is_refused_with_a_notice() {
+    let document = crate::examples::grid2d::pipes::document();
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let no_config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &no_config, window: None };
+    let situation = crate::editor::grid2d::hand::Situation { live: Some((1, 1, semio_framework_tool_run::ToolRunState::Aborting)), ..Default::default() };
+    let refused = Grid2dEditor::dispatch(&Grid2dEditorCommand::Solve, &doc, &cfg, None, &situation).err().expect("a notice");
+    assert!(format!("{refused:?}").contains("wfc.grid2d.solve.closing"), "{refused:?}");
+}
+
+/// ▶️ Solve asked again during a pause continues the paused run to the result it would have delivered.
+#[semio_framework_async_macros::async_test]
+async fn solve_during_a_pause_continues_the_paused_run() {
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    let uninterrupted = mounted.finish().await;
+    mounted.start_and_pause().await;
+    mounted.act("solve", None).await;
+    assert_eq!(mounted.finish().await, uninterrupted);
+    mounted.close();
+}
+
+/// ⏭️ Each step command advances the paused run by exactly one visible step, in the preview window and in the inspector.
+#[semio_framework_async_macros::async_test]
+async fn each_step_command_advances_a_paused_run_by_exactly_one_visible_step() {
+    let mut mounted = Mounted::open().await;
+    mounted.command("select-all-cells", None).await;
+    mounted.start_and_pause().await;
+    for _ in 0..3 {
+        let before = mounted.run().1;
+        let (picture, inspector) = (mounted.picture().await, mounted.body(inspection_panel::BODY_KEY).await);
+        mounted.act(semio_framework_tool_run::TOOL_RUN_STEP_ACTION_ID, None).await;
+        mounted.until("the step", |mounted| mounted.run().1 > before).await;
+        mounted.turns(16).await;
+        assert_eq!(mounted.run(), ("paused", before + 1));
+        assert_ne!(mounted.picture().await, picture);
+        let after = mounted.body(inspection_panel::BODY_KEY).await;
+        assert!(after.contains("Running solve"), "{after}");
+        assert_ne!(after, inspector);
+    }
+    mounted.close();
+}
+
+/// ⏹️ Cancelling ends the run, retains nothing, leaves the document alone and allows the next run.
+#[semio_framework_async_macros::async_test]
+async fn a_cancelled_run_retains_nothing_and_the_next_one_starts() {
+    let mut mounted = Mounted::open().await;
+    let document = mounted.app.snapshot().expect("document");
+    let revision = mounted.app.stores.store.content_revision_now();
+    mounted.command("select-all-cells", None).await;
+    let idle = mounted.picture().await;
+    mounted.start().await;
+    mounted.until("a first visible step", |mounted| mounted.run().0 == "running" && mounted.run().1 > 0).await;
+    assert!(mounted.body(inspection_panel::BODY_KEY).await.contains("Running solve"));
+    mounted.act(semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID, None).await;
+    assert_eq!(mounted.picture().await, idle, "cancel answers in the same turn");
+    assert!(!mounted.body(inspection_panel::BODY_KEY).await.contains("Running solve"), "the inspector drops the cancelled run at once");
+    mounted.until("the end of the abort", |mounted| mounted.run().0 == "aborted").await;
+    mounted.turns(32).await;
+    assert!(mounted.solves.is_empty());
+    assert!(mounted.app.stores.transient_store.current().await.payload_json.is_empty());
+    assert_eq!(mounted.app.snapshot().expect("document"), document);
+    assert_eq!(mounted.app.stores.store.content_revision_now(), revision);
+    assert_eq!(mounted.picture().await, idle);
+    mounted.start().await;
+    let solve = mounted.finish().await;
+    assert!(!delivered_solve(&solve, &document).contradiction);
+    mounted.close();
+}
+
+/// 📌️ A cell pinned by hand while the run is paused is respected when the run continues.
+#[semio_framework_async_macros::async_test]
+async fn a_cell_pinned_while_the_run_is_paused_is_respected_when_it_continues() {
+    let mut mounted = Mounted::open().await;
+    let document = mounted.app.snapshot().expect("document");
+    mounted.start().await;
+    let unpinned = delivered_solve(&mounted.finish().await, &document);
+    let free = |x: u32, y: u32| !document.pinned.iter().any(|cell| (cell.x, cell.y) == (x, y)) && !document.masked.iter().any(|cell| (cell.x, cell.y) == (x, y)) && !document.restricted.iter().any(|cell| (cell.x, cell.y) == (x, y));
+    let (x, y, solved) = unpinned.assignments.iter().rev().find(|(x, y, _)| free(*x, *y)).expect("a free cell").clone();
+    let tile = document.tiles.iter().find(|tile| tile.id != solved).expect("a second tile").id.clone();
+    mounted.start_and_pause().await;
+    let revision = mounted.app.stores.store.content_revision_now();
+    mounted.command("pin-cell", Some(semio_framework::dsl_value!({ "x": x, "y": y, "tileId": tile.clone() }))).await;
+    mounted.until("the pin", |mounted| mounted.app.stores.store.content_revision_now() != revision).await;
+    mounted.turns(32).await;
+    assert_eq!(mounted.run().0, "paused", "an edit by hand keeps the run paused");
+    let delivered = mounted.solves.len();
+    mounted.act(semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, None).await;
+    let pinned = mounted.app.snapshot().expect("pinned document");
+    let commit = delivered_solve(&mounted.finish().await, &pinned);
+    assert_eq!(mounted.solves.len(), delivered + 1, "the run of the older document delivers nothing");
+    assert!(!commit.contradiction);
+    assert!(commit.assignments.contains(&(x, y, tile)));
+    mounted.close();
+}
+
+/// 💾️ Keep preview during a pause pins cells of the paused run only: a part of what the finished run of the same seed decides.
+#[semio_framework_async_macros::async_test]
+async fn keep_preview_during_a_pause_pins_the_cells_the_paused_run_has_decided() {
+    let mut mounted = Mounted::open().await;
+    let document = mounted.app.snapshot().expect("document");
+    mounted.start().await;
+    let finished = delivered_solve(&mounted.finish().await, &document);
+    mounted.start_and_pause().await;
+    let revision = mounted.app.stores.store.content_revision_now();
+    mounted.command("keep-preview", None).await;
+    mounted.until("the pins", |mounted| mounted.app.stores.store.content_revision_now() != revision).await;
+    let kept = mounted.app.snapshot().expect("kept document").pinned.clone();
+    assert!(kept.len() > document.pinned.len() && kept.len() < (SIDE * SIDE) as usize, "{} cells pinned", kept.len());
+    assert!(kept.iter().all(|cell| document.pinned.contains(cell) || finished.assignments.contains(&(cell.x, cell.y, cell.tile_id.clone()))));
+    assert_eq!(mounted.run().0, "paused");
+    mounted.close();
+}
+
+/// 🔎️ The verbs a projected body targets on `controller`, on rows and on controls.
+fn offered_verbs(node: &serde_json::Value, controller: &str, into: &mut std::collections::BTreeSet<String>) {
+    match node {
+        serde_json::Value::Object(entries) => {
+            if node["scope"].as_str() == Some(controller) {
+                into.extend(["name", "activation"].iter().filter_map(|key| node[*key].as_str().map(str::to_string)));
+            }
+            entries.values().for_each(|value| offered_verbs(value, controller, into));
+        }
+        serde_json::Value::Array(values) => values.iter().for_each(|value| offered_verbs(value, controller, into)),
+        _ => {}
+    }
+}
+
+/// 🔲️ Select All holds every cell of the grid: the inspector heads all of them, not the last one.
+#[semio_framework_async_macros::async_test]
+async fn select_all_holds_every_cell_of_the_grid() {
+    let mut mounted = Mounted::open().await;
+    mounted.command("select-all-cells", None).await;
+    let inspector = mounted.body(inspection_panel::BODY_KEY).await;
+    assert!(inspector.contains(&format!("{} cells", SIDE * SIDE)), "{inspector}");
+    mounted.close();
+}
+
+/// 🖱️ Every verb the windows, the panels and the keys offer is one the UI dispatch takes: the shell sends a declared action by its id and every other verb by its command address. The verbs the framework reserves never reach the editor's bridge.
+#[semio_framework_async_macros::async_test]
+async fn every_action_the_windows_and_panels_offer_is_accepted_by_the_ui_dispatch() {
+    let mut mounted = Mounted::open().await;
+    let definition = create_grid2d_editor();
+    let mut offered: std::collections::BTreeSet<String> = definition.keybindings.iter().map(|binding| binding.action.action.clone()).collect();
+    let keys = offered.len();
+    for selection in ["select-all-cells", "select-right"] {
+        mounted.command(selection, None).await;
+        for key in [inspection_panel::BODY_KEY, artifact_panel::WFC_GRID2D_BODY_ARTIFACT, grid::BODY_KEY, preview::BODY_KEY] {
+            let body: serde_json::Value = serde_json::from_str(&mounted.body(key).await).expect("projected tree");
+            offered_verbs(&body, &definition.controller_id, &mut offered);
+        }
+    }
+    assert!(offered.len() > keys && offered.contains("release-cells"), "the panels offer no verb: {offered:?}");
+    for id in offered.iter().filter(|id| !semio_plugin::app::is_framework_reserved_action_id(id)) {
+        let (_, _, job) = declared_verb(&definition, id).unwrap_or_else(|| panic!("{id} is offered but nothing declares it"));
+        if definition.commands.iter().any(|command| &command.id == id) {
+            assert_eq!(job, InteractiveJobClassification::Migrated, "{id}");
+            <Grid2dEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None).unwrap_or_else(|error| panic!("{id}: {error:?}"));
+        }
+    }
+    mounted.command("select-all-cells", None).await;
+    mounted.clear_selection().await;
+    mounted.close();
+}

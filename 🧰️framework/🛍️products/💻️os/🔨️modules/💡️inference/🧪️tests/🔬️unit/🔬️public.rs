@@ -726,3 +726,63 @@ async fn original_inferred_scope_refuses_foreign_clock_binding_on_same_parent_an
  assert!(!caller.turn(grant,|cx|{cx.bind_original_clock_binding(original)?;Ok(cursor.close_original_plan_step(cx))}).unwrap().unwrap());assert!(caller.turn(grant,|cx|{cx.bind_original_clock_binding(original)?;Ok(cursor.close_original_plan_step(cx))}).unwrap().unwrap());caller.retire(stock);
 }
 
+/// ⚖️ A run cut into slices hashes each input once: the slices after the first carry what the open period already looked at, so the cost is linear in the entities and not quadratic in the slices.
+#[semio_framework_async_macros::async_test]
+async fn an_unfinished_run_hashes_every_input_once_over_all_its_slices() {
+    const ENTITIES: usize = 64;
+    let inputs = Arc::new(AtomicUsize::new(0));
+    let nodes: Vec<(String, Vec<String>)> = (0..ENTITIES).map(|at| (format!("n{at:02}"), if at == 0 { Vec::new() } else { vec![format!("n{:02}", at - 1)] })).collect();
+    let weights = nodes.iter().map(|(key, _)| (key.clone(), 1)).collect();
+    let mut snapshot = EditSnapshot { weights, nodes, inputs: Arc::clone(&inputs) };
+    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..InferenceCacheConfig::default() }).await;
+    let mut session = InferenceSession::new().await;
+    let mut slice = |session: &mut InferenceSession, snapshot: &EditSnapshot, touched: Vec<String>| {
+        let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&Strings(touched), true);
+        step_field_cold::<EditSnapshot, EditSum>(snapshot, &mut cache, &mut update, 4).expect("a slice runs");
+        session.finish_update(update).done
+    };
+    let mut done = slice(&mut session, &snapshot, vec!["weights".into()]);
+    let mut slices = 1;
+    while !done {
+        done = slice(&mut session, &snapshot, Vec::new());
+        slices += 1;
+    }
+    assert!(slices >= ENTITIES / 4, "the run was cut into {slices} slices");
+    assert_eq!(inputs.load(Ordering::SeqCst), ENTITIES, "one hash per input over {slices} slices");
+
+    inputs.store(0, Ordering::SeqCst);
+    snapshot.weights.insert("n00".into(), 2);
+    let mut done = slice(&mut session, &snapshot, vec!["weights/n00".into()]);
+    while !done {
+        done = slice(&mut session, &snapshot, Vec::new());
+    }
+    assert!(inputs.load(Ordering::SeqCst) <= ENTITIES, "a changed input is looked at once more, not once per slice");
+    let values = session.field_values::<EditSnapshot, EditSum>().expect("the values of the last run");
+    assert_eq!(values[&format!("n{:02}", ENTITIES - 1)], ENTITIES as i64 + 1, "the changed weight reached the end of the chain");
+}
+
+/// ⚖️ A field whose whole run never ends (something nobody asks for stays open) hashes after an edit only what the edit reaches, edit after edit.
+#[semio_framework_async_macros::async_test]
+async fn an_edit_on_a_never_finished_field_hashes_only_what_it_reaches() {
+    let inputs = Arc::new(AtomicUsize::new(0));
+    let nodes: Vec<(String, Vec<String>)> = [("root", None), ("a", Some("root")), ("b", Some("root")), ("c", Some("root")), ("unasked", None)].into_iter().map(|(key, parent)| (key.to_string(), parent.map(str::to_string).into_iter().collect())).collect();
+    let weights = nodes.iter().map(|(key, _)| (key.clone(), 1)).collect();
+    let mut snapshot = EditSnapshot { weights, nodes, inputs: Arc::clone(&inputs) };
+    let mut cache = InferenceCache::new(InferenceCacheConfig { enabled: true, ..InferenceCacheConfig::default() }).await;
+    let mut session = InferenceSession::new().await;
+    let mut run = |session: &mut InferenceSession, snapshot: &EditSnapshot, touched: &str| {
+        inputs.store(0, Ordering::SeqCst);
+        let mut update = session.begin_update::<EditSnapshot, EditSum, _>(&Strings(vec![touched.into()]), true);
+        update.demand::<EditSnapshot, EditSum>(snapshot, |key| key != "unasked");
+        step_field_cold::<EditSnapshot, EditSum>(snapshot, &mut cache, &mut update, usize::MAX).expect("the demanded run");
+        assert!(update.is_ready() && !session.finish_update(update).done);
+        inputs.load(Ordering::SeqCst)
+    };
+    assert_eq!(run(&mut session, &snapshot, "weights"), 4);
+    for (edited, weight) in [("a", 2), ("b", 3), ("a", 4)] {
+        snapshot.weights.insert(edited.into(), weight);
+        assert_eq!(run(&mut session, &snapshot, &format!("weights/{edited}")), 1, "{edited}");
+    }
+    snapshot.weights.insert("root".into(), 5);
+    assert_eq!(run(&mut session, &snapshot, "weights/root"), 4, "everything below the root follows");
+}

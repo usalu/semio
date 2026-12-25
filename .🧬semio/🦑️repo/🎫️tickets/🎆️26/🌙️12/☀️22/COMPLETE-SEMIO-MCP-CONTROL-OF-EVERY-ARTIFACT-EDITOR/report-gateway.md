@@ -331,3 +331,140 @@ Fixed `walked_tree_targets` (E0061/E0308: missing `snapshot_read` argument and `
 - Native wgpu shell: `sh shells-wgpu.sh 2` (build turn for `semio-wgpu-native` and the offer admission tests, then outside the turn the 65 `ui_command` checks with the set's gateway, catalog and note component). Changes against the old driver: build needs `NATIVE_FIRST=1`; the bridge is already in the copy (`apply-native-bridge.py` not needed); the shell exits on environment names containing TOKEN, SESSION, CREDENTIAL and the like, so it gets a minimal environment; it needs a plugin-modules folder (`runtime.json`, component, descriptor), staged from the set (`--modules-only` checked on set 1). Byte-payload text form, targets and tree walk do not touch this path. Not run; build and run duration unmeasured. It opens a window; no permission dialog is expected (dials 127.0.0.1 only, no capture); behaviour with a locked or sleeping display is unknown.
 - React with the real note plugin: not possible without a build. It needs the browser activation of the note component (repo graph: component model, transpile and materialise, activation receipt `sessions/note`), then `serve-note.mjs` and `ui-live-react.mjs`. That compiles Rust and takes a build slot, so it does not fit beside the plugin wave. The native run above exercises the real plugin without it.
 - Ended by process id: the parked `targets-check.sh` (44999) and the obsolete `shells-native-bridge.sh` waiter (17094).
+
+## Interpreter speed (22:30)
+
+- (a)+performance list: `gateway-request/tuned` (trial rows of the profile constraints); compare with `gateway-tuned-compare.sh`, adopt from 5 %.
+- (b)+(c): in the clone `.cache/native-mcp/interp-src` and `interp/apply.py` (fused sequences, one countdown, inlined memory move, fixture `interp/burst-fusion.json`). Parse-checked only.
+- Checks: `check-request/30-interp-laws`, `30-interp-runtime-laws`, `31-interp-bench-before`, `31-interp-bench-z-after` (the two clones carry opt-level 3 rows for the interpreter in their root manifest, because the check turn builds the plain test profile). `interp/fleet-bench.sh` runs beside them; delete the requests if it finishes first. 31 runs as two turns, so their rates are only roughly comparable under load.
+- When green: `sh interp/queue-gateway.sh`.
+
+## Red gateway test builds (23:03)
+
+- `semio-os-mcp`: fixture path of the framework-actions test corrected (`gateway-test-fix/apply.py`, live and clone `gatewaytest-src`, `--check`; `route-search/apply.py` carries the corrected line).
+- `guest-document-codec`, `folder-pair`: live already has the finished split (own `extern crate`, the codec and compiled-components crates as dependencies). The build copy is half split: their sources are still mounted by `plugin-runtime` and `plugin-artifact-channel`, so the standalone packages cannot compile there and their tests run in the parent test build. Not ported into a clone.
+- Checks: `check-request/01-gateway-tests` (`semio-os-mcp`), `02-plugin-runtime-tests`. The head laws are in the `semio-os-mcp` tests. `a_stored_head_or_an_appended_save_reloads_nothing` is `--ignored`, which a check request cannot pass: run it with `model-laws.py`.
+- Fleet (checks and interpreter benchmark) is blocked: macOS holds the shared fleet store behind a network-volume consent prompt. Loops stopped; restart `interp/fleet-bench.sh` and `gateway-test-fix/fleet-check.sh` once a person has answered it.
+
+## First full live editor run, draw 36/50 (24 Dec 02:00)
+
+| # | Finding | Shared? | State |
+|---|---|---|---|
+| 1 | `addLayer` (also in action-cancel, clipboard): the guest trapped on `unreachable` 79 M fuel into the turn (panic, abort or failed allocation; 555 MB copied by memory.grow). The interpreter called it "no admitted original physical execution plan". | message: every editor; the trap: draw until shown otherwise | message fixed (`shared-faults/apply.py`, names function and callers); the trap itself needs the run on `gateway-shared-faults` |
+| 1b | `importSvg`: `interactive-job.agent-lane-uncarried`, a file request an agent cannot carry: declared honest answer, not a defect of this run | every file-picking action | open: declare it shell-only or take bytes as argument |
+| 2 | `combineBoolean`, `setActiveExample` INTERNAL: a plugin's own refusal (`Fault::from` = `app.message`, `drawing.example.unknown`) was mapped to INTERNAL | every editor | fixed in the gateway: PRECONDITION_FAILED, `.unknown` NOT_FOUND. An unknown layer id in `combineBoolean` still answers PRECONDITION_FAILED (the copy's draw checks the count first) |
+| 3 | 20 "unpublished" actions: the harness read the hub descriptor of the LIVE source, the model is built from the copy, which lacks them (all 20; over 50 descriptors only draw 30 and layout 2 differ) | harness | harness reads the built model's descriptor |
+| 4 | `setCamera` "missing field `camera`": 14 editors declare `setCamera` with no arguments (bim, block3d, cad, draw, gismap, gisterrain, lowpoly, note, puzzle2d/3d/5d, remodeling, shooting, writer), so no agent can know the argument; fem2d, fem3d, process3d declare `camera` | 14 editors | open: guest manifests, second plugin build |
+| 5 | `typed`: the harness validated a deferred answer (`status: RUNNING`) against the result schema; the served `outputSchema` admits it | harness | fixed; the job's result is validated instead |
+
+Gateway: `shared-faults/apply.py` (`--check`) in live and `gateway-src`, built with `gateway-next.sh shared-faults`. Parse-checked only.
+
+## 02:40 `addLayer` and declared arguments
+
+- `addLayer` on a fresh drawing succeeds on `gateway-shared-faults` (action_prepare 36 s): the trap needs the state the harness had built up (the second attempt ran 149 s before it trapped). Not reproduced, function not named; the built component carries no function names.
+- Arguments: see rows 5 and 6 of `second-build.md`. False hits sorted out by the law: optional fields, the flow evaluation reply verbs, picked file content and host clock readings (`args-law/exemptions.json`, each with a reason).
+- Not done: the law as a repository test, the `file` argument.
+
+## 02:45 declared arguments complete in `second-src`; law written
+
+- Order for the clone and later live: `args-declare/apply.py`, `camera-args/apply.py`, `args-law/install.py`. In `second-src` both the script law and the repository test (bun) are green; live stays at 130 violations until the scripts run there.
+- Most of the "44 left" were false hits: the args bridge reads the field under another name (`exemptions.json` `bridged`) or fills it (`optional`). Real ones declared by hand: the three bim export verbs, `process3d addStep`, generation3d (declared through `command_args`, which the law now reads).
+- The law reads source text: a match arm `"<action>" => vec![ActionArgDef…]` anywhere in the plugin counts as a declaration. It does not prove a published schema; compare with the descriptors after the second build.
+- `addLayer` trap: full-run sequence on `gateway-shared-faults` running (`🗑️generated/trap/sequence.log`, results in `G/live-only`).
+- `file` argument (item 4): not written.
+
+## 02:55
+
+- `file` argument, gateway route: `file-argument/apply.py` in live and `second-src` (parse-checked); law `check-request/05-file-argument-law`; not in `gateway-src` until green. It acts on the command that declares the file drop port; the picking action (e.g. `importSvg`) is not yet mapped to it.
+- `addLayer` sequence repeated on `kept-models/gateway-set2-succession` (the run on `gateway-shared-faults` was stopped): `🗑️generated/trap/sequence.log`.
+- Night harness: `live-night.py` calls the current `all-editors.mjs` with `--models`, so later plugins read the built model's descriptor.
+
+## `addLayer` sequence on `gateway-set2-succession` (02:50)
+
+- `addLayer` prepares and invokes there: it does not trap after the whole sequence.
+- The guest trap happens in `clipboard`: the first `action_invoke` of a clipboard verb, after its prepare succeeded, 0.3 s in (`Core instruction has no admitted original physical execution plan` = the `unreachable` arm of this older gateway; function not named).
+- Next: run `all-editors.mjs … --only create,clipboard s.draw.drawing` (or `trap/probe.mjs` extended with a copy) on the next combined gateway, whose message names function and callers.
+
+## Norm print (07:45): the 117 s is paid once per gateway process, not per print
+
+| `gateway-final-trace-2` | note | en1990 |
+|---|---|---|
+| artifact_create | 9.8 s (second: 9.5 s) | 13.6 s (second: 11.7 s) |
+| first artifact_state | 4.2 s (9.5 s in an earlier run) | 104.4 s (earlier run: not waited out) |
+| later artifact_state, also of a second document | 0.8 to 0.9 s | 1.0 to 1.1 s |
+
+- Native (unoptimised): record layout 0.1 ms, layout hash 0.4 ms, pack encode 1 ms, decode 0.7 ms, print 0.3 ms. The print is not the cost; `layout-cache` not applied.
+- Reading (mine and the performance agent's): the first codec call of a compiled component assembles the codec origin (instantiate + pack-schema-hash, which runs ensure() for the whole plugin) and later calls clone it. So the first print pays the assembly; artifact_create does not (13.6 s without it), which is why create and print differ.
+- Correction, host only: assemble the codec origin when the component is loaded or with the first create, in the background, or start it from the initialised image the actor already has (performance agent). Open: why the assembly takes about 100 s when the actor's start of the same plugin takes about 10 s.
+- Lead for that difference, not verified: the compiled component carries a prepared actor image (`OwnedCompiledGuest.actor_preparation`, `preparedActor` in the location manifest; the actor starts from it), but `assemble_codec_origin` calls `owned.artifact.instantiate()` and ignores it. If the image already holds the built plugin, restoring it for the codec origin is a host-only correction; to check: whether `ensure()` is a no-op in an instance restored from that image.
+
+## Codec origin from the packed actor image (`codec-image/apply.py`)
+- Cause confirmed by reading: actors open from the prepared image (`CoreInstanceOpening::advance_prepared`, `ensure()` already ran at build time); `assemble_codec_origin` called `artifact.instantiate()` and ran the whole initialisation again. The gateway attaches the image to the same compiled guest the codec uses (`compiled-components`: retained image restored, else prepared in process).
+- Correction (host only): the origin is instantiated from that image; without one it stays as before. Applied to `gateway-src`, not to the live tree yet. Parse-checked only.
+- Law in `owned_instance_open_tests`: genesis, print, apply-ops, replay, describe equal from both origins; packed assembly needs less fuel; clones share no memory; a faulted clone leaves the origin intact. Requested: `check-later/07-codec-image-laws.json`. Not run.
+- Memory: unchanged from before (the image plus one origin). Dropping the origin and cloning the image per call would save that copy; not done, because anything the first call builds lazily would then be rebuilt on every call (not measured).
+- Who paid the set-up first (once per component and gateway process): every codec call (print, genesis, apply-ops, replay, pack-schema hash, SQLite schema/export/import, snapshot export/import). Actor turns never did.
+- Open: en1990 first `artifact_state` under 5 s needs a gateway built with this and `norm-print/codec-times.mjs`.
+
+## Open bugs named on `gateway-final-trace-2` (24 Dec 07:50)
+
+| Bug | Side | State |
+|---|---|---|
+| draw clipboard trap | guest, verb `copy` (first `action_invoke` of the check) | functions 532468 ← [532375, 532344, 532353, 532320, 532350, 532339, 532335, 532334, 532356, 532611, 442097, 402466]; the component has no name section. Not the 512 MiB ceiling: memory 364..8192 pages, gateway RSS rose 414 → 438 MB in the trapping turn (`trap/rss.py`). Ledger `memory.grow` 888 / 556 MB is cumulative since instance start. Panic or one refused allocation: not yet known, the gateway dropped what the guest printed |
+| draw `patchLayers` ABORTED | harness | not a server answer: `all-editors.mjs` writes it before it drives an action and it stays when the run is killed; the last full run has `patchLayers` ok/ok. Now carries that reason |
+| norm inferences "native turn capacity exceeds address space" | guest (wasm32) | still fails. `unbounded_totals` grants 2^53-1; `turn::maximum` refused any grant above `isize::MAX`. The live tree already cuts it; `final-src` does not: `live-guest-fixes/apply.py` |
+| norm export "native encoder requires its original construction recipient" | guest | still fails. The component snapshot authority lent no recipient; live does, `final-src` does not: same script |
+
+- `guest-printed/apply.py` (host): a failed guest turn's message ends with what the guest printed (panic line, `memory allocation of N bytes failed`). Applied to `gateway-src` with `live-guest-fixes`; laws requested `check-later/00-j`, `00-k`, `00-l`. Parse-checked only (live-guest files copied from the live tree, not compiled here).
+- `final-source.sh` needs one step: `step live-guest-fixes $P "$T/live-guest-fixes/apply.py" --root "$F" --from /Users/ueli/Documents/semio`.
+
+## Final merge rehearsed against the current live tree (24 Dec, copy of 🧰️framework, ✏️s, 🌎️hub; live untouched)
+
+Every step: `--check`, apply, `--check`, in the order of `final-source.sh`, then the host scripts. "live changed" = the live file differs from `gateway-src` where the script writes. Nothing here is compiled.
+
+| Script | Kind | Result on live | Live changed there | Owner | Needed |
+|---|---|---|---|---|---|
+| decode-work-demand, runtime-ledger, runtime-batch, runtime-stall, displaced-batch, head-alternative, combine-ids, file-argument, shared-faults, runtime-fold (v2), draw-vector-export, history-listed, codec-deadline, media-refusal, host-awake | both | already in live (media-refusal, host-awake only touch `Cargo.lock`) | – | – | skip |
+| decode-batch | guest | applies | maintenance ladder (20 lines) | store | apply before the build; live's replay-batch (already applied) is another phase, not a duplicate |
+| load-trace | guest | applies | same file | store | do **not** apply: diagnostic |
+| small-error | guest | applies (27 hunks) | 5 files, small | performance | apply |
+| codec-burst | guest | applies | none | performance | only after the old/new byte comparison is equal |
+| digest-bulk | guest | applies | ledger digest (15 lines) | jobs | apply |
+| turn-length | guest | applies | quiet-slice turn | performance | apply |
+| args-declare | guest | applies (146 actions) | 17 manifests | gateway | now 153 actions: 14 new labels, `integerList`, `vector3List` |
+| camera-args | guest | applies | 12 manifests | gateway | none |
+| args-declare-more | guest | **failed** (text anchors) | generation2d, sequence, cad, remodeling, raster | gateway | **corrected**: places by verb (49 placed, 12 held, 0 open); raster `applyFilter` row removed, live takes `params`, not `amount`, and args-declare declares it |
+| args-law | repo test | applies | – | gateway | install with the declarations |
+| pickers | guest | 5 of 6; `importSvg` no anchor | 5 manifests | gateway | **corrected**: the command is gone in live, row is skipped |
+| load-fix | – | script does not exist | – | store | drop the line |
+| stable-revision/guest.py | guest | **refuses**: no `history_facts` in any tree | – | store | cannot be in the build until the store has it |
+| stable-revision/host.py | host | applies | artifact-history | store | works without the guest half (`content` optional); changes `revertToCommand` to `editId`/`transitionId` |
+| gateway-window | host | applies | history laws, dispatch | store | **hold**: needs design B, not in live (load-window, head-v2, sparse-window anchors hold but are not applied; window-guest and history-damage anchors **fail**) |
+| codec-image, guest-printed | host | apply | small | gateway | after laws `00-i`, `00-k` |
+
+Declared-argument law on live: 162 violations in 19 editors without the scripts, **1** after args-declare + camera-args + args-declare-more (`architect importProgram name`: its payload is declared in `command_args`, no file picker).
+
+For the store agent: `window-guest/apply.py` anchor `pub before: [u8; 32],\n    pub links: Vec<HistoryHeadLink>,` in `🏪️store/🚪️io/📝️text/📇️head/🦀️.rs` (check head-v2 is applied first); `history-damage/apply.py` anchor `#[path="🪟️window/🦀️.rs"]` in `📜️history` (comes with sparse-window). Both may only be an order dependency; not tested in sequence.
+
+## Night failures against live (by reading)
+- draw export "requires a scene": gone (`prepare_vector_plan` is in live).
+- missing `setCamera` / undeclared arguments: **still there in live** until the three argument scripts run.
+- reopen, note ("retirement work quote was not admitted"): fold v2 is in live; reopen, draw (a `[null,false]` row lost): history-listed is in live. Neither re-run.
+- capabilities, draw (20 declared, not published): the verbs checked are in live source and descriptor; the run used an older component. Not re-run.
+- norm export and inferences: gone (live has both corrections).
+
+## Several writers on one folder (`folder-writers/apply.py`, host only)
+Causes: every writer used `try_lock` on the log (instant "writer busy"); a save compared against the bound baseline, which nothing ever refreshed, and a refused save left the unsaved edit in the guest, so every later save failed too.
+
+- Log lock (every native writer, the person's native shell included): waits up to 10 s with growing pauses.
+- Gateway: one turn per document (`.semio/turns/<sha256>`), held from reading the stored record over the guest turn to the save, at most 30 s, given up on cancel. Then `folder.writer-busy` (PRECONDITION_FAILED, retryable, nothing applied).
+- Before a command the gateway takes what others stored into the binding; the guest reloads it. A command that would mutate and finds news answers `folder.changed` (REVISION_CONFLICT, retryable, nothing applied); the next call works. Reads go on. A save refused all the same now drops the unsaved state.
+- Taking up is a **full reload**, not append-and-fold: the guest channel has no way to feed folder records in as remote operations (the hub path has). Follow-up with real cost on long histories.
+- Network share: `File::try_lock` is `flock` (macOS, Linux) and `LockFileEx` (Windows), advisory on Unix. A dead process's lock is freed by the system, so there is no stale lock to break. Over SMB or NFS it depends on the server and mount options (NFS `nolock` keeps locks per machine); not tested. The compare before the append then only protects writers of one machine.
+- **Third writer, the browser shell's dev server** (`folder-gate/apply.py`): it now appends under the writer gate `.semio/events.lock`, which every native writer holds too (save, head records, fold, blob batch). No native writer it could hand a record to exists, so it takes the lock through the repository's TypeScript physical lock (`preparePersistentPhysicalLockV1`, `flock` / `LockFileEx` over Bun FFI); under a runtime without file locks the append is refused, never made unlocked. Checked here with Bun: 50 appends give 50 whole records, and the script writer waits while a Python `flock` holds the gate. Law (`folder_gate_laws`, native and script writer, 1,000 records each, all whole and in order) queued, not run.
+- **Undo and redo** (`undo-other-writers/apply.py`, host only): `history_apply` `undo`/`redo` take what this session made and what stood in the document when it opened it; an edit another writer added since is left alone, with `other-writers-edit` (EN, DE) naming `editId` and `entrySeq` and pointing to `revertToCommand`. The answer carries `editId`, the edit taken. `history_undo` with a token undoes its own transaction and needs no guard. Not covered: a transaction of several edits is judged by its last one. Laws (`other_writer_laws`): alone, after reopen, another's edit on top, own on top of another's, redo after another's edit, redo of another's edit.
+- **Reload on another writer's edit:** accepted for now (decision); it becomes cheap with design B.
+- **Network share, what must be true of the mount:** a lock taken on one machine must be seen by the others (SMB: the server grants byte-range locks and the client does not cache them locally, so no `nobrl`; NFS: locking goes to the server, so no `nolock` or `local_lock=`), a write and `fsync` must be visible to the next lock holder (close-to-open or stronger consistency), and rename over an existing file must be atomic. Where one of these fails, two machines can still append at once. Not tested.
+- Laws (store): `folder_writer_laws`, cases in `🧫️fixtures/🤝️writers.json` (concurrent, busy, cancelled, other document, holder process dies, save waits, stale baseline writes nothing), row `folder-writers` in `batch-3.json`. Not yet: a two-gateway law with a real guest (alternating, undo); the editors agent's live writer test covers it on the next gateway.
+
+- Follow-up: `semio-os-mcp-plugin-runtime` needs about 3,900 MB to compile (opt-level 1, debug off) and stops fleet workers; find the large part (a huge generic future or the catalog table) and split the crate.

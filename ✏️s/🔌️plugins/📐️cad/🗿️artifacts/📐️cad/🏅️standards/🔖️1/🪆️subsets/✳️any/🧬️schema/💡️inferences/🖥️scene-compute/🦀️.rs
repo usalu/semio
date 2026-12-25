@@ -1,6 +1,6 @@
 //! 🖥️ Scene compute of the cad inference: the derived scene, mesh and contribution compute over the snapshot. See [`super`].
 
-use semio_s_artifact_cad_cad_model::{geometry::centroid_from_host_snapshot_primitives, geometry::import_geometry_handles, geometry::resolve_primitive_handle, geometry::tessellate_geometry_handle, geometry::tessellate_object_mesh, geometry::CadGeometry, geometry::CadHostImport, geometry::CadObject, geometry::CadPrimitiveSlot};
+use semio_s_artifact_cad_cad_model::{geometry::centroid_from_host_snapshot_primitives, geometry::shape_deflection, geometry::DRAWN_DEFLECTION, geometry::import_geometry_handles, geometry::resolve_primitive_handle, geometry::tessellate_geometry_handle, geometry::tessellate_object_mesh, geometry::CadGeometry, geometry::CadHostImport, geometry::CadObject, geometry::CadPrimitiveSlot};
 #[cfg(test)] use semio_s_artifact_cad_cad_model::geometry::{objects_from_host_snapshot_model, parse_geometry};
 use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadNode, snapshot::CadPaneId, snapshot::CadProjectionDsl, snapshot::CadReference, snapshot::CadSnapshot, snapshot::CAD_PLAY_DOCUMENT_SCHEMA};
 use semio_framework::parse_contributions;
@@ -66,14 +66,14 @@ fn typology_brep_mesh(typology: &str, extent: Option<[f64; 3]>, solid_handle: Op
     let mut kernel = cad_brep_kernel();
     if let Some(handle_id) = solid_handle {
         let handle = GeometryHandle(handle_id.into());
-        if let Ok(mesh) = kernel.tessellate(&handle, 0.1) {
+        if let Ok(mesh) = kernel.tessellate(&handle, shape_deflection(&kernel, &handle, DRAWN_DEFLECTION)) {
             if let Ok(data)=mesh_data_from_mesh_transfer(&mesh) {return data;}
         }
     }
     let Some(handle) = typology_local_solid(&mut kernel, typology, extent) else {
         return mesh_from_kind(typology_mesh_kind(typology));
     };
-    let mesh: MeshTransfer = match kernel.tessellate(&handle, 0.1) {
+    let mesh: MeshTransfer = match kernel.tessellate(&handle, shape_deflection(&kernel, &handle, DRAWN_DEFLECTION)) {
         Ok(mesh) => mesh,
         Err(_) => {
             kernel.dispose(&handle);
@@ -297,6 +297,16 @@ fn forest_play_document() -> CadSnapshot {
 pub fn forest_play_scene() -> CadSnapshot {
     static FOREST_PLAY_SCENE: OnceLock<CadSnapshot> = OnceLock::new();
     FOREST_PLAY_SCENE.get_or_init(forest_play_document).clone()
+}
+
+/// 🏠️ The House example, the document the editor and the viewer are born with: light enough for an immediate first start and
+/// the first entry of the example picker, so that the boot switches nothing. Parsed once.
+pub fn house_play_scene() -> Result<CadSnapshot, semio_plugin::Fault> {
+    static HOUSE_PLAY_SCENE: OnceLock<Result<CadSnapshot, String>> = OnceLock::new();
+    HOUSE_PLAY_SCENE
+        .get_or_init(|| semio_s_artifact_cad_cad_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(include_str!("../../../📚️examples/🏠️house/🖼️assets/🗣️.dsl.semio")).map_err(|error| format!("cad.example.invalid: `house` does not parse: {error:?}")))
+        .clone()
+        .map_err(semio_plugin::Fault::from)
 }
 
 pub fn next_cad_id(prefix: &str) -> String {

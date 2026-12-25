@@ -350,7 +350,7 @@ export function trustedBootstrapGenerationReceipt(record: any): TrustedBootstrap
 export function trustedBootstrapVerifyGeneration(root: string, bundle: Uint8Array, receipts: ReadonlyMap<string, TrustedBootstrapGenerationReceiptV1>, check: (phase?: string) => void): void {
   try {
     check();
-    if (receipts.size === 0 || !receipts.has("stdio") || !bundle.byteLength || bundle.byteLength > 4 * 1024 * 1024) throw new Error("generation input closure differs");
+    if (receipts.size === 0 || !bundle.byteLength || bundle.byteLength > 4 * 1024 * 1024) throw new Error("generation input closure differs");
     const packages = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bundle)).packages;
     if (!Array.isArray(packages) || packages.length !== receipts.size) throw new Error("generation bundle dependency closure differs");
     const bundleReceipts = new Map(packages.map((record) => [record.pluginId, trustedBootstrapGenerationReceipt(record)]));

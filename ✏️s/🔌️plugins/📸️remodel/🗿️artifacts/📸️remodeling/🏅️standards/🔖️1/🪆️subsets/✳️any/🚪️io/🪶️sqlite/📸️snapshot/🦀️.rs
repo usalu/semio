@@ -18,9 +18,9 @@ impl Decimal{
 }
 #[derive(Clone,Copy)]
 enum ScalarCell<'a>{Borrowed(Cell<'a>),Decimal(Decimal)}
-struct ScalarRow<'a>{cells:[ScalarCell<'a>;25],len:usize}
+struct ScalarRow<'a>{cells:[ScalarCell<'a>;32],len:usize}
 impl<'a>ScalarRow<'a>{
- fn new()->Self{Self{cells:[ScalarCell::Borrowed(Cell::Null);25],len:0}}
+ fn new()->Self{Self{cells:[ScalarCell::Borrowed(Cell::Null);32],len:0}}
  fn push(&mut self,value:ScalarCell<'a>)->Result<(),ValueError>{if self.len==self.cells.len(){return Err(ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,"Remodeling scalar row exceeds authored maximum width"))}self.cells[self.len]=value;self.len+=1;Ok(())}
  fn extend(&mut self,values:impl IntoIterator<Item=ScalarCell<'a>>)->Result<(),ValueError>{for value in values{self.push(value)?;}Ok(())}
 }
@@ -117,6 +117,13 @@ entity!(FrameRef,3;0=>index:u32,1=>timestamp_ms:f64,2=>asset_id:String);
 entity!(VideoSource,7;0=>name:String,1=>container:String,2=>codec:VideoCodec,3=>duration_ms:f64,4=>frame_count:u32,5=>width:u32,6=>height:u32);
 entity!(RigExtrinsic,3;0=>camera_id:String,1=>rotation_wxyz:[f32;4],2=>translation_m:[f32;3]);
 entity!(GcpObservation,3;0=>stream_id:String,1=>frame_index:u32,2=>pixel:[f32;2]);
+entity!(CameraPose,6;0=>position:[f64;3],1=>rotation_wxyz:Option<[f64;4]>,2=>position_fixed:bool,3=>rotation_fixed:bool,4=>position_sigma_m:Option<f64>,5=>rotation_sigma_deg:Option<f64>);
+entity!(GeoFix,8;0=>latitude_deg:f64,1=>longitude_deg:f64,2=>altitude_m:Option<f64>,3=>horizontal_sigma_m:Option<f64>,4=>vertical_sigma_m:Option<f64>,5=>yaw_deg:Option<f64>,6=>pitch_deg:Option<f64>,7=>roll_deg:Option<f64>);
+entity!(DepthReference,5;0=>asset_id:String,1=>width:u32,2=>height:u32,3=>metres_per_unit:f64,4=>confidence_asset_id:Option<String>);
+entity!(MaskReference,3;0=>asset_id:String,1=>width:u32,2=>height:u32);
+entity!(FramePrior,7;0=>asset_id:String,1=>file_name:String,2=>captured_at_ms:Option<f64>;pose,geo,depth,mask);
+entity!(Placement,3;0=>scale:f64,1=>rotation_wxyz:[f64;4],2=>translation:[f64;3]);
+entity!(RegionBox,3;0=>center:[f64;3],1=>rotation_wxyz:[f64;4],2=>half_extents:[f64;3]);
 entity!(IngestParams,4;0=>frame_sample_stride:u32,1=>max_frames:u32,2=>downscale_long_edge_px:u32,3=>min_sharpness:f32);
 entity!(FeatureParams,4;0=>detector:FeatureDetector,1=>target_count:u32,2=>octaves:u32,3=>edge_threshold:f32);
 entity!(MatchParams,6;0=>matcher:MatcherKind,1=>ratio_test:f32,2=>cross_check:bool,3=>sequential_window:u32,4=>max_pairs_per_frame:u32,5=>loop_closure:bool);
@@ -135,7 +142,7 @@ entity!(GroundControlPoint,4;0=>id:String,1=>name:String,2=>world_position:[f64;
 entity!(RemodelingDurableArtifact,5;0=>kind:String,1=>mime:Option<String>,2=>width:u32,3=>height:u32;chunks);
 entity!(QcReportSnapshot,7;0=>reprojection_rms_px:f64,1=>gcp_checkpoint_rmse:Option<f64>,3=>mean_track_length:f32,4=>registered_frame_ratio:f32,5=>dense_coverage_ratio:f32;warnings,watertight);
 
-fn emit(p:&mut RowWriter<'_,'_>,table:&str,row:&ScalarRow<'_>)->Result<i64,ValueError>{let mut cells=[Cell::Null;25];for(index,value)in row.cells[..row.len].iter().enumerate(){cells[index]=match value{ScalarCell::Borrowed(cell)=>*cell,ScalarCell::Decimal(decimal)=>Cell::Text(decimal.text()?)};}p.insert(table,&cells[..row.len])}
+fn emit(p:&mut RowWriter<'_,'_>,table:&str,row:&ScalarRow<'_>)->Result<i64,ValueError>{let mut cells=[Cell::Null;32];for(index,value)in row.cells[..row.len].iter().enumerate(){cells[index]=match value{ScalarCell::Borrowed(cell)=>*cell,ScalarCell::Decimal(decimal)=>Cell::Text(decimal.text()?)};}p.insert(table,&cells[..row.len])}
 fn scalar_cell(c:Cell<'_>)->ScalarCell<'_>{ScalarCell::Borrowed(c)}
 fn entity_row<T:Entity>(p:&mut RowWriter<'_,'_>,table:&str,parent:i64,ordinal:Option<usize>,value:&T)->Result<i64,ValueError>{let mut c=ScalarRow::new();c.push(scalar_cell(Cell::Integer(parent)))?;if let Some(index)=ordinal{c.push(scalar_cell(Cell::Integer(i64::try_from(index).map_err(|e|invalid(e.to_string()))?)))?;}value.fields(&mut c)?;emit(p,table,&c)}
 fn entity_list<T:Entity>(p:&mut RowWriter<'_,'_>,table:&str,parent:i64,values:&[T])->Result<(),ValueError>{for(index,value)in values.iter().enumerate(){entity_row(p,table,parent,Some(index),value)?;}Ok(())}
@@ -175,6 +182,9 @@ fn visit_rows(snapshot:&RemodelingSnapshot,p:&mut RowWriter<'_,'_>)->Result<(),V
  for(index,value)in snapshot.calibration.cameras.iter().enumerate(){let id=entity_row(p,"remodel_camera",calibration,Some(index),value)?;for(ordinal,coefficient)in value.distortion.iter().enumerate(){let mut fields=ScalarRow::new();fields.extend([scalar_cell(Cell::Integer(id)),scalar_cell(Cell::Integer(ordinal as i64))])?;coefficient.append(&mut fields)?;emit(p,"remodel_camera_distortion",&fields)?;}}
  entity_list(p,"remodel_rig_extrinsic",calibration,&snapshot.calibration.rig)?;
  for(index,value)in snapshot.gcps.iter().enumerate(){let id=entity_row(p,"remodel_ground_control_point",root,Some(index),value)?;entity_list(p,"remodel_ground_control_observation",id,&value.observations)?;}
+ for(index,value)in snapshot.frame_priors.iter().enumerate(){let id=entity_row(p,"remodel_frame_prior",root,Some(index),value)?;if let Some(pose)=&value.pose{entity_row(p,"remodel_frame_pose",id,None,pose)?;}if let Some(geo)=&value.geo{entity_row(p,"remodel_frame_geo",id,None,geo)?;}if let Some(depth)=&value.depth{entity_row(p,"remodel_frame_depth",id,None,depth)?;}if let Some(mask)=&value.mask{entity_row(p,"remodel_frame_mask",id,None,mask)?;}}
+ entity_row(p,"remodel_placement",root,None,&snapshot.placement)?;
+ if let Some(region)=&snapshot.region{entity_row(p,"remodel_region",root,None,region)?;}
  entity_row(p,"remodel_ingest_parameters",parameters,None,&snapshot.params.ingest)?;
  entity_row(p,"remodel_feature_parameters",parameters,None,&snapshot.params.feature)?;
  entity_row(p,"remodel_match_parameters",parameters,None,&snapshot.params.matching)?;
@@ -273,6 +283,8 @@ fn restore(database:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Result<Re
   dense:r.entity("remodel_dense_parameters",parameters_id)?,mesh:r.entity("remodel_mesh_parameters",parameters_id)?,motion:r.entity("remodel_motion_parameters",parameters_id)?,geo:r.entity("remodel_geo_parameters",parameters_id)?
  };
  let point_rows=r.take("remodel_ground_control_point",root,1,GroundControlPoint::WIDTH+3,true)?;let mut gcps=r.native.allocate_vec(point_rows.len())?;for row in point_rows{r.native.step()?;let mut value=GroundControlPoint::read(row,3,r.native)?;value.observations=r.list("remodel_ground_control_observation",row.rowid)?;gcps.push(value);}
+ let prior_rows=r.take("remodel_frame_prior",root,1,FramePrior::WIDTH+3,true)?;let mut frame_priors=r.native.allocate_vec(prior_rows.len())?;for row in prior_rows{r.native.step()?;let mut value=FramePrior::read(row,3,r.native)?;value.pose=r.optional_entity("remodel_frame_pose",row.rowid)?;value.geo=r.optional_entity("remodel_frame_geo",row.rowid)?;value.depth=r.optional_entity("remodel_frame_depth",row.rowid)?;value.mask=r.optional_entity("remodel_frame_mask",row.rowid)?;frame_priors.push(value);}
+ let placement=r.entity("remodel_placement",root)?;let region=r.optional_entity("remodel_region",root)?;
  let mesh_row=r.required("remodel_mesh_result",results_id,9)?;let mut index=2;let mesh=read_child(mesh_row,&mut index,r.native)?;let source=MeshSource::read(mesh_row,&mut index,r.native)?;let texture_asset_id=Option::<String>::read(mesh_row,&mut index,r.native)?;let watertight=read_watertight(&mut r,mesh_row.rowid,1)?;
  let mesh=RemodelingMesh{mesh,source,texture_asset_id,watertight};let mut sparse=None;let mut dense=None;
  for row in r.take("remodel_cloud",results_id,1,3,false)?{r.native.step()?;match row.text(2)?{"sparse"=>{if sparse.is_some(){return Err(invalid("Remodeling sparse cloud is repeated"))}let(points,colors,_,_)=read_cloud(&mut r,row)?;sparse=Some(SparseCloud{points,colors});},"dense"=>{if dense.is_some(){return Err(invalid("Remodeling dense cloud is repeated"))}let(positions,colors,confidence,classification)=read_cloud(&mut r,row)?;dense=Some(DenseCloud{positions,colors,confidence,classification});},_=>return Err(invalid("Remodeling cloud slot is undeclared"))}}
@@ -281,7 +293,7 @@ fn restore(database:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Result<Re
  let geo=r.optional_entity("remodel_geo_products",results_id)?;
  let qc=if let Some(row)=r.optional("remodel_qc_report",results_id,QcReportSnapshot::WIDTH+2)?{let mut value=QcReportSnapshot::read(row,2,r.native)?;let warnings=r.take("remodel_qc_warning",row.rowid,1,4,true)?;value.warnings=r.native.allocate_vec(warnings.len())?;for warning in warnings{r.native.step()?;value.warnings.push(r.native.copy_text(warning.text(3)?)?);}value.watertight=read_watertight(&mut r,row.rowid,2)?;Some(value)}else{None};
  let results=ReconstructionResults{sparse,dense,mesh,trajectory,tracks,geo,qc};
- let snapshot=RemodelingSnapshot{schema,id,streams,assets,durable_artifacts,calibration,params,gcps,results};r.finish()?;Ok(snapshot)
+ let snapshot=RemodelingSnapshot{schema,id,streams,assets,durable_artifacts,calibration,params,gcps,results,frame_priors,placement,region};r.finish()?;Ok(snapshot)
 }
 
 

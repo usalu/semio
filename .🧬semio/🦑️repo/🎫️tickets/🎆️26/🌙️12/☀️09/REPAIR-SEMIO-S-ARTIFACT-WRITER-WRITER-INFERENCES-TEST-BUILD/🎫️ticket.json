@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio S Artifact Writer Writer Inferences Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-s-artifact-writer-writer-inferences` (✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml) no longer compiles its tests check at revision FX6b-20261208T063603-e9e60f: E0425 cannot find function `diff_set_snapshot` in this scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../🔺️diff/🧪️tests/🔬️unit/🦀️.rs:10). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml --jobs 1 -p semio-s-artifact-writer-writer-v1 -p semio-s-artifact-writer-writer-typing-fold -p semio-s-artifact-writer-writer-editor -p semio-s-artifact-writer-writer-operations -p semio-s-artifact-writer-writer-tests-2 -p semio-s-artifact-writer-writer-inferences -p semio-s-artifact-writer-writer-schema -p semio-s-artifact-writer-writer-tests -p semio-s-artifact-writer-writer-rename-writer -p semio-s-artifact-writer-writer`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-s-artifact-writer-writer-inferences` compiles its tests check again at revision tree-20261213T0000 (fleet compile health).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2864"
+  },
   "goal": "🎯runningframework",
   "interactions": [
     {
@@ -28,6 +31,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️09/REPAIR-SEMIO-S-ARTIFACT-WRITER-WRITER-INFERENCES-TEST-BUILD/compile-health.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-24 13:43:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-s-artifact-writer-writer-inferences` broke its tests check again at revision stage-agent-mesh-20261224T044746-973aaa: E0599 no method named `decode` found for struct `BytesText\u003c'_\u003e` in the current scope (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🧪️tests/🔬️unit/🦀️.rs:104). The first errors are in first-errors.md."
     }
   ]
 }

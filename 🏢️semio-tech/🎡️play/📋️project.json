@@ -2359,6 +2359,39 @@
         }
       }
     },
+    "procedural-site": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🌀️procedural-site/📜️script.ts site",
+        "forwardAllArgs": true
+      }
+    },
+    "procedural-site-trial": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🌀️procedural-site/📜️script.ts trial",
+        "forwardAllArgs": true
+      }
+    },
+    "procedural-site-check": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [],
+      "options": {
+        "cwd": "🏢️semio-tech/🎡️play",
+        "command": "repo ./🔨️modules/🌀️procedural-site/📜️script.ts check",
+        "forwardAllArgs": true
+      }
+    },
     "test": {
       "executor": "repo:script",
       "cache": true,

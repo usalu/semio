@@ -1,0 +1,60 @@
+{
+  "schema": null,
+  "id": null,
+  "streams": null,
+  "assets": null,
+  "durableArtifacts": null,
+  "calibration": null,
+  "params": null,
+  "gcps": null,
+  "results": null,
+  "framePriors": {
+    "rows": [
+      {
+        "row": "replace",
+        "entity": {
+          "assetId": "asset-a",
+          "fileName": "IMG_0001-edited.jpg",
+          "capturedAtMs": {
+            "bits": "4279b76daa800000"
+          },
+          "pose": null,
+          "geo": {
+            "latitudeDeg": {
+              "bits": "4047b03e425aee63"
+            },
+            "longitudeDeg": {
+              "bits": "40211559b3d07c85"
+            },
+            "altitudeM": {
+              "bits": "4079880000000000"
+            },
+            "horizontalSigmaM": {
+              "bits": "4004000000000000"
+            },
+            "verticalSigmaM": null,
+            "yawDeg": {
+              "bits": "4056800000000000"
+            },
+            "pitchDeg": null,
+            "rollDeg": null
+          },
+          "depth": {
+            "assetId": "asset-dsm",
+            "width": 256,
+            "height": 192,
+            "metresPerUnit": {
+              "bits": "3f50624dd2f1a9fc"
+            },
+            "confidenceAssetId": null
+          },
+          "mask": {
+            "assetId": "asset-spare",
+            "width": 64,
+            "height": 64
+          }
+        }
+      }
+    ]
+  }
+}

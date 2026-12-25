@@ -131,6 +131,13 @@ export const NATURAL_FILE_BROWSER_MAXIMUM_BYTES_V1 = 512 * 1024 * 1024;
 /** 🧩️ Maximum Blob slice materialized by one cancellable natural-file read turn. */
 export const NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 = 256 * 1024;
 
+/** 🖱️ Whether the browser would open a file chooser now: it does so only shortly after a person's click, and a chooser it blocks
+ * never reports back.
+ * @see https://developer.mozilla.org/en-US/docs/Web/Security/User_activation */
+export function fileChooserAllowedV1(): boolean {
+  return typeof navigator === "undefined" || navigator.userActivation?.isActive !== false;
+}
+
 /** 📂️ Opens a picker without reading the selected files. Cancel always settles with an empty list and
  * every terminal path detaches handlers and the transient input exactly once. */
 export function requestFileSelectionV1(accept: string, multiple = false): Promise<readonly File[]> {

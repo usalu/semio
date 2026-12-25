@@ -11,8 +11,8 @@ impl ArtifactEditor for BitmapEditor {
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
-        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 39]> = std::sync::LazyLock::new(|| {
-            [
+        static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+            let mut notices = vec![
             ("wfc.bitmap.solve.internal-error", LocalizedLabel::native("The solver stopped because of an internal error. Solve again.", "Der Löser wurde durch einen internen Fehler beendet. Erneut lösen.")),
             ("wfc.bitmap.solve.budget-exhausted", LocalizedLabel::native("The solve used up its work budget. The decided cells are kept. Solve the open cells again or reduce the grid.", "Der Lösevorgang hat sein Arbeitsbudget aufgebraucht. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
             ("wfc.bitmap.solve.deadline-exceeded", LocalizedLabel::native("The solve ran out of time. The decided cells are kept. Solve the open cells again or reduce the grid.", "Die Zeit für den Lösevorgang ist abgelaufen. Die entschiedenen Zellen bleiben erhalten. Die offenen Zellen erneut lösen oder das Raster verkleinern.")),
@@ -28,6 +28,7 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.input.window-kind-required", LocalizedLabel::native("This action belongs to the input window.", "Diese Aktion gehört zum Eingabefenster.")),
             ("wfc.bitmap.output.window-required", LocalizedLabel::native("Focus the output window for this action.", "Für diese Aktion das Ausgabefenster fokussieren.")),
             ("wfc.bitmap.output.window-kind-required", LocalizedLabel::native("This action belongs to the output window.", "Diese Aktion gehört zum Ausgabefenster.")),
+            ("wfc.bitmap.solve.closing", LocalizedLabel::native("The cancelled run is still closing. Try again in a moment.", "Der abgebrochene Lauf wird noch beendet. Gleich noch einmal versuchen.")),
             ("wfc.bitmap.solution.contradiction", LocalizedLabel::native("A contradicting solve cannot be pinned.", "Eine widersprüchliche Lösung lässt sich nicht anheften.")),
             ("wfc.bitmap.preview.unavailable", LocalizedLabel::native("Solve the output before pinning its preview.", "Vor dem Anheften der Vorschau die Ausgabe lösen.")),
             ("wfc.bitmap.preview.stale", LocalizedLabel::native("The document changed after this preview. Solve it again before pinning.", "Das Dokument hat sich nach dieser Vorschau geändert. Vor dem Anheften erneut lösen.")),
@@ -52,7 +53,9 @@ impl ArtifactEditor for BitmapEditor {
             ("wfc.bitmap.cells.outside", LocalizedLabel::native("{count} pixel(s) lie outside the output. Select again.", "{count} Pixel liegen außerhalb der Ausgabe. Neu auswählen.")),
             ("wfc.bitmap.restrict.colors-required", LocalizedLabel::native("Keep at least one colour allowed.", "Mindestens eine Farbe erlaubt lassen.")),
             ("wfc.bitmap.inference.cancelled", LocalizedLabel::native("The solve was cancelled.", "Der Lösevorgang wurde abgebrochen.")),
-            ]
+            ];
+            notices.extend(crate::standards::v1::subsets::any::io::exchange::REFUSALS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))));
+            notices
         });
         &*NOTICES
     }
@@ -68,6 +71,11 @@ impl ArtifactEditor for BitmapEditor {
     type Transient = BitmapTransient;
     type TransientMutation = BitmapTransientMutation;
     type Command = BitmapEditorCommand;
+
+    /// 📏️ A picture arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importMediaFile" { media::BITMAP_FILE_PAYLOAD_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+    }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
         type Preparation<S, M> = store::PagedOneItemPreparationFactory<S, M, store::MutationApplyEdit<S, M>>;
@@ -199,7 +207,10 @@ impl ArtifactEditor for BitmapEditor {
             "canvasDoubleClick",
             "setCamera",
             "pick-color",
-            "fill-region"
+            "fill-region",
+            "exportMedia",
+            "loadMediaRequest",
+            "importMediaFile"
         ]
     }
 
@@ -287,18 +298,10 @@ impl ArtifactEditor for BitmapEditor {
         }
 
     fn build_tool_run_job(request: semio_plugin::ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<semio_plugin::ToolRunJob>, Fault> {
-        if (request.tool_id != fill_tool::TOOL_ID && request.tool_id != fill_tool::COLLAPSE_TOOL_ID) || request.purpose != semio_plugin::ToolRunJobPurpose::Run {
+        if request.tool_id != fill_tool::TOOL_ID || request.purpose != semio_plugin::ToolRunJobPurpose::Run {
             return Ok(None);
         }
-        let scope = (request.tool_id == fill_tool::COLLAPSE_TOOL_ID).then(|| {
-            let held = output::config::from_snapshot(request.window_config.as_ref()).collapse_cells;
-            interaction::addressed_cells(&request.snapshot, &held, None).into_iter().map(|cell| cell.y * request.snapshot.output.width + cell.x).collect::<Vec<_>>()
-        });
-        let job = fill_tool::BitmapFillRunJob::from_request(request)?;
-        Ok(Some(Box::new(match scope {
-            Some(scope) => job.with_scope(scope),
-            None => job,
-        })))
+        Ok(Some(Box::new(fill_tool::BitmapFillRunJob::from_request(request)?)))
     }
 
     /// 🫧️ Retained through the tool factory instead: `ArtifactApp::ephemeral` is never called by the
@@ -364,7 +367,13 @@ impl BitmapEditor {
                     let cells = (!cells.is_empty()).then(|| interaction::addressed_cells(doc.snapshot, cells, None));
                     Ok(Emit::mutations(hand::keep(doc.snapshot, cells.as_deref(), &shown).map_err(pin_solution::excluded_fault)?))
                 }
-                BitmapEditorCommand::CollapseSelected { cells } => Self::collapse(doc, view_state, &Self::required_cells(doc, cells, selection)?),
+                BitmapEditorCommand::ExportMedia { format } => media::export(format, doc.snapshot, None, view_state),
+                BitmapEditorCommand::LoadMediaRequest => Ok(media::load_request()),
+                BitmapEditorCommand::ImportMediaFile { name, payload } => media::import(name, payload, doc, view_state),
+                BitmapEditorCommand::CollapseSelected { cells } => {
+                    Self::required_cells(doc, cells, selection)?;
+                    Self::collapse(view_state)
+                }
                 BitmapEditorCommand::SelectStep { action } => {
                     let (_, dx, dy, extend) = output::STEP_ACTIONS.into_iter().find(|(id, ..)| id == action).ok_or_else(|| Fault::from("wfc-bitmap-command-unmapped"))?;
                     Ok(Self::select(interaction::GRANULARITY_PIXEL, interaction::step(doc.snapshot, selection, dx, dy, extend), protocol::MergeMode::Replace))
@@ -413,13 +422,11 @@ impl BitmapEditor {
         outputs().find(|window| Some(window.id.as_str()) == view.window_id.as_deref()).or_else(|| outputs().next()).map(|window| window.id.as_str())
     }
 
-    /// 🎯️ Remembers the addressed pixels on an output window and starts the collapse run there.
-    fn collapse(_doc: &ArtifactView<'_, BitmapSnapshot>, view_state: Option<&semio_plugin::ViewModel>, cells: &[BitmapPixel]) -> Result<Emit<BitmapMutation>, Fault> {
+    /// 🎯️ Starts the fill run of an output window; the retained work says which pixels it searches.
+    fn collapse(view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<BitmapMutation>, Fault> {
         let view = view_state.ok_or_else(|| refusal("wfc.bitmap.output.window-required"))?;
         let window = Self::output_window(view).ok_or_else(|| refusal("wfc.bitmap.output.window-required"))?;
-        let ids = cells.iter().map(|cell| interaction::pixel_id(cell.x, cell.y)).collect();
-        let mutation = WindowConfigMutation::of::<output::config::BitmapOutputWindowConfigOwner>(window, output::config::BitmapOutputWindowConfigMutation::SetCollapseCells { cells: ids });
-        Ok(Emit { window_config_mutations: vec![mutation], effects: vec![fill_tool::start_effect(fill_tool::COLLAPSE_TOOL_ID, Some(window))], ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() })
+        Ok(Emit { effects: vec![fill_tool::start_effect(fill_tool::TOOL_ID, Some(window))], ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() })
     }
 
     /// 🗺️ The command→mutation map, lifted out of `dispatch` so it is a pure, testable function: a
@@ -455,7 +462,10 @@ impl BitmapEditor {
             | BitmapEditorCommand::CanvasDoubleClick
             | BitmapEditorCommand::SyncCamera { .. }
             | BitmapEditorCommand::PickColor { .. }
-            | BitmapEditorCommand::FillRegion { .. } => return None,
+            | BitmapEditorCommand::FillRegion { .. }
+            | BitmapEditorCommand::ExportMedia { .. }
+            | BitmapEditorCommand::LoadMediaRequest
+            | BitmapEditorCommand::ImportMediaFile { .. } => return None,
         })
     }
 

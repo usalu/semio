@@ -1,0 +1,12 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -802,7 +802,7 @@
+             }
+         }
+     };
+-    let replay = StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, &order, k, &OriginalReplayEdits::new(&store.log.envelope.vcs.edits,&batch), &store.log.envelope.schema, &store.live.supersessions, store.log.merge_policy);
++    let replay = StoreReplay::<P, Mutation>::replay_suffix_partitioned(base, &order, k, &OriginalReplayEdits::new(&store.log.envelope.vcs.edits,&batch), &store.log.envelope.schema, &store.live.supersessions, semio_os_spr::MergePolicy::LaissezFaire);
+     let (state, committed_ids, quarantined_ids, rebased_inverse, replayed) = match replay {
+         Ok(mut replay) => {
+             let taken = (replay.take_state().expect("a finished merge replay holds its projection"), replay.take_committed(), replay.take_quarantined(), replay.take_rebased_undo_rows(), replay.take_replayed());

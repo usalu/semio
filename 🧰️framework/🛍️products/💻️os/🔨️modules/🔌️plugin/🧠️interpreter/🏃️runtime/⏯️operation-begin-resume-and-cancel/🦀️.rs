@@ -62,12 +62,12 @@ pub(super) fn resume_owned_operation_authored(state: &mut OwnedGuestInstance, op
 pub(super) fn original_deadline_at(now:Option<u64>,deadline_us:u64)->Result<bool,TurnFault>{Ok(now.ok_or_else(||identity_turn_fault(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"original interpreter deadline requires its caller clock")))?>=deadline_us)}
 
 pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, operation: OwnedOperation, fuel: u64, deadline_us: u64, deadline: OwnedDeadline, mut progress: impl FnMut(u64, std::time::Duration), cancellation: Option<&GuestCallCancellation>, mut receiver: Option<&mut dyn OriginalOperationReceiving>) -> Result<OwnedInvocation, TurnFault> {
-    let started = std::time::Instant::now();
+    let started = semio_framework_trace::awake_instant();
     let mut remaining = fuel;
     let mut next_progress_fuel = 25_000_000;
     let mut next_progress_elapsed = std::time::Duration::from_secs(5);
     loop {
-        let elapsed = started.elapsed();
+        let elapsed = semio_framework_trace::awake_instant().duration_since(started);
         if cancellation.is_some_and(GuestCallCancellation::is_cancelled) {
             progress(fuel.saturating_sub(remaining), elapsed);
             return Err(TurnFault::Cancelled);
@@ -152,7 +152,7 @@ pub(super) fn resume_owned_operation_bound(state: &mut OwnedGuestInstance, opera
                 return Err(TurnFault::Trapped(owned_fault_text(state,&error.to_string())));
             }
         }
-        let elapsed = started.elapsed();
+        let elapsed = semio_framework_trace::awake_instant().duration_since(started);
         if completed_fuel >= next_progress_fuel || elapsed >= next_progress_elapsed {
             progress(completed_fuel, elapsed);
             next_progress_fuel = completed_fuel.saturating_add(25_000_000);

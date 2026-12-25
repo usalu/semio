@@ -16,10 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-s-plugin-block-hubs = { workspace = true, features = ["mesh"] }
-semio-s-artifact-stdio-semio-drawing = { workspace = true }
-semio-s-artifact-stdio-semio-mesh = { workspace = true }
-semio-s-artifact-stdio-semio-kit = { workspace = true }
+semio-s-plugin-block-exchange = { workspace = true }
+semio-s-plugin-block = { workspace = true }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

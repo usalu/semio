@@ -125,6 +125,7 @@ fn picked<'a>(scene: &'a CommitScene, kernel: &mut Brep, ids: &[String]) -> Resu
             }
         }
     }
+    let edges = kernel.tangent_chain_sync(&solid, &edges).map_err(|error| about(error.into()))?;
     Ok(Picked { owner, solid, edges, last })
 }
 

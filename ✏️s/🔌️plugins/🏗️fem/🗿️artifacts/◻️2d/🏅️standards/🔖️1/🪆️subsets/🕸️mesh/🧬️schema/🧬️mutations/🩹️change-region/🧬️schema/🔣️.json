@@ -207,6 +207,35 @@
         "group": "record",
         "order": 30
       }
+    },
+    "boundaryPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ring", "vertex", "previous", "from", "next", "to"],
+      "properties": {
+        "ring": { "type": "integer", "minimum": 0 },
+        "vertex": { "type": "integer", "minimum": 0 },
+        "previous": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+        "from": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+        "next": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+        "to": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 }
+      },
+      "x-semio-ui": { "widget": "hidden", "role": "value", "label": { "en": "Moved boundary point", "de": "Verschobener Randpunkt" } }
+    },
+    "boundaryVertex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ring", "index", "insert", "point", "count", "previous", "next"],
+      "properties": {
+        "ring": { "type": "integer", "minimum": 0 },
+        "index": { "type": "integer", "minimum": 0 },
+        "insert": { "type": "boolean" },
+        "point": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+        "count": { "type": "integer", "minimum": 0 },
+        "previous": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 },
+        "next": { "type": "array", "items": { "type": "number", "format": "double" }, "minItems": 2, "maxItems": 2 }
+      },
+      "x-semio-ui": { "widget": "hidden", "role": "value", "label": { "en": "Inserted or removed boundary vertex", "de": "Eingefügter oder entfernter Randpunkt" } }
     }
   }
 }

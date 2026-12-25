@@ -1,0 +1,366 @@
+{
+ "name": "cycle-3-hidden-by-fresh-ids",
+ "hand": "The token is deleted and recreated one node further; same shape after 3 steps.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "B",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "c",
+    "kind": "C",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "k",
+    "kind": "Token",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e0",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e1",
+    "kind": "E",
+    "source": {
+     "node": "b"
+    },
+    "target": {
+     "node": "c"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e2",
+    "kind": "E",
+    "source": {
+     "node": "c"
+    },
+    "target": {
+     "node": "a"
+    },
+    "properties": {}
+   },
+   {
+    "id": "at",
+    "kind": "At",
+    "source": {
+     "node": "k"
+    },
+    "target": {
+     "node": "a"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "k",
+     "kind": "Token",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    },
+    {
+     "var": "h",
+     "kind": "At",
+     "source": {
+      "node": "k"
+     },
+     "target": {
+      "node": "x"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "j",
+     "kind": "Token",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    },
+    {
+     "var": "i",
+     "kind": "At",
+     "source": {
+      "node": "j"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b",
+     "k": "k"
+    },
+    "edges": {
+     "f": "e0",
+     "h": "at"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "cycle",
+    "start": 0,
+    "period": 3
+   },
+   "steps": 3,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a",
+       "y": "b",
+       "k": "k"
+      },
+      "edges": {
+       "f": "e0",
+       "h": "at"
+      }
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "b",
+       "y": "c",
+       "k": "j-1"
+      },
+      "edges": {
+       "f": "e1",
+       "h": "i-2"
+      }
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "c",
+       "y": "a",
+       "k": "j-3"
+      },
+      "edges": {
+       "f": "e2",
+       "h": "i-4"
+      }
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "B",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "c",
+      "kind": "C",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "j-5",
+      "kind": "Token",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e0",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e1",
+      "kind": "E",
+      "source": {
+       "node": "b"
+      },
+      "target": {
+       "node": "c"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e2",
+      "kind": "E",
+      "source": {
+       "node": "c"
+      },
+      "target": {
+       "node": "a"
+      },
+      "properties": {}
+     },
+     {
+      "id": "i-6",
+      "kind": "At",
+      "source": {
+       "node": "j-5"
+      },
+      "target": {
+       "node": "a"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

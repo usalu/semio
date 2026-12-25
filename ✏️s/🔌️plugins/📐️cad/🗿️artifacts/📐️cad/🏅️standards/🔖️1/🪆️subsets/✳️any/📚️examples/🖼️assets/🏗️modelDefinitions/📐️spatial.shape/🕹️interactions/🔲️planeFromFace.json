@@ -4,11 +4,11 @@
   "version": "1.0.0",
   "label": {
     "native": {
-      "en": "Plane from a face",
+      "en": "Plane from Face",
       "de": "Ebene aus einer Fläche"
     },
     "reuse": {
-      "en": "Plane from a face",
+      "en": "Plane from Face",
       "de": "Ebene aus einer Fläche"
     }
   },

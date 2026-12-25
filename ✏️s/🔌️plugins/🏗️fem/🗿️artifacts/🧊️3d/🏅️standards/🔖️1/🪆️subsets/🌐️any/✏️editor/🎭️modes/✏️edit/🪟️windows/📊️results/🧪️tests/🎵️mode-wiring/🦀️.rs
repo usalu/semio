@@ -46,7 +46,7 @@ fn frame_node(doc: &Fem3dSnapshot, snapshot: &Fem3dSnapshot, mode: semio_s_fem_a
     let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32768, maximum_capacity_bytes: 262144, maximum_release_bytes: 1048576, maximum_depth: 4096 };
     let operation = semio_plugin::AppRenderOperationContext { app_instance_id: 9002, base_revision: semio_framework_job::RevisionId(11), generation: semio_framework_job::Generation(19), canonical_base_revision: [23; 32], mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } };
     let cfg = Fem3dResultsWindowConfig { result_mode: mode, result_mode_index: index, ..Default::default() };
-    render(doc, &cfg, &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &Lender { snapshot, mode: lent, current, stage }, labels, locale).expect("mounted mode frame")
+    render(doc, &cfg, &semio_s_fem_app_surface::FemResultsAnimation::default(), &Fem3dInteractionSnapshot::default(), Some(operation), semio_plugin::WindowConfigAuthorityIdentity::issue(), &Lender { snapshot, mode: lent, current, stage }, labels, locale).expect("mounted mode frame")
 }
 
 fn demo() -> Retiring<Fem3dSnapshot> {
@@ -144,7 +144,7 @@ fn current_scale_moves_retained_geometry_after_rebind() {
     let instances: serde_json::Value = serde_json::from_str(&scene.instances_json).expect("instances");
     let x = instances[0]["position"][0].as_f64().expect("first node x");
     let base = retained.nodes.iter().next().expect("first node").x;
-    let amplitude = Fem3dResultsWindowConfig::default().animation.amplitude();
+    let amplitude = semio_s_fem_app_surface::FemResultsAnimation::default().amplitude();
     assert!((x - (base + 40.0 * amplitude)).abs() < 1e-9, "current scale must position the retained first node: {x}");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("fixture projection");
 }

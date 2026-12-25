@@ -55,17 +55,36 @@ export const ENERGY_MODEL_AUTHORED_TOOL_IDS = [
   "select-weather-file",
   "clear-weather-file",
   "export-model",
+  "export-surface-results",
+  "create-entity",
+  "delete-entity",
+  "set-entity-field",
+  "insert-library-item",
+  "worldPointerDown",
+  "worldPointerMove",
+  "worldPointerUp",
+  "gesture-point",
+  "gesture-commit",
+  "gesture-cancel",
+  "set-draw-height",
+  "draw-zone",
+  "add-window",
+  "set-window-ratio",
+  "move-selection",
+  "move-corner",
+  "match-zones",
+  "set-results-view",
+  "keep-results-run",
+  "discard-results-runs",
   "export-results",
-  "import-model",
 ] as const;
 
 /** 📬️ The verbs that publish a semantic mutation into the document store. `setActiveExample`
  * is NOT one of them — a whole-document swap has no mutation representative in this artifact's
  * vocabulary, so it emits a `LoadDocument` effect (the host's `ArtifactStore::reset` route, outside
  * undo history) and declares the `HostOnly` publication lane; `set-simulation-settings` publishes to the config lane. */
-export const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS = ENERGY_MODEL_AUTHORED_TOOL_IDS.filter(
-  (id) => id !== "setActiveExample" && id !== "set-simulation-settings" && id !== "set-result-field" && id !== "setCamera" && id !== "export-model" && id !== "export-results" && id !== "import-model",
-);
+const ENERGY_MODEL_UNPUBLISHED_TOOL_IDS: readonly string[] = ["setActiveExample", "set-simulation-settings", "set-result-field", "setCamera", "export-model", "export-surface-results", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gesture-point", "gesture-commit", "gesture-cancel", "set-draw-height", "set-results-view", "keep-results-run", "discard-results-runs", "export-results"];
+export const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS = ENERGY_MODEL_AUTHORED_TOOL_IDS.filter((id) => !ENERGY_MODEL_UNPUBLISHED_TOOL_IDS.includes(id));
 
 /** 📌️ The two dock panels the editor contributes: the artifact tree and the inspector. Their body
  * keys are what `ArtifactEditor::render_with_request_context` routes on. */

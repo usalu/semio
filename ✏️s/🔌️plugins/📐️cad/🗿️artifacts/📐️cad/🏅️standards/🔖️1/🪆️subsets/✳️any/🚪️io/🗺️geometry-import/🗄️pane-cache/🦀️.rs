@@ -109,6 +109,13 @@ impl CadComposedPane {
         )
     }
 
+    /// 🟰️ Whether `other` holds the same content. A revision names a history, so an undo or a redo names a new one over
+    /// content already composed; keeping that composition keeps every cache derived from it.
+    fn holds(&self, other: &Self) -> bool {
+        let genesis = |pane: &Self| pane.genesis.as_ref().map(Arc::as_ptr);
+        self.fault == other.fault && self.geometry_stamp == other.geometry_stamp && self.brep_revisions == other.brep_revisions && genesis(self) == genesis(other) && self.objects == other.objects
+    }
+
     /// 🗄️ [`Self::compose`] once per child revision.
     pub fn compose_cached(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Arc<Self> {
         let key = PaneKey::of(snapshot, children, pane);
@@ -123,8 +130,10 @@ impl CadComposedPane {
             return composed;
         }
         let previous = PANES.with_borrow(|cache| cache.iter().rev().find(|(held, _)| held.document == key.document && held.pane == key.pane).map(|(_, composed)| composed.clone()));
-        let composed = Arc::new(Self::compose_live(snapshot, children, pane, previous.as_deref()));
+        let composed = Self::compose_live(snapshot, children, pane, previous.as_deref());
         COMPOSED.set(COMPOSED.get() + 1);
+        let held = PANES.with_borrow(|cache| cache.iter().rev().find(|(held, known)| held.document == key.document && held.pane == key.pane && known.holds(&composed)).map(|(_, known)| known.clone()));
+        let composed = held.unwrap_or_else(|| Arc::new(composed));
         PANES.with_borrow_mut(|cache| {
             if cache.len() >= PANE_CACHE_CAPACITY {
                 cache.remove(0);

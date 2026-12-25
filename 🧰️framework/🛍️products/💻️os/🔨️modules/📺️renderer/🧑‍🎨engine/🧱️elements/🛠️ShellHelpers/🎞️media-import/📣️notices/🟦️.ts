@@ -3,6 +3,8 @@
  * 🧱️ Child module of {@link ../🟦️.ts | media-import}.
  */
 
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+
 /** 📣️ One notice about one picked video. */
 export type MediaImportNoticeV1 =
   | { readonly code: "frames-spread"; readonly file: string; readonly kept: number; readonly eligible: number; readonly seconds: number }
@@ -30,11 +32,10 @@ export const MEDIA_IMPORT_NOTICE_LABELS_V1: Readonly<Record<MediaImportNoticeV1[
   },
 };
 
-/** 📣️ The notice in `locale` (`de` or a regional form of it, else English). */
+/** 📣️ The notice in `locale`. */
 export function mediaImportNoticeTextV1(notice: MediaImportNoticeV1, locale: string): string {
-  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
   const values = notice as unknown as Readonly<Record<string, string | number>>;
-  return MEDIA_IMPORT_NOTICE_LABELS_V1[notice.code][language].replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
+  return localizedLabelTextV1(MEDIA_IMPORT_NOTICE_LABELS_V1[notice.code], locale).replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 }
 
 /** 🚨️ How loud a notice is. */

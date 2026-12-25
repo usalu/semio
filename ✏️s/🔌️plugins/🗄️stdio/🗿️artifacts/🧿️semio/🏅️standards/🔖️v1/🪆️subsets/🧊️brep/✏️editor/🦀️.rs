@@ -82,7 +82,7 @@ fn semio_brep_editor_example_snapshot(example_id:&str)->Result<SemioBrepSnapshot
 }
 
 pub fn set_vertex_command() -> CommandDefinition {
-    let mut action = CommandDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), "document", ActionKind::Mutation)
+    let mut action = CommandDefinition::bounded_catalog("set-vertex", LocalizedLabel::native("Move Vertex", "Vertex verschieben"), "document", ActionKind::Mutation).describe(LocalizedLabel::native("Moves one vertex of the boundary representation to the given target point, so the adjoining edges and faces follow it.", "Verschiebt einen Eckpunkt des Begrenzungsflächenmodells an den angegebenen Zielpunkt, wobei angrenzende Kanten und Flächen folgen."))
         .with_args(vec![ActionArgDef::text("vertexId", LocalizedLabel::native("Vertex ID", "Vertex-ID")).required(), ActionArgDef::vector("point", LocalizedLabel::native("Target Point", "Zielpunkt"), 3).required()]);
     action.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
     action

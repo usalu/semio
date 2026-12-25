@@ -64,11 +64,21 @@ it("routes a mounted dynamic guest window to its spawned owner and inventory", (
   const target = resolveDispatchTarget(ports as never);
   expect([target.targetSpawnedId, target.targetSession.pluginId, target.targetSession.instanceId]).toEqual([entry.id, "xlsx", 42]);
   const dispatch = buildDispatchViewState({
-    spawnedIdsRef: ports.spawnedIdsRef, extraWindowInstancesRef: { current: [] }, applyLeftoverInteractionView: () => {}, uiLocale: "en", uiTerminology: "native", identityRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, activeWindowIdRef: ports.activeWindowIdRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, mountedWindowIds: new Set(["workbook-2::grid", hostWindowId]), hostWindowId, targetSpawnedId: target.targetSpawnedId, targetSession: target.targetSession, action, spawnedWindows: workspace.windows,
+    spawnedIdsRef: ports.spawnedIdsRef, extraWindowInstancesRef: { current: [] }, applyLeftoverInteractionView: () => {}, uiLocale: "en", uiTerminology: "native", identityRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, activeWindowIdRef: ports.activeWindowIdRef, mountedWindowIds: new Set(["workbook-2::grid", hostWindowId]), hostWindowId, targetSpawnedId: target.targetSpawnedId, targetSession: target.targetSession, action, spawnedWindows: workspace.windows,
   } as never);
   expect(dispatch.dispatchWindowId).toBe("grid-2");
   expect(dispatch.baseDispatchViewState.windowInstances).toEqual([{ id: "grid", windowKindId: "grid" }, { id: "grid-2", windowKindId: "grid" }]);
   expect(dispatch.dispatchExtraInstances.map(window => window.id)).toEqual(["grid-2"]);
+});
+
+it("sends no tree scroll state with a command", () => {
+  const app = { id: "editor", controllerId: "bim-editor", windowKinds: [{ id: "plan", bodyKey: "plan" }], panelTabs: [] };
+  const targetSession = { pluginId: "bim", instanceId: 1, app, viewState: { activeModeId: "edit", treeViewportRows: 40, treeWindows: [{ bodyKey: "library", nodeKey: "walls", open: true, offset: 0, rows: 12 }] } };
+  const { baseDispatchViewState } = buildDispatchViewState({
+    spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] }, applyLeftoverInteractionView: () => {}, uiLocale: "en", uiTerminology: "native", identityRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, activeWindowIdRef: { current: "plan" }, mountedWindowIds: new Set(["plan"]), hostWindowId: "plan", targetSpawnedId: null, targetSession, action: { controllerId: "bim-editor", action: "armWall" }, spawnedWindows: null,
+  } as never);
+  expect(Object.keys(baseDispatchViewState).filter(key => key.startsWith("tree"))).toEqual([]);
+  expect(baseDispatchViewState).toMatchObject({ activeModeId: "edit", locale: "en", windowInstances: [{ id: "plan", windowKindId: "plan" }] });
 });
 
 

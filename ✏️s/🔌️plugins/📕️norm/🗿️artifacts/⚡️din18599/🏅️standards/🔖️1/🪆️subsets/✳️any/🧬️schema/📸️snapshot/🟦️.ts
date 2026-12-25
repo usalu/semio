@@ -42,7 +42,10 @@ export interface PvMonthlyEvidence {
   meanPeakPowerKw: number;
   performanceFactor: number;
   planeIrradiationKwhM2: number[];
+  operatingMode: PvOperatingMode;
 }
+
+export type PvOperatingMode = "siteUse" | "fullGridExport";
 
 export interface WindPowerClass { upperMps: number | null; netPowerKw: number; }
 export interface WindProductionEvidence { nearBuilding: boolean; hubHeightM: number; heightExponent: number; ratedPowerKw: number; windSpeedAt10mMps: number[]; windSource: string; powerSource: string; powerClasses: WindPowerClass[]; }
@@ -185,4 +188,6 @@ export const parseDin18599Adjacency: NormWireReader<Din18599Adjacency> = normWir
 
 export const parseFanOperatingSchedule: NormWireReader<FanOperatingSchedule> = normWireLiteral("individualOffice2018", "groupOffice2018", "classroomOrKindergarten2018");
 
-export const parsePvMonthlyEvidence: NormWireReader<PvMonthlyEvidence> = normWireObject<PvMonthlyEvidence>({ meanPeakPowerKw: normWireRequired(normWireNumber), performanceFactor: normWireRequired(normWireNumber), planeIrradiationKwhM2: normWireRequired(normWireArray(normWireNumber, 12, 12)) });
+export const parsePvOperatingMode: NormWireReader<PvOperatingMode> = normWireLiteral("siteUse", "fullGridExport");
+
+export const parsePvMonthlyEvidence: NormWireReader<PvMonthlyEvidence> = normWireObject<PvMonthlyEvidence>({ meanPeakPowerKw: normWireRequired(normWireNumber), performanceFactor: normWireRequired(normWireNumber), planeIrradiationKwhM2: normWireRequired(normWireArray(normWireNumber, 12, 12)), operatingMode: normWireRequired(normWireRef(() => parsePvOperatingMode)) });

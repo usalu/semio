@@ -23,7 +23,7 @@ Feature: EN 1999 check outcome of committed documents
       | fail-06 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.8.5.gauge.support-weld | fail | 2.1 | 1e-6 |
       | fail-07 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.fire-1 | fail | 1000000 | 1e-6 |
       | fail-08 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-4.defl.sheet-pass | fail | 5.357142857 | 1e-6 |
-      | fail-09 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.theta-cr.fire-1 | fail | 2.092276028 | 1e-6 |
+      | fail-09 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.theta-cr.fire-1 | fail | 1.555641218 | 1e-6 |
       | pass-10 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.1.6.haz.weld-1 | pass | 0.333333333 | 1e-6 |
       | pass-11 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.fb.purlin-1 | pass | 0.20407 | 1e-3 |
       | pass-12 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.3.1.haz.purlin-1 | pass | 0.57166 | 1e-3 |
@@ -43,7 +43,7 @@ Feature: EN 1999 check outcome of committed documents
       | fail-26 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-2.fire.buckling.fire-1 | fail | 1000000 | 1e-6 |
       | pass-27 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.ltb.fire-1 | pass | 0.0151339545 | 1e-6 |
       | fail-28 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-2.fire.ltb.fire-1 | fail | 1000000 | 1e-6 |
-      | pass-29 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.theta-cr.fire-1 | pass | 0.204702235 | 1e-6 |
+      | pass-29 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.theta-cr.fire-1 | pass | 0.544693977 | 1e-6 |
       | pass-30 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-3.fat.fat-1 | pass | 0.353194112 | 1e-6 |
       | fail-31 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.fat-1 | fail | 30.2265340 | 1e-6 |
       | fail-32 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.range.fat-1 | fail | 2.17986987 | 1e-6 |

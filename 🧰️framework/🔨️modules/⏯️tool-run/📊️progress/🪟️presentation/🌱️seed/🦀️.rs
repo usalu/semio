@@ -20,7 +20,7 @@ impl ToolRunPresentationSeed{
   let state=&mut*self.state;match state.phase{
    0=>{let Some((tool_id,mut receipt))=semio_framework_tool_run_entities::publish_sealed(effect,||state.input.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"presentation seed lost its tool id input")))?else{return Ok(Default::default())};receipt.copied_bytes=quote.copy_bytes;state.tool_id=Some(tool_id);state.phase=1;Ok(receipt)},
    1=>{let(provenance,receipt)=ToolRunEntityProvenance::admit_empty(effect)?;state.provenance=Some(provenance);state.phase=2;Ok(receipt)},
-   2=>{let body=ToolRunPresentationBody{tool_id:state.tool_id.take().unwrap(),progress:ToolRunProgress{identity:state.identity,sequence:0,state:state.state,stage:0,completed:0,total:None,counters:Vec::new(),units_per_second:0.0,conflicts:0,steps:ToolRunStepRing::default()},provenance:state.provenance.take().unwrap(),payload:None};match ToolRunPresentation::admit(body,effect){Ok((output,receipt))=>{state.output=Some(output);state.phase=3;Ok(receipt)},Err((error,body))=>{state.tool_id=Some(body.tool_id);state.provenance=Some(body.provenance);Err(error)}}},
+   2=>{let body=ToolRunPresentationBody{tool_id:state.tool_id.take().unwrap(),progress:ToolRunProgress{identity:state.identity,sequence:0,state:state.state,stage:0,completed:0,total:None,counters:Vec::new(),units_per_second:0.0,conflicts:0,steps:ToolRunStepRing::default()},provenance:state.provenance.take().unwrap(),payload:None,assembling:None};match ToolRunPresentation::admit(body,effect){Ok((output,receipt))=>{state.output=Some(output);state.phase=3;Ok(receipt)},Err((error,body))=>{state.tool_id=Some(body.tool_id);state.provenance=Some(body.provenance);Err(error)}}},
    _=>unreachable!(),
   }
  }

@@ -487,6 +487,106 @@
             },
             "widget": "toggle"
           }
+        },
+        "springTx": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Tx",
+              "de": "Feder Tx"
+            }
+          }
+        },
+        "springTy": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Ty",
+              "de": "Feder Ty"
+            }
+          }
+        },
+        "springTz": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Tz",
+              "de": "Feder Tz"
+            }
+          }
+        },
+        "springRx": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Rx",
+              "de": "Feder Rx"
+            }
+          }
+        },
+        "springRy": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Ry",
+              "de": "Feder Ry"
+            }
+          }
+        },
+        "springRz": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Spring Rz",
+              "de": "Feder Rz"
+            }
+          }
+        },
+        "faceSolidId": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "reference",
+            "role": "target",
+            "label": {
+              "en": "Solid",
+              "de": "Volumenkörper"
+            },
+            "ref": {
+              "kind": "solid",
+              "domain": "fem3d",
+              "granularity": "solid"
+            }
+          }
+        },
+        "faceIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "widget": "number",
+            "role": "value",
+            "label": {
+              "en": "Face",
+              "de": "Fläche"
+            }
+          }
         }
       },
       "x-semio-ui": {

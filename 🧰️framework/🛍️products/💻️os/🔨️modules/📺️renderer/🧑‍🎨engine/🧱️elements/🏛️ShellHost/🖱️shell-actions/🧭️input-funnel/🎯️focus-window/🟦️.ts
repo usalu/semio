@@ -2,9 +2,9 @@
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}; the planning is the pure {@link ../../../🎯️focus-window/🟦️.ts | focus-window} module the language-agnostic fixture drives. */
 import { type LocalizedLabel, type ShellLocale, windowLayoutWindowIdsV1 } from "@semio-tech/framework";
-import { type WindowLayoutNode, dropWindow } from "@semio-tech/ui-layout";
+import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
-import { focusWindowArgsV1, focusWindowBodyV1, focusWindowNoticeV1, planFocusWindowV1, windowKindIdsOfLayoutV1, type FocusWindowDeviceV1 } from "../../../🎯️focus-window/🟦️.ts";
+import { focusWindowArgsV1, focusWindowBodyV1, focusWindowNoticeV1, openedWindowLayoutV1, planFocusWindowV1, windowKindIdsOfLayoutV1, type FocusWindowDeviceV1 } from "../../../🎯️focus-window/🟦️.ts";
 import { spawnedGuestLayoutToShellV1, spawnedWindowInstanceIdV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { withLocalizedWindowKindLabels } from "../../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
@@ -46,7 +46,7 @@ export function applyFocusWindowV1({ core, session, spawnedId, windowKindId: req
     const notice = focusWindowNoticeV1(plan, nameOf, locale);
     core.showTransientNoticeRef.current(notice.text, notice.severity, notice.code);
     if (plan.outcome === "refused") return { outcome: "refused", reason: "not-applied", detail: `window kind ${plan.windowKindId} is unavailable`, notified: true };
-    const guestLayout = plan.outcome === "opened" ? dropWindow(workspace.layout, { kind: "window", windowKindId: plan.windowId }, { kind: "rootSplit", side: "right" }) : workspace.layout;
+    const guestLayout = plan.outcome === "opened" ? openedWindowLayoutV1(workspace.layout, { kind: "window", windowKindId: plan.windowId }, app.defaultLayout) : workspace.layout;
     const shellLayout = spawnedGuestLayoutToShellV1(entry.id, guestLayout, app.windowKinds);
     if (!shellLayout) return { outcome: "refused", reason: "view-state-unresolved", detail: "invalid spawned window layout", notified: false };
     core.spawnedWorkspacesRef.current.replace(entry, workspace.generation, guestLayout, plan.windowId, workspace.nextWindowOrdinal);
@@ -56,7 +56,8 @@ export function applyFocusWindowV1({ core, session, spawnedId, windowKindId: req
     void focusWindowBodyV1(shellWindowId);
     return { outcome: plan.outcome, windowId: shellWindowId, guestWindowId: plan.windowId, windowKindId: plan.windowKindId };
   }
-  const base: WindowLayoutNode = state.layout.shellLayout ?? resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), state.windowUi.appLabelsOverlay, terminology, core.uiLocaleRef.current).modeLayout;
+  const declaredLayout = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), state.windowUi.appLabelsOverlay, terminology, core.uiLocaleRef.current).modeLayout;
+  const base: WindowLayoutNode = state.layout.shellLayout ?? declaredLayout;
   const extraInstances = core.extraWindowInstancesRef.current;
   const declaredKindIds = session.app.windowKinds.map((kind) => kind.id);
   const mounted = [...windowLayoutWindowIdsV1(base)].map((windowId) => ({ windowId, windowKindId: extraInstances.find((instance) => instance.id === windowId)?.windowKindId ?? windowId }));
@@ -69,7 +70,7 @@ export function applyFocusWindowV1({ core, session, spawnedId, windowKindId: req
   const notice = focusWindowNoticeV1(plan, nameOf, locale);
   core.showTransientNoticeRef.current(notice.text, notice.severity, notice.code);
   if (plan.outcome === "refused") return { outcome: "refused", reason: "not-applied", detail: `window kind ${plan.windowKindId} ${plan.reason === "undeclared" ? "is not declared by the app" : `is not part of the ${plan.device} layout`}`, notified: true };
-  if (plan.outcome === "opened") core.dispatch({ type: "SET_SHELL_LAYOUT", value: (current) => windowLayoutWindowIdsV1(current ?? base).has(plan.windowId) ? current : dropWindow(current ?? base, { kind: "window", windowKindId: extraInstances.find((instance) => instance.id === plan.windowId)?.windowKindId ?? plan.windowId, ...(extraInstances.some((instance) => instance.id === plan.windowId) ? { instanceId: plan.windowId } : {}) }, { kind: "rootSplit", side: "right" }) });
+  if (plan.outcome === "opened") core.dispatch({ type: "SET_SHELL_LAYOUT", value: (current) => windowLayoutWindowIdsV1(current ?? base).has(plan.windowId) ? current : openedWindowLayoutV1(current ?? base, { kind: "window", windowKindId: extraInstances.find((instance) => instance.id === plan.windowId)?.windowKindId ?? plan.windowId, ...(extraInstances.some((instance) => instance.id === plan.windowId) ? { instanceId: plan.windowId } : {}) }, declaredLayout) });
   core.dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: plan.windowId });
   void focusWindowBodyV1(plan.windowId);
   return { outcome: plan.outcome, windowId: plan.windowId, guestWindowId: plan.windowId, windowKindId: plan.windowKindId };

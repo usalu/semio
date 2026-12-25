@@ -22,6 +22,12 @@ message RemodelingSnapshot {
   repeated GroundControlPoint gcps = 8;
   // @state artifact
   ReconstructionResults results = 9;
+  // @state artifact
+  repeated FramePrior frame_priors = 10;
+  // @state artifact
+  Placement placement = 11;
+  // @state artifact; reconstruction coordinates (before placement), absent for the whole scene
+  optional RegionBox region = 12;
 }
 
 message ArtifactDialect {
@@ -334,3 +340,63 @@ message Float32Inline { repeated fixed32 sample_bits = 1; }
 message Float32Content { string content_id = 1; uint64 chunk_count = 2; }
 message Float32Buffer { oneof storage { Float32Inline inline = 1; Float32Content content = 2; } }
 message ByteBuffer { bytes values = 1; }
+
+message CameraPose {
+  repeated double position = 1;
+  repeated double rotation_wxyz = 2;
+  bool position_fixed = 3;
+  bool rotation_fixed = 4;
+  optional double position_sigma_m = 5;
+  optional double rotation_sigma_deg = 6;
+}
+
+message GeoFix {
+  double latitude_deg = 1;
+  double longitude_deg = 2;
+  optional double altitude_m = 3;
+  optional double horizontal_sigma_m = 4;
+  optional double vertical_sigma_m = 5;
+  optional double yaw_deg = 6;
+  optional double pitch_deg = 7;
+  optional double roll_deg = 8;
+}
+
+message DepthReference {
+  string asset_id = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  double metres_per_unit = 4;
+  optional string confidence_asset_id = 5;
+}
+
+message MaskReference {
+  string asset_id = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+}
+
+message FramePrior {
+  string asset_id = 1;
+  string file_name = 2;
+  optional double captured_at_ms = 3;
+  optional CameraPose pose = 4;
+  optional GeoFix geo = 5;
+  optional DepthReference depth = 6;
+  optional MaskReference mask = 7;
+}
+
+message Placement {
+  double scale = 1;
+  repeated double rotation_wxyz = 2;
+  repeated double translation = 3;
+}
+
+// Center, rotation and half_extents are in reconstruction coordinates, before the placement; changing the placement leaves them unchanged,
+// so the box moves with the model. World corner = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+// Mittelpunkt, Drehung und halbe Kantenlängen stehen in Rekonstruktionskoordinaten, vor der Platzierung; eine geänderte Platzierung lässt sie unverändert,
+// der Quader bewegt sich also mit dem Modell. Ecke in Weltkoordinaten = scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation.
+message RegionBox {
+  repeated double center = 1;
+  repeated double rotation_wxyz = 2;
+  repeated double half_extents = 3;
+}

@@ -4,6 +4,15 @@ use super::*;
 
 //#region Spaces
 impl SpaceDirectory for PostgresDirectory {
+    async fn bind_space_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<()> {
+        sqlx_core::query::query("INSERT INTO hub_space_payload (space_id, hash) VALUES ($1, $2) ON CONFLICT (space_id, hash) DO NOTHING").bind(space_id).bind(hash).execute(&self.pool).await.map(|_| ()).map_err(backend)
+    }
+
+    async fn space_holds_payload(&self, space_id: &str, hash: &str) -> DirectoryResult<bool> {
+        let held: Option<(i32,)> = sqlx_core::query_as::query_as("SELECT 1 FROM hub_space_payload WHERE space_id = $1 AND hash = $2").bind(space_id).bind(hash).fetch_optional(&self.pool).await.map_err(backend)?;
+        Ok(held.is_some())
+    }
+
     async fn get_space(&self, space_id: &str) -> DirectoryResult<Option<SpaceRecord>> {
         let row: Option<(String, String, String, i64, String, String)> =
             sqlx_core::query_as::query_as("SELECT id, name, owner_user_id, created_at, kind, visibility FROM hub_space WHERE id = $1").bind(space_id).fetch_optional(&self.pool).await.map_err(backend)?;

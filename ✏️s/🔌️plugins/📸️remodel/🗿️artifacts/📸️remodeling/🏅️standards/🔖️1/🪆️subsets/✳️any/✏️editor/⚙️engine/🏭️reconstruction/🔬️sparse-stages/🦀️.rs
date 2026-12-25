@@ -387,6 +387,29 @@ pub fn append_luma_slice(source: &remodeling_image::ImageRgba8, destination: &mu
     end == pixels
 }
 
+/// 🔭️ The lens of every frame the adjustment may refine, named by the first stream taken through it. Streams share one
+/// when their calibrated rasters are each other turned by 90° at the same focal length: one camera held both ways.
+fn lens_streams(frames: &[AcceptedFrame]) -> Vec<Option<u32>> {
+    let mut seen: Vec<(u32, [u32; 2], Option<f64>, u32)> = Vec::new();
+    frames
+        .iter()
+        .map(|frame| {
+            let stream = frame.capture.refinable_stream()?;
+            if let Some(&(.., lens)) = seen.iter().find(|entry| entry.0 == stream) {
+                return Some(lens);
+            }
+            let extent = [frame.image.width, frame.image.height];
+            let focal = frame.capture.intrinsics.map(|intrinsics| intrinsics.fx);
+            let turned = seen.iter().find(|&&(_, other, stated, _)| {
+                extent[0] != extent[1] && other == [extent[1], extent[0]] && focal.zip(stated).is_some_and(|(focal, stated)| (focal - stated).abs() <= remodeling_image::SAME_LENS_TOLERANCE * stated)
+            });
+            let lens = turned.map_or(stream, |&(.., lens)| lens);
+            seen.push((stream, extent, focal, lens));
+            Some(lens)
+        })
+        .collect()
+}
+
 fn frame_intrinsics(frame: &AcceptedFrame, params: &EngineParams) -> remodeling_camera::Intrinsics {
     frame.capture.intrinsics.unwrap_or_else(|| default_intrinsics(frame.image.width, frame.image.height, params.assumed_focal_ratio, params.distortion))
 }
@@ -811,7 +834,7 @@ impl ReconstructionEngine {
             let mut config = self.params.sfm.clone();
             config.ransac_threshold_px *= keypoint_scale(keypoints.iter().flatten().map(|keypoint| keypoint.octave));
             let mut sfm = semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::IncrementalSfm::new(intrinsics, tracks, keypoints, config);
-            sfm.refine_intrinsics(self.frames.iter().map(|frame| frame.capture.refinable_stream()).collect());
+            sfm.refine_intrinsics(lens_streams(&self.frames));
             if self.recorded.is_some() {
                 sfm.observe_points();
             }
@@ -989,12 +1012,22 @@ impl ReconstructionEngine {
         if !preparation.advance(LENS_ITEMS_PER_STEP) {
             return true;
         }
+        let lenses = lens_streams(&self.frames);
         self.lens_estimates = Some(preparation
             .estimates()
             .into_iter()
-            .map(|estimate| {
-                let frame = &self.frames[estimate.frame];
-                StreamLens { stream: frame.capture.stream, extent: [frame.image.width, frame.image.height], estimate }
+            .flat_map(|estimate| {
+                let mut taken: Vec<(u32, usize)> = Vec::new();
+                for (slot, frame) in self.frames.iter().enumerate() {
+                    if lenses[slot] == lenses[estimate.frame] && !taken.iter().any(|&(stream, _)| stream == frame.capture.stream) {
+                        taken.push((frame.capture.stream, slot));
+                    }
+                }
+                taken.into_iter().map(|(stream, slot)| {
+                    let raster = &self.frames[slot].image;
+                    let estimate = semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::LensEstimate { frame: slot, intrinsics: sfm.frame_calibration(slot), ..estimate.clone() };
+                    StreamLens { stream, extent: [raster.width, raster.height], estimate }
+                }).collect::<Vec<_>>()
             })
             .collect());
         self.lens_preparation = None;

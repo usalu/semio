@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-s-fem-analyses",
+ "family": "tests",
+ "workspace": "✏️s/Cargo.toml",
+ "status": "broken",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "origin": "g1-server",
+ "atMs": 1798113799543,
+ "digest": "8987bf6ba120409f",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_s_fem_analyses",
+  "message": "cannot find type `Tri6Lst` in this scope",
+  "file": "🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/🔺️quadratic-triangle/🦀️.rs",
+  "line": 20
+ }
+}

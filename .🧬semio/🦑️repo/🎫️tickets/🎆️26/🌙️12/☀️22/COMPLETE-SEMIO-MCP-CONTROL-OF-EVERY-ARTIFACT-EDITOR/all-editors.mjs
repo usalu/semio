@@ -6,16 +6,29 @@
 import {readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {isDeepStrictEqual, parseArgs} from 'node:util'
-import {ResourceUpdatedNotificationSchema} from '@modelcontextprotocol/sdk/types.js'
+import {ResourceUpdatedNotificationSchema} from './mcp-stdio.mjs'
+import {publishedSchema} from './published-schema.mjs'
 import {openSemio, repoRoot} from './mcp-client.mjs'
 
-const {values: options, positionals: filter} = parseArgs({allowPositionals: true, options: {gateway: {type: 'string'}, catalog: {type: 'string'}, timeout: {type: 'string', default: '120'}, rerun: {type: 'boolean'}, failed: {type: 'boolean'}, attempts: {type: 'string', default: '12'}, 'dry-run': {type: 'string'}, models: {type: 'string'}, only: {type: 'string'}}})
+const {values: options, positionals: filter} = parseArgs({allowPositionals: true, options: {gateway: {type: 'string'}, catalog: {type: 'string'}, timeout: {type: 'string', default: '120'}, rerun: {type: 'boolean'}, resume: {type: 'boolean'}, out: {type: 'string'}, failed: {type: 'boolean'}, attempts: {type: 'string', default: '12'}, 'dry-run': {type: 'string'}, models: {type: 'string'}, only: {type: 'string'}}})
 if (options.models) process.env.SEMIO_MCP_COMPONENT_MODELS = readFileSync(options.models, 'utf8')
 const callMs = Number(options.timeout) * 1000
-const out = join(import.meta.dirname, '🗑️generated', 'G', options['dry-run'] ? 'live-dry' : options.only ? 'live-only' : 'live')
+const out = join(import.meta.dirname, '🗑️generated', 'G', options.out ?? (options['dry-run'] ? 'live-dry' : options.only ? 'live-only' : 'live'))
 const roster = JSON.parse(readFileSync(join(import.meta.dirname, 'editor-roster.json'), 'utf8'))
+// seconds a person or agent waits at most (proposal of final-live-test.md); the first open of a plugin includes its codec start
+const timeLimits = {artifact_create: 10, artifact_open: 10, artifact_state: 2, artifact_snapshot: 2, history_get: 10, view_get: 2, capabilities_search: 2, capabilities_describe: 2, action_prepare: 3, action_invoke: 3, history_apply: 5, artifact_export: 10, artifact_validate: 5}
+const seeds = JSON.parse(readFileSync(join(import.meta.dirname, 'seeds.json'), 'utf8'))
+/** 🧺️ The first list of a document's JSON, breadth first, as its JSON pointer and its items. */
+const firstList = document => {
+  const queue = [['', document]]
+  while (queue.length) {
+    const [path, value] = queue.shift()
+    if (Array.isArray(value)) return {path, items: value}
+    if (value && typeof value === 'object') queue.push(...Object.entries(value).map(([key, child]) => [`${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`, child]))
+  }
+}
 const facetNames = ['document', 'config', 'windowConfigs', 'interaction', 'children', 'conflicts', 'presence']
-const checkNames = ['unknown-id', 'clipboard', 'history-edit', 'tool-runs', 'durability', 'durability-end', 'create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'typed']
+const checkNames = ['unknown-id', 'clipboard', 'history-edit', 'tool-runs', 'durability', 'durability-end', 'create', 'open', 'snapshot', 'document-json', 'document-dsl', 'schema', 'config', 'windowConfigs', 'children', 'conflicts', 'draft', 'windows', 'selection', 'camera', 'subscription', 'ui-state', 'ui-command', 'ui-surface', 'context', 'conversation', 'job', 'capabilities', 'action', 'action-cancel', 'transaction', 'undo-token', 'history-get', 'undo', 'redo', 'checkpoint', 'alternative', 'checkout', 'history-filter', 'revert', 'restore', 'conflict-resolve', 'inferences', 'inference-job', 'export', 'import', 'validate', 'reopen', 'actions', 'seed', 'refusal', 'approval', 'stable-revision', 'time-limits', 'valid-arguments', 'every-window', 'typed']
 const schemaPath = join(repoRoot, '🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json')
 const historyActions = /^(undo|redo|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit|exportArtifactDocument|importArtifactDocument|recordTutorial)/
 const reservedActions = /^(undo|redo|copy|cut|paste|commitCheckpoint|createAlternative|switchAlternative|checkoutCheckpoint|revertToCommand|historyEdit\w*)$/
@@ -29,25 +42,29 @@ const humanNeeded = message => Object.assign(new Error(message), {approval: true
 const only = options.only ? new Set(['create', 'open', 'action', ...options.only.split(',')]) : undefined
 const spatial = ['world-3d', 'canvas-2d', 'board-2d', 'node-graph', 'paint-2d', 'ink-canvas', 'tiled-map']
 
-const clip = (value, size = 600) => { const text = typeof value === 'string' ? value : JSON.stringify(value) ?? ''; return text.length > size ? `${text.slice(0, size)}…` : text }
+const clip = (value, size = 4000) => { const text = typeof value === 'string' ? value : JSON.stringify(value) ?? ''; return text.length > size ? `${text.slice(0, size)}…` : text }
 const audience = item => item.semantics?.audience ?? (item.kind === 'interaction' ? 'input' : item.kind === 'view' && !item.inPalette ? 'chrome' : 'agent')
 const write = (path, text) => { writeFileSync(`${path}.next`, text); renameSync(`${path}.next`, path) }
 
 class CallFailure extends Error {
-  constructor(tool, code, detail) { super(`${tool}: ${code} ${clip(detail)}`); this.code = code }
+  constructor(tool, code, detail) { super(`${tool}: ${code} ${detail?.message ? `${clip(detail.message)} ` : ''}${clip(detail, 600)}`); this.code = code }
 }
 
 /** 📇️ Every agent-visible action and command of the editor apps of one artifact kind, with what decides whether it may be invoked. */
 function agentActions(row) {
-  const apps = JSON.parse(readFileSync(join(repoRoot, row.descriptor), 'utf8')).manifest.apps.filter(app => app.role === 'editor' && app.dialect.artifactKind === row.artifactKind)
+  // the actions a run can reach are those of the built component: the source descriptor may already declare newer ones
+  const built = options.models ? JSON.parse(readFileSync(options.models, 'utf8')).models.find(model => model.pluginId === row.owningPlugin) : undefined
+  const manifest = JSON.parse(readFileSync(built ? join(built.root, '🔣️.json') : join(repoRoot, row.descriptor), 'utf8')).manifest
+  const apps = manifest.apps.filter(app => app.role === 'editor' && app.dialect.artifactKind === row.artifactKind)
   const actions = apps.flatMap(app => [[app.commands ?? [], 'cmd.'], [app.actions ?? [], '']].flatMap(([list, infix]) => list.filter(item => audience(item) === 'agent').map(item => ({
     app: app.id,
     id: item.id,
     kind: item.kind,
     capabilityId: `${row.owningPlugin}.${app.id}.${infix}${item.id}`,
+    destructive: Boolean(item.semantics?.effects?.destructive || item.semantics?.effects?.external),
     safe: ['mutation', 'view', 'interaction'].includes(item.kind) && !item.semantics?.effects?.destructive && !item.semantics?.effects?.external && !historyActions.test(item.id),
   }))))
-  return {apps, actions}
+  return {apps, actions, examples: manifest.examples ?? []}
 }
 
 function synthesize(schema) {
@@ -73,15 +90,14 @@ const pascal = tool => tool.split('_').map(word => word[0].toUpperCase() + word.
 
 /** 🧾️ Validators of the published tool output schemas: an answer that does not fit its schema is an untyped answer. */
 async function outputShapes() {
-  const {default: Ajv} = await import('ajv')
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
-  const ajv = new Ajv({strict: false, validateFormats: false}).addSchema(schema)
-  const compiled = new Map()
+  const {validator, check} = await publishedSchema(schema)
+  if (!validator) return undefined
   return (tool, answer) => {
     const name = `${pascal(tool)}Output`
     if (!schema.$defs[name]) return undefined
-    if (!compiled.has(name)) compiled.set(name, ajv.compile({$ref: `${schema.$id}#/$defs/${name}`}))
-    return compiled.get(name)(answer) ? undefined : clip(ajv.errorsText(compiled.get(name).errors), 300)
+    const errors = check(name, answer)
+    return errors === undefined ? undefined : clip(errors, 300)
   }
 }
 
@@ -102,9 +118,26 @@ function liveServer(folder, logPath, artifactId, shapes) {
       if (typeof answer.structuredContent?.code !== 'string') untyped[tool] = `error answer without a code: ${clip(answer.content, 200)}`
       throw new CallFailure(tool, answer.structuredContent?.code ?? 'UNTYPED', answer.structuredContent ?? answer.content)
     }
-    const violation = shapes(tool, answer.structuredContent)
+    // a deferred answer is declared by the served tool, not by the result schema: its job's result is judged when it ends
+    const violation = !shapes || answer.structuredContent?.jobHandle && answer.structuredContent.status === 'RUNNING' ? undefined : shapes(tool, answer.structuredContent)
     if (violation) untyped[tool] = violation
     return answer.structuredContent ?? {}
+  }
+  // a call that needs longer than the server's wait answers with a job; only the job's end is the call's answer
+  const settled = async (tool, answer) => {
+    if (!answer?.jobHandle || !['QUEUED', 'RUNNING', 'PENDING'].includes(answer.status) || /^(job_|inference_)/.test(tool)) return answer
+    const deadline = Date.now() + Math.max(callMs, 1200000)
+    let job = answer
+    while (['QUEUED', 'RUNNING', 'PENDING'].includes(job.status)) {
+      if (Date.now() > deadline) throw new CallFailure(tool, 'TIMEOUT', `job still ${job.status}`)
+      await new Promise(done => setTimeout(done, 1000))
+      job = await raw('job_get', {jobHandle: answer.jobHandle})
+    }
+    if (job.status !== 'SUCCEEDED') throw new CallFailure(tool, job.error?.code ?? job.status, job.error ?? job)
+    const result = job.result?.structuredContent ?? job.result ?? job
+    const violation = job.result?.structuredContent && shapes(tool, result)
+    if (violation) untyped[tool] = violation
+    return result
   }
   const updated = []
   const timings = []
@@ -139,7 +172,7 @@ function liveServer(folder, logPath, artifactId, shapes) {
       }
       if (!semio.tools.has(tool)) throw new CallFailure(tool, 'TOOL_MISSING', 'not published by the server')
       try {
-        const answer = await raw(tool, args)
+        const answer = await settled(tool, await raw(tool, args))
         if (tool === 'artifact_create') created = true
         timed()
         return answer
@@ -152,10 +185,8 @@ function liveServer(folder, logPath, artifactId, shapes) {
 
 /** 🧪️ A stand-in server that checks every call against the published tool input schemas and answers the smallest shape the run reads. */
 async function dryServer(schemaPath) {
-  const {default: Ajv} = await import('ajv')
   const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
-  const ajv = new Ajv({strict: false, validateFormats: false}).addSchema(schema)
-  const validators = new Map()
+  const {validator, check} = await publishedSchema(schema)
   const violations = new Map()
   let revision = 0
   const viewOnly = ['setActiveExample', 'setSelectedCheckId', 'clearPreview']
@@ -173,7 +204,7 @@ async function dryServer(schemaPath) {
     inference_run: () => ({status: 'SUCCEEDED'}),
     artifact_snapshot: () => ({contentStamp: {contentSha256: String(revision)}}),
     artifact_state: () => ({untrusted: {content: {facets: {...available, document: {available: true, value: {json: {revision}}}}}}, nextCursor: null}),
-    history_get: () => ({untrusted: {content: {entries: [{editId: 'edit-1', applied: false, entrySeq: 1}], checkpoints: [], alternatives: []}}, nextCursor: null, canUndo: true}),
+    history_get: () => ({revision: {artifactId: 'dry', headEditId: 'edit-1', cursor: String(revision)}, untrusted: {content: {entries: [{editId: 'edit-1', applied: false, entrySeq: 1}], checkpoints: [], alternatives: []}}, nextCursor: null, canUndo: true}),
     history_apply: ({verb}) => { revision += verb === 'undo' ? -1 : 1; return {changed: true, head: {}} },
     ui_state: () => ({shell: 'headless', revision: 1, untrusted: {content: {}}}),
     view_get: () => ({untrusted: {content: {selection: {status: 'available', value: {}}}}, verbs: {items: viewOnly.map(verbId => ({verbId, inputSchema: {type: 'object'}})), total: viewOnly.length, nextCursor: null}}),
@@ -190,6 +221,7 @@ async function dryServer(schemaPath) {
   }
   return {
     violations,
+    validator,
     untyped: {},
     timings: [],
     updates: async (uri, change) => { await change(); return true },
@@ -200,9 +232,8 @@ async function dryServer(schemaPath) {
       const name = `${sharedInputs[tool] ?? pascal(tool)}Input`
       if (!schema.$defs[name]) violations.set(tool, `no schema ${name}`)
       else {
-        if (!validators.has(name)) validators.set(name, ajv.compile({$ref: `${schema.$id}#/$defs/${name}`}))
-        const validate = validators.get(name)
-        if (!validate(args)) violations.set(`${tool} ${ajv.errorsText(validate.errors)}`, clip(args, 300))
+        const errors = validator && check(name, args)
+        if (errors) violations.set(`${tool} ${errors}`, clip(args, 300))
       }
       return answers[tool](args)
     },
@@ -421,14 +452,14 @@ async function historyContent(server, artifactRef) {
 const idOf = (item, key) => item?.[key] ?? item?.id
 
 async function journey(server, row, record, save) {
-  const {apps, actions} = agentActions(row)
+  const {apps, actions, examples} = agentActions(row)
   const id = record.artifactId
   const check = async (name, body) => {
     if (only && !only.has(name)) return false
     if (record.checks[name]) return record.checks[name].status === 'pass'
     const first = server.timings.length, started = performance.now()
     try { record.checks[name] = {status: 'pass', detail: clip(await body() ?? '', 300)} }
-    catch (error) { record.checks[name] = {status: error.notApplicable ? 'n/a' : error.approval || error.code === 'APPROVAL_REQUIRED' ? 'approval' : error.budget || overBudget(error.message) ? 'budget' : 'fail', detail: clip(error.message, 2000)} }
+    catch (error) { record.checks[name] = {status: error.notRun ? 'not-run' : error.notApplicable ? 'n/a' : error.approval || error.code === 'APPROVAL_REQUIRED' ? 'approval' : error.budget || overBudget(error.message) ? 'budget' : 'fail', detail: clip(error.message, 2000)} }
     Object.assign(record.checks[name], {seconds: Math.round(performance.now() - started) / 1000, calls: server.timings.slice(first)})
     save()
     console.log(`  ${name}: ${record.checks[name].status}${record.checks[name].status === 'pass' ? '' : ` ${clip(record.checks[name].detail, 200)}`}`)
@@ -472,10 +503,16 @@ async function journey(server, row, record, save) {
     return counts
   })
 
+  // an editor without setActiveExample gets the repository's example of its kind as the document it is created with
+  const sample = actions.some(action => action.id === 'setActiveExample') ? undefined : examples.find(example => example.artifactJson?.split('\n')[0].includes(`.${row.artifactKind.split('.').pop()}.dsl`))
   const created = await check('create', async () => {
     const declared = apps.flatMap(app => app.artifactKinds ?? []).filter(kind => kind.id === row.artifactKind)
     const errors = []
     for (const kind of new Set([apps[0]?.id, row.artifactKind, ...declared.flatMap(kind => [kind.schema, kind.sourceFormat])].filter(Boolean))) {
+      if (sample) {
+        try { await server.call('artifact_create', {artifactId: id, kind, initial: sample.artifactJson}); record.kindUsed = kind; record.sample = sample.id; return `${kind} with example ${sample.id}` }
+        catch (error) { record.sampleRefused = `${sample.id}: ${clip(error.message, 200)}` }
+      }
       try { await server.call('artifact_create', {artifactId: id, kind}); record.kindUsed = kind; return kind }
       catch (error) {
         errors.push(`${kind}: ${clip(error.message, 250)}`)
@@ -491,6 +528,50 @@ async function journey(server, row, record, save) {
     return
   }
 
+  // without an example the kind's own actions build a small document: those named in seeds.json, else one more entry in the first list of the document's own JSON
+  const build = async () => {
+    const run = async (name, input) => {
+      const action = actions.find(candidate => candidate.id === name)
+      if (!action) return `${name}: not declared`
+      const {preparedHandle} = await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input})
+      const {status} = await server.call('action_invoke', {preparedActionHandle: preparedHandle})
+      return status === 'SUCCEEDED' ? undefined : `${name}: ${status}`
+    }
+    let steps = seeds[row.artifactKind]
+    if (!steps) {
+      const found = firstList((await state(server, id)).document?.value?.json)
+      if (!found || !actions.some(action => action.id === 'insertSnapshotValue')) skip('no example, no constructive action of seeds.json and no list in the document to extend')
+      steps = [['insertSnapshotValue', {path: `${found.path}/-`, value: found.items[0] ?? 'harness'}]]
+    }
+    const before = await stamp(server, id)
+    const failed = []
+    for (const [name, input] of steps) {
+      const problem = await run(name, input).catch(error => `${name}: ${clip(error.message, 200)}`)
+      if (problem) failed.push(problem)
+    }
+    if (failed.length) throw new Error(failed.join(' ; '))
+    if (await stamp(server, id) === before) throw new Error(`${steps.map(([name]) => name).join(', ')} succeeded and left the document as it was`)
+    return `built by ${steps.map(([name]) => name).join(', ')}`
+  }
+  // the sample content of the run is the repository's own: the plugin's examples, loaded by the editor's own action
+  await check('seed', async () => {
+    const loader = actions.find(action => action.id === 'setActiveExample')
+    if (record.sample) return `example ${record.sample} at create`
+    if (record.sampleRefused) throw new Error(`the example was refused at create: ${record.sampleRefused}`)
+    if (!loader || !examples.length) return build()
+    const {inputSchema} = await server.call('capabilities_describe', {capabilityId: loader.capabilityId})
+    const failed = []
+    for (const example of examples.slice(0, 4)) {
+      const input = inputFor(inputSchema) ?? {}
+      for (const key of Object.keys(inputSchema?.properties ?? {})) if (/example|^id$/i.test(key)) input[key] = example.id
+      try {
+        const result = await server.call('view_apply', {artifactRef: id, locale: 'en', verbId: loader.id, input})
+        if (!result.invocation || result.invocation.status === 'SUCCEEDED') return `example ${example.id}`
+        failed.push(`${example.id}: ${result.invocation.status}`)
+      } catch (error) { failed.push(`${example.id}: ${clip(error.message, 200)}`) }
+    }
+    throw new Error(failed.join(' ; '))
+  })
   await check('snapshot', () => stamp(server, id))
   const acknowledged = async () => {
     const {canUndo, ...revision} = await history(server, id)
@@ -548,6 +629,14 @@ async function journey(server, row, record, save) {
     return result
   }
   await check('draft', async () => clip(await viewFacet('draft'), 120))
+  await check('every-window', async () => {
+    const declared = [...new Set(apps.flatMap(app => (app.windowKinds ?? []).map(kind => kind.id)))]
+    if (!declared.length) skip('the editor declares no window kind')
+    const shown = JSON.stringify((await viewReport()).report)
+    const missing = declared.filter(kind => !shown.includes(`"${kind}"`))
+    if (missing.length) throw new Error(`view_get names none of the window kinds ${missing.join(' ')}`)
+    return declared.join(' ')
+  })
   await check('windows', async () => {
     const {report} = await viewReport()
     const window = report.activeWindow?.windowId ?? report.activeWindow?.id
@@ -834,7 +923,7 @@ async function journey(server, row, record, save) {
     for (const action of actions) {
       if (record.actions[action.capabilityId]) continue
       if (exceeded >= 3) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'not-tried'}; continue }
-      record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'ABORTED'}
+      record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'ABORTED', detail: 'the harness process ended while it drove this action; the server answered nothing'}
       save()
       // history verbs are history_apply's; clipboard, history editing and tool runs have their own checks
       if (reservedActions.test(action.id) || /^toolRun/.test(action.id)) { record.actions[action.capabilityId] = {id: action.id, kind: action.kind, safe: action.safe, prepare: 'covered'}; continue }
@@ -856,13 +945,80 @@ async function journey(server, row, record, save) {
     const refused = outcomes.filter(item => item.invoke && item.invoke !== 'ok' || !['ok', 'view', 'unpublished'].includes(item.prepare)).length
     return `${outcomes.length} agent actions: ${invoked} invoked, ${outcomes.filter(item => !item.safe).length} prepared only (not safe to invoke), ${refused} refused the synthesized input with a typed error`
   })
+  await check('valid-arguments', async () => {
+    const driven = Object.values(record.actions).filter(item => !['covered', 'unpublished', 'view'].includes(item.prepare) && !needsHuman(item.prepare) && !needsHuman(item.invoke))
+    if (!driven.length) skip('no action was driven with arguments')
+    const refused = driven.filter(item => item.prepare !== 'ok' && !item.invoke || item.invoke && item.invoke !== 'ok')
+    if (refused.length) throw new Error(`${refused.length}/${driven.length} actions refused arguments made from their own published schema: ${refused.map(item => `${item.id} ${item.invoke ?? item.prepare}: ${clip(item.detail ?? '', 120)}`).join(' ; ')}`)
+    return `${driven.length} actions accept arguments of their published schema`
+  })
   await check('durability-end', async () => {
     if (!acted) throw new Error('blocked: no edit was acknowledged, so nothing can be shown to survive')
     return durable()
   })
+  const refused = async (label, codes, tool, args) => {
+    try { await server.call(tool, args) }
+    catch (error) {
+      if (!codes.includes(error.code)) throw new Error(`${label}: refused with ${error.code}, not ${codes.join('/')}: ${clip(error.message, 200)}`)
+      if (error.message.length < 20) throw new Error(`${label}: the refusal gives no reason`)
+      return `${label} ${error.code}`
+    }
+    throw new Error(`${label}: accepted`)
+  }
+  await check('refusal', async () => {
+    const results = []
+    const some = actions.find(action => action.safe && action.kind === 'mutation')
+    if (some) results.push(await refused('an unknown action', ['NOT_FOUND', 'INPUT_INVALID'], 'action_prepare', {capabilityId: `${row.owningPlugin}.${some.app}.harnessNoSuchAction`, target: {artifactRef: id, pluginId: row.owningPlugin, appId: some.app}, input: {}}))
+    if (some) results.push(await refused('wrong arguments', ['INPUT_INVALID'], 'action_prepare', {capabilityId: some.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: some.app}, input: {harnessNoSuchArgument: [null]}}))
+    const {revision} = await server.call('history_get', {artifactRef: id})
+    results.push(await refused('a stale revision', ['REVISION_CONFLICT'], 'history_apply', {artifactRef: id, verb: 'undo', expectedRevision: {...revision, cursor: `stale-${revision.cursor}`}, idempotencyKey: `${id}-stale-${Date.now()}`}))
+    return results.join(', ')
+  })
+  // the harness never approves: a destructive action must wait for a human and leave the document as it is
+  await check('approval', async () => {
+    const destructive = actions.filter(action => action.destructive && action.id !== 'setActiveExample' && !historyActions.test(action.id))
+    if (!destructive.length) skip('the editor declares no destructive or external action')
+    const failed = []
+    for (const action of destructive.slice(0, 3)) {
+      const before = await stamp(server, id)
+      let answer
+      try {
+        const {inputSchema} = await server.call('capabilities_describe', {capabilityId: action.capabilityId})
+        const {preparedHandle} = await server.call('action_prepare', {capabilityId: action.capabilityId, target: {artifactRef: id, pluginId: row.owningPlugin, appId: action.app}, input: await existingInput(server, id, inputSchema)})
+        answer = (await server.call('action_invoke', {preparedActionHandle: preparedHandle})).status
+      } catch (error) { answer = error.code }
+      if (await stamp(server, id) !== before) throw new Error(`${action.id}: changed the document without an approval (${answer})`)
+      if (needsHuman(answer)) return `${action.id} waits for a human and changed nothing`
+      failed.push(`${action.id}: ${answer}`)
+    }
+    throw new Error(`no destructive action asked for approval: ${failed.join(' ; ')}`)
+  })
+  await check('stable-revision', async () => {
+    const read = async () => {
+      const {revision} = await server.call('history_get', {artifactRef: id})
+      return {revision, rows: (await history(server, id)).entries}
+    }
+    const before = await read()
+    await server.close()
+    await server.call('artifact_open', {artifactId: id})
+    const after = await read()
+    if (!isDeepStrictEqual(before, after)) throw new Error(`reopening changed ${clip(before.revision)} → ${clip(after.revision)}${isDeepStrictEqual(before.rows, after.rows) ? '' : ' and the rows'}`)
+    return clip(after.revision)
+  })
+  await check('time-limits', async () => {
+    const calls = Object.values(record.checks).flatMap(entry => entry.calls ?? []).filter(call => !call.code)
+    if (!calls.length) skip('no timed call was recorded')
+    const over = Object.entries(timeLimits).flatMap(([tool, limit]) => {
+      const worst = Math.max(0, ...calls.filter(call => call.tool === tool).map(call => call.seconds))
+      return worst > limit ? [`${tool} ${worst} s > ${limit} s`] : []
+    })
+    if (over.length) throw new Error(over.join(', '))
+    return `${calls.length} calls within their limits`
+  })
   await check('typed', async () => {
     const violations = Object.entries(server.untyped)
     if (violations.length) throw new Error(violations.map(([tool, why]) => `${tool}: ${why}`).join(' ; '))
+    if (!stand && !shapes) throw Object.assign(new Error('not run: no JSON Schema validator installed'), {notRun: true})
   })
 
   record.done = true
@@ -873,7 +1029,7 @@ function table() {
   const records = readdirSync(out).filter(name => name.endsWith('.json')).sort().map(name => JSON.parse(readFileSync(join(out, name), 'utf8'))).filter(record => record.checks)
   const rows = records.map(record => [record.kind, ...checkNames.map(name => record.checks[name]?.status ?? '–')])
   const head = ['kind', ...checkNames]
-  const totals = checkNames.map((name, index) => `- ${name}: ${['pass', 'fail', 'budget', 'approval', 'n/a'].map(status => `${rows.filter(cells => cells[index + 1] === status).length} ${status}`).join(', ')}`)
+  const totals = checkNames.map((name, index) => `- ${name}: ${['pass', 'fail', 'budget', 'approval', 'n/a', 'not-run'].map(status => `${rows.filter(cells => cells[index + 1] === status).length} ${status}`).join(', ')}`)
   const failures = records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'fail').map(name => `- ${record.kind} · ${name}: ${record.checks[name].detail.replace(/\s+/g, ' ')}`))
   const over = records.flatMap(record => checkNames.filter(name => record.checks[name]?.status === 'budget').map(name => `- ${record.kind} · ${name} (${record.checks[name].seconds} s): ${record.checks[name].detail.replace(/\s+/g, ' ').slice(0, 300)}`))
   const calls = records.flatMap(record => Object.values(record.checks).flatMap(check => check.calls ?? []))
@@ -882,14 +1038,20 @@ function table() {
 }
 
 const slugOf = row => row.artifactKind.replace(/[^A-Za-z0-9._-]/g, '-')
-const recorded = row => existsSync(join(out, `${slugOf(row)}.json`)) ? JSON.parse(readFileSync(join(out, `${slugOf(row)}.json`), 'utf8')) : undefined
+const recorded = row => {
+  const path = [join(out, `${slugOf(row)}.json`), join(repoRoot, '.cache/native-mcp/safety/live-results', out.split('/').pop(), `${slugOf(row)}.json`)].find(existsSync)
+  return path ? JSON.parse(readFileSync(path, 'utf8')) : undefined
+}
 const selected = roster.artifactKinds.filter(row => (!filter.length || filter.includes(row.owningPlugin) || filter.includes(row.artifactKind)) && (!options.failed || Object.values(recorded(row)?.checks ?? {}).some(value => value.status === 'fail')))
 if (!selected.length) throw new Error(`no editor kind matches ${filter.join(' ')}${options.failed ? ' with a failure' : ''}`)
 if (!options.gateway && !options['dry-run']) throw new Error('--gateway <binary> is required: the .mcp.json launcher may start builds')
 mkdirSync(out, {recursive: true})
 const stand = options['dry-run'] ? await dryServer(options['dry-run']) : undefined
 const shapes = stand ? undefined : await outputShapes()
-const fresh = stand || options.rerun || options.failed || filter.length > 0
+const fresh = stand || options.rerun || options.failed || filter.length > 0 && !options.resume
+// every record is also kept outside the replicated tree, and read back from there when the tree lost it
+const safety = join(repoRoot, '.cache/native-mcp/safety/live-results', out.split('/').pop())
+mkdirSync(safety, {recursive: true})
 // a heavy link of the model wave runs alone: no gateway beside it
 const heavyLink = () => {
   try { const pid = Number(readFileSync(join(repoRoot, '.cache/native-mcp/heavy-link.lock'), 'utf8').split(' ')[0]); process.kill(pid, 0); return true }
@@ -910,7 +1072,7 @@ for (const row of selected) {
   mkdirSync(folder, {recursive: true})
   const server = stand ?? liveServer(folder, join(out, `${slug}.log`), record.artifactId, shapes)
   if (record.checks.create?.status === 'pass') server.resume()
-  const save = () => write(path, JSON.stringify(record, null, 1))
+  const save = () => { const text = JSON.stringify(record, null, 1); write(path, text); write(join(safety, `${slug}.json`), text) }
   try { await journey(server, row, record, save) }
   catch (error) { record.checks.harness = {status: 'fail', detail: clip(error.stack, 900)}; console.log(`  harness: ${clip(error.message, 200)}`) }
   finally { save(); await server.close() }
@@ -918,5 +1080,6 @@ for (const row of selected) {
 }
 write(join(out, 'table.md'), table())
 console.log(`${join(out, 'table.md')}`)
-if (stand) console.log(stand.violations.size ? `SCHEMA VIOLATIONS\n${[...stand.violations].map(([what, args]) => `${what} ${args}`).join('\n')}` : 'every call fits its published input schema')
+if (stand && !stand.validator) console.log('input schemas not run: no JSON Schema validator installed')
+else if (stand) console.log(stand.violations.size ? `SCHEMA VIOLATIONS\n${[...stand.violations].map(([what, args]) => `${what} ${args}`).join('\n')}` : 'every call fits its published input schema')
 process.exit(stand?.violations.size ? 1 : 0)

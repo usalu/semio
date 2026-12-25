@@ -389,6 +389,204 @@ fn fill_holes_skips_loops_larger_than_max_boundary_verts() {
 }
 // #endregion 🔖️HoleFillStatsTests
 
+// #region 🔖️SurfaceCleanupTests
+fn cleanup_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🩹️surface-cleanup.json")).expect("surface cleanup fixture")
+}
+
+fn cleanup_number(value: &serde_json::Value) -> f64 {
+    value.as_f64().expect("number")
+}
+
+/// 🔁️ Directed boundary edges, in the order of their start vertex.
+fn boundary_edges_of(mesh: &TriMesh) -> Vec<(u32, u32)> {
+    let edges = mesh.edge_map();
+    let mut boundary: Vec<(u32, u32)> = mesh.triangles.iter().flat_map(|triangle| (0..3).map(move |side| (triangle[side], triangle[(side + 1) % 3]))).filter(|&(a, b)| edges[&sorted_edge(a, b)].len() == 1).collect();
+    boundary.sort_unstable();
+    boundary
+}
+
+/// 〰️ Length of the longest boundary loop over the length of its moving average.
+fn rim_roughness(mesh: &TriMesh, window: usize) -> f64 {
+    let mut next: BTreeMap<u32, u32> = boundary_edges_of(mesh).into_iter().collect();
+    let mut longest: Vec<u32> = Vec::new();
+    while let Some((start, mut at)) = next.pop_first() {
+        let mut walk = vec![start];
+        while at != start {
+            walk.push(at);
+            let Some(following) = next.remove(&at) else { break };
+            at = following;
+        }
+        if walk.len() > longest.len() {
+            longest = walk;
+        }
+    }
+    let count = longest.len();
+    let points: Vec<[f64; 3]> = longest.iter().map(|&vertex| mesh.positions[vertex as usize]).collect();
+    let smoothed: Vec<[f64; 3]> = (0..count).map(|index| scale3((0..=2 * window).fold([0.0; 3], |sum, step| add3(sum, points[(index + count + step - window) % count])), 1.0 / (2 * window + 1) as f64)).collect();
+    let length = |loop_points: &[[f64; 3]]| (0..count).map(|index| norm3(sub3(loop_points[(index + 1) % count], loop_points[index]))).sum::<f64>();
+    length(&points) / length(&smoothed)
+}
+
+fn trim_rim(mesh: &mut TriMesh) {
+    let mut preparation = BoundedRimPreparation::new();
+    while !preparation.advance(mesh, 1) {}
+    preparation.finish(mesh);
+}
+
+/// 🧲️ Two vertices the published `f32` positions cannot tell apart become one, and the slivers between them go.
+#[test]
+fn a_pair_of_vertices_at_one_published_position_becomes_one() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["coincidentRimPair"];
+    let (cells, gap) = (cleanup_number(&law["cells"]) as u32, cleanup_number(&law["gap"]));
+    let at = |row: u32, column: u32| row * (cells + 1) + column;
+    let mut mesh = TriMesh::new();
+    for row in 0..=cells {
+        for column in 0..=cells {
+            mesh.positions.push([f64::from(column) + 1.0, f64::from(row) + 1.0, 1.0]);
+        }
+    }
+    for row in 0..cells {
+        for column in 0..cells {
+            mesh.triangles.push([at(row, column), at(row, column + 1), at(row + 1, column + 1)]);
+            mesh.triangles.push([at(row, column), at(row + 1, column + 1), at(row + 1, column)]);
+        }
+    }
+    let mut plain = mesh.clone();
+    trim_rim(&mut plain);
+    let middle = cells / 2;
+    let (pair, north, south) = (at(middle, middle), at(middle + 1, middle), at(middle - 1, middle));
+    let copy = mesh.positions.len() as u32;
+    let original = mesh.positions[pair as usize];
+    mesh.positions.push([original[0] - gap, original[1], original[2]]);
+    for triangle in &mut mesh.triangles {
+        let west = triangle.iter().all(|&vertex| vertex % (cells + 1) <= middle);
+        if west {
+            triangle.iter_mut().filter(|vertex| **vertex == pair).for_each(|vertex| *vertex = copy);
+        }
+    }
+    mesh.triangles.push([pair, north, copy]);
+    mesh.triangles.push([copy, south, pair]);
+    trim_rim(&mut mesh);
+    let published: std::collections::BTreeSet<[u32; 3]> = mesh.positions.iter().map(|point| point.map(|value| (value as f32).to_bits())).collect();
+    assert_eq!(published.len(), mesh.positions.len(), "two vertices share a published position");
+    assert_eq!((mesh.triangles.len(), mesh.positions.len()), (plain.triangles.len(), plain.positions.len()));
+    assert!(mesh.edge_map().values().all(|faces| faces.len() <= 2), "the surface is manifold");
+}
+
+#[test]
+fn a_curved_hole_is_filled_along_the_surrounding_curvature() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["curvedHole"];
+    let radius = cleanup_number(&law["radius"]);
+    let mut mesh = make_uv_sphere(radius, cleanup_number(&law["stacks"]) as usize, cleanup_number(&law["slices"]) as usize);
+    let limit = cleanup_number(&law["capDegrees"]).to_radians().cos();
+    mesh.triangles = (0..mesh.triangles.len()).filter(|&face| normalize3(mesh.face_centroid(face))[0] <= limit).map(|face| mesh.triangles[face]).collect();
+    let before = mesh.positions.len();
+    let mut preparation = BoundedHoleFillPreparation::new(usize::MAX);
+    let mut units = 0usize;
+    while !preparation.advance(&mut mesh, 1) {
+        units += 1;
+        assert!(units < 2_000_000, "the hole fill did not end");
+    }
+    let added = &mesh.positions[before..];
+    let worst = added.iter().map(|&point| (norm3(point) - radius).abs() / radius).fold(0.0, f64::max);
+    eprintln!("[CLEANUP] curved hole: {} new vertices, worst radius error {worst:.5}, {units} units", added.len());
+    assert!(added.len() as f64 >= cleanup_number(&law["minimumNewVertices"]));
+    assert!(worst <= cleanup_number(&law["maximumRadiusErrorShare"]), "a new vertex is {worst} radii off the sphere");
+    assert!(boundary_edges_of(&mesh).is_empty(), "the hole stays open");
+    assert!(mesh.edge_map().values().all(|faces| faces.len() <= 2), "the patch is manifold");
+}
+
+#[test]
+fn a_ragged_rim_is_trimmed_and_smoothed() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["raggedRim"];
+    let (cells, dome, kept, every, window) = (cleanup_number(&law["cells"]) as usize, cleanup_number(&law["domeRadius"]), cleanup_number(&law["keptRadius"]), cleanup_number(&law["spikeEvery"]) as usize, cleanup_number(&law["smoothingWindow"]) as usize);
+    let size = 2.0 / cells as f64;
+    let on_dome = |x: f64, y: f64| [x, y, (dome * dome - x * x - y * y).sqrt()];
+    let mut mesh = TriMesh::new();
+    for row in 0..=cells {
+        for column in 0..=cells {
+            mesh.positions.push(on_dome(-1.0 + column as f64 * size, -1.0 + row as f64 * size));
+        }
+    }
+    let id = |column: usize, row: usize| (row * (cells + 1) + column) as u32;
+    for row in 0..cells {
+        for column in 0..cells {
+            for triangle in [[id(column, row), id(column + 1, row), id(column + 1, row + 1)], [id(column, row), id(column + 1, row + 1), id(column, row + 1)]] {
+                let centre = scale3(triangle.iter().fold([0.0; 3], |sum, &vertex| add3(sum, mesh.positions[vertex as usize])), 1.0 / 3.0);
+                if centre[0].hypot(centre[1]) < kept {
+                    mesh.triangles.push(triangle);
+                }
+            }
+        }
+    }
+    for (index, (a, b)) in boundary_edges_of(&mesh).into_iter().enumerate() {
+        if index % every != 0 {
+            continue;
+        }
+        let middle = scale3(add3(mesh.positions[a as usize], mesh.positions[b as usize]), 0.5);
+        let out = 1.0 + 2.0 * size / middle[0].hypot(middle[1]);
+        mesh.triangles.push([b, a, mesh.positions.len() as u32]);
+        mesh.positions.push(on_dome(middle[0] * out, middle[1] * out));
+    }
+    let before = rim_roughness(&mesh, window);
+    trim_rim(&mut mesh);
+    let after = rim_roughness(&mesh, window);
+    eprintln!("[CLEANUP] ragged rim: roughness {before:.3} before, {after:.3} after");
+    assert!(before >= cleanup_number(&law["minimumRoughnessBefore"]), "{before}");
+    assert!(after <= cleanup_number(&law["maximumRoughnessAfter"]), "{after}");
+}
+
+#[test]
+fn a_sphere_seen_from_above_ends_in_a_smooth_rim() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["halfSeenSphere"];
+    let (radius, voxel) = (cleanup_number(&law["radius"]), cleanup_number(&law["voxel"]));
+    let mut volume = remodeling_dense::TsdfVolume::new(voxel, 3.0 * voxel);
+    let intrinsics = intrinsics_for(96, 96);
+    for pose in orbit_views(1.5).into_iter().filter(|pose| pose.0.inverse().act([0.0; 3])[1] >= cleanup_number(&law["minimumEyeHeight"])) {
+        let map = render_sdf_depth_map(96, 96, &intrinsics, &pose, sphere_sdf(radius));
+        volume.integrate(&map, &(pose, intrinsics), true);
+    }
+    let bound = (radius / voxel).ceil() as i32 + 4;
+    let mut extraction = TsdfExtractionPreparation::new(0.0, [-bound; 3], [bound; 3]).observed_only();
+    while !extraction.advance(&volume, 64) {}
+    
+    let mut mesh = extraction.finish().expect("extraction");
+    assert!(!boundary_edges_of(&mesh).is_empty(), "the unseen side leaves a rim");
+    trim_rim(&mut mesh);
+    let roughness = rim_roughness(&mesh, 4);
+    eprintln!("[CLEANUP] half-seen sphere: {} triangles, rim roughness {roughness:.3}", mesh.triangles.len());
+    assert!(roughness <= cleanup_number(&law["maximumRoughness"]), "{roughness}");
+}
+
+#[test]
+fn islands_go_and_genuine_parts_stay() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["islands"];
+    let spheres = law["spheres"].as_array().expect("spheres");
+    let centre_of = |sphere: &serde_json::Value| std::array::from_fn::<f64, 3, _>(|axis| cleanup_number(&sphere["centre"][axis]));
+    let mut mesh = TriMesh::new();
+    for sphere in spheres {
+        let part = make_uv_sphere(cleanup_number(&sphere["radius"]), 12, 16);
+        let shift = mesh.positions.len() as u32;
+        mesh.positions.extend(part.positions.iter().map(|&point| add3(point, centre_of(sphere))));
+        mesh.triangles.extend(part.triangles.iter().map(|triangle| triangle.map(|vertex| vertex + shift)));
+    }
+    let mut preparation = BoundedCleanPreparation::new(&mesh, 8, 0.02, cleanup_number(&law["minimumShare"]));
+    while !preparation.advance(&mesh, 64) {}
+    let cleaned = preparation.finish();
+    for sphere in spheres {
+        let (radius, centre) = (cleanup_number(&sphere["radius"]), centre_of(sphere));
+        let kept = cleaned.positions.iter().any(|&point| (norm3(sub3(point, centre)) - radius).abs() < 1e-6);
+        assert_eq!(kept, sphere["kept"].as_bool().expect("kept"), "sphere at {centre:?}");
+    }
+}
+// #endregion 🔖️SurfaceCleanupTests
+
 // #region 🔖️RepairTests
 fn two_spheres_sharing_edge() -> TriMesh {
     let a = make_uv_sphere(1.0, 10, 10);

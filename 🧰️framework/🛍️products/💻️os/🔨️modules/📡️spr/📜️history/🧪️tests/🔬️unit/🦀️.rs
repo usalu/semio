@@ -131,3 +131,31 @@ fn original_history_receipt_mismatch_retains_primary_without_allocating_a_failur
   assert_eq!((born,released),(0,0));assert_eq!(failure.primary().unwrap().message.as_ptr(),pointer);assert_eq!(failure.receipt_refusal().is_some(),row["receiptRefused"].as_bool().unwrap());assert_eq!(failure.retained_progress(),progress);
  }
 }
+
+/// 🧺️ The cold fold funds whatever its retirement owner demands: histories of every size with undos and redos in between fold,
+/// and exactly the undone edits are missing from the applied ones.
+#[test]
+fn cold_fold_retires_every_history_size() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/cold-fold-sizes.json")).unwrap();
+    let (undo, redo) = (law["undoEvery"].as_u64().unwrap(), law["redoEvery"].as_u64().unwrap());
+    for count in law["edits"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap()) {
+        let edits = (1..=count).map(|index| HistoryEdit { line: None, id: format!("edit-{index}"), actor: Some("alice".into()), started_at: "2024-01-15T10:30:00Z".to_string(), finished_at: None, verb: None, ops: vec![OpPayload { text: Some(format!("set value={index}")), binary: None }], inverse: Vec::new(), meta: None, lane: None }).collect::<Vec<_>>();
+        let mut transitions = Vec::new();
+        let mut withdrawn = 0;
+        for index in (1..=count).filter(|index| index % undo == 0) {
+            let target = || vec![protocol::MutationId(format!("edit-{index}#0"))];
+            transitions.push(transition_record("doc-1", "alice", protocol::HistoryTransition::Revert { mutation_ids: target() }, (1, 1_700_000_000_000 + index, 0)));
+            if index % redo == 0 { transitions.push(transition_record("doc-1", "alice", protocol::HistoryTransition::Reinstate { mutation_ids: target() }, (1, 1_700_000_000_000 + index, 1))); } else { withdrawn += 1; }
+        }
+        let log = HistoryLog { doc_id: "doc-1".to_string(), schema: "org.semio.demo.v1".to_string(), edits: edits.into_iter().collect(), transitions, ..Default::default() };
+        let fold = log.fold().unwrap_or_else(|error| panic!("{count} edits: {error}"));
+        assert_eq!(fold.applied.len() as u64, count - withdrawn, "{count} edits");
+    }
+}
+
+/// 🫙️ A history without one edit folds too: its retirement owners are empty and demand nothing.
+#[test]
+fn cold_fold_folds_the_empty_history() {
+    let fold = HistoryLog { doc_id: "doc-1".to_string(), schema: "org.semio.demo.v1".to_string(), ..Default::default() }.fold().unwrap();
+    assert!(fold.applied.is_empty() && fold.redo.is_empty() && fold.checkpoints.is_empty());
+}

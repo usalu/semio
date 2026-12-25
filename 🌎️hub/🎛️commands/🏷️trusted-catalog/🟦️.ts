@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
 import { BundleScript } from "@semio-tech/process/routing";
 import { withPublishedDevelopmentLocalHubHostV1 } from "../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
-import { validateAndPublishTrustedStdioGisCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
+import { validateAndPublishTrustedCandidate } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
 import { withMaterializedTrustedCatalogBundleV1 } from "../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts";
 import { TRUSTED_BOOTSTRAP_DEFAULT_PACKAGES, type TrustedBootstrapPackageSpecV1, trustedBootstrapPreflightComponentsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapPreflightSelectionV1, trustedBootstrapSelectPackages } from "../../🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
 
@@ -39,7 +39,7 @@ export class TrustedCatalogBootstrapScript extends BundleScript {
     const phaseControl=exactCargoCallerControlV1(this.invocation,"hub:trusted-bootstrap",0);
     await buildAdmittedCargoArtifactsV1(join(this.root,"Cargo.toml"),["--bin","os-hub"],this.repoRoot,{producer:"artifact",invocation:this.invocation,control:phaseControl,consume:verifyCapturedCargoArtifactsV1});
     return withRepositoryDevelopmentStateV1(this.invocation,phaseControl,(state,statePhase)=>withPublishedDevelopmentLocalHubHostV1(this.invocation,statePhase,state,(host,context)=>withMaterializedTrustedCatalogBundleV1(host,context.control,selection,async(receipt,actualPhase)=>{
-      await validateAndPublishTrustedStdioGisCandidate(host,actualPhase,receipt);
+      await validateAndPublishTrustedCandidate(host,actualPhase,receipt);
       console.log(`trusted-catalog-bootstrap-receipt: ${JSON.stringify(receipt)}`);
       console.log(`trusted-catalog-bootstrap: immutable ${selection.length}-package generation (${selection.map(spec=>spec.pluginId).join(",")}) loaded by a candidate and published current after readiness; client execution remains separate`);
     })));

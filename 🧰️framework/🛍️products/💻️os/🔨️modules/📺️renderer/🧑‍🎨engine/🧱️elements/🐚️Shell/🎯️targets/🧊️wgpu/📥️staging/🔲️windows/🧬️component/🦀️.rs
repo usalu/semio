@@ -77,6 +77,10 @@ pub struct WindowState {
     /// 🪪️ `(revision, generation)` last minted per Measures overlay surface — the ledger
     /// `ui_document_ingress_generation` reads, kept across retirements so a reopened overlay moves forward.
     pub window_measures_minted: HashMap<String, (u64, u64)>,
+    /// 🗂️ The categories of each window's published catalogue (`CATALOGUE_MEASURE_ID`), kept until its measures are read again.
+    pub window_catalogues: HashMap<String, Vec<WindowMeasure>>,
+    /// 🔎️ What the search field of each window's catalogue holds.
+    pub window_catalogue_queries: HashMap<String, String>,
     pub utility_collection_expanded: HashMap<String, bool>,
     pub contributor_instances: HashMap<String, u32>,
 }

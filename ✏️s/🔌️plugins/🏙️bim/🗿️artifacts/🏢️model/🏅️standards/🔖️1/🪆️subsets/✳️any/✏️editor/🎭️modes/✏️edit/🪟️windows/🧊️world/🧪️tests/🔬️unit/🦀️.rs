@@ -27,6 +27,7 @@ use protocol::Inference;
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{shown_under, Shown};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::{scene_cached, scene_over, MeshCache, MeshCensus};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::empty_world;
+use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::looks_at;
 use serde_json::Value;
 
 fn demo() -> (ModelSnapshot, ModelInference) {
@@ -205,4 +206,18 @@ async fn a_model_without_storeys_states_its_empty_state_in_the_3d_window_in_both
         assert_eq!(state.get("actions").and_then(DslValue::as_array).map(|actions| actions.len()), Some(3));
     }
     assert!(empty_world(&demo().0, &BimLabels::NATIVE_EN).is_none());
+}
+
+#[test]
+fn a_kept_camera_looks_at_the_model_only_while_its_target_lies_within_the_solids() {
+    let (snapshot, inference) = demo();
+    let solids = visible_solids(&snapshot, &inference, &BimWorldWindowConfig::default());
+    let (minimum, maximum) = semio_s_artifact_bim_model_tests_5::render::world::world_bounds(solids.iter().map(|(_, solid)| *solid)).expect("the demo is drawn");
+    let cases: Value = serde_json::from_str(include_str!("🧫️kept-camera.json")).expect("the fixture is JSON");
+    for case in cases.as_array().expect("cases") {
+        let target = std::array::from_fn(|axis| minimum[axis] + case["at"][axis].as_f64().expect("a fraction") * (maximum[axis] - minimum[axis]));
+        let camera = store::Viewport3dOrbit { target, ..INITIAL_CAMERA };
+        assert_eq!(looks_at(&camera, &solids), case["looks"].as_bool(), "{case}");
+    }
+    assert_eq!(looks_at(&INITIAL_CAMERA, &[]), None);
 }

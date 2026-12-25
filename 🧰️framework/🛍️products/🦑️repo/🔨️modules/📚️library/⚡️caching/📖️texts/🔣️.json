@@ -2907,6 +2907,22 @@
       "en": "Previous lane custody is unresolved",
       "de": "Vorherige Lane-Verwahrung ist ungeklärt"
     },
+    "cargo.live-lane-required": {
+      "en": "A compiler target is bound only while its lane is held",
+      "de": "Ein Compiler-Zielverzeichnis wird nur gebunden, solange seine Lane gehalten wird"
+    },
+    "cargo.recipe-target-required": {
+      "en": "An authored recipe target of this lane is required",
+      "de": "Ein festgelegtes Rezept-Zielverzeichnis dieser Lane ist erforderlich"
+    },
+    "cargo.recipe-target-destination-mismatch": {
+      "en": "The recipe target belongs to another destination",
+      "de": "Das Rezept-Zielverzeichnis gehört zu einem anderen Ziel"
+    },
+    "cargo.recipe-target-custody-unresolved": {
+      "en": "Custody of the recipe target is unresolved: it already holds other files",
+      "de": "Die Verwahrung des Rezept-Zielverzeichnisses ist ungeklärt: es enthält bereits andere Dateien"
+    },
     "cargo.lane-receipt-publication-incomplete": {
       "en": "Lane receipt publication incomplete",
       "de": "Veröffentlichung des Lane-Belegs unvollständig"

@@ -165,7 +165,7 @@ fn absorb_composes_analysis_patches() {
     let first = Fem3dDiff { analysis: Some(Fem3dAnalysisPatch { modal_count: Some(5), ..Default::default() }), ..Default::default() };
     let second = Fem3dDiff { analysis: Some(Fem3dAnalysisPatch { modal_count: Some(6), deformation_scale: Some(10.0), ..Default::default() }), ..Default::default() };
     let sum = absorbed(&first, &second);
-    assert_eq!(sum.analysis, Some(Fem3dAnalysisPatch { modal_count: Some(6), buckling_count: None, deformation_scale: Some(10.0) }));
+    assert_eq!(sum.analysis, Some(Fem3dAnalysisPatch { modal_count: Some(6), buckling_count: None, deformation_scale: Some(10.0), ..Default::default() }));
 }
 
 /// ↩️ The inverse applied after the diff restores the base, for patches, adds, removes and load rows alike.
@@ -254,7 +254,7 @@ fn independent_nested_load_diff_survives_inverse_replay() {
 /// 🧱️ A material inverse restores authored fields while preserving a collaborator's sibling field.
 #[test]
 fn independent_material_fields_survive_diff_inverse_replay() {
-    let material = semio_s_fem_material::volumetric::FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 210e9, g: 80e9, nu: 0.3, rho: 7850.0 };
+    let material = semio_s_fem_material::volumetric::FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 210e9, g: 80e9, nu: 0.3, rho: 7850.0 , alpha: 0.0};
     let original = Fem3dSnapshotValue { materials: vec![material], ..Default::default() };
     let patch = |fields: Fem3dMaterialPatch| Fem3dDiff {
         materials: Some(Fem3dMaterialsDelta { modified: vec![Fem3dMaterialsModification { id: "steel".into(), patch: fields }], ..Default::default() }),

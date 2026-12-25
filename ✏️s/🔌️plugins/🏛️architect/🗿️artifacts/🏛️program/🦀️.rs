@@ -62,6 +62,7 @@ pub fn declaration() -> Result<semio_plugin::ArtifactDeclaration, semio_plugin::
         .schema(standards::v1::subsets::any::schema::program_artifact_schema_descriptor())
         .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramInference, _>(standards::v1::subsets::any::schema::inferences::program_artifact_inference_descriptor())
         .snapshot_inference::<standards::v1::subsets::any::schema::inferences::ProgramAnalysisInference, _>(standards::v1::subsets::any::schema::inferences::program_analysis_inference_descriptor())
+        .io_entries(standards::v1::subsets::any::io::routes::entries())
         .document_codec::<semio_plugin::EditorApp<editor::architect::ArchitectPlayApp>>()
         .try_build()
 }
@@ -135,6 +136,7 @@ pub mod sqlite {
                             pub mod artifacts {
                                 pub use semio_s_artifact_architect_program_snapshot::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_architect_program_tests_exchange::standards::v1::subsets::any::io::import::deserializers::artifacts::csv;
+                                pub use semio_s_artifact_architect_program_tests_exchange::standards::v1::subsets::any::io::import::deserializers::artifacts::{tsv, xlsx, zip};
                                 pub use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
                             }
                         }

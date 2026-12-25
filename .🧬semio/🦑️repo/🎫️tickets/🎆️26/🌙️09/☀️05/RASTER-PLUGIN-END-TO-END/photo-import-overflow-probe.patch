@@ -1,0 +1,68 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
+@@ -51,10 +51,12 @@
+         Self { copied_items: self.copied_items.saturating_add(other.copied_items), copied_bytes: self.copied_bytes.saturating_add(other.copied_bytes), retained_capacity_bytes: self.retained_capacity_bytes.saturating_add(other.retained_capacity_bytes), released_bytes: self.released_bytes.saturating_add(other.released_bytes) }
+     }
+ 
++    #[track_caller]
+     pub fn checked_add(self, other: Self) -> Result<Self, ValueError> {
++        let at = std::panic::Location::caller();
+         Ok(Self {
+             copied_items: self.copied_items.checked_add(other.copied_items).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone item progress overflow"))?,
+-            copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone byte progress overflow"))?,
++            copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, format!("retained clone byte progress overflow: {} + {} at {at}", self.copied_bytes, other.copied_bytes)))?,
+             released_bytes: self.released_bytes.checked_add(other.released_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone release progress overflow"))?,
+             retained_capacity_bytes: self.retained_capacity_bytes.checked_add(other.retained_capacity_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "retained clone capacity progress overflow"))?,
+         })
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+@@ -157,6 +157,7 @@
+     }
+     /// 🎯️ Absolute completed-unit ceiling for a tool's current single step.
+     pub fn semantic_step_limit(&self) -> Option<u64> { self.semantic_step_limit }
++    #[track_caller]
+     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{
+         let admitted=self.retained_recipient_is_admitted()&&progress.fits(self.retained_grant());
+         self.post_retained(progress,admitted)
+@@ -197,6 +198,7 @@
+         self.charge_item(copy,capacity,release,self.original_retirement)
+     }
+     #[doc(hidden)]
++    #[track_caller]
+     pub fn charge_item(&mut self,copy:usize,capacity:usize,release:usize,bypass_deadline:bool)->Result<bool,ValueError>{
+         let current=retained_delta(*self.retained_progress,self.reserved_return_progress);
+         let source=self.visible_source_remaining();
+@@ -209,6 +211,7 @@
+         Ok(true)
+     }
+     #[doc(hidden)]
++    #[track_caller]
+     pub fn post_retained(&mut self,progress:RetainedCloneProgress,admitted:bool)->Result<(),ValueError>{
+         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
+         let source=self.record_original_source_retained(progress);
+@@ -362,6 +365,7 @@
+     pub fn original_turn_fuel_remaining(&self)->u64{self.fuel_remaining}
+     pub fn original_source_fuel_remaining(&self)->u64{self.return_budget.as_ref().filter(|budget|budget.get().is_bound()).map_or(self.fuel_remaining,|budget|budget.get().raw_remaining().map_or(0,|remaining|remaining.1))}
+     pub fn preflight_original_reserved_return(&self,progress:RetainedCloneProgress,work:u64)->Result<(),ValueError>{if let Some((recipient,start))=&self.original_physical_recipient{let delta=semio_framework_job_return_budget::source_fresh_progress(*self.retained_progress,*start).ok_or_else(||ValueError::invariant("original aggregate observer baseline changed"))?;recipient.checked_add(delta)?.checked_add(progress)?;}if let Some(recipient)=&self.original_work_recipient{recipient.checked_add(self.work_units_spent).and_then(|n|n.checked_add(u128::from(work))).ok_or_else(||ValueError::invariant("original aggregate work observer overflow"))?;}if let Some((p,w))=&self.reserved_observer{p.checked_add(progress)?;w.checked_add(u128::from(work)).ok_or_else(||ValueError::invariant("reserved observer work overflow"))?;}self.retained_progress.checked_add(progress)?;self.reserved_return_progress.checked_add(progress)?;self.reserved_return_work.checked_add(work).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original reserved return CPU observer overflow"))?;self.work_units_spent.checked_add(u128::from(work)).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original return actual CPU counter overflow"))?;Ok(())}
++    #[track_caller]
+     pub fn receive_original_reserved_return(&mut self,progress:RetainedCloneProgress,work:u64)->Result<(),ValueError>{
+         self.preflight_original_reserved_return(progress,work)?;
+         let recipient=self.retained_progress.checked_add(progress)?;let reserved=self.reserved_return_progress.checked_add(progress)?;let reserved_work=self.reserved_return_work.checked_add(work).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original reserved return CPU observer overflow"))?;let total_work=self.work_units_spent.checked_add(u128::from(work)).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"original return actual CPU counter overflow"))?;
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+@@ -134,6 +134,7 @@
+     pub fn should_yield(&self)->bool{self.ledger.should_yield()}
+     pub fn retirement_should_yield(&self)->bool{self.ledger.retirement_should_yield()}
+     pub fn retained_grant(&self)->RetainedCloneGrant{self.ledger.retained_grant()}
++    #[track_caller]
+     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{self.ledger.consume_retained(progress)}
+     pub fn consume_fuel(&mut self,units:u64){self.ledger.consume_fuel(units)}
+     pub fn operation(&self)->OperationId{self.ledger.operation()}
+@@ -156,6 +157,7 @@
+     pub fn exclude_original_birth(&mut self,baseline:OriginalBirthBaseline){self.ledger.exclude_original_birth(baseline)}
+     pub fn acknowledge_return_rows_locally(&mut self)->Result<(),ValueError>{self.ledger.acknowledge_return_rows_locally()}
+     pub fn select_original_return_acknowledgement(&mut self,local:bool)->Result<(),ValueError>{self.ledger.select_original_return_acknowledgement(local)}
++    #[track_caller]
+     pub fn receive_original_reserved_return(&mut self,progress:RetainedCloneProgress,work:u64)->Result<(),ValueError>{self.ledger.receive_original_reserved_return(progress,work)}
+     pub fn consume_work(&mut self,work:u128){self.ledger.consume_work(work)}
+     pub fn set_stage(&mut self,label:&'static str)->Option<TraceEvent>{self.ledger.set_stage(label)}

@@ -144,6 +144,17 @@ impl<'ctx> ActionsCtx<'ctx> {
         Ok(())
     }
 
+
+    /// 🔎️ Keeps what a catalogue's search field holds and shows the rows it keeps.
+    pub(super) async fn framework_set_catalogue_query(&mut self, action: &ActionDescriptor) -> Result<(), String> {
+        let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
+        if let Some(window_id) = args.get("window").and_then(Value::as_str) {
+            let query = args.get("value").and_then(Value::as_str).unwrap_or_default().to_string();
+            self.windows.window_catalogue_queries.insert(window_id.to_string(), query);
+        }
+        self.as_window_actions().republish_window_action_panes()
+    }
+
     /// 👆 Stores the engagement input text.
     pub(super) async fn framework_set_engagement_input(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);

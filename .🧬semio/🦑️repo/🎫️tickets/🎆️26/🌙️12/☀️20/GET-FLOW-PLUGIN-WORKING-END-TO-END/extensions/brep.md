@@ -4,13 +4,15 @@ Code: `✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep`
 
 ## 🚦️ Status
 
-**TypeScript run done; Rust blocked outside Brep.** The Rust run stops on a compile error in a dependency, before any Brep crate is built. No Rust test has passed or failed.
+**TypeScript run done; no Rust test has run.** On 24 December the Rust runs were paused on the coordinator's request, so that the Flow site build gets the memory. No brep run is queued.
 
-## 🚧️ Blocker outside this folder
+- The dependencies compiled. The first target of `semio-s-plugin-flow-brep-tests` to fail was `original-brep-sections` with six errors in `🧪️tests/🔬️unit/✂️original-sections.rs`; they are fixed but not compiled.
+- Other test targets may have errors too; the check that would list them all has not completed.
+- Next: `cargo check --keep-going --all-targets` for the three crates, then `rust-local-test.sh ext-brep`.
 
-- Fixed by the coordinator: missing `notices` in `…/🔌️plugin/📜️declaration/🎞️media/🦀️.rs:367`.
-- Open (run of 24 December): `error[E0432]` in `semio-s-artifact-stdio-semio-base`, `…/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🦀️.rs:330` imports `IoFidelity`, `Notice`, `Noticed` from the root of `semio_plugin`, which does not export them.
-- Suggested change: in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` after line 85 add `pub use semio_plugin_abi::{IoFidelity, Notice, Noticed};`.
+## 🚧️ Errors outside this folder
+
+Both fixed by the coordinator: `notices` missing in the plugin media declaration, and `IoFidelity`, `Notice`, `Noticed` not exported at the root of `semio_plugin`.
 
 ## 🔒️ Lock file
 
@@ -98,6 +100,7 @@ Every operator has at least one case. "Refusals pinned" lists the operators with
 
 - Deleted nine stale copies of source files at the extension root (`🔪️booleans-and-transforms`, `🧲️features-intersect-evaluate-and-topology`, `📏️measure-utilities-and-io`, `🔶️primitives-curves-surfaces-and-sweeps`, `⏳️staged`, `🗺️planes`, `〽️paths`, `🧲️selection`, `🍰️slicing`). No manifest or `#[path]` referred to them; the live files are under `🛠️operators` and `🧭️modelling`.
 - `Cargo.lock`: added `semio-plugin-media-artifact`.
+- `🧪️tests/🔬️unit/✂️original-sections.rs`: normals are `Vec3`, one closure type annotated, one path qualified.
 - `🧭️modelling/🍰️slicing`: `intersect.contours` refuses more than 4096 heights; `surf.grid` takes the normal just inside the grid at a singular point and refuses where there is none, instead of returning a zero vector.
 - `🌐️translations/🔣️.json`: removed the entry of the unregistered `brep.text`.
 - Fixture: new case "grid on a sphere reaches the poles".
@@ -107,5 +110,5 @@ Every operator has at least one case. "Refusals pinned" lists the operators with
 
 ## 📌️ Open
 
-- Fix the blocker above, then compile and run the Rust tests; fix failures. The new `🍰️slicing` code and the sphere grid case are not compiled or run yet.
+- Compile and run the Rust tests; fix failures. The new `🍰️slicing` code and the sphere grid case are not compiled or run yet.
 - Regenerate `🧩️component/🔣️.json` (needs a component build), then rerun the two TypeScript files.

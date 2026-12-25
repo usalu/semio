@@ -1,0 +1,20 @@
+{
+  "builtIn": [
+    { "source": "denverTmy3", "artifactId": "energy-weather-denver-tmy3", "uri": "energy-weather-denver-tmy3!s.stdio.epw@energyplus/*" },
+    { "source": "syntheticTestClimate", "artifactId": "energy-weather-synthetic-test-climate", "uri": "energy-weather-synthetic-test-climate!s.stdio.epw@energyplus/*" },
+    { "source": "heatingDesignDay", "artifactId": "energy-weather-heating-design-day", "uri": "energy-weather-heating-design-day!s.stdio.epw@energyplus/*" },
+    { "source": "coolingDesignDay", "artifactId": "energy-weather-cooling-design-day", "uri": "energy-weather-cooling-design-day!s.stdio.epw@energyplus/*" }
+  ],
+  "refusals": [
+    { "link": null, "code": "energy.weather.required" },
+    { "link": "weather!s.stdio.csv@rfc4180/*", "code": "energy.weather.dialect" }
+  ],
+  "unopened": [
+    { "code": "artifact.link.resolve", "message": "link-read.target-unavailable", "reason": "weatherNotOpen" },
+    { "code": "not-wired", "message": "host-async link-resolve has no backing host service yet", "reason": "weatherNotOpen" },
+    { "code": "artifact.link.resolve", "message": "link-read.blob-integrity", "reason": "weatherUnresolved" }
+  ],
+  "linked": { "uri": "linked-denver!s.stdio.epw@energyplus/*", "dryBulbOffsetsC": [0, 20] },
+  "settings": { "zoneTimestepMinutes": 60, "systemTimestepMinutes": 60, "warmupDays": 1 },
+  "denverHours": 8760
+}

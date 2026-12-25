@@ -2,9 +2,10 @@
 //! painted back into one or into a drawing, and everything a format or the sample cannot hold is named as a [`Loss`].
 
 use crate::schema::snapshot::{BitmapColor, BitmapInput, BitmapOutputSpec, BitmapSnapshot, BITMAP_MAX_EDGE, BITMAP_MAX_PALETTE};
-use crate::standards::v1::subsets::any::io::exchange;
+use crate::standards::v1::subsets::any::io::exchange::{self, refusal, refusal_data};
+use semio_framework_diagnostic::notice::Notice;
 use semio_framework::io_schema::{IoError, IoOutcome, IoPayload, IoResult};
-use semio_framework_diagnostic::{Diagnostic, FaultCode, FaultScope, Severity, TextSpan};
+use semio_framework_diagnostic::{Diagnostic, FaultScope, Severity, TextSpan};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioRgba, SemioTransform};
 use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, SemioImageFrame, SemioImageSnapshot, STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA};
@@ -29,6 +30,7 @@ pub enum Loss {
     PartialAlpha,
     BlackShifted,
     Compression,
+    Open { pixels: usize },
 }
 
 impl Loss {
@@ -45,14 +47,34 @@ impl Loss {
             Self::PartialAlpha => ("GIF has no partial transparency: translucent pixels became opaque.".to_string(), "GIF kennt keine Teiltransparenz: durchscheinende Pixel wurden deckend.".to_string()),
             Self::BlackShifted => ("GIF shares black with transparency: opaque black was written as the nearest dark blue.".to_string(), "GIF teilt Schwarz mit der Transparenz: deckendes Schwarz wurde als nächstes Dunkelblau geschrieben.".to_string()),
             Self::Compression => ("JPEG is lossy: colours are not exactly those of the palette.".to_string(), "JPEG ist verlustbehaftet: Die Farben entsprechen nicht genau der Palette.".to_string()),
+            Self::Open { pixels } => (format!("{pixels} pixel(s) are still open and were written transparent."), format!("{pixels} Pixel sind noch offen und wurden transparent geschrieben.")),
         };
         semio_plugin::surface_name(locale, &en, &de).to_string()
     }
+
+    /// 🏷️ This loss as data: its code, what it concerns, the file when it has one, and both sentences.
+    pub fn notice(&self, file: Option<&str>) -> Notice {
+        let (kind, mut params) = match self {
+            Self::Frames { dropped } => ("frames", vec![("dropped", dropped.to_string())]),
+            Self::Resampled { from_width, from_height, width, height } => ("resampled", vec![("from", format!("{from_width}x{from_height}")), ("to", format!("{width}x{height}"))]),
+            Self::Colors { from, to } => ("colors", vec![("from", from.to_string()), ("to", to.to_string())]),
+            Self::Depth { bits } => ("depth", vec![("bits", bits.to_string())]),
+            Self::Constraints { pins, restrictions } => ("constraints", vec![("pins", pins.to_string()), ("restrictions", restrictions.to_string())]),
+            Self::Ground => ("ground", Vec::new()),
+            Self::Flattened => ("flattened", Vec::new()),
+            Self::PartialAlpha => ("partial-alpha", Vec::new()),
+            Self::BlackShifted => ("black-shifted", Vec::new()),
+            Self::Compression => ("compression", Vec::new()),
+            Self::Open { pixels } => ("open", vec![("pixels", pixels.to_string())]),
+        };
+        params.extend(file.map(|file| ("file", file.to_string())));
+        Notice::new(&format!("wfc.bitmap.loss.{kind}"), &params, self.text(Locale::En), self.text(Locale::De))
+    }
 }
 
-/// 📢️ The losses as warnings of an io route.
+/// 📢️ The losses as warnings of an io route, each with its code and both texts as data.
 pub fn diagnostics(losses: &[Loss]) -> Vec<Diagnostic> {
-    losses.iter().map(|loss| Diagnostic { code: FaultCode::new("wfc.bitmap.media.loss"), severity: Severity::Warning, span: TextSpan::at(1, 1), message: loss.text(Locale::En), expected: None, scope: FaultScope::default() }).collect()
+    losses.iter().map(|loss| loss.notice(None)).map(|notice| Diagnostic { code: notice.code.clone(), severity: Severity::Warning, span: TextSpan::at(1, 1), message: refusal_data(&notice), expected: None, scope: FaultScope::default() }).collect()
 }
 
 /// ✂️ Splits the counted colours into at most `limit` boxes at the weighted median of their widest channel; answers each colour's box colour.
@@ -198,16 +220,30 @@ fn refused(message: String) -> IoError {
 
 /// 📥️ A registered picture route: a fresh document whose sample is the picture and whose output has its size.
 pub fn import_route(payload: &IoPayload, decode: fn(&[u8]) -> Result<SemioImageSnapshot, String>) -> IoResult<BitmapSnapshot> {
-    let IoPayload::Binary(bytes) = payload else { return Err(refused("a picture arrives as bytes / Ein Bild kommt als Bytes an".into())) };
-    let (input, losses) = sample_from_image(&decode(bytes).map_err(refused)?).map_err(refused)?;
+    let IoPayload::Binary(bytes) = payload else { return Err(refused(refusal_data(&refusal("wfc.bitmap.import.bytes", &[])))) };
+    let (input, losses) = decode(bytes).and_then(|picture| sample_from_image(&picture)).map_err(|detail| refused(refusal_data(&refusal("wfc.bitmap.import.picture", &[("detail", detail)]))))?;
     let output = BitmapOutputSpec { width: input.width, height: input.height, periodic: false };
     Ok(IoOutcome { value: BitmapSnapshot { input, output, ..Default::default() }, diagnostics: diagnostics(&losses) })
 }
 
-/// 📤️ A registered export route: solves the document — the same seed gives the same bitmap — and writes it.
+/// 📌️ The output the document itself holds: its pins, when they name every output pixel.
+pub fn kept_output(document: &BitmapSnapshot) -> Option<Vec<u8>> {
+    let (width, height) = (document.output.width as usize, document.output.height as usize);
+    let cells = width.checked_mul(height).filter(|cells| *cells > 0 && document.pinned.len() >= *cells)?;
+    let mut pixels = vec![None; cells];
+    for pin in &document.pinned {
+        let (x, y) = (pin.x as usize, pin.y as usize);
+        if x < width && y < height {
+            pixels[y * width + x] = u8::try_from(pin.color).ok();
+        }
+    }
+    pixels.into_iter().collect()
+}
+
+/// 📤️ A registered export route: writes the output the document holds. It sees no live or retained solve and starts none, so
+/// an output that is not kept is refused.
 pub fn export_route(document: &BitmapSnapshot, format: &str) -> IoResult<IoPayload> {
-    let solved = crate::host::inferences::solve_with_job(document).map_err(|_| refused(exchange::ExchangeError::Unsolved.to_string()))?;
-    let pixels = (!solved.contradiction).then_some(solved.pixels.as_slice());
-    let file = exchange::export_file(document, format, pixels).map_err(|error| refused(error.to_string()))?;
+    let pixels = kept_output(document).ok_or_else(|| refused(refusal_data(&refusal("wfc.bitmap.export.unkept", &[]))))?;
+    let file = exchange::export_file(document, format, Some(&pixels)).map_err(|reason| refused(refusal_data(&reason)))?;
     Ok(IoOutcome { value: IoPayload::Binary(file.bytes), diagnostics: diagnostics(&file.losses) })
 }

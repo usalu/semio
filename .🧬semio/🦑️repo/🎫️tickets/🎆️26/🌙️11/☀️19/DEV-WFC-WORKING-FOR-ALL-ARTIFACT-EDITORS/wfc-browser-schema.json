@@ -1,6 +1,18 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "openedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "payload", "code", "text"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z]+\\.[a-z]+$" },
+        "payload": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "pattern": "^wfc[a-z0-9]*(\\.[a-z0-9-]+)*\\.import\\.[a-z-]+$" },
+        "text": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } },
+        "parserDetail": { "const": true, "description": "The text is the stable part before the parser's finding; the finding must follow it." }
+      }
+    },
     "text": {
       "type": "object",
       "additionalProperties": false,
@@ -193,6 +205,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "problemFiles",
         "variant",
         "port",
         "editor",
@@ -228,6 +241,17 @@
         "measure"
       ],
       "properties": {
+        "problemFiles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["formats", "sameProblem", "refused", "broken"],
+          "properties": {
+            "formats": { "type": "array", "minItems": 7, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z]+$" } },
+            "sameProblem": { "const": ["json", "txt"] },
+            "refused": { "$ref": "#/definitions/openedFile" },
+            "broken": { "$ref": "#/definitions/openedFile" }
+          }
+        },
         "variant": {
           "enum": [
             "bitmap",
@@ -775,6 +799,7 @@
         106,
         101,
         107,
+        103,
         102
       ]
     },

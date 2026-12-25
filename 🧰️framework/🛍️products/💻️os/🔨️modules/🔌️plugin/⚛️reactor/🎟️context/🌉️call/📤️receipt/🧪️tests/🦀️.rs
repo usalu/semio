@@ -320,3 +320,8 @@ thread_local! {
     pub(super) static DEBIT: std::cell::Cell<Option<(RetainedCloneProgress,u64)>> = const { std::cell::Cell::new(None) };
     pub(super) static CAPSULE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 }
+
+thread_local!{pub(super) static GUEST_HANDLES:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+
+#[path="🔁️succession/🦀️.rs"]
+mod succession;

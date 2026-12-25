@@ -1,0 +1,52 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -16,7 +16,6 @@
+ pub fn raster_refusal_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+         vec![
+-            ("raster.outline.settings-invalid", LocalizedLabel::native("The outline settings are not valid. Choose a width, position and opacity the controls offer.", "Die Kontureinstellungen sind ungültig. Breite, Position und Deckkraft wählen, die die Regler anbieten.")),
+             ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no edge to outline. Select an area of the layer or choose a shape, then try again.", "Es gibt keine Kante zum Nachziehen. Einen Bereich der Ebene auswählen oder eine Form wählen und erneut versuchen.")),
+             ("raster.style.no-silhouette", LocalizedLabel::native("An adjustment layer has no shape of its own, so it cannot carry a style. Choose a pixel, text, shape or group layer.", "Eine Einstellungsebene hat keine eigene Form und kann keinen Stil tragen. Eine Pixel-, Text-, Form- oder Gruppenebene wählen.")),
+             ("raster.merge.clipping-split", LocalizedLabel::native("Merging would separate a clipping layer from the layer it is clipped to. Merge both together, or release the clipping first.", "Das Zusammenführen würde eine Schnittmaskenebene von ihrer Basisebene trennen. Beide gemeinsam zusammenführen oder zuerst die Schnittmaske lösen.")),
+@@ -105,6 +104,17 @@
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+             ("raster.image.too-large", LocalizedLabel::native("This image is too large for the document: all of its images together may take 12,582,912 bytes, about 2.3 million pixels. Use a smaller image or canvas and try again.", "Dieses Bild ist zu groß für das Dokument: Alle seine Bilder zusammen dürfen 12.582.912 Bytes belegen, etwa 2,3 Millionen Pixel. Ein kleineres Bild oder eine kleinere Leinwand verwenden und erneut versuchen.")),
++            ("raster.image.asset-frames-dropped", LocalizedLabel::native("Only the first frame of the layer image is kept.", "Nur das erste Einzelbild des Ebenenbilds bleibt erhalten.")),
++            ("raster.image.layer-properties-dropped", LocalizedLabel::native("The layer name and lock are left out of the image.", "Ebenenname und Sperre werden nicht in das Bild übernommen.")),
++            ("raster.image.layers-flattened", LocalizedLabel::native("Layers, their names, masks, adjustments and blending are composited into one image.", "Ebenen samt Namen, Masken, Korrekturen und Mischmodi werden zu einem Bild zusammengerechnet.")),
++            ("raster.image.hidden-layers-dropped", LocalizedLabel::native("Hidden layers are left out of the image.", "Ausgeblendete Ebenen werden nicht in das Bild übernommen.")),
++            ("raster.image.editable-content-rasterized", LocalizedLabel::native("Text and shape layers become pixels and cannot be edited as text or shapes afterwards.", "Text- und Formebenen werden zu Pixeln und lassen sich danach nicht mehr als Text oder Form bearbeiten.")),
++            ("raster.image.asset-metadata-dropped", LocalizedLabel::native("Colour profiles, metadata and further frames of layer images are left out.", "Farbprofile, Metadaten und weitere Einzelbilder der Ebenenbilder werden weggelassen.")),
++            ("raster.image.outside-canvas-clipped", LocalizedLabel::native("Pixels outside the canvas are cut off.", "Pixel außerhalb der Arbeitsfläche werden abgeschnitten.")),
++            ("raster.image.canvas-origin-dropped", LocalizedLabel::native("The position of the canvas is left out of the image.", "Die Lage der Arbeitsfläche wird nicht in das Bild übernommen.")),
++            ("raster.image.guides-dropped", LocalizedLabel::native("Guides are left out of the image.", "Hilfslinien werden nicht in das Bild übernommen.")),
++            ("raster.image.bit-depth-reduced", LocalizedLabel::native("Colour channels with more than 8 bits are reduced to 8 bits.", "Farbkanäle mit mehr als 8 Bit werden auf 8 Bit reduziert.")),
++            ("raster.image.frames-dropped", LocalizedLabel::native("Further frames of the image are left out.", "Weitere Einzelbilder des Bildes werden weggelassen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.bmp-header", LocalizedLabel::native("This BMP header version is not supported.", "Diese BMP-Kopfversion wird nicht unterstützt.")),
+@@ -171,7 +181,6 @@
+             ("raster.mask.cancelled", LocalizedLabel::native("Creating the mask was cancelled. Start it again when you are ready.", "Das Erzeugen der Maske wurde abgebrochen. Bei Bedarf erneut starten.")),
+             ("raster.merge.backdrop-dependent", LocalizedLabel::native("Only visible layers with normal blending and no adjustment layer can be merged. Show them and set them to normal.", "Vereinen lassen sich nur sichtbare Ebenen mit normaler Mischung und ohne Einstellungsebene. Einblenden und auf Normal stellen.")),
+             ("raster.merge.needs-two", LocalizedLabel::native("Select at least two layers, or one group, to merge.", "Zum Vereinen mindestens zwei Ebenen oder eine Gruppe auswählen.")),
+-            ("raster.merge.clipping-split", LocalizedLabel::native("A clipping group can only be merged as a whole. Select its base layer and every layer clipped to it.", "Eine Schnittmaskengruppe lässt sich nur ganz vereinen. Die Basisebene und alle darauf begrenzten Ebenen auswählen.")),
+             ("raster.merge.no-lower-layer", LocalizedLabel::native("There is no layer below to merge into. Select a higher layer.", "Darunter liegt keine Ebene zum Zusammenführen. Eine höhere Ebene wählen.")),
+             ("raster.merge.target-invalid", LocalizedLabel::native("No valid layer is chosen to merge. Select a layer and try again.", "Zum Zusammenführen ist keine gültige Ebene gewählt. Eine Ebene wählen und erneut versuchen.")),
+             ("raster.merge.target-missing", LocalizedLabel::native("The layer to merge no longer exists. Select another layer.", "Die zusammenzuführende Ebene ist nicht mehr vorhanden. Eine andere Ebene wählen.")),
+@@ -247,7 +256,6 @@
+             ("raster.blend.mode-unknown", LocalizedLabel::native("This blend mode is not known. Choose a blend mode from the list.", "Dieser Mischmodus ist unbekannt. Einen Mischmodus aus der Liste wählen.")),
+             ("raster.view.action-invalid", LocalizedLabel::native("This view cannot carry out the action. Use it in the editor instead.", "Diese Ansicht kann die Aktion nicht ausführen. Stattdessen im Editor verwenden.")),
+             ("raster.outline.settings-invalid", LocalizedLabel::native("A stroke needs a width from 1 to 256 pixels, an opacity from 1 to 100 percent and the position inside, centre or outside.", "Eine Kontur braucht eine Breite von 1 bis 256 Pixeln, eine Deckkraft von 1 bis 100 Prozent und die Lage innen, mittig oder außen.")),
+-            ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no outline to stroke on this layer. Select an area on the layer and try again.", "Auf dieser Ebene gibt es keinen Umriss für eine Kontur. Einen Bereich der Ebene auswählen und erneut versuchen.")),
+             ("raster.content.stroke-position-invalid", LocalizedLabel::native("A line has no inside or outside. Choose the centre position.", "Eine Linie hat kein Innen und kein Außen. Die Lage Mitte wählen.")),
+             ("raster.style.color", LocalizedLabel::native("Enter the colour as # followed by six hexadecimal digits for a shadow or eight for an outline.", "Die Farbe als # mit sechs Hexadezimalziffern für den Schatten oder acht für die Kontur eingeben.")),
+             ("raster.style.opacity", LocalizedLabel::native("Opacity goes from 0 to 1.", "Die Deckkraft reicht von 0 bis 1.")),
+@@ -256,7 +264,6 @@
+             ("raster.style.width", LocalizedLabel::native("The outline width goes from 0.5 to 250 pixels.", "Die Konturbreite reicht von 0,5 bis 250 Pixel.")),
+             ("raster.style.value", LocalizedLabel::native("This value is not valid for this setting.", "Dieser Wert ist für diese Einstellung ungültig.")),
+             ("raster.style.member", LocalizedLabel::native("This layer style setting does not exist.", "Diese Einstellung des Ebenenstils gibt es nicht.")),
+-            ("raster.style.no-silhouette", LocalizedLabel::native("Adjustment layers have no shape, so they cannot have a shadow or outline.", "Einstellungsebenen haben keine Form und daher weder Schatten noch Kontur.")),
+             ("raster.style.render-failed", LocalizedLabel::native("The layer style could not be drawn. Make the layer or the effect smaller.", "Der Ebenenstil konnte nicht gezeichnet werden. Ebene oder Effekt verkleinern.")),
+             ("raster.internal.invariant", LocalizedLabel::native("Something went wrong inside the raster editor, so the action was not carried out. Try again; if it keeps happening, reload the document and report it.", "Im Rastereditor ist intern etwas schiefgelaufen, die Aktion wurde nicht ausgeführt. Erneut versuchen; tritt es wieder auf, das Dokument neu laden und den Fehler melden.")),
+         ]

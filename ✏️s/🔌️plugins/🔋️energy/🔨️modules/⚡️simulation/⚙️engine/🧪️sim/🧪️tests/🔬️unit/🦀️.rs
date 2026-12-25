@@ -164,7 +164,7 @@ fn p7c3_commit_lease_ack_is_the_exact_terminal_detach_witness() {
     assert_eq!(job.publication.commits.len, 0);
     assert!(job.publication.commits.in_flight.is_none());
 
-    let terminal = fixture_step(&mut job,StepBudget::new(1, u64::MAX, ENERGY_BATCH_GRANT),Probe::Original);
+    let terminal = fixture_step(&mut job,StepBudget::new(2, u64::MAX, ENERGY_BATCH_GRANT),Probe::Original);
     assert_eq!(terminal, Seen::Complete(Vec::new()), "the exact ACK must make the numerical authority terminal with an empty lent output");
     assert!(job.commit_output.is_none(), "the consumer retained and closed the only commit owner before terminal detach");
 
@@ -825,6 +825,7 @@ fn an_ideal_loads_run_publishes_heating_as_a_load_and_no_heating_or_cooling_elec
     use crate::results::ledger::{Carrier, LedgerFigures, Load, Quantity};
     use crate::schedule::{ConstantSchedule, ScheduleId};
     let (mut model, mut config) = thermostatted_single_zone();
+    model.surfaces.push(crate::model::Surface { id: EntityId(31), name: "Floor".into(), class: crate::model::SurfaceClass::Floor, vertices_m: vec![[0.0, 0.0, 0.0], [0.0, 2.0, 0.0], [10.0, 2.0, 0.0], [10.0, 0.0, 0.0]], outside_boundary_condition: crate::model::OutsideBoundary::Adiabatic, sun_exposed: false, wind_exposed: false, ..model.surfaces[0].clone() });
     model.lighting.push(LightingGain { id: EntityId(60), zone_id: EntityId(1), schedule_id: ScheduleId(3), watts_per_area: 5.0, radiant_fraction: 0.4, visible_fraction: 0.2, return_air_fraction: 0.0 });
     model.equipment.push(EquipmentGain { id: EntityId(61), zone_id: EntityId(1), schedule_id: ScheduleId(3), watts_per_area: 3.0, radiant_fraction: 0.2, latent_fraction: 0.0 });
     model.output_variables.push(OutputVariableSpec { name: "Zone Mean Air Temperature".into(), key: String::new(), reporting_frequency: OutputReportFrequency::Daily });
@@ -838,6 +839,7 @@ fn an_ideal_loads_run_publishes_heating_as_a_load_and_no_heating_or_cooling_elec
     assert!((figures.carrier(Carrier::IdealHeating).annual_kwh() - figures.load(Load::Heating).annual_kwh()).abs() < 1e-9);
     assert!(figures.meters.iter().filter(|meter| meter.carrier == Carrier::Electricity).all(|meter| matches!(meter.end_use, EndUse::InteriorLighting | EndUse::InteriorEquipment | EndUse::Fans)));
     let area = figures.floor_area_m2();
+    assert!((area - 20.0).abs() < 1e-9, "the 10 m by 2 m floor, small enough that its gains stay below the wall loss");
     assert!((figures.consumed_energy_kwh() - 8.0 * area * 24.0 / 1000.0).abs() < 1e-6, "lighting and equipment at 8 W/m² for a day");
     assert!((figures.energy_use_intensity().expect("floor area") - figures.site_energy_kwh() / area).abs() < 1e-12);
     assert_eq!(figures.series.len(), 1, "the requested output variable chooses the published series");

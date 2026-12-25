@@ -9,6 +9,8 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 //#region 🪢️Mounts
+#[path = "🕸️picture/🦀️.rs"]
+pub mod picture;
 #[path = "../🔣️json/🦀️.rs"]
 pub mod json_native;
 #[path = "🧵️serializers/🗿️artifacts/🧩️puzzle/🦀️.rs"]
@@ -17,6 +19,46 @@ pub mod puzzle_catalog;
 pub mod serializers {
     #[path = "."]
     pub mod artifacts {
+        #[path = "."]
+        pub mod svg {
+            #[path = "."]
+            pub mod v1_1 {
+                #[path = "🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod dxf {
+            #[path = "."]
+            pub mod v_r12 {
+                #[path = "🧵️serializers/🗿️artifacts/📐️dxf/🔖️r12/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod dwg {
+            #[path = "."]
+            pub mod v_ac1024 {
+                #[path = "🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod pdf {
+            #[path = "."]
+            pub mod v1_4 {
+                #[path = "🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod png {
+            #[path = "."]
+            pub mod v1_2 {
+                #[path = "🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
         #[path = "."]
         pub mod json {
             #[path = "."]

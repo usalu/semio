@@ -1,0 +1,57 @@
+{
+  "title": "Finding your edit is not live",
+  "emoji": "📣️",
+  "status": "closed",
+  "description": "Report stale-writer refusals whose content is still not live as fleet findings and agent mesh notes, staged for landing.",
+  "summary": "Stage not-live-stage now reports only refusals younger than 12 h whose author has no accepted later put. 8 module tests pass; the real hub data gives 15 paths from 3 machines, matching the Python oracle.",
+  "goal": "RUNNING-FRAMEWORK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-24 05:44:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "Report stale-writer refusals whose content is still not live as fleet findings and agent mesh notes, staged for landing.",
+      "llm": "sonnet-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 05:56:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "Staged in ~/.local/share/semio/not-live-stage (not landed): module 🤝️shared-worktree/🧩️not-live and its call in the spool sidecar. 7 module tests pass on the overlay; the real hub log shows 68 paths whose refused content is not live.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/FINDING-YOUR-EDIT-IS-NOT-LIVE/measure.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-24 05:57:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "Report only young refusals whose author has not published the path again, per the coordinator."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 05:57:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "Stage not-live-stage now reports only refusals younger than 12 h whose author has no accepted later put. 8 module tests pass; the real hub data gives 15 paths from 3 machines, matching the Python oracle.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️24/FINDING-YOUR-EDIT-IS-NOT-LIVE/measure.ts"
+        }
+      ]
+    }
+  ]
+}

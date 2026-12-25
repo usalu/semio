@@ -9,7 +9,7 @@ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot
 
 /// 📄️ `drawing` as svg file bytes.
 pub fn bytes(drawing: &SemioDrawingSnapshot) -> Result<Vec<u8>, String> {
-    semio_s_artifact_stdio_semio_drawing_export::encode_drawing(drawing, semio_s_artifact_stdio_semio_drawing_export::SemioDrawingFormat::Svg)
+    semio_s_artifact_stdio_semio_drawing_export::encode_drawing(drawing, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Svg)
 }
 
 /// 📤️ The registered svg route out of a bitmap document.

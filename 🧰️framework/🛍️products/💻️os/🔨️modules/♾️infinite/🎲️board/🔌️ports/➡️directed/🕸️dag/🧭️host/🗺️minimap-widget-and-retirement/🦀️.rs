@@ -103,9 +103,9 @@ pub(crate) fn paint_minimap_widget(viewport_state: &DagViewportState, graph: &Da
 
 semio_framework_value::artifact_retire_struct!(DagWireDrop {node,port,direction,x,y,screen_x,screen_y,value_types});
 
-semio_framework_value::artifact_retire_struct!(DagPointerState {widget_drag,pending_port_insert,ghost_node,pending_cluster_explode,pending_export_click,pending_open_instance_id,pending_wire_drop,last_pointer_down_at_ms,last_pointer_down_world,last_pointer_down_node_id});
+semio_framework_value::artifact_retire_struct!(DagPointerState {widget_drag,pending_port_insert,ghost_node,pending_cluster_explode,pending_export_click,pending_open_instance_id,pending_wire_drop,drop_rows,last_pointer_down_at_ms,last_pointer_down_world,last_pointer_down_node_id});
 
-semio_framework_value::artifact_retire_struct!(DagPaintState {dimmed,icon_paint_cache,computing_active,computing_stale,computing_active_anim_phase,computing_stale_anim_phase,node_eval_status,unresolved_input_ports});
+semio_framework_value::artifact_retire_struct!(DagPaintState {dimmed,icon_paint_cache,computing_active,computing_stale,computing_active_anim_phase,computing_stale_anim_phase,node_eval_status,unresolved_input_ports,marks});
 
 semio_framework_value::artifact_retire_struct!(DagMinimapState {minimap_widget_visible,minimap_widget_hovered,minimap_widget_drag});
 

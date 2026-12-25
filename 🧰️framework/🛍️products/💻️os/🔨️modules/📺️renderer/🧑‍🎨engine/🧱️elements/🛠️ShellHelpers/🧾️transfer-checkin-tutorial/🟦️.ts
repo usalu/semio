@@ -82,6 +82,13 @@ export function saveCommandUnavailableReasonV1(commandId: string, timeTravelActi
 /** 📄️ Exact natural representation mounted by one editor definition. */
 export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
 
+/** 🗃️ The further file extensions an editor's Open File declares beside its natural format's own, in lower case: the hidden argument `openExtensions`, comma separated. Empty for an editor without one. */
+export function naturalFileOpenExtensionsV1(app: AppDefinition): readonly string[] {
+  const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+  const declared = verbs.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID)?.args?.find((argument) => argument.id === "openExtensions")?.default;
+  return typeof declared === "string" ? declared.split(",").map((extension) => extension.trim().toLowerCase()).filter((extension) => /^\.[a-z0-9]+$/u.test(extension)) : [];
+}
+
 /** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
 export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
@@ -200,7 +207,7 @@ export function bytesOfDataUrlV1(dataUrl: string): Uint8Array {
 }
 
 /** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
-export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void }>;
+export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void; available?: () => boolean }>;
 
 /** 🗣️ Every outcome of an export or import a person is told about. */
 export type DocumentTransferNoticeV1 =
@@ -216,9 +223,15 @@ export type DocumentTransferNoticeV1 =
   | "file-opened"
   | "file-opened-converted"
   | "file-open-failed"
+  | "new-document-failed"
+  | "document-saved"
+  | "document-save-failed"
+  | "document-rename-failed"
+  | "documents-unavailable"
   | "no-document"
   | "import-unreadable"
   | "import-failed"
+  | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
   | "import-files-too-large"
@@ -245,10 +258,16 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "file-save-history-active": { en: "Finish the history edit before saving the file.", de: "Schließe die Verlaufsbearbeitung ab, bevor du die Datei speicherst." },
   "file-opened": { en: "Opened “{file}”.", de: "„{file}“ geöffnet." },
   "file-opened-converted": { en: "Converted and opened “{file}”. Anything that could not be imported is listed in the document’s issues.", de: "„{file}“ umgewandelt und geöffnet. Was nicht übernommen werden konnte, steht in den Problemen des Dokuments." },
+  "document-saved": { en: "“{file}” is kept on this device and saves every change.", de: "„{file}“ liegt auf diesem Gerät und speichert jede Änderung." },
+  "document-save-failed": { en: "“{file}” could not be saved on this device.", de: "„{file}“ konnte nicht auf diesem Gerät gespeichert werden." },
+  "document-rename-failed": { en: "“{file}” could not be renamed.", de: "„{file}“ konnte nicht umbenannt werden." },
+  "documents-unavailable": { en: "This installation has no folder to keep documents in; nothing was changed.", de: "Diese Installation hat keinen Ordner für Dokumente; nichts wurde geändert." },
+  "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+  "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },

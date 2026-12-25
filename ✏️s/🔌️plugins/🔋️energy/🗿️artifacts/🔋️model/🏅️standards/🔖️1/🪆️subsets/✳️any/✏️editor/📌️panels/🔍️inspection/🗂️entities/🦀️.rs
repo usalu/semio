@@ -142,14 +142,19 @@ fn list_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &Ene
                     choices.extend(options.clone());
                     reference_row(windows, &format!("entity.{}.add", field.name), say(locale, "Add", "Hinzufügen"), "", choices, SET_ENTITY_FIELD_ACTION_ID, &add, id)
                 }
-                _ => typed_row(&format!("entity.{}.add", field.name), say(locale, "Add id", "ID hinzufügen"), InputKind::Number, "", SET_ENTITY_FIELD_ACTION_ID, &add, id),
+                _ => {
+                    let held: Vec<String> = members.iter().map(plain).collect();
+                    let mut choices = vec![(String::new(), say(locale, "Choose to add", "Zum Hinzufügen wählen").to_string())];
+                    choices.extend(catalogue::component_choices(view, &family.family, &field.name, &held, locale));
+                    reference_row(windows, &format!("entity.{}.add", field.name), say(locale, "Add", "Hinzufügen"), "", choices, SET_ENTITY_FIELD_ACTION_ID, &add, id)
+                }
             };
         };
         let value = match member {
             DslValue::Array(parts) => parts.iter().map(plain).collect::<Vec<_>>().join("-"),
             other => plain(other),
         };
-        let named = options.iter().find(|(option, _)| *option == value || option.strip_prefix('s') == Some(value.as_str())).map_or_else(|| value.clone(), |(_, name)| name.clone());
+        let named = options.iter().find(|(option, _)| *option == value || option.strip_prefix('s') == Some(value.as_str())).map_or_else(|| if referable(&kinds) || matches!(field.name.as_str(), "rules" | "holiday_dates") { value.clone() } else { catalogue::component_label(&value, locale) }, |(_, name)| name.clone());
         let operand = if by_position { at.to_string() } else { value };
         let label = format!("{} · {named}", at + 1);
         verb_row(&row_id, &label, Some(say(locale, "Remove", "Entfernen").to_string()), SET_ENTITY_FIELD_ACTION_ID, &[("field", &remove), ("target", id), ("value", &operand)])

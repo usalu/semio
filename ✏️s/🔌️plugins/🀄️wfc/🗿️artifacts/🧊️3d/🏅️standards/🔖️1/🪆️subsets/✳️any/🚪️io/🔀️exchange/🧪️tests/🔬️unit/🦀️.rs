@@ -69,7 +69,7 @@ fn agrees(expected: &Expected, triangles: &[[[f64; 3]; 3]]) {
 }
 
 fn exported(case: &Case, format: &str) -> Wfc3dExport {
-    export_file(&case.document, &case.solved, format).unwrap_or_else(|error| panic!("{format}: {error}"))
+    export_file(&case.document, &case.solved, format).unwrap_or_else(|error| panic!("{format}: {error:?}"))
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn gltf_and_glb_hold_one_mesh_per_placed_tile_with_its_colour() {
     for format in ["gltf", "glb"] {
         let file = exported(&case, format);
         assert_eq!(file.losses, [Wfc3dLoss::Unsolved(case.unsolved)]);
-        let (document, buffers, _) = gltf::import_slice(&file.bytes).unwrap_or_else(|error| panic!("{format}: {error}"));
+        let (document, buffers, _) = gltf::import_slice(&file.bytes).unwrap_or_else(|error| panic!("{format}: {error:?}"));
         assert_eq!(document.meshes().count(), case.meshes.len());
         for (mesh, expected) in document.meshes().zip(&case.meshes) {
             assert_eq!(mesh.name(), Some(expected.name.as_str()));
@@ -163,15 +163,52 @@ fn json_and_txt_round_trip_the_problem() {
 }
 
 #[test]
-fn refusals_are_named() {
+fn a_refused_export_says_why() {
     let case = case();
-    assert_eq!(export_file(&case.document, &case.solved, "step"), Err(Wfc3dExchangeError::Format("step".into())));
+    let refused = |document: &Wfc3dSnapshot, solved: &BTreeMap<String, String>, format: &str| export_file(document, solved, format).err().map(|reason| reason.code.as_str().to_string());
+    assert_eq!(refused(&case.document, &case.solved, "step").as_deref(), Some("wfc3d.export.format"));
     let mut open = case.document.clone();
     open.slots.iter_mut().for_each(|slot| slot.pinned_tile_id = None);
-    assert_eq!(export_file(&open, &BTreeMap::new(), "glb"), Err(Wfc3dExchangeError::NothingPlaced));
-    assert!(matches!(import_file("tile.obj", b"v 0 0 0"), Err(Wfc3dExchangeError::Format(_))));
-    let extra = case.text.replacen("\"seed\"", "\"surprise\":1,\"seed\"", 1);
-    assert!(matches!(import_file("x.json", extra.as_bytes()), Err(Wfc3dExchangeError::Unreadable(_))), "an unknown member is refused, never dropped");
+    assert_eq!(refused(&open, &BTreeMap::new(), "glb").as_deref(), Some("wfc3d.export.nothing-placed"));
+}
+
+/// 🚫️ Every refused file of the fixture says why, by code, with its places, in each language alone and as data with both.
+#[test]
+fn a_refused_file_says_why_in_each_language() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["refused"].as_array().expect("refused cases") {
+        let code = case["code"].as_str().unwrap();
+        let bytes = match (&case["bytes"], case["text"].as_str()) {
+            (serde_json::Value::Array(bytes), _) => bytes.iter().map(|byte| byte.as_u64().unwrap() as u8).collect(),
+            (_, Some(text)) => text.as_bytes().to_vec(),
+            _ => {
+                let mut document = fixture["document"].clone();
+                for (key, value) in case["set"].as_object().unwrap() {
+                    document[key] = value.clone();
+                }
+                document.to_string().into_bytes()
+            }
+        };
+        let reason = import_file(case["name"].as_str().unwrap(), &bytes).err().expect(code);
+        assert_eq!(reason.code.as_str(), code, "{}", reason.text.en);
+        for (name, expected) in case["params"].as_object().unwrap() {
+            let expected = expected.as_str().unwrap();
+            assert!(reason.text.en.contains(expected) && reason.text.de.contains(expected), "{code}: {name}");
+        }
+        let data: serde_json::Value = serde_json::from_str(&refusal_data(&reason)).expect("data");
+        assert_eq!((data["0"]["code"].as_str(), data["0"]["text"]["en"].as_str(), data["0"]["text"]["de"].as_str()), (Some(code), Some(reason.text.en.as_str()), Some(reason.text.de.as_str())));
+    }
+}
+
+#[test]
+fn every_reason_fills_its_places_in_both_languages() {
+    let params = ["format", "detail", "file", "line", "schema", "member"].map(|name| (name, format!("<{name}>")));
+    for (code, en, de) in REFUSALS {
+        let reason = refusal(code, &params);
+        assert!(!reason.text.en.contains('{') && !reason.text.de.contains('{'), "{code}: an unfilled place");
+        assert_ne!(reason.text.en, reason.text.de, "{code}");
+        assert!(!en.contains(" / ") && !de.contains(" / "), "{code}");
+    }
 }
 
 #[test]

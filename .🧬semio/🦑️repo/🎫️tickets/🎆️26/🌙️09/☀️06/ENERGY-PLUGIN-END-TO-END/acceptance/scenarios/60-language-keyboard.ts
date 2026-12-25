@@ -1,19 +1,17 @@
-import {click, shows, type Context, type Scenario} from "../lib.ts";
+import {shows, tabs, type Context, type Scenario} from "../lib.ts";
 
 const language = async (context: Context, name: RegExp): Promise<boolean> => {
-  if (!await context.page.locator('[id="framework.settings.language"]').count()) {
-    await click(context, "framework.settings");
-    await click(context, "framework.settings.general");
-  }
-  if (!await click(context, "framework.settings.language")) return false;
+  const select = context.page.locator('[role="combobox"][id="framework.settings.language"]').first();
+  if (!await select.count()) await tabs(context, "framework.category.settings", "framework.settings", "framework.settings.general");
+  if (!await select.click({timeout: 8000}).then(() => true, () => false)) return false;
   return context.page.getByRole("option", {name}).first().click({timeout: 5000}).then(() => true, () => false);
 };
 
 export const scenario: Scenario = {id: "language", title: "German, English and keyboard use", async run(context) {
   if (context.check("switch to German", await language(context, /deutsch|german/iu))) {
-    context.check("German shown", await shows(context, /Struktur|Zonen|Datei|Bearbeiten/u));
+    context.check("German shown", await shows(context, /\bDatei\b/u));
     await context.shot("german");
-    context.check("switch to English", await language(context, /english|englisch/iu) && await shows(context, /Structure|Zones|File|Edit/u));
+    context.check("switch to English", await language(context, /english|englisch/iu) && await shows(context, /\bFile\b/u));
   }
   await context.page.keyboard.press("Escape");
   const focused = () => context.page.evaluate(() => {
@@ -28,7 +26,7 @@ export const scenario: Scenario = {id: "language", title: "German, English and k
   await context.page.keyboard.press("ArrowRight");
   context.check("arrow moves between menus", (await focused())?.id !== bar?.id);
   await context.page.keyboard.press("Enter");
-  context.check("Enter opens a menu", await context.page.getByRole("menuitem").count() > 0);
+  context.check("Enter opens a menu", await context.page.getByRole("menu").count() > 0);
   await context.page.keyboard.press("Escape");
   const seen = new Set<string>(), unnamed: string[] = [];
   for (let step = 0; step < 30; step++) {

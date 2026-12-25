@@ -13,8 +13,8 @@ use semio_framework_value_derive::{FromValue, ToValue};
 /// 🧮️ Semantic remodeling document mutation vocabulary: id-keyed create/delete/change/add/remove per
 /// collection (streams, assets, camera calibrations, rig extrinsics, GCPs), `update` for the 8
 /// inseparable `ReconstructionParams` sub-facets and the calibration/rig full-record replace, and
-/// `replace` for the engine-owned result sub-payloads, `append`/`truncate` for durable content leaves and
-/// the atomic `commit-reconstruction` result.
+/// `replace` for the engine-owned result sub-payloads, `append`/`truncate` for durable content leaves, the atomic
+/// `commit-reconstruction` result, `record`/`discard` for capture facts per frame and `update` for placement and region.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslEnum, dsl::Mutations, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "mutation", rename_all = "camelCase")]
@@ -59,6 +59,10 @@ pub enum RemodelingMutation {
     AppendContent(AppendContent),
     RemoveContent(RemoveContent),
     CommitReconstruction(CommitReconstruction),
+    SetFramePrior(SetFramePrior),
+    DiscardFramePrior(DiscardFramePrior),
+    UpdatePlacement(UpdatePlacement),
+    UpdateRegion(UpdateRegion),
 }
 dsl::artifact_persisted_wire_value_operation!(RemodelingMutation);
 //#endregion 🔖️Mutations
@@ -100,6 +104,10 @@ use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any:
 use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::update_rig_extrinsic::UpdateRigExtrinsic;
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::remove_content::RemoveContent;
 use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_sfm_params::UpdateSfmParams;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::set_frame_prior::SetFramePrior;
+use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::discard_frame_prior::DiscardFramePrior;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_placement::UpdatePlacement;
+use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_region::UpdateRegion;
 //#endregion 🔖️LeafPayloads
 
 
@@ -133,7 +141,7 @@ mod tests;
 /// `📸️mutate-remodeling-1` exhaustive case measures itself against. The order groups the three families:
 /// id-keyed create/delete/change over the five referential pools, then the eight `update-*-params`
 /// whole-record replacements, then the engine-owned `replace-*` results, the durable content leaves, and
-/// finally the atomic `commit-reconstruction` result. `kinds_match_the_enum_and_the_catalog` below is what keeps this
+/// the atomic `commit-reconstruction` result, and last the capture facts of frames, the placement and the region. `kinds_match_the_enum_and_the_catalog` below is what keeps this
 /// list honest against the enum, since the framework never parses Rust.
 pub const KINDS: &[&str] = &[
     "create-stream",
@@ -172,6 +180,10 @@ pub const KINDS: &[&str] = &[
     "append-content",
     "remove-content",
     "commit-reconstruction",
+    "set-frame-prior",
+    "discard-frame-prior",
+    "update-placement",
+    "update-region",
 ];
 //#endregion 🔖️Kinds
 

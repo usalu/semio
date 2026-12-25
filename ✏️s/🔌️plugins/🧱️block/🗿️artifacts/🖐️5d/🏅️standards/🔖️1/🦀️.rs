@@ -2,7 +2,6 @@
 //! `descriptor-prep`, following `🔱️trinity`'s `fleet-trinity-recipe`). Exports
 //! `standard() -> StandardDeclaration`, mounting subset `any` (this artifact's only subset).
 
-use crate::standards::v1::subsets;
 use semio_plugin::app::declarations::{MediaDeclaration, StandardDeclaration};
 use {semio_framework_artifact_reference::StandardId};
 use crate::standards::v1::subsets::any::component::subset;
@@ -13,5 +12,5 @@ use crate::standards::v1::subsets::any::component::subset;
 /// documented deviation. `extensions: ["block5d"]` is the real, carried-over value (`definition()`'s
 /// own `s.block5d.codec.document-1` row's `extension` claim, D2-capability-claim-repairs comment).
 pub fn standard<PA: crate::ArtifactApps>() -> StandardDeclaration<PA> {
-    StandardDeclaration { id: StandardId("1"), media: MediaDeclaration { mimes: &["application/vnd.semio.block5d+json"], extensions: &["block5d"] }, subsets: vec![subsets::any::subset::<PA>()] }
+    StandardDeclaration { id: StandardId("1"), media: MediaDeclaration { mimes: &["application/vnd.semio.block5d+json"], extensions: &["block5d"] }, subsets: vec![subset::<PA>()] }
 }

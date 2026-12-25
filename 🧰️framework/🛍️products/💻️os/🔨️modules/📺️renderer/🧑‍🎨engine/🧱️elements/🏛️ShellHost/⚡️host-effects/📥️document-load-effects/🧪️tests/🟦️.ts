@@ -2,15 +2,17 @@ import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
 import {operationTasksV1} from "../../../../🧵️TaskManager/🟦️.tsx";
 import {applyRequestFileOpenEffect} from "../🟦️.ts";
+import {SemioFaultError} from "@semio-tech/framework";
+import {syncShellLabelLocale} from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import {droppedFileImportEffectV1} from "../../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import {cancelOperationTaskV1,operationTasksSnapshotV1} from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 
-const mocks=vi.hoisted(()=>({response:{output:{operationId:"42",generation:"7"}},selection:vi.fn(),read:vi.fn(),dispatch:vi.fn(),gate:vi.fn(async()=>{})}));
-vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",()=>({requestFileSelectionV1:mocks.selection,readSelectedFilesBoundedV1:mocks.read,requestFileOpen:vi.fn(),FileOpenSizeRefusalV1:class extends Error{}}));
+const mocks=vi.hoisted(()=>({allowed:vi.fn(()=>true),response:{output:{operationId:"42",generation:"7"}},selection:vi.fn(),read:vi.fn(),dispatch:vi.fn(),gate:vi.fn(async()=>{})}));
+vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",()=>({requestFileSelectionV1:mocks.selection,readSelectedFilesBoundedV1:mocks.read,requestFileOpen:vi.fn(),fileChooserAllowedV1:mocks.allowed,FileOpenSizeRefusalV1:class extends Error{}}));
 vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts",()=>({makeEffectDispatchOne:(_plugin:unknown,session:unknown,sink:(response:unknown,session:unknown)=>Promise<void>)=>async(action:string,args:unknown)=>{mocks.dispatch(action,args);await mocks.gate();await sink(mocks.response,session);},ownedEffectInvocationV1:vi.fn()}));
 vi.mock("../../../../🔌️PluginRuntime/🟦️.tsx",()=>({coerceWireBytes:vi.fn()}));
 
-afterEach(()=>{vi.useRealTimers();vi.clearAllMocks();mocks.gate.mockReset();mocks.gate.mockResolvedValue(undefined);});
+afterEach(()=>{vi.useRealTimers();vi.clearAllMocks();mocks.gate.mockReset();mocks.allowed.mockReturnValue(true);syncShellLabelLocale("en");mocks.gate.mockResolvedValue(undefined);});
 
 test("bounded chooser keeps its admitted native task until its exact completion",async()=>{
   vi.useFakeTimers();
@@ -72,7 +74,7 @@ for(const scenario of ["abort before admission","settlement before task reveal",
   }
 });
 
-test("signed chooser stops at its first refused import chunk", async () => {
+test("signed chooser stops at its first refused import chunk and tells the program's refusal", async () => {
   const file = { name: fixture.fileName };
   mocks.selection.mockResolvedValue([file]);
   const contents = "data:image/png;base64," + "A".repeat(fixture.signedRefusal.encodedCharacters);
@@ -80,6 +82,7 @@ test("signed chooser stops at its first refused import chunk", async () => {
   const actor = {};
   const dispatchDirectBrowserActorCommand = vi.fn(async () => ({ outcome: "rejected", reason: fixture.signedRefusal.reason }));
   const notifyDocumentTransfer = vi.fn();
+  const showTransientNotice = vi.fn();
   const finish = vi.fn();
   const handle = { pluginId: fixture.pluginId };
   const session = { pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: { id: "raster", actions: [], windowKinds: [] }, viewState: { windowId: fixture.windowId } };
@@ -98,10 +101,12 @@ test("signed chooser stops at its first refused import chunk", async () => {
     loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState,
     effect: { requestFileOpen: { accept: "image/png", readAs: "dataUrl", importAction: "importPngFile", multiple: false, maxFileBytes: 128_000 } },
     baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner,
+    uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: showTransientNotice },
   } as never);
   expect(dispatchDirectBrowserActorCommand).toHaveBeenCalledOnce();
-  expect(notifyDocumentTransfer).toHaveBeenCalledOnce();
-  expect(notifyDocumentTransfer).toHaveBeenCalledWith("import-failed", file.name, "error");
+  expect(notifyDocumentTransfer).not.toHaveBeenCalled();
+  expect(showTransientNotice).toHaveBeenCalledOnce();
+  expect(showTransientNotice).toHaveBeenCalledWith(expect.stringContaining("raster.import-invalid"), "error", "raster.import-invalid");
   expect(finish).toHaveBeenCalledOnce();
 });
 
@@ -119,4 +124,57 @@ test("a dropped file is read under the port's limit and imported without opening
   expect(mocks.read).toHaveBeenCalledWith([file], "dataUrl", 1024, expect.anything());
   expect(mocks.dispatch).toHaveBeenCalledWith("importModel", expect.objectContaining({ name: "chair.glb", payload: "data:model" }));
   expect(finish).toHaveBeenCalledOnce();
+});
+
+function pickedImport(dispatch: () => Promise<void>) {
+  const row = fixture.refusedImport, notices = vi.fn(), transfers = vi.fn();
+  mocks.selection.mockResolvedValue([{ name: row.fileName }]); mocks.read.mockResolvedValue([{ name: row.fileName, contents: "{" }]);
+  mocks.response = {} as never; mocks.gate.mockImplementation(dispatch);
+  const handle = { pluginId: "p", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
+  const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], faultNotices: row.faultNotices }, viewState: { windowId: "w" } };
+  const effectOwner = { inputSeq: 3, plugin: handle, session };
+  const core = { openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }), notifyDocumentTransfer: transfers } } };
+  const run = () => applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".json", readAs: "text", importAction: "importMediaFile", multiple: false, maxFileBytes: 1024 } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner, uiTerminologyRef: { current: row.terminology }, showTransientNoticeRef: { current: notices } } as never);
+  return { run, notices, transfers };
+}
+
+for (const locale of ["en", "de"] as const) {
+  test(`a refusal within the dispatching call is told once, in the program's words (${locale})`, async () => {
+    syncShellLabelLocale(locale);
+    const row = fixture.refusedImport, expected = row.expected[locale];
+    const picked = pickedImport(async () => { throw new SemioFaultError(row.refusal as never); });
+    await picked.run();
+    expect(picked.notices.mock.calls).toEqual([[expected.text, expected.kind, expected.code]]);
+    expect(picked.transfers).not.toHaveBeenCalled();
+  });
+
+  test(`a refusal after the call returned leaves the telling to the operation fault path (${locale})`, async () => {
+    syncShellLabelLocale(locale);
+    const picked = pickedImport(async () => {});
+    await picked.run();
+    expect(picked.notices).not.toHaveBeenCalled();
+    expect(picked.transfers).not.toHaveBeenCalled();
+  });
+
+  for (const fault of fixture.refusedImport.transferFaults) test(`${fault.id} stays a transfer fault (${locale})`, async () => {
+    syncShellLabelLocale(locale);
+    const picked = pickedImport(async () => { throw "origin" in fault ? new SemioFaultError({ ...fixture.refusedImport.refusal, origin: fault.origin, code: fault.code, message: fault.message } as never) : new Error(fault.message); });
+    await picked.run();
+    expect(picked.transfers.mock.calls).toEqual([["import-failed", fixture.refusedImport.fileName, "error"]]);
+    expect(picked.notices).not.toHaveBeenCalled();
+  });
+}
+
+test("a blocked file chooser ends with a notice whose retry opens it", async () => {
+  mocks.allowed.mockReturnValue(false);
+  const picked = pickedImport(async () => {});
+  await picked.run();
+  expect(mocks.selection).not.toHaveBeenCalled();
+  expect(picked.transfers).toHaveBeenCalledOnce();
+  const [notice, , kind, detail] = picked.transfers.mock.calls[0]!;
+  expect([notice, kind]).toEqual(["file-chooser-blocked", "warning"]);
+  mocks.allowed.mockReturnValue(true);
+  detail.retry();
+  expect(mocks.selection).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(mocks.dispatch).toHaveBeenCalledOnce());
 });

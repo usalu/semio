@@ -407,7 +407,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             .map_err(|error| error.into_fault())?
             .ok_or_else(|| plugin_sdk_fault("the due document load record is gone"))?;
         let pack = protocol::encode_document_archive_bytes(&restored.archive).map_err(|error| plugin_sdk_fault(error.to_string()))?;
-        let mut effects = vec![Effect::LoadDocument { pack, spr: Vec::new() }];
+        let restored_to_shell = Effect::ReplayShellCommand { action_id: "shell.documentRestored".to_string(), args: Some(DslValue::object([("redo".to_string(), DslValue::Bool(action == "redo"))])) };
+        let mut effects = vec![restored_to_shell, Effect::LoadDocument { pack, spr: Vec::new() }];
         if restored.way_back_dropped {
             effects.push(Effect::Notify { message: store::os_store::text_format::KEPT_DOCUMENT_DROPPED_MESSAGE.to_string() });
         }
@@ -428,10 +429,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
             }
             let load_due = self.stores.kept_document_due(action == "redo");
-            let parent_group_id = if load_due { None } else if action == "undo" { self.stores.store.tail_group_id().await } else { self.stores.store.redo_tail().await.and_then(|(_, group_id)| group_id) };
+            let parent_redo = if load_due || action == "undo" { None } else { self.stores.store.redo_tail().await.and_then(|(edit_id, group_id)| group_id.map(|group_id| (edit_id, group_id))) };
+            let parent_group_id = if load_due || action != "undo" { None } else { self.stores.store.tail_group_id().await };
             let group_id = match parent_group_id {
                 Some(group_id) => Some(group_id),
-                None => self.child_composition.child_group_history_target(&*self.history, action).await,
+                None => self.child_composition.child_group_history_target(&*self.history, action, parent_redo.clone()).await.or_else(|| parent_redo.map(|(_, group_id)| group_id)),
             };
             if let Some(group_id) = group_id {
                 let grouped = self.as_dispatch().dispatch_group_history_action(action, &group_id, meta, identity).await?;

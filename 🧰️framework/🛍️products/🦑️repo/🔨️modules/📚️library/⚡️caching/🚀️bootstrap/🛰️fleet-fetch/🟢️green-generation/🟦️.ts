@@ -79,10 +79,10 @@ export function greenSelectV1(input:Readonly<{receipts:readonly GreenReceiptV1[]
 /** 🛂️ What an installed generation re-signed by this machine stands for: the sha256 of the server-built frontend and of the server's release receipt that its own release receipt names (`adopted` of the release receipt schema). */
 export type GreenAdoptionMarkV1=Readonly<{binary:string;release:string}>;
 
-/** 🚫️ The predicates a green candidate must pass, in the order the selection applies them. */
-export type GreenPredicateV1=(typeof GREEN_PREDICATES_V1)[number];
+/** 🚫️ The predicates a green candidate must pass, as the schema names them. */
+export type GreenPredicateV1=keyof typeof schema.definitions.Predicates.const;
 /** 🚫️ The names of the predicates of the selection, authored in the schema (`Predicates`). @see ./🧬️schema/🔣️.json */
-export const GREEN_PREDICATES_V1=schema.definitions.PredicateOrder.const as readonly ["none","notGreen","badSignature","tooOld","notAfter","incompatible","noNewer"];
+export const GREEN_PREDICATES_V1:readonly GreenPredicateV1[]=schema.definitions.PredicateOrder.const.filter((name):name is GreenPredicateV1=>Object.hasOwn(schema.definitions.Predicates.const,name));
 
 const greenStagesV1=(input:Readonly<{receipts:readonly GreenReceiptV1[];verified:ReadonlySet<string>;triple:string;installedBinary?:string;installedAdoption?:GreenAdoptionMarkV1;installedStale?:boolean;need?:GreenNeedV1;nowMs:number;waive?:readonly GreenPredicateV1[]}>):readonly (readonly [GreenPredicateV1,(row:GreenReceiptV1)=>boolean])[]=>{
  const installed=input.installedAdoption?.binary??input.installedBinary;

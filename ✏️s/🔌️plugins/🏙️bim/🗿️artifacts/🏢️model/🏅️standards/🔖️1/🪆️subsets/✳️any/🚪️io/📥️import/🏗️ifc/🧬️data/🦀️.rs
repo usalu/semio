@@ -199,7 +199,7 @@ pub fn read_types(i: &mut Import<'_>) {
         let value = |name: &str, default: f64| number(&rows, name).unwrap_or(default);
         i.model.window_types.cold_insert(
             id.clone(),
-            WindowType { name: text(args, 2), width: value("Width", 1.0), height: value("Height", 1.2), sill: value("Sill", 0.9), frame_width: value("FrameWidth", 0.05), frame_depth: value("FrameDepth", 0.08), panes: value("Panes", panes_of(args.get(10).and_then(Part21Value::as_enum).filter(|_| i.schema.modern()))) as u32, material: label(&rows, "Material").unwrap_or_default(), u_value: thermal.u_value, g_value: thermal.g_value, frame_fraction: thermal.frame_fraction },
+            WindowType { name: text(args, 2), width: value("Width", 1.0), height: value("Height", 1.2), sill: value("Sill", 0.9), frame_width: value("FrameWidth", 0.05), frame_depth: value("FrameDepth", 0.08), panes: value("Panes", panes_of(args.get(10).and_then(Part21Value::as_enum).filter(|_| i.schema.modern()))) as u32, material: label(&rows, "Material").unwrap_or_default(), u_value: thermal.u_value, g_value: thermal.g_value, visible_transmittance: thermal.visible_transmittance, frame_fraction: thermal.frame_fraction },
         );
         i.type_ids.insert(instance.id, id);
     }
@@ -251,6 +251,7 @@ fn user_rows(doc: &Doc<'_>, set: &[Part21Value]) -> semio_framework_value::retai
 /// 🏷️ Reads the user property sets of every imported element and of every imported type object (the sets listed in its `HasPropertySets`); the sets the export writes for its own bookkeeping are not user data.
 pub async fn read_attached(i: &mut Import<'_>) {
     let imported: Vec<(u64, String)> = i.ids.iter().map(|(ifc, id)| (*ifc, id.clone())).collect();
+    let mut properties: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.properties).into_entries().collect();
     for (index, (ifc, id)) in imported.into_iter().enumerate() {
         pace(index).await;
         let derived = crate::standards::v1::subsets::any::io::import::ifc::energy::derived_rows(&i.doc, ifc);
@@ -263,12 +264,7 @@ pub async fn read_attached(i: &mut Import<'_>) {
             let mut rows = user_rows(&i.doc, set);
             rows.cold_retain(|property, value| !derived.contains(&format!("{name}.{property}")) && !(name == "Pset_ZoneCommon" && property == "Reference" && matches!(value, PropertyValue::Text { value: text } if *text == id)));
             if !rows.is_empty() {
-                if !i.model.properties.contains_key(&id) {
-                    i.model.properties.cold_insert(id.clone(), Default::default());
-                }
-                if let Some(sets) = i.model.properties.get_mut(&id) {
-                    sets.cold_insert(name, rows);
-                }
+                properties.entry(id.clone()).or_insert_with(Default::default).cold_insert(name, rows);
             }
         }
     }
@@ -280,15 +276,11 @@ pub async fn read_attached(i: &mut Import<'_>) {
             let name = text(set, 2);
             let rows = user_rows(&i.doc, set);
             if name != "Semio_Authoring" && !rows.is_empty() {
-                if !i.model.properties.contains_key(&id) {
-                    i.model.properties.cold_insert(id.clone(), Default::default());
-                }
-                if let Some(sets) = i.model.properties.get_mut(&id) {
-                    sets.cold_insert(name, rows);
-                }
+                properties.entry(id.clone()).or_insert_with(Default::default).cold_insert(name, rows);
             }
         }
     }
+    i.model.properties = properties.into_iter().collect();
     read_classifications(i);
 }
 //#endregion 🔖️Attached
@@ -418,6 +410,7 @@ pub fn read_classifications(i: &mut Import<'_>) {
         i.skip("classification", &id, &format!("the parent column is dropped: {problem}"));
     }
     let attached: Vec<(u64, Vec<u64>)> = i.doc.index.classifications.iter().map(|(object, references)| (*object, references.clone())).collect();
+    let mut classifications: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.classifications).into_entries().collect();
     for (object, references) in attached {
         let Some(holder) = i.ids.get(&object).or_else(|| i.type_ids.get(&object)).cloned() else { continue };
         for reference in references {
@@ -427,10 +420,7 @@ pub fn read_classifications(i: &mut Import<'_>) {
                 }
                 continue;
             };
-            if !i.model.classifications.contains_key(&holder) {
-                i.model.classifications.cold_insert(holder.clone(), Default::default());
-            }
-            let Some(held) = i.model.classifications.get_mut(&holder) else { continue };
+            let held = classifications.entry(holder.clone()).or_insert_with(Default::default);
             if !held.contains_key(&system) {
                 held.cold_insert(system.clone(), code.clone());
             }
@@ -440,6 +430,7 @@ pub fn read_classifications(i: &mut Import<'_>) {
             }
         }
     }
+    i.model.classifications = classifications.into_iter().collect();
 }
 //#endregion 🔖️Classifications
 

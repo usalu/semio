@@ -27,7 +27,7 @@ import { chromeControlGroupShellClass, chromeControlGroupSiblingDividerClass, ch
 import { loadingBorderElementClass, waitingBorderElementClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { useLevel, type Level } from "../🌈️Surface/🟦️.tsx";
 import { useControlAccessibleLabel, useControlInlineText, useControlTooltipText } from "../🏷️Label/🟦️.tsx";
-import { type ControlIcon, renderControlIcon, CheckIcon } from "../🔣️Icons/🟦️.tsx";
+import { type ControlIcon, renderControlIcon, CheckIcon, isWideTextIcon } from "../🔣️Icons/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🌩️ActionGroup
@@ -104,7 +104,7 @@ function ActionGroupItem({
       aria-label={ariaLabel}
       title={tooltipText}
       data-level={context.level || level}
-      className={cn(actionGroupItemVariants(), chromeControlGroupSiblingDividerClass, "min-w-0 shrink-0 focus:z-panel focus-visible:z-panel", !id && "flex-1", hasText && "aspect-auto gap-single", className)}
+      className={cn(actionGroupItemVariants(), chromeControlGroupSiblingDividerClass, "min-w-0 shrink-0 focus:z-panel focus-visible:z-panel", !id && "flex-1", (hasText || isWideTextIcon(icon)) && "aspect-auto gap-single", className)}
       {...(props as any)}
     >
       {children}

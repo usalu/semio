@@ -27,7 +27,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         }
         if port != "artifact:out" {
             let mut produced: Option<Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>> = None;
-            owner.receive_nested::<Media, Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, semio_os_kernel::io::control::NativeSnapshotFailure>(&mut produced, &mut |slot, result, _marker, _unwind, original| semio_os_kernel::io::control::native_snapshot_turn(|work| { work.performed(); (|| -> Result<Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, ValueError> {
+            let received = owner.receive_nested::<Media, Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, semio_os_kernel::io::control::NativeSnapshotFailure>(&mut produced, &mut |slot, result, _marker, _unwind, original| semio_os_kernel::io::control::native_snapshot_turn(|work| { work.performed(); (|| -> Result<Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, ValueError> {
                 let media = match ::semio_framework_async::poll::resolve_ready(self.export_media(port,cx)) {
                     Ok(Some(media))=>media,
                     Ok(None)=>return Ok(Ok(None)),
@@ -48,7 +48,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                     }
                 };
                 Ok(Ok(Some(artifact)))
-            })().map(|value| { *result = Some(value); }).map_err(Into::into) })).result.map_err(|failure| failure.to_value_error())?;
+            })().map(|value| { *result = Some(value); }).map_err(Into::into) })).result;
+            // the export's own refusal is the answer whatever happens while it is received
+            if let Some(Err(refusal)) = produced { return Err(refusal); }
+            received.map_err(|failure| failure.to_value_error())?;
             let exported = produced.ok_or_else(|| ValueError::invariant("media export produced no result"))??;
             return Ok(exported);
         }

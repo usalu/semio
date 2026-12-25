@@ -5,26 +5,31 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export
 use semio_s_artifact_bim_model_curtain_walls::standards::v1::subsets::any::io::export::gbxml::geometry::P3;
 use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 
-pub(crate) enum Markup<'a> {
+/// 🌳️ An element tree that borrows its polygon coordinates.
+pub enum Markup<'a> {
     Element { name: &'static str, attrs: Vec<XmlAttr>, children: Vec<Markup<'a>> },
     Ready(XmlNode),
     PolyLoop(&'a [P3]),
 }
 
-pub(crate) fn element<'a>(name: &'static str, attrs: Vec<XmlAttr>, children: Vec<Markup<'a>>) -> Markup<'a> {
+/// 🧩️ An element with its attributes and children.
+pub fn element<'a>(name: &'static str, attrs: Vec<XmlAttr>, children: Vec<Markup<'a>>) -> Markup<'a> {
     Markup::Element { name, attrs, children }
 }
 
-pub(crate) fn leaf<'a>(name: &str, attrs: Vec<XmlAttr>, value: &str) -> Markup<'a> {
+/// 🍃️ An element holding one text.
+pub fn leaf<'a>(name: &str, attrs: Vec<XmlAttr>, value: &str) -> Markup<'a> {
     Markup::Ready(codec::leaf(name, attrs, value))
 }
 
-pub(crate) fn quantity<'a>(name: &str, unit: Option<&str>, value: f64) -> Markup<'a> {
+/// 📐️ An element holding one number with its optional unit.
+pub fn quantity<'a>(name: &str, unit: Option<&str>, value: f64) -> Markup<'a> {
     Markup::Ready(codec::quantity(name, unit, value))
 }
 
 impl Markup<'_> {
-    pub(crate) fn into_node(self) -> XmlNode {
+    /// 📄️ The owned XML tree.
+    pub fn into_node(self) -> XmlNode {
         match self {
             Self::Element { name, attrs, children } => codec::element(name, attrs, children.into_iter().map(Self::into_node).collect()),
             Self::Ready(node) => node,
@@ -67,7 +72,8 @@ impl GbxmlTreeSource for Markup<'_> {
     }
 }
 
-pub(super) fn with_number_text<R>(value: f64, read: impl FnOnce(&str) -> R) -> R {
+/// 🔢️ Lends the decimal text of a number with at most nine places.
+pub fn with_number_text<R>(value: f64, read: impl FnOnce(&str) -> R) -> R {
     use std::fmt::Write;
     struct Number { bytes: [u8; 320], len: usize }
     impl Write for Number {

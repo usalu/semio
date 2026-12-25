@@ -183,7 +183,7 @@ fn admission(source: &Fem3dSnapshot, owner: &mut Owner<'_, '_>) -> Result<usize,
     let extent = 32usize
         .checked_add(source.nodes.len().checked_mul(6).ok_or_else(|| invalid("analytical row extent overflow"))?)
         .and_then(|v| v.checked_add(source.supports.len()))
-        .and_then(|v| v.checked_add(source.materials.len().checked_mul(6)?))
+        .and_then(|v| v.checked_add(source.materials.len().checked_mul(8)?))
         .and_then(|v| v.checked_add(source.sections.len().checked_mul(6)?))
         .and_then(|v| v.checked_add(source.elements.len().checked_mul(9)?))
         .ok_or_else(|| invalid("analytical graph extent overflow"))?;
@@ -228,6 +228,9 @@ pub(super) fn receive(source: &Fem3dSnapshot, owner: &mut Owner<'_, '_>) -> Resu
         }
         for (i, row) in source.supports.iter().enumerate() {
             let rank = node(source, identity, &row.node_id, original)?;
+            if !row.spring.is_zero() || !row.face.is_none() {
+                return Err(unsupported("native analytical export requires rigid node supports"));
+            }
             if row.fixed.len() > 6 {
                 return Err(invalid("analytical support has too many restraint degrees of freedom"));
             }
@@ -277,9 +280,15 @@ pub(super) fn receive(source: &Fem3dSnapshot, owner: &mut Owner<'_, '_>) -> Resu
         frame.materials = vector(source.materials.len(), original)?;
         frame.sections = vector(source.sections.len(), original)?;
         frame.members = vector(source.elements.len(), original)?;
+        let mut expansion = None;
+        if source.materials.iter().any(|m| m.alpha != 0.) {
+            let kelvin = add(graph, "IFCSIUNIT", &[V::D, V::E("THERMODYNAMICTEMPERATUREUNIT"), V::U, V::E("KELVIN")], original)?;
+            let reciprocal = add(graph, "IFCDERIVEDUNITELEMENT", &[V::Ref(kelvin), V::I(-1)], original)?;
+            expansion = Some(add(graph, "IFCDERIVEDUNIT", &[V::A(&[V::Ref(reciprocal)]), V::E("THERMALEXPANSIONCOEFFICIENTUNIT"), V::U, V::U], original)?);
+        }
         for m in source.materials.iter() {
             work(original, 48)?;
-            if !m.e.is_finite() || !m.g.is_finite() || !m.nu.is_finite() || !m.rho.is_finite() || m.e <= 0. || m.g <= 0. || m.rho <= 0. || m.nu <= -1. || m.nu >= 0.5 {
+            if !m.e.is_finite() || !m.g.is_finite() || !m.nu.is_finite() || !m.rho.is_finite() || m.e <= 0. || m.g <= 0. || m.rho <= 0. || m.nu <= -1. || m.nu >= 0.5 || !m.alpha.is_finite() || m.alpha < 0. {
                 return Err(invalid("analytical isotropic material is outside physical bounds"));
             }
             let material = add(graph, "IFCMATERIAL", &[V::S(m.name.as_str()), V::U, V::U], original)?;
@@ -288,6 +297,10 @@ pub(super) fn receive(source: &Fem3dSnapshot, owner: &mut Owner<'_, '_>) -> Resu
             let nu = property(graph, "PoissonRatio", "IFCRATIOMEASURE", m.nu, None, original)?;
             let rho = property(graph, "MassDensity", "IFCMASSDENSITYMEASURE", m.rho, Some(density), original)?;
             add(graph, "IFCMATERIALPROPERTIES", &[V::S("semio_FemMaterial"), V::U, V::A(&[V::Ref(e), V::Ref(g), V::Ref(nu), V::Ref(rho)]), V::Ref(material)], original)?;
+            if m.alpha != 0. {
+                let alpha = property(graph, "ThermalExpansionCoefficient", "IFCTHERMALEXPANSIONCOEFFICIENTMEASURE", m.alpha, expansion, original)?;
+                add(graph, "IFCMATERIALPROPERTIES", &[V::S("Pset_MaterialMechanical"), V::U, V::A(&[V::Ref(alpha)]), V::Ref(material)], original)?;
+            }
             work(original, 8)?;
             frame.materials.push(material);
         }

@@ -93,8 +93,45 @@ path = "../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive
 [workspace.dependencies.semio-s-plugin-wfc-engine]
 path = "../../⚙️engine/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-png]
+path = "../../../🗄️stdio/🗿️artifacts/📷️png/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-jpg]
+path = "../../../🗄️stdio/🗿️artifacts/📸️jpg/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-gif]
+path = "../../../🗄️stdio/🗿️artifacts/🎞️gif/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-bmp]
+path = "../../../🗄️stdio/🗿️artifacts/🪟️bmp/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-tiff]
+path = "../../../🗄️stdio/🗿️artifacts/🖼️tiff/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-base]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-stdio-semio-image]
 path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-image-import]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📥️import/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-image-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-semio-drawing-pdf-export]
+path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust"
+
+[workspace.dependencies.base64_codec]
+path = "../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust"
+package = "semio-framework-io-base64"
 
 [workspace.dependencies.serde]
 version = "1.0.228"

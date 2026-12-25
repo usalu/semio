@@ -122,6 +122,12 @@ export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindin
   return { kind: "attach", path: localFolderAutosavePathV1(dataDir, identity) };
 }
 
+/** 🛟️ Whether a program boot has a saved document of this app to restore. A saved document wins over the boot example at
+ * every start: an example is opened only when nothing saved is remembered. */
+export function localFolderBootRestoresV1(dataDir: string | undefined, bindings: LocalFolderBindings, program: Readonly<{ pluginId: string; appId: string }>): boolean {
+  return Boolean(dataDir) && bindings.bindings.some((binding) => binding.pluginId === program.pluginId && binding.appId === program.appId);
+}
+
 /** 🏷️ The name a person knows a folder by: its last path segment. */
 export function localFolderNameV1(path: string): string {
   const segments = path.split(/[\\/]+/u).filter((segment) => segment.length > 0);

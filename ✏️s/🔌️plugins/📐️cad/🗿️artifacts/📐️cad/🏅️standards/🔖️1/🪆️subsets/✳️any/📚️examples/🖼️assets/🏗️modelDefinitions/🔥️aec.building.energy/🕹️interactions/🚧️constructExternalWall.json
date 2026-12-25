@@ -2215,12 +2215,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Set U-value and thickness, then press Enter",
-                "de": "U-Wert und Stärke festlegen, dann Enter drücken"
+                "en": "Set U-value and thickness, then click or press Enter",
+                "de": "U-Wert und Stärke festlegen, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Set U-value and thickness, then press Enter",
-                "de": "U-Wert und Stärke festlegen, dann Enter drücken"
+                "en": "Set U-value and thickness, then click or press Enter",
+                "de": "U-Wert und Stärke festlegen, dann klicken oder Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "wallPromptAnchor"}

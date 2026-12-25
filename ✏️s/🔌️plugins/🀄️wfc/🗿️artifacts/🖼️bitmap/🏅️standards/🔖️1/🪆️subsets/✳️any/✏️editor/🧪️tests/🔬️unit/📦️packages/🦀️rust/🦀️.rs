@@ -65,6 +65,7 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
+                    pub use semio_s_artifact_wfc_bitmap_bitmap::standards::v1::subsets::any::io::exchange;
                     #[path = "."]
                     pub mod text {
                         pub use semio_s_artifact_wfc_bitmap_snapshot::standards::v1::subsets::any::io::text::snapshot;

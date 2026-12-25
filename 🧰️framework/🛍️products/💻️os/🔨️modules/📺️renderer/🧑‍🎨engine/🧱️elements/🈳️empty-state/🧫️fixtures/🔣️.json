@@ -1,0 +1,22 @@
+{
+  "valid": [
+    {
+      "message": "No plan yet",
+      "actions": [
+        { "action": "createEntity", "label": "Start with a ground floor", "args": { "kind": "storey" } },
+        { "action": "loadExample", "label": "Load an example" },
+        { "action": "openArtifactFile", "label": "Open a file" }
+      ]
+    },
+    {
+      "message": "Noch kein Grundriss",
+      "actions": [
+        { "action": "createEntity", "label": "Mit einem Erdgeschoss beginnen", "args": { "kind": "storey" } },
+        { "action": "loadExample", "label": "Beispiel laden" },
+        { "action": "openArtifactFile", "label": "Datei öffnen" }
+      ]
+    },
+    { "message": "No section or elevation yet" }
+  ],
+  "invalid": [{}, { "message": "" }, { "message": "x", "actions": [{ "action": "createEntity" }] }, { "message": "x", "other": true }]
+}

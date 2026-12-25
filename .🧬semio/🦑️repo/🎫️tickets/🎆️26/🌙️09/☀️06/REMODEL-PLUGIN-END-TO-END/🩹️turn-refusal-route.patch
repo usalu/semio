@@ -1,0 +1,20 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+@@ -1,4 +1,5 @@
+ import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
++import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
+ import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
+ /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
+  *
+@@ -786,6 +787,11 @@
+ export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
+   const declared = appFaultNoticeV1(fault, app, terminology);
+   if (declared !== null) return declared;
++  const turnRefusal = turnRefusalNoticeV1(fault.code);
++  if (turnRefusal !== undefined) {
++    console.error(`turn refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
++    return { text: turnRefusal[currentShellLocaleV1()], kind: fault.severity ?? "error", code: fault.code };
++  }
+   console.error(`undeclared refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
+   const locale = currentShellLocaleV1();
+   const cause = fault.message !== undefined && fault.message !== "" && fault.message !== fault.code ? fault.message : null;

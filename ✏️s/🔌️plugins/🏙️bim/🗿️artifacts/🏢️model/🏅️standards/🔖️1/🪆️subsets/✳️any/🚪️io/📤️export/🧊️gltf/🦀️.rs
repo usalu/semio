@@ -15,12 +15,12 @@ use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 pub const GLTF_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.gltf", standard: StandardId("2.0"), subset: SubsetId::ANY };
 
 /// 🧊️ The glTF model of `model` plus a note per element that could not be placed: the inference comes from the shared session.
-pub fn model_to_gltf(model: &ModelSnapshot) -> Result<(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::gltf::document::GltfModel, Vec<String>), String> {
+pub fn model_to_gltf(model: &ModelSnapshot) -> Result<(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::gltf::document::GltfModel, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     instance::probe::<{ kinds::SOLIDS | kinds::LEVELS }, _>(None, model, |inferred| semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred)).map_err(|error| error.to_string())
 }
 
 /// 📤️ The GLB bytes of `model` plus a note per element that could not be placed.
-pub fn export_glb(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), String> {
+pub fn export_glb(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
     let (gltf, notes) = model_to_gltf(model)?;
     Ok((gltf.to_glb()?, notes))
 }

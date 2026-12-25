@@ -143,3 +143,12 @@ pub fn wires_child_restore_projection(snapshot: &WiresSnapshot) -> Result<semio_
 //#endregion 🧬️ChildRestoreProjection
 }
 //#endregion 🧩️ArtifactItems6
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::WiresViewer>>(super::create_wires_viewer).await;
+    }
+}

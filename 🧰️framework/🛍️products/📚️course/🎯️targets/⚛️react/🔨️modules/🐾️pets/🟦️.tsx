@@ -15,8 +15,9 @@
  *
  * The learner decides whether the pets answer clicks and can be picked up (`petsPlay`); still pets do not. A run stays a time of concentration: the layer hears that it is
  * quiet and the pets' own stage decides what they may do then — the glue only says what the learner allows. Pets stand
- * and walk on the footer line only, in a lane that every screen keeps clear ({@link usePetsLane}): they never cover text
- * or a control, so none of them climbs, swings or lifts a copy of what the quiz shows. The cards of the overview carry
+ * and walk on the footer line only and never cover text or a control, so none of them climbs, swings or lifts a copy of
+ * what the quiz shows. A tablet and a desktop keep a lane clear for them ({@link usePetsLane}); on a phone the content runs
+ * beneath them, so there they are at most two small ones that take only free places and no touch. The cards of the overview carry
  * their quiz as `data-pet-topic`. The settings offer the play of the hand without a pointer ({@link PetsPlay}).
  *
  * Pets start lively. A device that asks for reduced motion does not hold them still — some devices report that hint
@@ -285,7 +286,7 @@ export function PetsSwitch(props: { readonly shown: boolean; readonly label: str
   const { offered } = useContext(CoursePetsContext);
   if (!offered) return null;
   return (
-    <BarCell data-pets-switch="" data-state={props.shown ? "on" : "off"} icon="smile" label={props.label} word="always" aria-pressed={props.shown} onClick={() => props.onChange(!props.shown)}>
+    <BarCell data-pets-switch="" data-state={props.shown ? "on" : "off"} icon="smile" label={props.label} word="tablet" aria-pressed={props.shown} onClick={() => props.onChange(!props.shown)}>
       {props.short}
     </BarCell>
   );

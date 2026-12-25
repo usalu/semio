@@ -89,3 +89,9 @@ fn natural_file_refuses_a_dangling_reference_and_the_wrong_schema() {
     let wrong = NATURAL_OFFICIAL_IFC.replacen("FILE_SCHEMA(('IFC4'))", "FILE_SCHEMA(('IFC2X3'))", 1);
     assert!(<Ifc4AnyEditor as ArtifactEditor>::decode_natural_file(wrong.as_bytes()).is_err());
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Ifc4AnyEditor>>(create_ifc4_any_editor).await;
+}

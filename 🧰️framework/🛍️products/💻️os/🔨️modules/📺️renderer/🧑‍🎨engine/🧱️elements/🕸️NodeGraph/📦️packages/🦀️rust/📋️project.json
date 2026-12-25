@@ -35,6 +35,7 @@
     },
     "wasm": {
       "executor": "repo:script",
+      "inputs": ["default", "^default", { "env": "SEMIO_OWNED_SOURCE_SNAPSHOT" }],
       "cache": true,
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📦️packages/🦀️rust",

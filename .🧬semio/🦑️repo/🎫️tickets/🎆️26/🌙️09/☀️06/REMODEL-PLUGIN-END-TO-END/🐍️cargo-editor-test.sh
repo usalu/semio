@@ -6,7 +6,7 @@ if [ -z "$SEMIO_TICKET_BUILD_LOCKED" ]; then
   mkdir -p "$generated"
   SEMIO_TICKET_RUN_STAGE=$(mktemp -d "$PWD/$generated/run.XXXXXX") || exit 3
   export SEMIO_TICKET_RUN_STAGE
-  SEMIO_TICKET_BUILD_LOCKED=1 /usr/bin/lockf -k "$generated/build.lock" sh "$0" "$@"
+  SEMIO_TICKET_BUILD_LOCKED=1 /usr/bin/lockf -k "$generated/remodel-turn.lock" /usr/bin/lockf -k "$generated/build.lock" sh "$0" "$@"
   status=$?
   [ "$status" = 0 ] || { rm -rf "$SEMIO_TICKET_RUN_STAGE"; exit "$status"; }
   exec python3 -I ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🐍️run-test-binaries.py" run "$SEMIO_TICKET_RUN_STAGE" "$@"

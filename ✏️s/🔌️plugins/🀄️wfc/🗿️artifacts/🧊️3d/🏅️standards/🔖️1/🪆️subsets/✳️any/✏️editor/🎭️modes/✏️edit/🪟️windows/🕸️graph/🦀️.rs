@@ -238,7 +238,7 @@ fn node_label(slot: &GraphSlotView, run: &GraphRun, locale: semio_ui_locale::Loc
     } else if let Some(tile) = &slot.pinned_tile_id {
         label = format!("{label} · 📌 {}: {tile}", word("Pinned", "Angeheftet"));
     } else if let Some(tile) = run.collapsed.get(&slot.id) {
-        label = format!("{label} · {}: {tile}", word("Collapsed", "Festgelegt"));
+        label = format!("{label} · {}: {tile}", word("Collapsed", "Kollabiert"));
     } else if let Some(count) = run.open.get(&slot.id) {
         label = format!("{label} · {}: {count}", word("Candidates", "Kandidaten"));
     }
@@ -286,7 +286,7 @@ pub fn run_caption(view: &impl SlotGraphView, run: &GraphRun, locale: semio_ui_l
             GraphRunPhase::Finished => word("Finished", "Fertig"),
         }
     };
-    let mut caption = format!("{phase} · {}: {collapsed} · {}: {pinned} · {}: {}", word("Collapsed", "Festgelegt"), word("Pinned", "Angeheftet"), word("Slots", "Slots"), slots.len());
+    let mut caption = format!("{phase} · {}: {collapsed} · {}: {pinned} · {}: {}", word("Collapsed", "Kollabiert"), word("Pinned", "Angeheftet"), word("Slots", "Slots"), slots.len());
     if let Some(slot) = &run.active {
         caption = format!("{caption} · {}: {slot}", word("last", "zuletzt"));
     }

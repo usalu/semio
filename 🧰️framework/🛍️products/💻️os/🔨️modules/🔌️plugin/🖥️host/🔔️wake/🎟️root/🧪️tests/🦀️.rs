@@ -102,3 +102,26 @@ fn actor_borrow_refusal_retains_context_budget_and_work(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/borrow-refusal.json")).unwrap();let row=&law["remaining"];let remaining=StepBudget::new(row["fuel"].as_u64().unwrap(),1500,RetainedCloneGrant{maximum_items:row["items"].as_u64().unwrap() as usize,maximum_copy_bytes:row["copy"].as_u64().unwrap() as usize,maximum_capacity_bytes:row["capacity"].as_u64().unwrap() as usize,maximum_release_bytes:row["release"].as_u64().unwrap() as usize,maximum_depth:row["depth"].as_u64().unwrap() as usize});let work=law["spent"]["work"].as_u64().unwrap() as u128;
  let error=semio_framework_actor::retained_context::OriginalActorBorrowError::Original{failure:semio_framework_value::ValueError::invariant("original borrow refusal").into(),remaining,work};match error{semio_framework_actor::retained_context::OriginalActorBorrowError::Original{failure,remaining:actual,work:actual_work}=>{assert_eq!(actual.retained,remaining.retained);assert_eq!(actual.fuel,remaining.fuel);assert_eq!(actual.deadline_us,remaining.deadline_us);assert_eq!(actual_work,work);assert!(format!("{failure:?}").contains("original borrow refusal"));},_=>panic!("lost original borrow refusal")}
 }
+
+/// 🔁️ A thousand commands at the measured cost outlive the root's finite work only because each renewal replaces its stock.
+#[test]
+fn original_host_root_renews_its_own_source_for_a_thousand_commands(){
+ let _clock_law=CLOCK_LAW.lock().unwrap();
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let long:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/long-lived.json")).unwrap();let field=|name:&str|long[name].as_u64().unwrap();
+ let policy:GuestRelayRootPolicy=serde_json::from_value(law["policy"].clone()).unwrap();let policy=GuestRelayRootPolicy{turn_fuel:field("turnFuel"),operation_fuel:field("operationFuel"),maximum_lifetime_microseconds:field("deadlineMicroseconds"),maximum_turn_microseconds:field("deadlineMicroseconds"),..policy};NOW.store(1000,Ordering::Release);
+ let grant=source_grant(RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:262144,maximum_depth:64});
+ let whole=source_grant(RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:64});
+ for renews in[false,true]{
+  let mut root=GuestRelayOriginalRoot::new(policy,clock,whole).unwrap();let mut epoch=0;
+  loop{epoch+=1;let input=root.issued_input(epoch).unwrap();let(ready,_,_)=root.admit_step(input,root.issued_budget(input,call_policy(grant,input.grant)).unwrap()).unwrap();if ready{break}assert!(epoch<16)}
+  let(mut completed,mut tenure)=(0,policy.operation);
+  for _ in 0..field("commands"){
+   if renews&&root.fuel_remaining()<policy.operation_fuel/2{tenure+=1;root.renew(tenure).unwrap();assert_eq!(root.fuel_remaining(),policy.operation_fuel);assert_eq!(root.remaining_grant(),whole);}
+   epoch+=1;let input=root.issued_input(epoch).unwrap();let budget=root.issued_budget(input,call_policy(grant,input.grant)).unwrap();
+   if budget.fuel<field("commandFuel")||root.begin_turn(7,13,input,budget).is_err(){break}
+   root.dispatch_step(7,13,false,|cx|{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:8,..Default::default()})?;cx.consume_fuel(field("commandFuel"));Ok::<_,OriginalTurnFailure>(())}).unwrap();root.finish_turn(7,13).unwrap();completed+=1;
+  }
+  if renews{assert_eq!(completed,field("commands"));}else{assert!(completed<field("commands"));}
+  for _ in 0..64{if root.terminal_is_empty(){break}epoch+=1;let input=root.issued_input(epoch).unwrap();root.close_step(input,root.issued_budget(input,call_policy(grant,input.grant)).unwrap()).unwrap();}assert!(root.terminal_is_empty());
+ }
+}

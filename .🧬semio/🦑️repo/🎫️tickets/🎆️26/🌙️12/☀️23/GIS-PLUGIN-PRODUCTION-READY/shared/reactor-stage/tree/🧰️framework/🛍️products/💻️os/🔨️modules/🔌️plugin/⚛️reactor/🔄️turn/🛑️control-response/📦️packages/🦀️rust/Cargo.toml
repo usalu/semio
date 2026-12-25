@@ -1,0 +1,37 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-reactor-control-response"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The exact control request, acceptance and release exchanges of the plugin reactor turn"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-reactor-control-response"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 65536
+maxSourceFiles = 8
+maxActiveLines = 1500
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin-commit-witness = { path = "../../../../../👷️job/🧾️commit-witness/📦️packages/🦀️rust" }
+semio-plugin-job = { path = "../../../../../👷️job/📦️packages/🦀️rust" }
+semio-plugin-reactor-app = { path = "../../../../🔌️app/📦️packages/🦀️rust" }
+semio-plugin-reactor-extension-ingress = { path = "../../../🔌️extension-invocation-and-command-ingress/📦️packages/🦀️rust" }
+semio-plugin-reactor-lifecycle = { path = "../../../../📨️pending/📦️packages/🦀️rust" }
+semio-plugin-runtime-ops = { path = "../../../../🏃️runtime/🧰️ops/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }

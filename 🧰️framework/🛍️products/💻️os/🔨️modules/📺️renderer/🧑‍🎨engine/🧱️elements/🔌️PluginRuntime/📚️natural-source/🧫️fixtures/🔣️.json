@@ -19,5 +19,11 @@
     { "name": "no extension", "defaults": { "fileAccept": "image/*", "fileMediaType": "image/png", "fileMaximumBytes": 5 }, "expected": null },
     { "name": "several files in one operation", "defaults": { "fileAccept": ".png,.svg", "fileMediaType": "application/octet-stream", "fileMaximumBytes": 10, "fileMaximumCount": 4 }, "expected": { "accept": [".png", ".svg"], "mediaType": "application/octet-stream", "maximumBytes": 10, "maximumCount": 4 } },
     { "name": "today's guest", "defaults": {}, "expected": null }
+  ],
+  "faultNotices": [{"code": "model.file.no-elements", "label": {"native": {"en": "The file names no element of this model.", "de": "Die Datei nennt kein Element dieses Modells."}, "reuse": {"en": "The file names no element of this model.", "de": "Die Datei nennt kein Element dieses Modells."}}}],
+  "mediaRefusals": [
+    {"name": "a declared code in English", "display": "media payload error on port `artifact:native`: model.file.no-elements", "locale": "en", "detail": "The file names no element of this model."},
+    {"name": "a declared code in German", "display": "media payload error on port `artifact:native`: model.file.no-elements", "locale": "de", "detail": "Die Datei nennt kein Element dieses Modells."},
+    {"name": "words that are no code", "display": "media payload error on port `artifact:native`: the file is broken", "locale": "en", "detail": null}
   ]
 }

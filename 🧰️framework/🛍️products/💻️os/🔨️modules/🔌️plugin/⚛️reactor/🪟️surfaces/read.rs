@@ -14,6 +14,17 @@ pub(super) fn advance_cursor<T:RetainedClone>(cx:&mut StepContext<'_>,cursor:&mu
  let maximum=cx.fuel_remaining();let d=cursor.advance_demands(source,body,maximum)?;
  funded(cx,d,|effect|replied::<OriginalRetirementFailure>(effect,|effect,reply|cursor.advance_into(source,body,maximum,effect,reply).map(drop)))?;Ok(())
 }
+/// 📦️ Copies a view as one accounted chunk when the turn pays all of it (bytes, capacity, one fuel unit per value); otherwise the stepped cursor is chosen for good. Reports whether the chunk path owns this turn.
+pub(super) fn copy_view(cx:&mut StepContext<'_>,view:&ViewModel,body:usize,stepped:&mut bool,output:&mut Option<ViewModel>)->Result<bool,OriginalTurnFailure>{
+ if *stepped{return Ok(false)}
+ if cx.should_yield(){return Ok(true)}
+ let flat=size_of::<ViewModel>().saturating_add(std::mem::size_of_val(view.tree_windows.as_slice())).saturating_add(std::mem::size_of_val(view.window_instances.as_slice()));
+ if flat<=body{
+  let(values,heap)=view.copy_extent();let d=RetirementDemand{copy_bytes:size_of::<ViewModel>().saturating_add(heap),capacity_bytes:heap,depth:1,..Default::default()};
+  if d.copy_bytes<=body&&cx.fuel_remaining()>=values as u64&&retained_clone_grant_admits(cx.retained_grant(),d){cx.consume_retained(step(d).progress())?;cx.consume_fuel(values as u64);*output=Some(view.clone());return Ok(true)}
+ }
+ *stepped=true;Ok(false)
+}
 /// 📤️ One funded cursor take of its finished output.
 pub(super) fn take_cursor<T:RetainedClone>(cx:&mut StepContext<'_>,cursor:&mut RetainedCloneOwner<T>,output:&mut Option<T>)->Result<(),OriginalTurnFailure>{
  let d=cursor.take_demand()?;funded(cx,d,|effect|replied::<ValueError>(effect,|effect,reply|cursor.take(output,effect,reply).map(drop)))?;Ok(())
@@ -127,14 +138,14 @@ impl OriginalSurfaceViewRead{
 }
 impl Drop for OriginalSurfaceViewRead{fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"original surface view read requires exact source restoration and paid closure")}}
 /// 🎟️ The existing typed clone capture embeds the same stable source pin.
-pub struct OriginalSurfaceViewCapture{read:OriginalSurfaceViewRead,cursor:RetainedCloneOwner<ViewModel>,output:ManuallyDrop<Option<ViewModel>>,retirement:RetainedCloneClose,unit:Unit,phase:u8,closing:bool}
+pub struct OriginalSurfaceViewCapture{read:OriginalSurfaceViewRead,cursor:RetainedCloneOwner<ViewModel>,output:ManuallyDrop<Option<ViewModel>>,retirement:RetainedCloneClose,unit:Unit,phase:u8,closing:bool,stepped:bool}
 impl OriginalSurfaceViewCapture{
  pub fn birth_demand()->RetirementDemand{RetirementDemand{capacity_bytes:size_of::<Self>(),..demand::<Self>()}}
  pub fn admit(cx:&mut StepContext<'_>,admission:&mut OriginalConstructionAdmission,slot:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>{
   let d=Self::birth_demand();let binding=OriginalSourceBinding::borrow(cx);let body=cx.retained_grant().maximum_copy_bytes;
   let settled=built_with(cx,admission,slot,construction(d),|control|{
    let recipient=control.retirement_recipient_identity().ok_or_else(invalid)?;
-   Ok((Box::new(Self{read:OriginalSurfaceViewRead::new(binding,(control.ledger_identity(),recipient),body),cursor:Default::default(),output:ManuallyDrop::new(None),retirement:Default::default(),unit:Default::default(),phase:0,closing:false}),step(d).progress()))
+   Ok((Box::new(Self{read:OriginalSurfaceViewRead::new(binding,(control.ledger_identity(),recipient),body),cursor:Default::default(),output:ManuallyDrop::new(None),retirement:Default::default(),unit:Default::default(),phase:0,closing:false,stepped:false}),step(d).progress()))
   })?;
   Ok(adopted(settled,admission,slot,|owner|&mut owner.unit.admission))
  }
@@ -147,7 +158,8 @@ impl OriginalSurfaceViewCapture{
    0=>{if self.read.ready(){self.unit.step(cx,demand::<u8>(),||{self.phase=if registry.cached_source.is_some(){1}else{2}})?;}else{self.read.advance_selected(registry,surface,cx)?;}},
    1=>{
     let source=self.read.borrow(registry,cx)?.ok_or_else(invalid)?;
-    if self.cursor.output_ready(){take_cursor(cx,&mut self.cursor,&mut *self.output)?;if self.output.is_some(){self.phase=2}}
+    if copy_view(cx,source.get(),self.read.body,&mut self.stepped,&mut self.output)?{if self.output.is_some(){self.phase=2}}
+    else if self.cursor.output_ready(){take_cursor(cx,&mut self.cursor,&mut *self.output)?;if self.output.is_some(){self.phase=2}}
     else{advance_cursor(cx,&mut self.cursor,source,self.read.body)?}
    },
    2=>{if self.cursor.terminal_is_empty(){self.unit.step(cx,demand::<u8>(),||self.phase=3)?;}else{close_cursor(cx,&mut self.cursor,self.read.body)?}},

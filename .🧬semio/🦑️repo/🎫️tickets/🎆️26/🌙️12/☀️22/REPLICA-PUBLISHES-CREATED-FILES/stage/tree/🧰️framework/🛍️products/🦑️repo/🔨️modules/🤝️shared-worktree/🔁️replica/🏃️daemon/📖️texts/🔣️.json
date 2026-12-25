@@ -1,0 +1,153 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "daemon.started": {
+   "en": "Replica daemon of {origin} in group {group} started on {worktree} with the store {store}.",
+   "de": "Replikat-Daemon von {origin} in Gruppe {group} auf {worktree} mit dem Speicher {store} gestartet."
+  },
+  "daemon.stopped": {
+   "en": "Replica daemon of {origin} stopped.",
+   "de": "Replikat-Daemon von {origin} beendet."
+  },
+  "daemon.busy": {
+   "en": "Another daemon (process {pid}) holds the lock of this worktree.",
+   "de": "Ein anderer Daemon (Prozess {pid}) hält die Sperre dieses Arbeitsbaums."
+  },
+  "daemon.unsealed": {
+   "en": "This binary is not a sealed one of the store (pinned, sealed or green): the daemon only receives and publishes nothing until the store holds its seal.",
+   "de": "Diese Binärdatei ist keine versiegelte des Stores (festgelegt, versiegelt oder grün): der Daemon empfängt nur und veröffentlicht nichts, bis der Store ihr Siegel enthält."
+  },
+  "daemon.seal-unreadable": {
+   "en": "The seals of the store cannot be read ({reason}): the daemon only receives, keeps every local change waiting and looks again every minute.",
+   "de": "Die Siegel des Stores sind nicht lesbar ({reason}): der Daemon empfängt nur, hält jede lokale Änderung wartend und sieht jede Minute erneut nach."
+  },
+  "daemon.sealed": {
+   "en": "The store now holds the seal of this binary: the daemon leaves receive-only and publishes again.",
+   "de": "Der Store enthält jetzt das Siegel dieser Binärdatei: der Daemon verlässt den Nur-Empfangen-Zustand und veröffentlicht wieder."
+  },
+  "daemon.taken": {
+   "en": "The origin {origin} belongs to another machine.",
+   "de": "Der Ursprung {origin} gehört einer anderen Maschine."
+  },
+  "daemon.identity": {
+   "en": "This machine has no identity: run `repo replica seed` or `repo replica join` first.",
+   "de": "Diese Maschine hat keine Identität: zuerst `repo replica seed` oder `repo replica join` ausführen."
+  },
+  "daemon.state": {
+   "en": "The local state is unreadable: {reason}",
+   "de": "Der lokale Zustand ist nicht lesbar: {reason}"
+  },
+  "daemon.store.down": {
+   "en": "The store {store} is unreachable; publishing and applying wait.",
+   "de": "Der Speicher {store} ist nicht erreichbar; Veröffentlichen und Anwenden warten."
+  },
+  "daemon.store.up": {
+   "en": "The store {store} is reachable again.",
+   "de": "Der Speicher {store} ist wieder erreichbar."
+  },
+  "daemon.paused": {
+   "en": "Synchronisation is switched off on this machine.",
+   "de": "Die Synchronisation ist auf dieser Maschine ausgeschaltet."
+  },
+  "daemon.resumed": {
+   "en": "Synchronisation is switched on again.",
+   "de": "Die Synchronisation ist wieder eingeschaltet."
+  },
+  "daemon.replica-resumed": {
+   "en": "The replica resumed ({cause}): files older than this moment that repeat earlier fleet content are held back as stale.",
+   "de": "Die Replikation wurde fortgesetzt ({cause}): Dateien, die älter als dieser Zeitpunkt sind und frühere Flottenstände wiederholen, werden als veraltet zurückgehalten."
+  },
+  "daemon.retired": {
+   "en": "This origin is retired: the daemon only receives and publishes new paths.",
+   "de": "Dieser Ursprung ist stillgelegt: der Daemon empfängt nur und veröffentlicht nur neue Pfade."
+  },
+  "daemon.unretired": {
+   "en": "This origin is no longer retired.",
+   "de": "Dieser Ursprung ist nicht mehr stillgelegt."
+  },
+  "daemon.walk": {
+   "en": "Walked {files} paths in {milliseconds} ms: {published} published, {deleted} deleted.",
+   "de": "{files} Pfade in {milliseconds} ms durchlaufen: {published} veröffentlicht, {deleted} gelöscht."
+  },
+  "daemon.drift.restored": {
+   "en": "Drift audit: {restored} file(s) differed from the fleet head while no edit was pending and are restored to the head; their local bytes are kept under lost/ ({looked} rows looked at in this slice).",
+   "de": "Abweichungsprüfung: {restored} Datei(en) wichen vom Netzkopf ab, ohne dass eine Änderung ausstand, und werden auf den Kopf zurückgesetzt; ihre lokalen Bytes bleiben unter lost/ ({looked} Zeilen in dieser Scheibe geprüft)."
+  },
+  "daemon.drift.released": {
+   "en": "Drift audit: {released} put(s) that the stale-writer guard of this replica held are adopted as the head of their path, because the rest of the fleet applied them; the local bytes are kept under lost/.",
+   "de": "Abweichungsprüfung: {released} Put(s), die die Sperre gegen veraltete Schreiber dieser Replik hielt, werden als Stand ihres Pfads übernommen, weil der Rest der Flotte sie anwendete; die lokalen Bytes bleiben unter lost/."
+  },
+  "daemon.pack-check.progress": {
+   "en": "Checking the pack {path} before publishing it: {done} of {total} bytes.",
+   "de": "Das Pack {path} wird vor der Veröffentlichung geprüft: {done} von {total} Bytes."
+  },
+  "daemon.walk.progress": {
+   "en": "Walking the tree: {done} of {total} paths.",
+   "de": "Baum wird durchlaufen: {done} von {total} Pfaden."
+  },
+  "daemon.slow-turn": {
+   "en": "A loop turn took {milliseconds} ms: {phases}.",
+   "de": "Ein Schleifendurchlauf dauerte {milliseconds} ms: {phases}."
+  },
+  "daemon.retired-unpublished": {
+   "en": "{count} local edit(s) of existing paths are NOT published while this origin is retired and exist on this disk only (first: {path}); peer content of these paths replaces them unless the origin is lifted.",
+   "de": "{count} lokale Änderung(en) bestehender Pfade werden NICHT veröffentlicht, solange dieser Ursprung stillgelegt ist, und liegen nur auf dieser Platte (erste: {path}); Inhalt der Peers für diese Pfade ersetzt sie, solange der Ursprung nicht freigegeben ist."
+  },
+  "daemon.authority.progress": {
+   "en": "Answering the stale puts of other machines with the authoritative content: {done} republished, {waiting} waiting.",
+   "de": "Veraltete Puts anderer Maschinen werden mit dem maßgeblichen Inhalt beantwortet: {done} neu veröffentlicht, {waiting} warten."
+  },
+  "daemon.authority.published": {
+   "en": "Republished {published} path(s) as a put on the stale content so that every peer converges.",
+   "de": "{published} Pfad(e) als Put auf dem veralteten Inhalt neu veröffentlicht, damit jeder Peer übereinstimmt."
+  },
+  "daemon.published": {
+   "en": "Published {published} change(s), {deleted} delete(s) after {waited} ms.",
+   "de": "{published} Änderung(en) und {deleted} Löschung(en) nach {waited} ms veröffentlicht."
+  },
+  "daemon.follow.progress": {
+   "en": "Applying the incoming queue: {queued} path(s) still waiting.",
+   "de": "Eingehende Warteschlange wird angewendet: {queued} Pfad(e) warten noch."
+  },
+  "daemon.applied": {
+   "en": "Applied {applied} change(s), dropped {dropped}.",
+   "de": "{applied} Änderung(en) angewendet, {dropped} verworfen."
+  },
+  "daemon.jump": {
+   "en": "Far behind the journal of the store: jumping to the newest snapshot, which saves the replay.",
+   "de": "Weit hinter dem Journal des Speichers: Sprung zum neuesten Schnappschuss, der das Nachspielen spart."
+  },
+  "daemon.replaced": {
+   "en": "{count} local file(s) were judged stale and are replaced by the head; your bytes are under .cache/f/lost/: {paths}",
+   "de": "{count} lokale Datei(en) wurden als veraltet beurteilt und werden durch den aktuellen Stand ersetzt; deine Bytes liegen unter .cache/f/lost/: {paths}"
+  },
+  "daemon.delete-breaker": {
+   "en": "Publishing deletes is paused: run `repo replica confirm` after checking the tree.",
+   "de": "Das Veröffentlichen von Löschungen ist angehalten: nach der Prüfung des Baums `repo replica confirm` ausführen."
+  },
+  "daemon.error": {
+   "en": "A step failed and is retried: {reason}",
+   "de": "Ein Schritt ist fehlgeschlagen und wird wiederholt: {reason}"
+  },
+  "daemon.watch.fallback": {
+   "en": "File watching of this platform is not available, the polling fallback runs instead: {reason}",
+   "de": "Die Dateibeobachtung dieser Plattform ist nicht verfügbar, stattdessen läuft die Abfrage im Takt: {reason}"
+  },
+  "daemon.event-source-dead": {
+   "en": "The file event source does not answer: changes are found by the recent-directory pass and the scans only.",
+   "de": "Die Dateiereignisquelle antwortet nicht: Änderungen finden nur der Durchlauf der jüngsten Verzeichnisse und die Scans."
+  },
+  "daemon.apply-stalled": {
+   "en": "The loop made no progress for {seconds} s in the lap {phase}; ending for the supervisor to start it again.",
+   "de": "Die Schleife kam {seconds} s nicht voran in der Runde {phase}; sie endet, damit der Aufseher sie neu startet."
+  },
+  "daemon.watch.failed": {
+   "en": "File watching stopped, only the scans remain: {reason}",
+   "de": "Die Dateibeobachtung wurde beendet, es bleiben nur die Durchläufe: {reason}"
+  }
+ }
+}

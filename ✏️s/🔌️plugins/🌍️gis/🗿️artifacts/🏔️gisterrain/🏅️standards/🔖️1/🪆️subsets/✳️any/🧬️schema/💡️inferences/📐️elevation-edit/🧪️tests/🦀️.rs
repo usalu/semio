@@ -18,6 +18,7 @@ fn edit(case: &Value) -> ElevationEdit {
         "smooth" => ElevationEditMode::Smooth,
         "offset" => ElevationEditMode::Offset,
         "fill-missing" => ElevationEditMode::FillMissing,
+        "level" => ElevationEditMode::Level,
         other => panic!("unknown operation {other}"),
     };
     ElevationEdit { mode, column: number("column"), row: number("row"), radius: number("radius"), value: case["value"].as_i64().unwrap_or(1) as i32 }
@@ -41,6 +42,15 @@ fn footprint_edits_keep_every_pinned_sample() {
         assert_eq!(result.rows_millimetres, rows, "{case}");
         assert_eq!(result.missing_samples.as_deref(), case["expected"]["missingSamples"].as_str(), "{case}");
     }
+}
+
+#[test]
+fn levelling_refuses_a_missing_anchor_sample() {
+    let fixture = fixture();
+    let input = source(&fixture["sources"]["masked"]);
+    let edit = ElevationEdit { mode: ElevationEditMode::Level, column: 0, row: 0, radius: 2, value: 0 };
+    assert!(edit.apply(&input).is_err());
+    assert!(edit.apply_stroke(&input, &[[0, 0], [2, 0]]).is_err());
 }
 
 #[test]

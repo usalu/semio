@@ -9,6 +9,7 @@ pub const TRINITY_REWRITING_PLAY_SURFACE_AFTER: &str = "trinity.rewriting.after"
 pub const TRINITY_REWRITING_PLAY_SURFACE_LHS: &str = "trinity.rewriting.lhs";
 pub const TRINITY_REWRITING_PLAY_SURFACE_RHS: &str = "trinity.rewriting.rhs";
 pub const TRINITY_REWRITING_PLAY_SURFACE_JACK: &str = "trinity.rewriting.jack";
+pub const TRINITY_REWRITING_PLAY_SURFACE_EXPRESSION: &str = "trinity.rewriting.expression";
 pub const TRINITY_REWRITING_PLAY_BODY_BEFORE: &str = "trinity.rewriting.play.before";
 pub const TRINITY_REWRITING_PLAY_BODY_AFTER: &str = "trinity.rewriting.play.after";
 pub const TRINITY_REWRITING_PLAY_BODY_LHS: &str = "trinity.rewriting.play.lhs";

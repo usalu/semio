@@ -1,0 +1,75 @@
+{
+ "nodes": [
+  {
+   "var": "m",
+   "kind": "Hexagonal Cut Concrete Forest Left",
+   "role": "create",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "v1"
+    }
+   ]
+  },
+  {
+   "var": "s",
+   "kind": "Hexagonal Cut Concrete Forest Left",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "v0"
+    }
+   ]
+  },
+  {
+   "var": "x",
+   "role": "forbid",
+   "group": "busy",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [
+  {
+   "var": "f",
+   "role": "forbid",
+   "group": "busy",
+   "ensure": false,
+   "directed": false,
+   "source": {
+    "node": "s",
+    "port": "v0"
+   },
+   "target": {
+    "node": "x"
+   }
+  },
+  {
+   "var": "link",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "s",
+    "port": "v0"
+   },
+   "target": {
+    "node": "m",
+    "port": "v1"
+   }
+  }
+ ],
+ "assignments": [],
+ "parameters": [],
+ "strategy": {
+  "mode": "exhaustive",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 25,
+   "elements": 64,
+   "matches": 4096
+  }
+ }
+}

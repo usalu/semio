@@ -14,7 +14,7 @@ fn wallet() -> RetainedCloneGrant {
 fn input() -> Fem3dSnapshotValue {
     let mut v = Fem3dSnapshotValue::default();
     v.nodes = vec![FemNodeValue { id: "a".into(), x: 0., y: 0., z: 0. }, FemNodeValue { id: "b".into(), x: 1., y: 0., z: 0. }, FemNodeValue { id: "c".into(), x: 2., y: 0., z: 0. }];
-    v.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. }];
+    v.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850., alpha: 1.2e-5 }];
     v.sections = vec![FemSection { id: "s".into(), name: "S".into(), area: 0.01, iy: 2e-5, iz: 3e-5, j: 4e-5 }];
     v.elements = vec![
         FemElement::Bar { id: "ab".into(), start: "a".into(), end: "b".into(), material_id: "steel".into(), section_id: "s".into() },

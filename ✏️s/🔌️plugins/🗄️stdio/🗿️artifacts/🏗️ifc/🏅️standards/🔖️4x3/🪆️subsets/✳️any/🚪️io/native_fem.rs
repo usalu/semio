@@ -32,7 +32,7 @@ pub fn fem_to_ifc_controlled(source:&Fem3dSnapshot,control:&mut dyn FnMut(Exchan
     if source.nodes.is_empty()||!source.solids.is_empty()||!source.combinations.is_empty()||!source.load_cases.is_empty()||source.nodes.len()+source.elements.len()+source.materials.len()+source.sections.len()+source.supports.len()>64_000 {return Err(error("fem.unsupported","Native admission requires bounded nonempty unloaded members; solids, cases, combinations and self-weight are unsupported"));}
     source.validate_interaction_identities().map_err(|e|error("fem.identity",e.to_string()))?;
     let mut support_rows=HashMap::new();let mut section_rows=HashMap::new();
-    for (index,row) in source.supports.iter().enumerate(){checkpoint(control,"fem-support-index",index,source.supports.len())?;if support_rows.insert(row.node_id.as_str(),row).is_some(){return Err(error("fem.support","At most one support per node is admitted"));}}
+    for (index,row) in source.supports.iter().enumerate(){checkpoint(control,"fem-support-index",index,source.supports.len())?;if !row.spring.is_zero()||!row.face.is_none(){return Err(error("fem.unsupported","Native admission requires rigid node supports; spring and face supports are unsupported"));}if support_rows.insert(row.node_id.as_str(),row).is_some(){return Err(error("fem.support","At most one support per node is admitted"));}}
     for (index,row) in source.sections.iter().enumerate(){checkpoint(control,"fem-section-index",index,source.sections.len())?;section_rows.insert(row.id.as_str(),row);}
     let mut graph=Builder::new("FEM3d analytical projection");
     let metre=IfcValue::Reference(graph.snapshot.entities.iter().find(|e|e.name=="IFCSIUNIT").unwrap().id);
@@ -40,11 +40,17 @@ pub fn fem_to_ifc_controlled(source:&Fem3dSnapshot,control:&mut dyn FnMut(Exchan
     let density=derived(&mut graph,"MASSDENSITYUNIT",vec![(mass.clone(),1),(metre.clone(),-3)]);let inertia=derived(&mut graph,"MOMENTOFINERTIAUNIT",vec![(metre.clone(),4)]);
     graph.snapshot.entities.iter_mut().find(|e|e.name=="IFCUNITASSIGNMENT").unwrap().args[0]=a(vec![metre,area.clone(),pressure.clone(),mass,density.clone(),inertia.clone()]);
     let mut materials:BTreeMap<&str,IfcValue>=BTreeMap::new();let mut nodes:BTreeMap<&str,(IfcValue,IfcValue,[f64;3])>=BTreeMap::new();let mut sections:BTreeMap<String,IfcValue>=BTreeMap::new();let mut members=Vec::new();
+    let expansion=source.materials.iter().any(|m|m.alpha!=0.).then(||{let kelvin=si(&mut graph,"THERMODYNAMICTEMPERATUREUNIT","KELVIN",IfcValue::Unset);derived(&mut graph,"THERMALEXPANSIONCOEFFICIENTUNIT",vec![(kelvin,-1)])});
     for (index,material) in source.materials.iter().enumerate() {
         checkpoint(control,"fem-materials",index,source.materials.len())?;
         let entity=graph.add("IFCMATERIAL",vec![s(material.name.as_str()),IfcValue::Unset,IfcValue::Unset]);
         let props=properties(&mut graph,vec![("YoungModulus","IFCMODULUSOFELASTICITYMEASURE",material.e,pressure.clone()),("ShearModulus","IFCMODULUSOFELASTICITYMEASURE",material.g,pressure.clone()),("PoissonRatio","IFCRATIOMEASURE",material.nu,IfcValue::Unset),("MassDensity","IFCMASSDENSITYMEASURE",material.rho,density.clone())]);
-        graph.add("IFCMATERIALPROPERTIES",vec![s("semio_FemMaterial"),IfcValue::Unset,a(props),entity.clone()]);materials.insert(material.id.as_str(),entity);
+        graph.add("IFCMATERIALPROPERTIES",vec![s("semio_FemMaterial"),IfcValue::Unset,a(props),entity.clone()]);
+        if let Some(unit)=expansion.as_ref().filter(|_|material.alpha!=0.) {
+            let props=properties(&mut graph,vec![("ThermalExpansionCoefficient","IFCTHERMALEXPANSIONCOEFFICIENTMEASURE",material.alpha,unit.clone())]);
+            graph.add("IFCMATERIALPROPERTIES",vec![s("Pset_MaterialMechanical"),IfcValue::Unset,a(props),entity.clone()]);
+        }
+        materials.insert(material.id.as_str(),entity);
     }
     for (index,node) in source.nodes.iter().enumerate() {
         checkpoint(control,"fem-nodes",index,source.nodes.len())?;
@@ -141,7 +147,7 @@ pub fn ifc_to_fem_reference_controlled(snapshot:&IfcSnapshot,control:&mut dyn Fn
         positions.insert(key.clone(),[xyz[0],xyz[1],xyz[2]]);node_entities.insert(entity.id,key.clone());output.nodes.push(FemNodeValue {id:key.clone(),x:xyz[0],y:xyz[1],z:xyz[2]});
         if entity.args.get(7)!=Some(&IfcValue::Unset){let condition=graph.reference(entity.args.get(7))?;if condition.name!="IFCBOUNDARYNODECONDITION"||condition.args.len()!=7{ return Err(error("fem.support","Unsupported boundary condition"));}
             let mut fixed=Vec::new();for (i,dof) in DOFS.iter().enumerate(){let Some(IfcValue::TypedValue(value))=condition.args.get(i+1) else{return Err(error("fem.support","Explicit boolean stiffness selectors required"));};if value.name!="IFCBOOLEAN"||value.items.len()!=1{return Err(error("fem.support","Spring/select stiffness is unsupported"));}match value.items[0].as_enum(){Some("T")=>fixed.push(*dof),Some("F")=>{},_=>return Err(error("fem.support","Boolean support required"))}}
-            output.supports.push(FemSupport {id:format!("ifc{}",entity.id),node_id:key,fixed});}
+            output.supports.push(FemSupport {id:format!("ifc{}",entity.id),node_id:key,fixed, spring: Default::default(), face: Default::default() });}
     }
     for entity in snapshot.entities.iter().filter(|e|e.name=="IFCSTRUCTURALCURVEMEMBER") {
         checkpoint(control,"fem-members",output.elements.len(),items.len())?;
@@ -168,7 +174,16 @@ pub fn ifc_to_fem_reference_controlled(snapshot:&IfcSnapshot,control:&mut dyn Fn
             let mut property=|name:&str,kind:&str,dim|engineering(&graph,properties.get(name).ok_or_else(||error("fem.material",format!("Missing {name}")))?,kind,dim,control);
             let e=property("YoungModulus","IFCMODULUSOFELASTICITYMEASURE",[-1,1,-2,0,0,0,0])?;let g=property("ShearModulus","IFCMODULUSOFELASTICITYMEASURE",[-1,1,-2,0,0,0,0])?;let nu=property("PoissonRatio","IFCRATIOMEASURE",[0;7])?;let rho=property("MassDensity","IFCMASSDENSITYMEASURE",[-3,1,0,0,0,0,0])?;
             if e<=0.||g<=0.||rho<=0.||nu<=-1.||nu>=0.5{return Err(error("fem.material","Physical isotropic engineering values required"));}
-            let key=format!("ifc{material}");output.materials.push(FemMaterialValue {id:key.clone(),name:text(row.args.first()),e,g,nu,rho});material_ids.insert(material,key.clone());key
+            let mechanical=graph.material_properties.get(&material).into_iter().flatten().filter(|p|p.args.first().and_then(IfcValue::as_str)==Some("Pset_MaterialMechanical")).collect::<Vec<_>>();
+            if mechanical.len()>1{return Err(error("fem.material","At most one mechanical material property definition required"));}
+            let mut alpha=None;
+            if let Some(definition)=mechanical.first(){
+                let values=list(definition.args.get(2))?;
+                for (index,value) in values.iter().enumerate(){checkpoint(control,"fem-material-properties",index,values.len())?;let p=graph.reference(Some(value))?;if p.args.first().and_then(IfcValue::as_str)==Some("ThermalExpansionCoefficient")&&alpha.replace(engineering(&graph,p,"IFCTHERMALEXPANSIONCOEFFICIENTMEASURE",[0,0,0,0,-1,0,0],control)?).is_some(){return Err(error("fem.material","Unambiguous thermal expansion coefficient required"));}}
+            }
+            let alpha=alpha.unwrap_or(0.);
+            if alpha<0.{return Err(error("fem.material","Thermal expansion coefficient cannot be negative"));}
+            let key=format!("ifc{material}");output.materials.push(FemMaterialValue {id:key.clone(),name:text(row.args.first()),e,g,nu,rho,alpha});material_ids.insert(material,key.clone());key
         };
         let (section,properties)=graph.properties(entity.id,"semio_FemSection",control)?;
         let section_id=if let Some(key)=section_ids.get(&section){key.clone()}else{

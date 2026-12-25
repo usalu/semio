@@ -123,7 +123,7 @@ export function useMapPointer(core: MapCore2) {
     };
     const pick = (point: SelectionMarqueePoint, event: PointerEvent, mode: MergeMode): void => {
       if (editingRef.current?.captures) {
-        editingRef.current.click(point, event.altKey, event.timeStamp);
+        editingRef.current.click(point, event.altKey, event.timeStamp, event.pointerType);
         return;
       }
       const hit = queryHitFeature(point);
@@ -364,6 +364,10 @@ export function useMapPointer(core: MapCore2) {
       event.preventDefault();
       event.stopPropagation();
       if (!requestContextMenu || !scene) return;
+      touchContact.current = null;
+      pointer.current.leftDown = false;
+      endMove();
+      resetMarquee();
       void (async () => {
         const point = clientToLocal(event.clientX, event.clientY);
         const feature = queryHitFeature(point);

@@ -724,6 +724,53 @@
       "messages": [
         "mutation.partial"
       ]
+    },
+    {
+      "id": "only-changed-pixels-are-rewritten",
+      "beforePins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "color": 0
+        }
+      ],
+      "mutation": {
+        "RestorePins": {
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "pins": "AAAB/g=="
+        }
+      },
+      "afterPins": [
+        {
+          "x": 0,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "color": 0
+        },
+        {
+          "x": 0,
+          "y": 1,
+          "color": 1
+        }
+      ],
+      "messages": []
     }
   ],
   "rectCases": [

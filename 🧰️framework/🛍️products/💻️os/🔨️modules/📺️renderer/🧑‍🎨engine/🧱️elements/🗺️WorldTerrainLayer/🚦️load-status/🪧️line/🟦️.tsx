@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { terrainLoadActionLabel, terrainLoadNotice, type TerrainStatusStore } from "../🟦️.ts";
 
-const BUTTON = "pointer-events-auto underline focus-visible:outline focus-visible:outline-2";
+const BUTTON = "pointer-events-auto underline focus-visible:outline focus-visible:outline-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 export function WorldTerrainStatusLine({ store, locale }: { readonly store: TerrainStatusStore; readonly locale: string }) {
   const status = useSyncExternalStore(store.subscribe, store.get, store.get);

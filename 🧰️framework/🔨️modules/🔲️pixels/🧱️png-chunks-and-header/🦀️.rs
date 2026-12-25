@@ -47,7 +47,7 @@ pub(super) fn read_chunks_from(data: &[u8], mut pos: usize) -> Result<Vec<PngChu
         let ty: [u8; 4] = [data[pos + 4], data[pos + 5], data[pos + 6], data[pos + 7]];
         let start = pos + 8;
         let end = start.checked_add(len).ok_or("png: chunk length overflow")?;
-        if end + 4 > data.len() {
+        if end.checked_add(4).is_none_or(|crc_end| crc_end > data.len()) {
             return Err("png: truncated chunk data or crc".into());
         }
         let chunk_data = &data[start..end];

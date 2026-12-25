@@ -503,7 +503,7 @@ export async function proveGisMapTwoAuthorCompositionFixture(invocation: ScriptI
   assert.ok(!processOwner.includes('"durable-collaborative-redo"') || processOwner.includes("author-a-shell-ordinary-redo-after-hub-restart") || processOwner.includes(".redo()"), "two-author shell must exercise durable collaborative redo");
   assert.ok(peerStart >= 0 && peerEnd > peerStart, "ticket-owned browser peer owner is missing");
   assert.ok(peerOwner.includes('artifactRow.getByRole("button", { name: options.locale === "de" ? "Öffnen" : "Open", exact: true })'), "each author must open its exact artifact row using its explicitly selected locale");
-  assert.ok(!processOwner.includes("withMaterializedTrustedCatalogBundleV1(") && !processOwner.includes("validateAndPublishTrustedStdioGisCandidate("), "Shell composition cannot create another current or data root");
+  assert.ok(!processOwner.includes("withMaterializedTrustedCatalogBundleV1(") && !processOwner.includes("validateAndPublishTrustedCandidate("), "Shell composition cannot create another current or data root");
   assert.ok(processOwner.includes("withLocalHubHostTaskV1(host,phaseControl") && processOwner.includes("assertGisMapCompositionCurrent(prepared,dataRoot)") && processOwner.includes("startLocalHub(host,profiles"), "Shell starts and restarts must retain the prepared current owner");
   assert.ok(processOwner.includes("shells[0]!.redo()") && processOwner.includes('"durable-collaborative-redo"'), "Shell composition must prove durable collaborative redo after hub restart");
   assert.ok(processOwner.includes("withTestBrowserHostV1({") && processOwner.includes("browserHost: browserHost.receipt"), "Shell composition must close one selected ticket browser host before launch");

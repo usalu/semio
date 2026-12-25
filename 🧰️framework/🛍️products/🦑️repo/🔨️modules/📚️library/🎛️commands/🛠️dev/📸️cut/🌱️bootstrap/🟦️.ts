@@ -10,9 +10,10 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {rootDevPlaygroundRequestV1} from "../../🌱️birth/📨️playground-request/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {readHeldBindingProjectionV1} from "../../../../🏗️build/⌨️command/📥️entry/🤝️runtime-exec/🔗️binding/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const,dependencyFrames=new AsyncLocalStorage<{digest:string;signal:AbortSignal;live:boolean}>();
-type Held=Readonly<{origin:string;executionRoot:string;runtimeDigest:string;sourceDigest?:string;boundPlayground?:true;argv:readonly string[];signal:AbortSignal;exec?:Readonly<{tool:string;request:readonly string[];mode?:string;bound:boolean}>}>;
+type Held=Readonly<{origin:string;executionRoot:string;runtimeDigest:string;sourceDigest?:string;bindingDigest?:string;boundPlayground?:true;argv:readonly string[];signal:AbortSignal;exec?:Readonly<{tool:string;request:readonly string[];mode?:string;bound:boolean}>}>;
 const held=new WeakMap<object,Held>(),issued=new WeakMap<ScriptInvocation,Held>();
 export type HeldRuntimeBootstrapV1=Readonly<{readonly __heldRuntimeBootstrapV1:unique symbol}>;
 export const heldRuntimeChildFlagV1=protocol.childFlag;
@@ -76,7 +77,7 @@ export async function receiveHeldRuntimeFrameV1<T>(body:(runtimeDigest:string,si
 
 /** 🧬️ Verifies the physical clone and its pinned workspace dependency closure. */
 export async function verifyHeldRuntimeCloneV1(origin:string,executionRoot:string,runtimeDigest:string,signal:AbortSignal,bindingDigest:string):Promise<void>{
- const receipt=join(dirname(executionRoot),"binding.json"),info=lstatSync(receipt,{bigint:true});if(!info.isFile()||info.isSymbolicLink()||info.size>8388608n||info.nlink!==1n)throw Error("Physical bounded binding receipt required");const fd=openSync(receipt,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)),bytes=Buffer.alloc(Number(info.size));try{const same=(row:typeof info)=>row.isFile()&&row.dev===info.dev&&row.ino===info.ino&&row.size===info.size&&row.mtimeNs===info.mtimeNs&&row.nlink===1n;if(!same(fstatSync(fd,{bigint:true})))throw Error("Exact binding receipt required");let offset=0;while(offset<bytes.length){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)throw Error("Complete binding receipt required");offset+=count;}if(!same(fstatSync(fd,{bigint:true}))||!same(lstatSync(receipt,{bigint:true})))throw Error("Stable binding receipt required");}finally{closeSync(fd);}if(createHash("sha256").update(bytes).digest("hex")!==bindingDigest)throw Error("Authenticated binding receipt required");const bindingProjection=JSON.parse(bytes.toString("utf8"));
+ const bindingProjection=readHeldBindingProjectionV1(executionRoot,bindingDigest);
  const proof=await verifyCheckoutSnapshotV1(executionRoot,{strictLinks:true,bindingProjection,signal,onProgress:files=>{if(files%16384===0)process.stderr.write("[runtime:bound-proof] verified "+files+" files\n");}});if(!proof.ok||proof.digest!==runtimeDigest||proof.extra.length)throw Error("Bound runtime differs from its authenticated source");
  const expected=dependencyFrames.getStore();if(!expected?.live||expected.signal!==signal||signal.aborted)throw Error("Authenticated live dependency frame required");const dependencyBytes=readBoundReceiptV1(join(dirname(executionRoot),"dependency.json"),expected.digest);const {verifyMaterializationReceiptV1}=await import("../🔗️dependencies/📦️materialize/🟦️.ts");let next=0;await verifyMaterializationReceiptV1(JSON.parse(dependencyBytes.toString("utf8")),join(dirname(executionRoot),"d"),()=>{signal.throwIfAborted();if(Date.now()>=next){process.stderr.write("[runtime:dependency-proof] verifying copied generations\n");next=Date.now()+5000;}});requireMaterializedBindingTargetsV1(executionRoot,bindingProjection);
  const {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1}=await import("../🔗️dependencies/🟦️.ts");requireBoundedWorkspaceBindingPathsV1(origin,executionRoot,signal);requirePinnedWorkspaceBindingsV1(origin,executionRoot,join(dirname(executionRoot),"d"));
@@ -106,7 +107,7 @@ export async function withHeldBoundRuntimeExecV1<T>(executionRoot:string,argv:re
  return withExistingCheckoutSnapshotV1(origin,runtimeRoot,signal,async runtime=>{
   if(runtime.digest!==runtimeDigest)throw Error("Exact bound runtime receipt required");
   await verifyHeldRuntimeCloneV1(origin,executionRoot,runtimeDigest,signal,bindingDigest);
-  const token=Object.freeze({}) as HeldRuntimeBootstrapV1,scope=Object.freeze({origin,executionRoot,runtimeDigest,argv:Object.freeze([...argv]),signal,exec:Object.freeze({tool:selected.tool,request:Object.freeze(["repo",...selected.args]),bound:true,...environment.SEMIO_BUILD_MODE===undefined?{}:{mode:environment.SEMIO_BUILD_MODE}})});held.set(token,scope);try{return await body(token,Object.freeze({origin,executionRoot}));}finally{held.delete(token);}
+  const token=Object.freeze({}) as HeldRuntimeBootstrapV1,scope=Object.freeze({origin,executionRoot,runtimeDigest,bindingDigest,argv:Object.freeze([...argv]),signal,exec:Object.freeze({tool:selected.tool,request:Object.freeze(["repo",...selected.args]),bound:true,...environment.SEMIO_BUILD_MODE===undefined?{}:{mode:environment.SEMIO_BUILD_MODE}})});held.set(token,scope);try{return await body(token,Object.freeze({origin,executionRoot}));}finally{held.delete(token);}
  });
 }
 
@@ -130,8 +131,8 @@ export function requireHeldBoundRuntimePlaygroundV1(invocation:ScriptInvocation,
 }
 
 /** 🎛️ Returns the facts of an actually held bound exec caller, if this is one. */
-export function heldRuntimeExecInvocationV1(invocation:ScriptInvocation):Readonly<{origin:string;executionRoot:string;runtimeDigest:string;request:readonly string[]}>|undefined{
- const scope=issued.get(invocation);if(!scope?.exec?.bound)return undefined;requireIssuedScriptInvocationV1(invocation);if(scope.signal.aborted)throw Error("Live bound repository exec required");return Object.freeze({origin:scope.origin,executionRoot:scope.executionRoot,runtimeDigest:scope.runtimeDigest,request:scope.exec.request});
+export function heldRuntimeExecInvocationV1(invocation:ScriptInvocation):Readonly<{origin:string;executionRoot:string;runtimeDigest:string;bindingDigest:string;request:readonly string[]}>|undefined{
+ const scope=issued.get(invocation);if(!scope?.exec?.bound||scope.bindingDigest===undefined)return undefined;requireIssuedScriptInvocationV1(invocation);if(scope.signal.aborted)throw Error("Live bound repository exec required");return Object.freeze({origin:scope.origin,executionRoot:scope.executionRoot,runtimeDigest:scope.runtimeDigest,bindingDigest:scope.bindingDigest,request:scope.exec.request});
 }
 
 /** 🪟️ Holds a verified, locally bound runtime clone under the already-issued parent control. */

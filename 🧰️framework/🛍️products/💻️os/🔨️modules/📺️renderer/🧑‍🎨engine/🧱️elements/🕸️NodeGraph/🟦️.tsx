@@ -53,6 +53,7 @@ import {
 import { FlowKeyboardConnection } from "./🔌️keyboard-connection/🟦️.tsx";
 import { FlowSpotlight } from "./🪄️catalogue-spotlight/🟦️.tsx";
 import { parseWireDrop, wireDropSections } from "./🪢️wire-drop/🟦️.ts";
+import { declaredWireRow, editRowOptIn } from "./✍️edit-rows/🟦️.ts";
 import { DiagramGraphFallback } from "./🔷️diagram-node/🟦️.tsx";
 import { WasmGraphSurface } from "./🧭️wasm-graph-surface/🟦️.tsx";
 import { GraphAccessibleOutline, type GraphOutlineActions, type GraphOutlineLabels } from "./♿️outline/🟦️.tsx";
@@ -619,7 +620,10 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
             if (operations.length > 0) dispatch(nodeGraphActions.edit, { operations });
             observeFlowTask(session, "takeWireDropJson", session.takeWireDropJson(), (result) => {
               const drop = parseWireDrop(flowJsonText(result));
-              if (drop) core.openSpotlightForWire(drop);
+              if (!drop) return;
+              const row = declaredWireRow(editRowOptIn(sceneRef.current.capabilitiesJson, editable), drop);
+              if (row) dispatch(nodeGraphActions.edit, { operations: [row] });
+              else core.openSpotlightForWire(drop);
             });
           });
           core.cameraDriver.reset();

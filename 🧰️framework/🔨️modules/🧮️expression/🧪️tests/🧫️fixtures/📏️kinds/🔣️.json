@@ -7152,6 +7152,49 @@
      "path": []
     }
    }
+  },
+  {
+   "name": "text concatenation kind",
+   "source": "s + \"a\"",
+   "python": "P('s') + 'a'",
+   "params": {
+    "w": "length",
+    "h": "length",
+    "a": "angle",
+    "n": "number",
+    "zero": "number",
+    "area": "area",
+    "vol": "volume",
+    "f": "bool",
+    "g": "bool",
+    "s": "text"
+   },
+   "expected": {
+    "kind": "text"
+   }
+  },
+  {
+   "name": "text minus text",
+   "source": "s - \"a\"",
+   "python": "P('s') - 'a'",
+   "params": {
+    "w": "length",
+    "h": "length",
+    "a": "angle",
+    "n": "number",
+    "zero": "number",
+    "area": "area",
+    "vol": "volume",
+    "f": "bool",
+    "g": "bool",
+    "s": "text"
+   },
+   "expected": {
+    "error": {
+     "code": "operand-kind",
+     "path": []
+    }
+   }
   }
  ]
 }

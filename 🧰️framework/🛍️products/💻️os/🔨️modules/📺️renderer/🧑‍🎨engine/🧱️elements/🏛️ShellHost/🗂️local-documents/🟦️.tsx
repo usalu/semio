@@ -1,0 +1,149 @@
+/** 🗂️ The dialog of kept documents and the name of the open one in the navigation bar. */
+import { SharedBorderRow, sharedBorderlessBoxProps, Surface, useSharedBorderFrameRef, useShellScope } from "@semio-tech/ui-react";
+import type { LocalDocument } from "@semio-tech/framework/config/mutations";
+import { localCatalogBindingV1 } from "../🗂️local-catalog/🟦️.ts";
+import { FOLDER_CHANGED_AT_HEADER, FOLDER_ENDPOINT_PATH } from "../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+import * as React from "../../⚛️react-port/🟦️.ts";
+import { documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1 } from "./🟦️.ts";
+
+/** 🕰️ When `document` was last written, as its folder's journal records it; `null` when the server cannot say. */
+export async function localDocumentChangedAtV1(document: LocalDocument, signal: AbortSignal): Promise<number | null> {
+  const uri = `folder://${localCatalogBindingV1(document).path}`;
+  const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(uri)}&documentId=${encodeURIComponent(document.documentId)}`, { method: "HEAD", signal });
+  const value = response.ok ? Number(response.headers.get(FOLDER_CHANGED_AT_HEADER)) : 0;
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** 📋️ Opens or renames a kept document. Arrows walk the list, Enter opens, Escape leaves the rename field first and then the dialog. */
+export function LocalDocumentsDialogV1(props: Readonly<{
+  documents: readonly LocalDocument[];
+  currentId: string | null;
+  renaming: string | null;
+  request?: unknown;
+  locale: string;
+  onOpen(document: LocalDocument): void;
+  onRename(documentId: string, name: string): void;
+  onClose(): void;
+  changedAt?(document: LocalDocument, signal: AbortSignal): Promise<number | null>;
+}>): React.ReactElement {
+  const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
+  const listRef = React.useRef<HTMLUListElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const titleId = React.useId();
+  const [renaming, setRenaming] = React.useState(props.renaming);
+  const [invalid, setInvalid] = React.useState(false);
+  React.useEffect(() => {
+    if (props.renaming !== null) setRenaming(props.renaming);
+  }, [props.renaming, props.request]);
+  const text = (key: Parameters<typeof localDocumentTextV1>[0], value?: string) => localDocumentTextV1(key, props.locale, value);
+  const [changed, setChanged] = React.useState<ReadonlyMap<string, number>>(new Map());
+  const changedAt = props.changedAt ?? localDocumentChangedAtV1;
+  React.useEffect(() => {
+    const abort = new AbortController();
+    for (const kept of props.documents) {
+      void changedAt(kept, abort.signal).then(
+        (at) => { if (at !== null && !abort.signal.aborted) setChanged((known) => new Map(known).set(kept.documentId, at)); },
+        () => undefined,
+      );
+    }
+    return () => abort.abort();
+  }, [props.documents, changedAt]);
+  const rows = localDocumentRowsV1(props.documents, props.locale, changed);
+  React.useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => opener?.focus?.();
+  }, []);
+  React.useEffect(() => {
+    if (renaming === null) (listRef.current?.querySelector<HTMLElement>("[data-document-open]") ?? closeRef.current)?.focus();
+  }, [renaming]);
+  const onKeyDown = (event: React.KeyboardEvent): void => {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (renaming === null) props.onClose();
+      else setRenaming(null);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const buttons = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-document-open]") ?? [])];
+    const at = buttons.indexOf(event.target as HTMLElement);
+    if (at < 0) return;
+    event.preventDefault();
+    buttons[(at + (event.key === "ArrowDown" ? 1 : buttons.length - 1)) % buttons.length]?.focus();
+  };
+  const submit = (event: React.FormEvent<HTMLFormElement>, documentId: string): void => {
+    event.preventDefault();
+    const name = documentNameV1(String(new FormData(event.currentTarget).get("name") ?? ""));
+    setInvalid(name === null);
+    if (name === null) return;
+    props.onRename(documentId, name);
+    setRenaming(null);
+  };
+  return (
+    <Surface overlay level="dialog" fill="glass" ref={frameRef} role="dialog" aria-modal="true" aria-labelledby={titleId} data-semio-documents="" data-shared-border-frame="" data-shared-border-edges="top right bottom left" onKeyDown={onKeyDown} className="pointer-events-auto absolute left-1/2 top-1/4 z-50 flex max-h-[60vh] w-[min(32rem,90vw)] -translate-x-1/2 flex-col text-sm">
+      <h2 id={titleId} className="p-double font-semibold">{text("title")}</h2>
+      {rows.length === 0 ? <p className="px-double pb-double">{text("empty")}</p> : null}
+      <ul ref={listRef} className="min-h-0 overflow-y-auto">
+        {rows.map(({ document: kept, time, since }) => (
+          <li key={kept.documentId} className="flex items-center gap-single px-double py-single">
+            {renaming === kept.documentId ? (
+              <form className="flex flex-1 gap-single" onSubmit={(event) => submit(event, kept.documentId)}>
+                <input name="name" autoFocus defaultValue={kept.name} aria-label={text("newName")} aria-invalid={invalid} className="min-w-0 flex-1 border px-single" onFocus={(event) => event.currentTarget.select()} />
+                <button type="submit" {...sharedBorderlessBoxProps} className="min-h-medium px-single">{text("apply")}</button>
+                {invalid ? <span role="alert">{text("invalid")}</span> : null}
+              </form>
+            ) : (
+              <>
+                <button type="button" {...sharedBorderlessBoxProps} data-document-open={kept.documentId} aria-current={props.currentId === kept.documentId ? "true" : undefined} className="flex min-h-medium min-w-0 flex-1 flex-col items-start px-single" onClick={() => props.onOpen(kept)}>
+                  <span className="truncate font-semibold">{kept.name}</span>
+                  <span className="text-xs">{text(since, time)}{props.currentId === kept.documentId ? ` · ${text("current")}` : ""}</span>
+                </button>
+                <button type="button" {...sharedBorderlessBoxProps} aria-label={text("rename", kept.name)} className="min-h-medium px-single" onClick={() => setRenaming(kept.documentId)}>{text("apply")}</button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      <SharedBorderRow edges={["top"]}>
+        <button data-shared-border-cell="" type="button" ref={closeRef} className="min-h-medium flex-1 px-double py-single" onClick={props.onClose}>{text("close")}</button>
+      </SharedBorderRow>
+    </Surface>
+  );
+}
+
+/** 🏷️ The open document's name, a button that renames it. */
+export function CurrentDocumentNameV1(props: Readonly<{ name: string; locale: string; onRename(): void }>): React.ReactElement {
+  return (
+    <button type="button" {...sharedBorderlessBoxProps} data-semio-document-name="" title={localDocumentTextV1("rename", props.locale, props.name)} aria-label={localDocumentTextV1("rename", props.locale, props.name)} className="max-w-[16rem] truncate px-single" onClick={props.onRename}>
+      {props.name}
+    </button>
+  );
+}
+
+/** 🪧️ Keeps the page title naming the open document, after the app's title or, where the app states none, the page's own. */
+export function useDocumentTitleV1(ownsPage: boolean, base: string | undefined, name: string | null): void {
+  const pageTitle = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!ownsPage) return;
+    pageTitle.current ??= document.title;
+    const shown = base || pageTitle.current;
+    if (shown) document.title = documentTitleV1(name, shown);
+  }, [ownsPage, base, name]);
+}
+
+/** 🔖️ Keeps naming the open document and current window for the next load of the page, and makes that window current again when the document is back. */
+export function useLastDocumentV1(open: Readonly<{ pluginId: string; appId: string; documentId: string; path: string }> | null, windowId: string | null, focusWindow: (windowId: string) => void): void {
+  const scope = useShellScope();
+  const restored = React.useRef(false);
+  React.useEffect(() => {
+    if (open === null) return;
+    const stores = lastDocumentStoresV1(scope);
+    const key = lastDocumentKeyV1(open.pluginId, open.appId);
+    if (!restored.current) {
+      restored.current = true;
+      const last = recallLastDocumentV1(stores, key);
+      if (last?.documentId === open.documentId && last.windowId !== null && last.windowId !== windowId) return focusWindow(last.windowId);
+    }
+    rememberLastDocumentV1(stores, key, { documentId: open.documentId, path: open.path, windowId });
+  }, [open?.pluginId, open?.appId, open?.documentId, open?.path, windowId]);
+}

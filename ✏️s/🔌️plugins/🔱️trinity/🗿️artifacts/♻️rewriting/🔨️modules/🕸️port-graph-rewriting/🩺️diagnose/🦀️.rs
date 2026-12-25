@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use semio_framework_value_derive::{FromValue, ToValue};
 
-use crate::expression::{finite, Expression};
+use crate::expression::{finite, Expression, MAXIMUM_DEPTH};
 use crate::model::{PatternGraph, Rule};
 
 /// 🚨️ Whether a diagnostic stops a run.
@@ -32,8 +32,8 @@ pub enum DiagnosticCode {
     KindMissing,
     UnconstrainedEnsure,
     InvalidExpression,
-    PropertyMissing,
-    TypeMismatch,
+    UnknownProperty,
+    InvalidFieldValue,
     SelectedMatchInvalid,
 }
 
@@ -94,8 +94,14 @@ impl Report {
     }
 
     fn expression(&mut self, expression: &Expression, var: &str, bound: &dyn Fn(&str) -> bool) {
+        if expression.depth() > MAXIMUM_DEPTH {
+            self.error(DiagnosticCode::InvalidExpression, var);
+            return;
+        }
         expression.walk(&mut |part| match part {
-            Expression::Property { var: read, .. } if !bound(read) => self.error(DiagnosticCode::UnboundVariable, read),
+            Expression::Property { var: read, .. } | Expression::PortProperty { var: read, .. } | Expression::Degree { var: read } if !bound(read) => {
+                self.error(DiagnosticCode::UnboundVariable, read);
+            }
             Expression::Literal(value) if !finite(value) => self.error(DiagnosticCode::NonFiniteNumber, var),
             _ => {}
         });
@@ -113,10 +119,15 @@ pub fn diagnose(rule: &Rule) -> Vec<Diagnostic> {
     let mut roles = BTreeMap::new();
     report.side(&rule.left, None, &mut roles);
     report.side(&rule.right, None, &mut roles);
-    rule.forbidden.iter().for_each(|forbidden| report.side(forbidden, Some(&rule.left), &mut roles));
+    rule.forbidden.iter().for_each(|forbidden| report.side(&forbidden.pattern, Some(&rule.left), &mut roles));
     let bound = |var: &str| declares(&rule.left, var);
     if let Some(condition) = &rule.condition {
         report.expression(condition, "", &bound);
+    }
+    for forbidden in &rule.forbidden {
+        if let Some(condition) = &forbidden.condition {
+            report.expression(condition, &forbidden.group, &|var| bound(var) || declares(&forbidden.pattern, var));
+        }
     }
     for assignment in &rule.assignments {
         let var = assignment.var.as_str();

@@ -83,6 +83,18 @@ pub mod standards {
 #[path = "."]
 pub mod examples {
     #[path = "."]
+    pub mod prune_stubs {
+        pub use semio_s_artifact_trinity_rewriting_layout::examples::prune_stubs::*;
+    }
+    #[path = "."]
+    pub mod cap_open_ports {
+        pub use semio_s_artifact_trinity_rewriting_layout::examples::cap_open_ports::*;
+    }
+    #[path = "."]
+    pub mod grow_chain {
+        pub use semio_s_artifact_trinity_rewriting_layout::examples::grow_chain::*;
+    }
+    #[path = "."]
     pub mod demo {
         pub use semio_s_artifact_trinity_rewriting_layout::examples::demo::*;
     }

@@ -4,14 +4,13 @@ use crate::editor::bim::commands::{analyse_model, export_sheets, export_schedule
 use semio_s_artifact_bim_model_tests::editor::bim::config::app_schema_descriptor;
 use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
 use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
-use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner as outliner_panel;
 use semio_s_artifact_bim_model_tests::editor::bim::presence::{BimPresence, BimPresenceMutation};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::{BIM_MODEL_DIALECT, BIM_MODEL_DOCUMENT_SCHEMA};
 use semio_framework_artifact_reference::Dialect;
-use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, with_view_deferred, with_view_demand};
+use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::{claim_background, findings, prefer_panel, with_view_deferred, with_view_demand};
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{kinds, Demand, ModelNode};
 use semio_plugin::app::InteractionView;
 use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactRetainedCommandInputs, ArtifactRetainedCommandPayload};
@@ -85,9 +84,15 @@ pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registr
         Some(sheet::WINDOW_KIND_ID) => {
             let labels = bim_labels(view_state);
             let note = ContextMenuItemSpec { id: "bim.sheet.pick-only".to_string(), label: Some(labels.sheet_pick_only.as_str().to_string()), disabled: Some(true), reason: Some(labels.sheet_pick_reason.as_str().to_string()), ..Default::default() };
-            menu.item(note).when(selected, |menu| menu.destructive("deleteSelection")).build()
+            menu.item(note).when(selected, |menu| menu.destructive_command("deleteSelection")).build()
         }
-        Some(plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID) => menu.when(selected, |menu| menu.action("duplicateSelection")).action("pasteInPlace").when(selected, |menu| menu.destructive("deleteSelection")).build(),
+        Some(kind @ (plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID)) => {
+            let drawn = kind != section::WINDOW_KIND_ID;
+            let menu = menu.when(selected && drawn, |menu| ["armMove", "armRotate", "armCopy", "armMirror"].into_iter().fold(menu, Menu::action));
+            let menu = menu.when(selected, |menu| ["duplicateSelection", "groupSelection", "ungroupSelection"].into_iter().fold(menu, Menu::command).action("selectSimilar").action("isolateElements").action("hideElements"));
+            let menu = menu.action("showAllElements").when(drawn, |menu| menu.action("armPaste")).command("pasteInPlace").when(drawn, |menu| menu.command("tagUntagged"));
+            menu.when(selected, |menu| menu.destructive_command("deleteSelection")).build()
+        }
         _ => Vec::new(),
     }
 }
@@ -98,12 +103,29 @@ fn hover_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String> {
 
 /// 🎯️ What a read asks of the inference: what it shows for a mounted view, whose background run brings the rest ([`ArtifactEditor::pending_effects`]), and everything for a read nothing follows up.
 fn asked(doc: &ArtifactView<'_, ModelSnapshot>, shown: Demand) -> Demand {
-    if doc.committed_render_operation().is_some() { shown } else { Demand::all() }
+    if doc.render_operation().is_some() { shown } else { Demand::all() }
 }
 
-/// 🚨️ The findings of the model by severity once they are checked, and until then how far the check is in percent. Nothing of a mounted view is computed for this line.
+/// 🚨️ The findings of the model by severity once they are checked, and until then how far the check is in percent. Nothing of a mounted view is computed for this line, so no picture waits for it.
 fn problems_of(doc: &ArtifactView<'_, ModelSnapshot>) -> (Option<semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts>, Option<u8>) {
-    with_view_demand(doc.instance(), doc, &asked(doc, Demand::default()), |inference, open| (open.is_none().then_some(inference.diagnostic_index.total), open.map(|run| (run.fraction * 100.0) as u8)))
+    match doc.render_operation() {
+        Some(operation) => findings(doc.instance(), operation.canonical_base_revision, |found| match found {
+            Ok(inference) => (Some(inference.diagnostic_index.total), None),
+            Err(run) => (None, Some((run.fraction * 100.0) as u8)),
+        }),
+        None => with_view_demand(doc.instance(), doc, &Demand::all(), |inference, _| (Some(inference.diagnostic_index.total), None)),
+    }
+}
+
+/// 🥈️ The checks an open panel waits for.
+fn awaited(body_key: &str) -> Option<u64> {
+    match body_key {
+        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY => Some(kinds::DIAGNOSTIC_INDEX),
+        semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::CLASHES_KEY => Some(kinds::CLASHES),
+        semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::RULES_KEY => Some(kinds::RULES),
+        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => Some(kinds::ZONES),
+        _ => None,
+    }
 }
 
 /// 🧮️ What the body `body_key` waits for. A body that reads only the model asks for nothing, the checks' panels wait for the background run, and the properties of one selected entry ask for what its own fields show (a larger selection shows none).
@@ -122,7 +144,7 @@ fn demand_of(body_key: &str, snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimC
         sheet::BODY_KEY => Demand::sheet(&sheet::active_sheet(snapshot, &sheet::config::current(cfg)).unwrap_or_default()),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::BODY_KEY | semio_s_artifact_bim_model_dispatch_context::editor::bim::modes::edit::windows::family::VIEW_BODY_KEY | semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => Demand::of(kinds::FAMILIES),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => Demand::of(kinds::OPTIONS),
-        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => Demand::of(kinds::LEVELS | kinds::LAYOUTS | kinds::ZONES),
+        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => Demand::of(kinds::LEVELS | kinds::LAYOUTS),
         semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY => match semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::subject(snapshot, elements, library) {
             Some((_, ids)) if ids.len() == 1 => Demand::element(snapshot, ids[0]),
             _ => Demand::default(),
@@ -144,11 +166,14 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
     let labels = bim_labels(view_state);
     let utility = semio_s_artifact_bim_model_kit::editor::bim::utilities::active(view_state);
     let windows = || TreeWindows::for_body(view_state, body_key);
+    if let Some(checks) = awaited(body_key) {
+        prefer_panel(instance, &Demand::of(checks));
+    }
     let node = if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::BODY_KEY {
         plan_body(instance, doc, cfg, view_state, utility, elements, hover, preview)?
     } else if body_key == semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY {
         let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::config::current(cfg);
-        with_view_deferred(instance, doc, &scheduled(snapshot, &config), |inference, updating| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::render(snapshot, inference, &config, labels, view_state.locale, updating))?
+        with_view_deferred(instance, doc, &scheduled(snapshot, &config), |inference, updating| semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::render(snapshot, inference, &config, elements, labels, view_state.locale, updating))?
     } else {
         with_view_demand(instance, doc, &asked(doc, demand_of(body_key, snapshot, cfg, elements, library)), |inference, open| match body_key {
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY | semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::CLASHES_KEY | semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination::RULES_KEY if open.is_some() => semio_plugin::built_text_node(Label::data(labels.status_checking.as_str().to_string())).map_err(|_| semio_s_artifact_bim_model_kit::editor::bim::kit::ui_capacity_error()),
@@ -156,21 +181,36 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::current(cfg);
             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world;
             let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&format!("{}{}", config.isolated_storey, config.projection.kind));
+            let window = view_state.window_id.as_deref().unwrap_or_default();
+            let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, window, revision);
+            let looks = if held || !config.framed { Some(true) } else if open.is_some() { None } else { world::looks_at(&config.camera, &world::visible_solids(snapshot, inference, &config)) };
+            let config = if !semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_stale_camera(instance, window, config.camera, looks) && config.framed {
+                config
+            } else {
+                let config = world::config::BimWorldWindowConfig { framed: false, ..config };
+                let fresh = world::config::BimWorldWindowConfig { camera: world::framing_camera(&world::visible_solids(snapshot, inference, &config)), ..config.clone() };
+                let shown = semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_overview(instance, window, revision, held, fresh);
+                if held { world::config::BimWorldWindowConfig { framed: true, camera: shown.camera, ..config } } else { config }
+            };
             let armed = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility);
             let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::tab_cycles(snapshot, elements, utility, preview);
+            let empty = world::empty_world(snapshot, labels);
             let body = match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
                 Some(requests) => {
                     let committed = doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| operation.canonical_base_revision);
-                    let key = committed.map(|committed| world::SceneKey::of(committed, &config, elements, hover, revision, preview, armed, cycles));
-                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, committed, meshes, requests.window_id))?;
+                    let key = committed.map(|committed| world::SceneKey::of(committed, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref()));
+                    let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::world_pages(instance, requests.window_id, key, |meshes| world::pages_over(snapshot, inference, &config, elements, hover, revision, preview, armed, cycles, empty.as_ref(), committed, meshes, requests.window_id))?;
                     world::render_pages(&pages, view_state.locale, &requests)
                 }
-                None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, armed, cycles),
+                None => world::render_over(snapshot, inference, &config, elements, hover, revision, view_state.locale, preview, armed, cycles, empty.as_ref()),
             }?;
             semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::with_switcher(snapshot, inference, &config.selected_options, &config.workset_visibility, labels, &windows(), body)
         }
         semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY => {
             let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::current(cfg);
+            let painted = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::active_view(snapshot, &config).unwrap_or_default());
+            let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), painted);
+            let config = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::config::BimSectionWindowConfig { framed: config.framed || held, ..config };
             let (start, end) = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::plane_of(snapshot, &config).map_or(([0.0, 0.0], [0.0, 0.0]), |plane| ([plane.start.x, plane.start.y], [plane.end.x, plane.end.y]));
             let per_pixel = 1.0 / config.viewport.zoom.max(0.01);
             let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::section_records(inference, start, end, utility, preview, per_pixel);
@@ -180,7 +220,7 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section;
             match semio_plugin::WindowResourceRequests::scene(view_state, body_key) {
                 Some(requests) => {
-                    let key = doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| section::SceneKey::of(operation.canonical_base_revision, &config, elements, utility, revision, labels, &overlay));
+                    let key = doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)).map(|operation| section::SceneKey::of(if elements.is_empty() { semio_s_artifact_bim_model_gestures::editor::bim::gestures::drawn_since(instance, requests.window_id, config.clone(), operation.canonical_base_revision, || section::shown_drawing(snapshot, inference, &config)) } else { operation.canonical_base_revision }, &config, elements, utility, revision, labels, &overlay));
                     let pages = semio_s_artifact_bim_model_gestures::editor::bim::gestures::section_pages(instance, requests.window_id, key, || section::pages_over(snapshot, inference, &config, elements, utility, revision, labels, &overlay, requests.window_id))?;
                     section::render_pages(&pages, view_state.locale, &requests)
                 }
@@ -194,10 +234,21 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
             let active = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::active_sheet(snapshot, &config);
             let layout = active.as_ref().and_then(|id| inference.sheet_layouts.get(id));
             let overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::sheet_records(layout, elements, utility, preview, 1.0 / config.viewport.zoom.max(0.01));
-            semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::render_over(snapshot, inference, &config, elements, utility, semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&active.unwrap_or_default()), labels, view_state.locale, &overlay)
+            use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
+            use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{drawn_since, kept};
+            let window = view_state.window_id.as_deref().unwrap_or_default();
+            let layers = || sheet::layers_json(snapshot, inference, &config, elements, utility, labels, &overlay);
+            let layers = match doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)) {
+                Some(operation) => {
+                    let since = drawn_since(instance, window, active.clone(), operation.canonical_base_revision, || sheet::drawn(snapshot, inference, &config));
+                    kept(instance, window, (since, active.clone(), elements.to_vec(), utility.to_string(), view_state.locale, view_state.terminology, overlay.clone()), layers)
+                }
+                None => layers(),
+            };
+            sheet::surface(snapshot, inference, &config, semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&active.unwrap_or_default()), view_state.locale, layers)
         }
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::render(snapshot, inference, labels, &windows()),
-        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::render(snapshot, inference, labels, view_state, &windows()),
+        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::render(snapshot, inference, labels, view_state, &windows(), open.is_some()),
         semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, inference, elements, library, labels, &windows(), open.is_some()),
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::render(snapshot, labels, &windows()),
         semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::families::render(snapshot, inference, labels, library, &windows()),
@@ -220,17 +271,19 @@ pub fn plan_body(instance: semio_s_artifact_bim_model_inferences::standards::v1:
     let labels = bim_labels(view_state);
     let config = plan::config::current(cfg);
     let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&plan::active_view(snapshot, &config).unwrap_or_default());
+    let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), revision);
+    let config = plan::config::BimPlanWindowConfig { framed: config.framed || held, ..config };
     let overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_records(snapshot, elements, utility, preview, 1.0 / config.viewport.zoom.max(0.01));
     let shown = Demand::plan(&plan::active_view(snapshot, &config).unwrap_or_default(), &plan::active_storey(snapshot, &config).unwrap_or_default());
-    let build = || with_view_demand(instance, doc, &asked(doc, shown), |inference, _| plan::static_layer(snapshot, inference, &config, utility, labels));
+    let build = |kept| with_view_demand(instance, doc, &asked(doc, shown), |inference, _| plan::static_layer_over(kept, snapshot, inference, &config, labels));
     let layer = match doc.committed_render_operation() {
         Some(operation) => {
-            let key = plan::LayerKey::of(operation.canonical_base_revision, snapshot, &config, utility, view_state.locale);
+            let key = plan::LayerKey::of(operation.canonical_base_revision, snapshot, &config, view_state.locale);
             semio_s_artifact_bim_model_gestures::editor::bim::gestures::plan_layer(instance, view_state.window_id.as_deref().unwrap_or_default(), key, build)
         }
-        None => std::sync::Arc::new(build()),
+        None => build(None),
     };
-    let body = plan::compose(&layer, &config, revision, view_state.locale, elements, hover, &overlay)?;
+    let body = plan::compose(&layer, &config, utility, revision, view_state.locale, elements, hover, &overlay)?;
     if snapshot.option_groups.is_empty() && snapshot.worksets.is_empty() {
         return Ok(body);
     }
@@ -384,7 +437,7 @@ impl ArtifactEditor for BimModelApp {
     }
 
     fn reference_birth()->Option<fn()->Result<ModelSnapshot,semio_plugin::Fault>>{Some(||{
-        Ok(semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot())
+        Ok(ModelSnapshot::default())
     })}
 
     fn io() -> Option<AppIo> {
@@ -404,7 +457,7 @@ impl ArtifactEditor for BimModelApp {
     }
 
     fn build_presence_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Presence, Self::PresenceMutation>>> {
-        Some(semio_plugin::bounded_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
+        Some(semio_plugin::cold_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
     }
 
     fn build_transient_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::TransientStore<Self::Transient, Self::TransientMutation>>>> {
@@ -437,10 +490,6 @@ impl ArtifactEditor for BimModelApp {
 
     fn mounted_job_close_demands(_instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::RetirementDemand::default())
-    }
-
-    fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
-        semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY.to_string()], panel_bodies: vec![outliner_panel::BODY_KEY.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
     }
 
     fn document_query(snapshot: &ModelSnapshot, _revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
@@ -503,8 +552,8 @@ impl ArtifactEditor for BimModelApp {
         Ok(refresh_scope::scoped(command, &ctx.window_kind, &ctx.window_transient, ctx.transient_out.as_ref(), emit))
     }
 
-    fn interaction_scope(verb: semio_framework::InteractionVerb, _domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
-        refresh_scope::interaction_scope(verb)
+    fn interaction_scope(verb: semio_framework::InteractionVerb, domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
+        refresh_scope::interaction_scope(verb, domains)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -527,7 +576,8 @@ impl ArtifactEditor for BimModelApp {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         use semio_s_artifact_bim_model_interaction::editor::bim::interaction::{BIM_ELEMENT_DOMAIN, BIM_LIBRARY_DOMAIN};
-        let preview = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).preview;
+        let ghosts_before = owner.with_mut::<semio_s_artifact_bim_model_gestures::editor::bim::gestures::GestureOwner, _>(|owner| Ok(owner.ghosts_before())).unwrap_or_default();
+        let preview = semio_s_artifact_bim_model_dispatch_context::editor::bim::transient::current(transient).shown(ghosts_before);
         use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, schedule, section, sheet, world};
         let selected = selection_ids(interaction, BIM_ELEMENT_DOMAIN);
         let windows = [plan::BODY_KEY, world::BODY_KEY, section::BODY_KEY, sheet::BODY_KEY, schedule::BODY_KEY];

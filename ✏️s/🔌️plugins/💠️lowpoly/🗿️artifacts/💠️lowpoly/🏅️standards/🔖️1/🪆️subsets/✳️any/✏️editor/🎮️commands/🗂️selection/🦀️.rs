@@ -60,8 +60,8 @@ pub mod set_active_paint_layer {
 //#endregion 🔖️SetActivePaintLayer
 
 //#region 🔖️Elements
-/// 🎯️ One selection command over the elements of the active object; at object granularity `all`, `none` and `invert` work on
-/// the object list.
+/// 🎯️ One selection command over the elements of the active object; at object granularity `none` and `invert` work on
+/// the object list. Selecting everything is the framework's own verb over `interaction_topology`.
 macro_rules! selection_command {
     ($module:ident, $name:ident, $keyword:literal, $kind:expr) => {
         pub mod $module {
@@ -81,7 +81,6 @@ macro_rules! selection_command {
 /// 🧭️ Which selection a selection command builds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectionKind {
-    All,
     None,
     Invert,
     Grow,
@@ -92,7 +91,6 @@ pub enum SelectionKind {
     Similar,
 }
 
-selection_command!(select_all, SelectAll, "select-all", SelectionKind::All);
 selection_command!(select_none, SelectNone, "select-none", SelectionKind::None);
 selection_command!(select_invert, SelectInvert, "select-invert", SelectionKind::Invert);
 selection_command!(select_grow, SelectGrow, "select-grow", SelectionKind::Grow);
@@ -106,7 +104,6 @@ fn choose_objects(kind: SelectionKind, snapshot: &LowpolySnapshot, config: &Lowp
     let snapshot = &*semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(snapshot, config);
     let held = ctx.selected_object_ids();
     let ids: Vec<&str> = match kind {
-        SelectionKind::All => snapshot.objects.iter().map(|object| object.id.as_str()).collect(),
         SelectionKind::None => Vec::new(),
         SelectionKind::Invert => snapshot.objects.iter().map(|object| object.id.as_str()).filter(|id| !held.iter().any(|h| h == *id)).collect(),
         _ => return Err(LowpolyFaultKind::SelectionEmpty.fault("this selection works on vertices, edges or faces")),
@@ -134,7 +131,6 @@ fn choose(kind: SelectionKind, snapshot: &LowpolySnapshot, config: &LowpolyConfi
     let mesh = mesh.halfedge.as_ref();
     let refused = |fault: MeshFault| LowpolyFaultKind::of_mesh(fault).fault(fault.code());
     let next = match kind {
-        SelectionKind::All => operations::select_all(mesh, &selection),
         SelectionKind::None => match selection {
             MeshSelection::Vertices(_) => MeshSelection::Vertices(Vec::new()),
             MeshSelection::Edges(_) => MeshSelection::Edges(Vec::new()),

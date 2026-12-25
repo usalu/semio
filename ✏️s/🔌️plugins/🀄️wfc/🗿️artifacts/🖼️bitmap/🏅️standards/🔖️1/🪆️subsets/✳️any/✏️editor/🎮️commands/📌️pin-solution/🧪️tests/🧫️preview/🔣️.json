@@ -37,29 +37,12 @@
       "currentRevision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
       "operations": [
         {
-          "PinSolution": {
-            "pins": [
-              {
-                "x": 0,
-                "y": 0,
-                "color": 0
-              },
-              {
-                "x": 1,
-                "y": 0,
-                "color": 1
-              },
-              {
-                "x": 0,
-                "y": 1,
-                "color": 1
-              },
-              {
-                "x": 1,
-                "y": 1,
-                "color": 0
-              }
-            ]
+          "RestorePins": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2,
+            "pins": "AAEBAA=="
           }
         }
       ]
@@ -209,5 +192,11 @@
       "beforeReversed": true,
       "complete": true
     }
+  ],
+  "foreignCases": [
+    {"id": "kept-pixel-repinned", "held": [[0,0,0]], "foreign": {"pin":[0,0,1]}, "arrives": "before", "after": [[0,0,1],[1,0,1],[0,1,1],[1,1,0]], "undone": [[0,0,1]]},
+    {"id": "kept-pixel-unpinned", "held": [[0,0,0]], "foreign": {"unpin":[0,0]}, "arrives": "before", "after": [[1,0,1],[0,1,1],[1,1,0]], "undone": []},
+    {"id": "named-pixel-pinned-later", "held": [], "foreign": {"pin":[1,1,1]}, "arrives": "after", "after": [[0,0,0],[1,0,1],[0,1,1],[1,1,1]], "undone": [[1,1,1]]},
+    {"id": "named-pixel-pinned-earlier", "held": [], "foreign": {"pin":[1,1,1]}, "arrives": "before", "after": [[0,0,0],[1,0,1],[0,1,1],[1,1,0]], "undone": [[1,1,1]]}
   ]
 }

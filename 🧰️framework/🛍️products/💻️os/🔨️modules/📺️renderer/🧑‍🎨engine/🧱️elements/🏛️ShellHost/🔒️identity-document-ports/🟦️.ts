@@ -38,7 +38,7 @@ export function useIdentityAndDocumentPorts(core: ShellCoreAfterShellCoreState) 
     localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef,
     localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef,
     presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, openDocumentSessionsRef,
-    failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair, captureDialogOrigin,
+    failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentArchive, loadDocumentPair, captureDialogOrigin,
     isCurrentDialogOrigin, captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts,
     closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion,
     setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi,

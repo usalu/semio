@@ -1,0 +1,11 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs	2026-12-24 15:24:31
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs	2026-12-24 15:24:31
+@@ -337,7 +337,6 @@
+             retrying: 0,
+             stopped: self.terrain_load_stopped,
+             pick: false,
+-            stroke_limited: false,
+         }))
+     }
+ 

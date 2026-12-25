@@ -63,7 +63,7 @@ pub use window_measure::{
 mod window_engagement;
 pub use window_engagement::keys as engagement_keys;
 pub use window_engagement::{
-    default_viewport_engagement, WindowEngagement, WindowEngagementControl, WindowEngagementInput,
+    default_viewport_engagement, CATALOGUE_MEASURE_ID, WindowEngagement, WindowEngagementControl, WindowEngagementInput,
     WindowEngagementOption, WindowEngagementPossible, WindowEngagementRingOption,
     WindowEngagementSelectItem, WindowEngagementSlot, WindowEngagementStatus,
     WindowEngagementToggleGroupOption, WindowEngagementUtilityRequest, WindowOptions,

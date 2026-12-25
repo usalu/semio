@@ -1,16 +1,18 @@
-import {example, memory, shows, start, ABORTED, COMPLETE, MOD, type Scenario} from "../lib.ts";
+import {example, memory, shows, start, weather, ABORTED, COMPLETE, DENVER, MODEL, MOD, type Scenario} from "../lib.ts";
 
 export const scenario: Scenario = {id: "run", title: "Cancel a run, complete annual runs, show results", async run(context) {
   context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
+  context.check("weather choice in the simulation window", await context.page.locator(`[id$="/${DENVER}"]`).count(), "rows outside the tree section are not rendered");
+  context.check("weather selected", await weather(context));
   await start(context);
-  context.check("run starts", await shows(context, /energy simulation|quality tiers|Run:|final result/iu, 30_000));
+  context.check("run starts", await shows(context, /(Run|Lauf): [^\n]*Generation/u, 30_000));
   await context.page.keyboard.press(MOD + "+.");
   context.check("cancel", await shows(context, ABORTED, 30_000));
   await context.shot("cancelled");
   await context.page.keyboard.press("Escape");
   for (const [name, pattern] of [["600", /bestest[ -]?600\b/iu], ["900", /bestest[ -]?900\b/iu]] as const) {
     await example(context, pattern);
-    const meshes = () => context.page.evaluate(() => document.querySelector('[data-surface-id*="energy.model.3d"]')?.getAttribute("data-meshes-json") ?? "");
+    const meshes = () => context.page.evaluate((selector: string) => ["data-meshes-json", "data-instances-json"].map(name => document.querySelector(selector)?.getAttribute(name) ?? "").join(), MODEL);
     const before = await meshes();
     const began = performance.now();
     await start(context);

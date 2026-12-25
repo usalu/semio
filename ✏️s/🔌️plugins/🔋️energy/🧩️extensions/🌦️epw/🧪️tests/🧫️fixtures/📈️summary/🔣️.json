@@ -1,0 +1,36 @@
+{
+  "source": "denver-tmy",
+  "location": "DENVER INTL AP",
+  "latitudeDeg": 39.83,
+  "longitudeDeg": -104.65,
+  "timeZoneHours": -7.0,
+  "elevationM": 1650.0,
+  "hours": 8760,
+  "firstMonthDay": [
+    1,
+    1
+  ],
+  "lastMonthDay": [
+    12,
+    31
+  ],
+  "meanDryBulbC": 10.875342465753459,
+  "minimumDryBulbC": -19.4,
+  "maximumDryBulbC": 40.0,
+  "monthlyMeanDryBulbC": [
+    0.788440860215054,
+    -0.05476190476190555,
+    6.12567204301076,
+    5.825694444444439,
+    15.487634408602142,
+    23.097638888888866,
+    22.266532258064494,
+    22.61115591397852,
+    19.162222222222255,
+    10.043951612903225,
+    2.899027777777782,
+    1.4345430107526858
+  ],
+  "directNormalKwhM2": 1977.576,
+  "diffuseHorizontalKwhM2": 556.451
+}

@@ -3,8 +3,8 @@
 #[allow(unused_imports)]
 mod mutations_codec {
 use super::*;
-use crate::windows::results::config::mutations::*;
-use crate::windows::results::config::{ResultsViewState, EnergyResultsWindowConfig};
+use crate::config::mutations::*;
+use crate::config::{ResultsViewState, EnergyResultsWindowConfig};
 
 impl protocol::OpText for EnergyResultsWindowConfigMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
@@ -19,8 +19,8 @@ impl protocol::OpText for EnergyResultsWindowConfigMutation {
 #[allow(unused_imports)]
 mod mutations_wire_codec {
 use super::*;
-use crate::windows::results::config::mutations::*;
-use crate::windows::results::config::{ResultsViewState, EnergyResultsWindowConfig};
+use crate::config::mutations::*;
+use crate::config::{ResultsViewState, EnergyResultsWindowConfig};
 
 /// 🌉️ The committed-vector report of this state lane for the language-neutral case adapter, which links only this
 /// crate: production dispatch (`Mutation::diff(..).apply_to`) and the mutation's own inverse over `EnergyResultsWindowConfig`.

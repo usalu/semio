@@ -2,6 +2,9 @@
 
 use super::*;
 use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint::config::LayoutWindowSet, config_record::LayoutFraming, zoom};
+use semio_s_artifact_layout_layout_editor_commands::canvas::gesture;
+use semio_s_artifact_layout_layout_editor_commands::text_edit;
+use semio_s_artifact_layout_layout_editor_commands::presence;
 #[path="🖼️page-drawing/🦀️.rs"]mod page_drawing;
 
 //#region 🧵️RetainedCommands
@@ -10,19 +13,19 @@ use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{bluep
 /// that stayed `BatchOnlyPendingRewrite` (`addFrame`/`addPage`/`patchPage`/`patchFrame` and the pointer
 /// down/move gestures) were dead in the running app. Exports keep their own resumable factory.
 pub const LAYOUT_RETAINED_TOOL_IDS: &[&str] = &[
-    "setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "importDocumentRequest", "exportJson",
+    "setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "nudgeSelection", "duplicateSelection", "alignSelection", "distributeSelection", "orderSelection", "flagSelection", "arrangePage", "zoomIn", "zoomOut", "zoomActual", "selectNextFrame", "selectPreviousFrame", "pickImportFile", "canvasDoubleClick", "editText", "textEditInput", "textEditCommit", "textEditCancel", "styleTextSelection", "importDocumentRequest", "exportJson",
 ];
 
 const LAYOUT_RETAINED_PAYLOAD_SCHEMA: &str = "layout.layout.tool-command.v1";
 
 /// 🧭 The canvas gestures, drops and transform streams: bound to a mounted Blueprint even when the payload names a different surface or no window is addressed.
-pub(super) const CANVAS_VERBS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "canvasDrop", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform"];
+pub(super) const CANVAS_VERBS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "canvasDrop", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "canvasDoubleClick", "textEditInput", "textEditCommit", "textEditCancel"];
 
 /// ✍️ The authoring verbs: app-wide commands that change the document and are refused when addressed to a read-only Preview window.
-pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "importFile", "importDocument", "importDocumentRequest", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing", "createPageDrawing"];
+pub(super) const AUTHORING_VERBS: &[&str] = &["addPage", "importFile", "addFrame", "patchPage", "patchFrame", "patchDocument", "deleteSelection", "translateSelection", "rotateSelection", "scaleSelection", "clearPageDrawing", "createPageDrawing", "nudgeSelection", "duplicateSelection", "alignSelection", "distributeSelection", "orderSelection", "flagSelection", "arrangePage", "textEditInput", "styleTextSelection", "importDocument", "importDocumentRequest"];
 
 /// 🎯️ The verbs that act on a selection and are refused when addressed to a Preview window, which has none.
-pub(super) const SELECTION_VERBS: &[&str] = &["zoomToSelection"];
+pub(super) const SELECTION_VERBS: &[&str] = &["zoomToSelection", "selectNextFrame", "selectPreviousFrame", "editText"];
 
 /// 🪟️ The kind id of the window a dispatch is addressed to; `None` when it names no mounted window.
 pub(super) fn addressed_window_kind(view: Option<&semio_plugin::ViewModel>) -> Option<&str> {
@@ -52,8 +55,54 @@ pub(super) fn dispatch_from_window(command: &LayoutCommand, doc: &ArtifactView<'
     match command {
         LayoutCommand::AddFrame(payload) if shown.is_some() && unnamed(&payload.page_id) => add_frame::handle(&add_frame::AddFrame { page_id: shown, ..payload.clone() }, doc, cfg),
         LayoutCommand::AddPage(payload) if shown.is_some() && unnamed(&payload.after_page_id) => add_page::handle(&add_page::AddPage { after_page_id: shown }, doc, cfg),
+        LayoutCommand::ArrangePage(payload) if shown.is_some() => arrange_page::handle(&on_shown_page(payload, shown.as_deref().unwrap_or_default()), doc, cfg),
         _ => command.dispatch(doc, cfg),
     }
+}
+
+/// 🖐️ Runs a canvas pointer command through the window's pointer gesture; `None` leaves the command to its app-wide handler
+/// (a hover at rest, or a press on another surface).
+fn pointer_step(command: &LayoutCommand, doc: &ArtifactView<'_, LayoutSnapshot>, config: &blueprint::config::LayoutWindowConfig, page_id: &str, selected: &[String], resizable: bool, transient: &blueprint::transient::LayoutWindowTransient) -> Result<Option<gesture::GestureStep>, Fault> {
+    let open = transient.pointer.as_deref();
+    let (phase, sample) = match command {
+        LayoutCommand::CanvasPointerDown(payload) => match payload.sample(config) {
+            Some(sample) => (gesture::PointerPhase::Press, sample),
+            None => return Ok(None),
+        },
+        LayoutCommand::CanvasPointerMove(payload) => match (open, payload.sample(config)) {
+            (Some(_), Some(sample)) => (gesture::PointerPhase::Drag, sample),
+            _ => return Ok(None),
+        },
+        LayoutCommand::CanvasPointerUp(payload) => (if payload.cancelled { gesture::PointerPhase::Cancel } else { gesture::PointerPhase::Release }, payload.sample(config)),
+        _ => return Ok(None),
+    };
+    let Some(page) = semio_s_artifact_layout_layout_editor_commands::canvas::page_or_first(doc.snapshot, page_id) else { return Ok(None) };
+    let operation = doc.operation_optional();
+    let revision = operation.map(|operation| operation.canonical_base_revision.iter().map(|byte| format!("{byte:02x}")).collect::<String>()).unwrap_or_default();
+    let serial = operation.map(|operation| format!("{}/{}", operation.authoring_seed, operation.operation_id)).unwrap_or_default();
+    let context = gesture::GestureContext { document: doc.snapshot, page, config, selected, serial: &serial, revision: &revision, resizable };
+    Ok(Some(gesture::with_cache(|cache| gesture::step(&context, phase, sample, open, cache))))
+}
+
+/// 🧺️ The arrangements that need only the document, the selection and the shown page, on both dispatch routes; `None` for every other command.
+pub(super) fn arrangement(command: &LayoutCommand, document: &LayoutSnapshot, selected: &[String], page_id: &str, view: Option<&semio_plugin::ViewModel>) -> Option<Result<Emit<LayoutMutation, LayoutConfigMutation>, Fault>> {
+    let arranged = match command {
+        LayoutCommand::NudgeSelection(payload) => nudge_selection::apply(payload, document, selected),
+        LayoutCommand::AlignSelection(payload) => align_selection::align(payload, document, selected),
+        LayoutCommand::DistributeSelection(payload) => align_selection::distribute(payload, document, selected),
+        LayoutCommand::OrderSelection(payload) => order_selection::apply(payload, document, selected),
+        LayoutCommand::FlagSelection(payload) => flag_selection::apply(payload, document, selected, page_id),
+        LayoutCommand::SelectNextFrame(_) => select_frame::step(document, selected, page_id, true),
+        LayoutCommand::SelectPreviousFrame(_) => select_frame::step(document, selected, page_id, false),
+        _ => return None,
+    };
+    Some(arranged.map(|arranged| arranged.emit(view.map(|view| layout_labels(view).frames_skipped.as_str()))))
+}
+
+/// 📄️ The page operation on the named page, else the one the window shows.
+fn on_shown_page(payload: &arrange_page::ArrangePage, page_id: &str) -> arrange_page::ArrangePage {
+    let page_id = payload.page_id.clone().filter(|id| !id.is_empty()).unwrap_or_else(|| page_id.to_string());
+    arrange_page::ArrangePage { page_id: Some(page_id), ..payload.clone() }
 }
 
 pub(super) const LAYOUT_RETAINED_RAW_BYTES: usize = 8_192;
@@ -181,7 +230,14 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
             LayoutCommand::AbortTransform(payload) => Some(gumball::LayoutGumballVerb { phase: Some("abort"), ..payload.verb() }),
             _ => None,
         };
+        let resizable = window.and_then(|view| view.active_tool_id.as_deref()).is_none_or(|tool| tool.is_empty() || tool == semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID);
+        let pointer = pointer_step(input.command, &doc, &config, page_id, selected, resizable, &transient)?;
         let mut transform_tool = None;
+        let mut duplicate_run = None;
+        let mut focus = None;
+        let mut ghosts = Vec::new();
+        let shown = doc.snapshot.pages.iter().find(|page| page.id == page_id).or_else(|| doc.snapshot.pages.first()).map_or(page_id, |page| page.id.as_str());
+        let arranged = arrangement(input.command, doc.snapshot, selected, shown, window);
         let mut emit = match (input.command, gumball_verb) {
             (_, Some(verb)) => {
                 let notice = window.map(|view| layout_labels(view).frames_locked.as_str());
@@ -190,9 +246,35 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
                 dispatch.emit
             }
             (LayoutCommand::DeleteSelection(_), None) => delete_selection::apply_frame_ids(&doc, selected)?,
+            (LayoutCommand::DuplicateSelection(_), None) => {
+                let operation = doc.operation()?;
+                let (arranged, run) = duplicate_selection::apply(doc.snapshot, selected, transient.duplicate_run.as_deref(), |id| operation.entity_id("frame", &format!("duplicate-selection:{id}")))?;
+                duplicate_run = Some(run);
+                arranged.emit(window.map(|view| layout_labels(view).frames_skipped.as_str()))
+            }
+            (LayoutCommand::ArrangePage(payload), None) => {
+                let operation = doc.operation()?;
+                let (arranged, next) = arrange_page::apply(&on_shown_page(payload, shown), doc.snapshot, |prefix, key| operation.entity_id(prefix, &format!("arrange-page:{key}")))?;
+                focus = next;
+                arranged.emit(window.map(|view| layout_labels(view).page_drawing_not_copied.as_str()))
+            }
+            (LayoutCommand::ZoomIn(_) | LayoutCommand::ZoomOut(_) | LayoutCommand::ZoomActual(_), None) => Emit::default(),
+            (LayoutCommand::CanvasPointerUp(_), None) => Emit::default(),
+            (LayoutCommand::CanvasDoubleClick(_) | LayoutCommand::EditText(_) | LayoutCommand::TextEditCommit(_) | LayoutCommand::TextEditCancel(_), None) => Emit::default(),
+            (LayoutCommand::TextEditInput(_) | LayoutCommand::StyleTextSelection(_), None) => Emit::default(),
+            (LayoutCommand::CanvasPointerDown(_), None) if pointer.is_some() => Emit::default(),
+            (LayoutCommand::CanvasPointerMove(_), None) if pointer.is_some() => Emit::default(),
             (LayoutCommand::SetActivePage(_) | LayoutCommand::SetCamera(_) | LayoutCommand::SetWindowOption(_), None) => Emit::default(),
+            _ if arranged.is_some() => arranged.unwrap_or_else(|| Ok(Emit::default()))?,
             _ => dispatch_from_window(input.command, &doc, &config_view)?,
         };
+        let shown_page = doc.snapshot.pages.iter().find(|page| page.id == shown);
+        let turned = match input.command {
+            LayoutCommand::SetActivePage(payload) => Some(payload.page_id.clone()),
+            LayoutCommand::ArrangePage(_) => focus.clone(),
+            _ => None,
+        };
+        let shares = matches!(input.command, LayoutCommand::SetActivePage(_) | LayoutCommand::ArrangePage(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) | LayoutCommand::TranslateSelection(_) | LayoutCommand::RotateSelection(_) | LayoutCommand::ScaleSelection(_) | LayoutCommand::StreamTranslateSelection(_) | LayoutCommand::StreamRotateSelection(_) | LayoutCommand::StreamScaleSelection(_) | LayoutCommand::AbortTransform(_));
         let mut window_config = None;
         let mut window_transient = None;
         match input.command {
@@ -218,6 +300,23 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
             LayoutCommand::SetWindowOption(payload) => {
                 window_config = Some(blueprint::config::addressed_set(addressed_window()?, zoom::window_option_set(&payload.option, payload.enabled)?)?);
             }
+            LayoutCommand::NudgeSelection(_) | LayoutCommand::AlignSelection(_) | LayoutCommand::DistributeSelection(_) | LayoutCommand::OrderSelection(_) | LayoutCommand::FlagSelection(_) | LayoutCommand::SelectNextFrame(_) | LayoutCommand::SelectPreviousFrame(_) => {}
+            LayoutCommand::DuplicateSelection(_) => {
+                if let (Some(view), Some(run)) = (window, duplicate_run) {
+                    transient.duplicate_run = Some(Box::new(run));
+                    window_transient = Some(blueprint::transient::addressed(view, transient)?);
+                }
+            }
+            LayoutCommand::ArrangePage(_) => {
+                if let (Some(view), Some(page_id)) = (window.filter(|view| view.window_id.is_some()), focus) {
+                    window_config = Some(blueprint::config::addressed_set(view, LayoutWindowSet { framing: Some(LayoutFraming::default()), ..LayoutWindowSet::page(page_id) })?);
+                }
+            }
+            LayoutCommand::ZoomIn(_) | LayoutCommand::ZoomOut(_) | LayoutCommand::ZoomActual(_) => {
+                let preview = window_config_snapshot.is_some_and(|snapshot| snapshot.window_kind_id() == semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_WINDOW_PREVIEW);
+                let camera = if preview { semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::config::from_snapshot(window_config_snapshot).camera } else { config.camera.clone() };
+                window_config = Some(blueprint::config::addressed_set(addressed_window()?, LayoutWindowSet::camera(zoom_view::zoomed(&camera, input.command.command_id())))?);
+            }
             LayoutCommand::AddPage(_) | LayoutCommand::SetTransformHandle(_) | LayoutCommand::ClearPageDrawing(_) | LayoutCommand::CreatePageDrawing(_) => {}
             LayoutCommand::CanvasDragOver(payload) => {
                 let view = addressed_window()?;
@@ -237,23 +336,75 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
                 window_transient = Some(blueprint::transient::addressed(view, transient)?);
             }
             LayoutCommand::TranslateSelection(_) | LayoutCommand::RotateSelection(_) | LayoutCommand::ScaleSelection(_) | LayoutCommand::StreamTranslateSelection(_) | LayoutCommand::StreamRotateSelection(_) | LayoutCommand::StreamScaleSelection(_) | LayoutCommand::AbortTransform(_) => {
-                if let Some(tool) = transform_tool {
+                let dropped = matches!(input.command, LayoutCommand::AbortTransform(_)) && transient.pointer.take().is_some();
+                if let Some(tool) = transform_tool.or_else(|| dropped.then(|| transient.transform_tool.clone())) {
                     transient.transform_tool = tool;
+                    ghosts = shown_page.map_or_else(Vec::new, |page| semio_s_artifact_layout_layout_editor_commands::canvas::shared_ghosts(doc.snapshot, page, &transient));
                     window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
                 }
             }
-            LayoutCommand::AddFrame(_) | LayoutCommand::ImportFile(_) | LayoutCommand::ImportDocumentRequest(_) | LayoutCommand::ExportJson(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) | LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {}
+            LayoutCommand::CanvasDoubleClick(_) | LayoutCommand::EditText(_) => {
+                let view = addressed_window()?;
+                let id = doc.operation()?.entity_id("text-edit", "open")?;
+                let label = layout_labels(view).frame_text.as_str();
+                let opened = match input.command {
+                    LayoutCommand::CanvasDoubleClick(payload) => text_edit::open_at(payload, doc.snapshot, &config, page_id, &id, label),
+                    _ => text_edit::open_selected(doc.snapshot, selected, &id, label),
+                };
+                if let Some(opened) = opened {
+                    transient.text_edit = opened.write();
+                    window_transient = Some(blueprint::transient::addressed(view, transient)?);
+                }
+            }
+            LayoutCommand::TextEditInput(payload) => {
+                if let Some((mutation, edit)) = text_edit::input(payload, doc.snapshot, &transient.text_edit) {
+                    emit.artifact_mutations.push(mutation);
+                    transient.text_edit = edit.write();
+                    window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
+                }
+            }
+            LayoutCommand::TextEditCommit(payload) => {
+                if let Some(edit) = text_edit::close(&transient.text_edit, &payload.id, Some(&payload.selection)) {
+                    transient.text_edit = edit.write();
+                    window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
+                }
+            }
+            LayoutCommand::TextEditCancel(payload) => {
+                if let Some(edit) = text_edit::close(&transient.text_edit, &payload.id, None) {
+                    transient.text_edit = edit.write();
+                    window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
+                }
+            }
+            LayoutCommand::StyleTextSelection(payload) => emit.artifact_mutations.extend(text_edit::style(payload, doc.snapshot, &transient.text_edit)),
+            LayoutCommand::AddFrame(_) | LayoutCommand::ImportFile(_) | LayoutCommand::PickImportFile(_) | LayoutCommand::ImportDocumentRequest(_) | LayoutCommand::ExportJson(_) | LayoutCommand::PatchPage(_) | LayoutCommand::PatchFrame(_) | LayoutCommand::PatchDocument(_) | LayoutCommand::DeleteSelection(_) => {}
+            LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_) => {
+                if let Some(step) = pointer {
+                    emit.artifact_mutations.extend(step.mutations);
+                    emit.effects.extend(step.effects);
+                    let changed = step.gesture != transient.pointer;
+                    transient.pointer = step.gesture;
+                    ghosts = shown_page.map_or_else(Vec::new, |page| semio_s_artifact_layout_layout_editor_commands::canvas::shared_ghosts(doc.snapshot, page, &transient));
+                    if changed {
+                        window_transient = Some(blueprint::transient::addressed(addressed_window()?, transient)?);
+                    }
+                }
+            }
             _ => return Err(Fault::from("layout-window-work-route-rejected")),
         }
         if let Some(mutation) = window_config { emit.window_config_mutations.push(mutation); }
         self.completed = true;
-        match window_transient {
-            Some(mutation) => Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
-                emit,
-                ephemeral: semio_plugin::EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient: vec![mutation] },
-            }),
-            None => Ok(ArtifactCommandWorkStep::Complete(emit)),
+        let presence: Vec<_> = window.filter(|_| shares).and_then(|_| {
+            let page_id = turned.unwrap_or_else(|| shown.to_string());
+            let instance = doc.operation_optional().map_or(0, |operation| operation.app_instance_id);
+            presence::share(instance, presence::LayoutPresence { page_id, ghosts }, semio_framework_job::default_now_ms().unwrap_or(0))
+        }).into_iter().collect();
+        if presence.is_empty() && window_transient.is_none() {
+            return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
+        Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+            emit,
+            ephemeral: semio_plugin::EphemeralEmit { presence, transient: Vec::new(), window_transient: window_transient.into_iter().collect() },
+        })
     
         })();
         original.map_err(semio_framework_job::OriginalTurnFailure::from)
@@ -299,11 +450,11 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutRetainedCommandJobFacto
     const TOOL_IDS: &'static [&'static str] = LAYOUT_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
-        ArtifactToolPublicationContract { tool_id: "setActivePage", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "setActivePage", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "focusPreflightIssue", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
-        ArtifactToolPublicationContract { tool_id: "canvasPointerDown", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "canvasPointerMove", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-        ArtifactToolPublicationContract { tool_id: "canvasPointerUp", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "canvasPointerDown", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "canvasPointerMove", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "canvasPointerUp", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "canvasDragOver", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "canvasDragLeave", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
@@ -313,20 +464,39 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutRetainedCommandJobFacto
         ArtifactToolPublicationContract { tool_id: "patchFrame", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "canvasDrop", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "patchDocument", lanes: &[ArtifactToolPublicationLane::Artifact] },
-        ArtifactToolPublicationContract { tool_id: "streamTranslateSelection", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "streamRotateSelection", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "streamScaleSelection", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
-        ArtifactToolPublicationContract { tool_id: "abortTransform", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "streamTranslateSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "streamRotateSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "streamScaleSelection", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "abortTransform", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "zoomToPage", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "zoomToSelection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "setWindowOption", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
         ArtifactToolPublicationContract { tool_id: "setTransformHandle", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "clearPageDrawing", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "createPageDrawing", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Child] },
+        ArtifactToolPublicationContract { tool_id: "nudgeSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "alignSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "distributeSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "orderSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "flagSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "arrangePage", lanes: &[ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "selectNextFrame", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "selectPreviousFrame", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "zoomOut", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "zoomActual", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+        ArtifactToolPublicationContract { tool_id: "canvasDoubleClick", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "editText", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "textEditInput", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "textEditCommit", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "textEditCancel", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+        ArtifactToolPublicationContract { tool_id: "styleTextSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+        ArtifactToolPublicationContract { tool_id: "pickImportFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "importDocumentRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "exportJson", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ];
@@ -401,7 +571,7 @@ impl LayoutRetainedProofs {
         factory: "LayoutRetainedCommandJobFactory",
         factory_type: LayoutRetainedCommandJobFactory,
         contract: layout_retained_contract(),
-        tools: ["setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "importDocumentRequest", "exportJson"]
+        tools: ["setActivePage", "focusPreflightIssue", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDragOver", "canvasDragLeave", "setCamera", "addFrame", "addPage", "patchPage", "patchFrame", "deleteSelection", "canvasDrop", "translateSelection", "rotateSelection", "scaleSelection", "patchDocument", "streamTranslateSelection", "streamRotateSelection", "streamScaleSelection", "abortTransform", "zoomToPage", "zoomToSelection", "setWindowOption", "setTransformHandle", "clearPageDrawing", "createPageDrawing", "nudgeSelection", "duplicateSelection", "alignSelection", "distributeSelection", "orderSelection", "flagSelection", "arrangePage", "zoomIn", "zoomOut", "zoomActual", "selectNextFrame", "selectPreviousFrame", "pickImportFile", "canvasDoubleClick", "editText", "textEditInput", "textEditCommit", "textEditCancel", "styleTextSelection", "importDocumentRequest", "exportJson"]
     }
 }
 

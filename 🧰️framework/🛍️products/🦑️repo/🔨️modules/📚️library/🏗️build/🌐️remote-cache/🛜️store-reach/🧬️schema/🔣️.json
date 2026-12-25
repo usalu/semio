@@ -1,0 +1,23 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Reachability of a mounted fleet store / Erreichbarkeit eines eingehängten Flottenspeichers",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "ports": {
+     "nfs": 2049,
+     "nfs4": 2049,
+     "smbfs": 445,
+     "cifs": 445
+    },
+    "connectMilliseconds": 500,
+    "unreachableRoot": "/dev/null/semio-store-unreachable",
+    "messages": {
+     "en": "[fleet] The server {server} of the mounted store {store} does not answer; this command runs without the store.",
+     "de": "[fleet] Der Server {server} des eingehängten Speichers {store} antwortet nicht; dieser Befehl läuft ohne den Speicher."
+    }
+   }
+  }
+ }
+}

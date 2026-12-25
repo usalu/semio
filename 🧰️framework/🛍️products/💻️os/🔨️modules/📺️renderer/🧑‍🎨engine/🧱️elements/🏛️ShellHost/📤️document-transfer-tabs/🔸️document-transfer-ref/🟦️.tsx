@@ -1,13 +1,14 @@
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
-import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveModeTools, resolveProgramCommandAddressV1, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
 import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
-import { createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureWindowV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { canvasKeepsEscapeV1, createEntryStepsV1, cycleWindowV1, drawingSurfaceWindowV1, entryWindowV1, gestureWindowV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
 import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
 import { keybindingControlIdV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@semio-tech/ui-react";
+import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, registerEscapeKeeperV1, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
@@ -33,16 +34,24 @@ import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../.
 import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
 import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
 
 const chainKeyDispatch = createKeyChainV1();
 const entrySteps = createEntryStepsV1();
 
 
 /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
-export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
-  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, trackDocumentTransfer, notifyDocumentTransfer });
+export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
+  const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
+  const showDocuments = (): void => setDocumentsView({ renaming: null });
+  const renameCurrentDocument = async (): Promise<void> => {
+    const documentId = await saveDocument();
+    if (documentId !== null) setDocumentsView({ renaming: documentId });
+  };
+  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
   core.documentTransferRef = documentTransferRef;
-  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, trackDocumentTransfer, notifyDocumentTransfer };
+  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
   const importDroppedFiles = (files: readonly File[], target: EventTarget | null): Promise<void> | undefined => {
     const windowId = (target as Partial<Element> | null)?.closest?.("[data-slot=\"window\"]")?.id;
     if (!session || !windowId) return undefined;
@@ -102,6 +111,15 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
   }, [agentBridge.pendingApprovals, revealAgentApproval]);
 
   const spaceTapRef = useRef<(() => void) | null>(null);
+  useEffect(() => registerEscapeKeeperV1((event) => {
+    const windowIds = modeLayoutStacksV1(effectiveModeLayoutRef.current).flatMap((stack) => [...stack.windowIds]);
+    const surfaceWindowId = drawingSurfaceWindowV1(event.target);
+    return canvasKeepsEscapeV1({
+      running: (!isEditableEventTarget(event.target) || entryWindowV1(event.target) !== null) && gestureWindowV1(windowIds) !== null,
+      surface: surfaceWindowId !== null,
+      utility: surfaceWindowId === null ? "" : (activeUtilityByWindowIdRef.current[surfaceWindowId] ?? ""),
+    });
+  }), []);
   const handleAppKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || !session) return;
@@ -363,5 +381,8 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
 
   const activeRightPanelTab = focusedApp?.panelTabs.find((tab) => panelAnchorForGroup(tab.group) === "top-right");
   const activePanelTabId = panel?.activePanelTab ?? (activeRightPanelTab ? panelTabKindId(activeRightPanelTab.kind) : undefined) ?? (focusedApp?.panelTabs[0] ? panelTabKindId(focusedApp.panelTabs[0].kind) : undefined);
-  return { focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi };
+  const currentDocumentId = currentDocumentRuntimeKey === null ? null : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey)?.documentId ?? null;
+  const untitledName = core.localDataDir && offersNewDocumentV1(focusedApp) ? localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, uiLocale) : null;
+  const currentDocument = { id: currentDocumentId, name: currentDocumentNameV1(core.localCatalog.documents, currentDocumentId, untitledName) };
+  return { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi };
 }

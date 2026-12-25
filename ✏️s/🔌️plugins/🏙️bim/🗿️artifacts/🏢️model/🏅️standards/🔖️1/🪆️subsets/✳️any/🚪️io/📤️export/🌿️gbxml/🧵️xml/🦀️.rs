@@ -132,7 +132,8 @@ pub enum GbxmlText<'a> { Text(&'a str), Parts(&'a [GbxmlTextPart<'a>]) }
 impl Default for GbxmlText<'_> { fn default() -> Self { Self::Text("") } }
 
 impl GbxmlText<'_> {
-    pub(crate) fn next(self, mut offset: usize) -> Option<(Option<char>, usize)> {
+    /// 🔤️ The character at a byte offset after normalization (`None` when dropped) and its width.
+    pub fn next(self, mut offset: usize) -> Option<(Option<char>, usize)> {
         let parts;
         let source = match self {
             Self::Text(source) => { parts = [GbxmlTextPart::Text(source)]; &parts[..] }

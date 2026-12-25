@@ -1,0 +1,32 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1119,7 +1119,11 @@
+         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
+             && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.merge)
+         {
+-            self.render_ctx().initialize_document_interaction(identity, true).await?;
++            if identity.needs_forwarded_work_lender() {
++                semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| self.render_ctx().initialize_document_interaction(scoped, true).await).await.map_err(|error| error.into_fault())??;
++            } else {
++                self.render_ctx().initialize_document_interaction(identity, true).await?;
++            }
+         }
+         Ok(seen)
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
+@@ -57,7 +57,11 @@
+         if self.stores.store.generation() != generation {
+             self.as_dispatch().queue_base_moved();
+         }
+-        self.child_composition.follow_derivable_children(&mut *self.stores, identity).await?;
++        if identity.needs_forwarded_work_lender() {
++            semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| self.child_composition.follow_derivable_children(&mut *self.stores, scoped).await).await.map_err(|error| error.into_fault())??;
++        } else {
++            self.child_composition.follow_derivable_children(&mut *self.stores, identity).await?;
++        }
+         Ok((u64::try_from(merge.merged).unwrap_or(u64::MAX), u64::try_from(merge.ahead).unwrap_or(u64::MAX)))
+     }
+ }

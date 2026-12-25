@@ -1,7 +1,11 @@
 {
-  "$comment": "A headless caller takes terminal publications only; with a grant that covers the whole solve it gets the job back for the grant's own limits and the commit's outcome pages, never per preview or intermediate checkpoint.",
-  "seed": 7,
-  "problem": { "width": 24, "height": 24, "patterns": 256, "model": "chain", "band": 8 },
+  "$comment": "A headless caller takes terminal publications only; with a grant that covers the whole solve it gets the job back for the grant's own limits and the commit's outcome pages, never per preview, intermediate checkpoint or page of saved state, and it commits what the interactive run commits. `finalState` is what the interactive run publishes beside its commit: `paged`, a saved state of more pages than the crossing ceiling, or `oversized`, none because it would exceed the checkpoint limit. Cells of the grid and their neighbours may differ by at most `band` patterns.",
   "fuel": 6000000000000,
-  "maximumCrossings": 48
+  "maximumCrossings": 48,
+  "pageBytes": 16384,
+  "checkpointBytes": 1048576,
+  "cases": [
+    { "id": "state-of-more-pages-than-crossings", "seed": 7, "problem": { "width": 40, "height": 40, "patterns": 64, "model": "chain", "band": 8 }, "finalState": "paged" },
+    { "id": "state-past-the-checkpoint-limit", "seed": 7, "problem": { "width": 24, "height": 24, "patterns": 256, "model": "chain", "band": 8 }, "finalState": "oversized" }
+  ]
 }

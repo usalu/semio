@@ -393,7 +393,7 @@ macro_rules! norm_live_acceptance {
                         let who = format!("{what}: grip '{}' of {}", handle.id, entity.id);
                         assert!(!handle.accessible_name.en.trim().is_empty() && !handle.accessible_name.de.trim().is_empty(), "{who} has no accessible name in both languages");
                         assert_eq!(cycle_focus(&ids, Some(&handle.id), 0).as_deref(), Some(handle.id.as_str()), "{who} is in the Tab order");
-                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle);
+                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle, &semio_framework_value::ToValue::to_value(doc));
                         let governing = scene.entities.iter().find(|drawn| base_id(&drawn.entity.id) == base_id(&entity.id)).and_then(|drawn| drawn.utilisation.as_ref()).map(|u| (u.ratio, u.status)).filter(|(ratio, status)| ratio.is_finite() && *status != semio_s_plugin_norm_structural_scene::CheckStatus::NotApplicable);
                         for lang in [Lang::En, Lang::De] {
                             let node = handle_node(handle, Some(rest), governing, lang);
@@ -698,7 +698,7 @@ macro_rules! norm_live_acceptance {
                     if handles.is_empty() {
                         continue;
                     }
-                    let view = $crate::toolbar::ViewportView { lanes: $crate::lane_overlays::LaneOverlays { handles: handles.clone(), ..Default::default() }, ..Default::default() };
+                    let view = $crate::toolbar::ViewportView { lanes: $crate::lane_overlays::LaneOverlays { handles: handles.clone(), ..Default::default() }.resting(case_doc), ..Default::default() };
                     for locale in [Locale::En, Locale::De] {
                         let controls = $crate::toolbar::render_touch_controls(&view, Some(DeviceClass::Mobile), "norm.law", locale, "norm.law").expect("the touch controls render").unwrap_or_else(|| panic!("{what}: a phone offers nudge buttons for the selected grips"));
                         let projected = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(controls)).expect("the touch controls project");
@@ -709,7 +709,7 @@ macro_rules! norm_live_acceptance {
                     assert!($crate::toolbar::render_touch_controls(&view, Some(DeviceClass::Desktop), "norm.law", Locale::En, "norm.law").expect("renders").is_none(), "{what}: the desktop keeps the keyboard and the pointer");
                     for handle in &handles {
                         grips += 1;
-                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle);
+                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle, &semio_framework_value::ToValue::to_value(case_doc));
                         let reached = [-1.0, 1.0].into_iter().any(|direction| {
                             let to = nudge(handle, rest, direction, Modifiers::NONE).s;
                             if (to - rest).abs() <= f64::EPSILON {

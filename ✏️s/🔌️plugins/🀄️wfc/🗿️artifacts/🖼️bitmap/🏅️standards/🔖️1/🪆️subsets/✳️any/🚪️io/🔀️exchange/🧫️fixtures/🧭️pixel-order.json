@@ -1,0 +1,12 @@
+{
+  "unordered": {
+    "pins": [[1, 1, 0], [0, 0, 1], [1, 0, 0], [0, 1, 1]],
+    "restrictions": [[1, 1, 1], [0, 1, 1], [1, 1, 0], [0, 0, 1]],
+    "orderedPins": [[0, 0, 1], [1, 0, 0], [0, 1, 1], [1, 1, 0]],
+    "orderedRestrictions": [[0, 0, 1], [0, 1, 1], [1, 1, 0], [1, 1, 1]]
+  },
+  "repeated": [
+    { "id": "two-pins-on-one-pixel", "pins": [[1, 0, 0], [0, 1, 1], [1, 0, 1]], "restrictions": [], "pixel": [1, 0], "keptPins": [[1, 0, 1], [0, 1, 1]], "keptRestrictions": [] },
+    { "id": "one-colour-allowed-twice", "pins": [], "restrictions": [[0, 1, 1], [1, 1, 0], [0, 1, 1]], "pixel": [0, 1], "keptPins": [], "keptRestrictions": [[0, 1, 1], [1, 1, 0]] }
+  ]
+}

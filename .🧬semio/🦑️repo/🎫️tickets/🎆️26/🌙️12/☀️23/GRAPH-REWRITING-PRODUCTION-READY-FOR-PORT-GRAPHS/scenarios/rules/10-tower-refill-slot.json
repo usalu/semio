@@ -1,0 +1,75 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "kind": "Capsule Backslash",
+   "role": "create",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "link"
+    }
+   ]
+  },
+  {
+   "var": "t",
+   "kind": "Tambour",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "sl0_d0"
+    }
+   ]
+  },
+  {
+   "var": "x",
+   "role": "forbid",
+   "group": "docked",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [
+  {
+   "var": "dock",
+   "role": "create",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "t",
+    "port": "sl0_d0"
+   },
+   "target": {
+    "node": "c",
+    "port": "link"
+   }
+  },
+  {
+   "var": "f",
+   "role": "forbid",
+   "group": "docked",
+   "ensure": false,
+   "directed": false,
+   "source": {
+    "node": "t",
+    "port": "sl0_d0"
+   },
+   "target": {
+    "node": "x"
+   }
+  }
+ ],
+ "assignments": [],
+ "parameters": [],
+ "strategy": {
+  "mode": "exhaustive",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

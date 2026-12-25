@@ -71,7 +71,7 @@ fn layers_carry_the_space_they_were_painted_in() {
     draw.push_raster_quad("preview", [0.0, 0.0, CELL, CELL], [0.0, 0.0, 1.0, 1.0], 1.0);
     draw.pop_scissor();
     draw.end_srgb_paint();
-    draw.push_solid([0.0, 0.0, CELL, CELL], Rgba::WHITE);
+    draw.push_solid([0.0, 0.0, CELL, CELL], Rgba::new(1.0, 1.0, 1.0, 1.0));
     let spaces: Vec<_> = draw.layers.iter().map(|layer| layer.space).collect();
     assert_eq!(spaces, [PaintSpace::Linear, PaintSpace::Srgb, PaintSpace::Srgb, PaintSpace::Srgb, PaintSpace::Linear]);
     assert_eq!(draw.layers[2].raster_instances.len(), 1);

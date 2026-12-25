@@ -153,6 +153,14 @@ fn top_issue(base: &ModelSnapshot, stair: &Stair) -> Option<StairIssue> {
     }
 }
 
+/// 🚫️ The second flight of an L turn leaves the landing within its depth, so a landing shallower than the width lays it over the first flight.
+fn landing_issue(stair: &Stair) -> Option<StairIssue> {
+    if matches!(stair.flight, StairFlight::LTurn { .. }) && stair.landing_depth < stair.width - TOLERANCE {
+        return invalid("landing_depth", "The landing of an L turn must be at least as deep as the stair is wide.");
+    }
+    None
+}
+
 /// 🔎️ The first broken invariant of `stair` against `base`, none when it holds. The stair's own storey is checked by the caller.
 pub fn stair_issue(base: &ModelSnapshot, stair: &Stair) -> Option<StairIssue> {
     if !(stair.start.x.is_finite() && stair.start.y.is_finite()) {
@@ -170,7 +178,7 @@ pub fn stair_issue(base: &ModelSnapshot, stair: &Stair) -> Option<StairIssue> {
     if !positive(stair.min_tread) {
         return invalid("min_tread", "A stair minimum tread must be a positive length.");
     }
-    flight_issue(&stair.flight).or_else(|| top_issue(base, stair)).or_else(|| stair_construction_problem(stair).and_then(|(field, message)| invalid(field, message)))
+    flight_issue(&stair.flight).or_else(|| top_issue(base, stair)).or_else(|| stair_construction_problem(stair).and_then(|(field, message)| invalid(field, message))).or_else(|| landing_issue(stair))
 }
 
 /// 🚫️ The refusal of a [`StairIssue`] below the record path `prefix`.

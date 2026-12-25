@@ -2,19 +2,21 @@
 import { useInitialExampleReadiness } from "../../../🐚️Shell/🎬️initial-example/🟦️.ts";
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
-import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, type PanelTabSelectionOptions, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
+import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
 import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
+import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { activeModeChip, surfaceRoleChipText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
+import { usePanelSelectionPropsV1 } from "../🗂️panel-selection/🟦️.ts";
 
 /** 🔷 Builds brand, localDocumentOwnerRegistry, hostMode, mobile of usePanelHosting. */
 export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssembly }) {
   const {
-    brand, navbarTrailingItems, localDocumentOwnerRegistry, hostMode, mobile, locks, defaults, dispatch, loadedPlugins, session,
+    localDataDir, scope, brand, navbarTrailingItems, localDocumentOwnerRegistry, hostMode, mobile, locks, defaults, dispatch, loadedPlugins, session,
     instanceFault, localPrograms, uiLocale, uiTerminology, landingAppId, hostAppId, hostControllerId, spacePrograms,
     windowUiByWindowId, windowEngagementsByWindowId, windowMeasuresByWindowId, appLabelsOverlay,
     spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures,
@@ -75,11 +77,18 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
   const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,!hostMode && !session?.documentInitialized,useCallback(() => {
     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
     if (exampleOptions.length === 0) return Promise.resolve();
+    if (!locks.exampleId && localFolderBootRestoresV1(localDataDir, readLocalFolderBindingsV1(scope.storage), { pluginId: session.pluginId, appId: session.app.id })) {
+      dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: "" });
+      return Promise.resolve();
+    }
     const exampleId = resolveBootExampleId(activeExampleId,exampleOptions,defaults.exampleId);
     return dispatchActiveExample(exampleId);
-  },[session,focusedPluginManifest,focusedApp,focusedProgram,exampleOptions,activeExampleId,defaults.exampleId,dispatchActiveExample]),useCallback(async () => {
+  },[session,focusedPluginManifest,focusedApp,focusedProgram,exampleOptions,activeExampleId,defaults.exampleId,dispatchActiveExample,locks.exampleId,localDataDir,scope.storage,dispatch]),useCallback(async () => {
     if (session) await refreshUi(session,{ kind: "full" });
   },[session,refreshUi]));
+
+  const exampleLoadingProgram = session && !initialExampleReady ? `${session.pluginId}:${session.instanceId}` : null;
+  useEffect(() => core.setExampleLoadingProgram(exampleLoadingProgram), [exampleLoadingProgram]);
 
   //#region 🎛️PanelTabBarHosting — `buildPanelSelectionProps` is the single source of an anchor's tab
   const closePeerRightDockAnchors = useCallback((except: Anchor) => {
@@ -87,17 +96,15 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       if (peer !== except) dispatch({ type: "SET_PANEL_VISIBLE", anchor: peer, value: false });
     }
   }, []);
-  const buildPanelSelectionProps = useCallback(
-    (anchor: Anchor): PanelTabSelectionOptions => ({
-      tabs: dock.anchors[anchor],
-      visible: panels[anchor].visible,
-      onVisibleChange: (value: boolean) => {
+  const buildPanelSelectionProps = usePanelSelectionPropsV1(
+    { anchors: dock.anchors, panels, activePaths: panelActivePaths, pathMemory: panelPathMemory },
+    {
+      onVisibleChange: (anchor, value) => {
         if (value && (anchor === "top-right" || anchor === "bottom-right" || anchor === "right-middle")) closePeerRightDockAnchors(anchor);
         dispatch({ type: "SET_PANEL_VISIBLE", anchor, value });
         noteShellCommand("shell.panelToggle", shellLabelTextV1("ui.shellCommand.panelToggle"), { anchor, visible: value });
       },
-      activeTabPath: panelActivePaths[anchor],
-      onActiveTabPathChange: (path: readonly string[]) => {
+      onActiveTabPathChange: (anchor, path) => {
         const previous = panelActivePaths[anchor] ?? [];
         const inactiveRepress = toolLeafInactiveRepress(previous, path, activeToolId ?? null);
         if (inactiveRepress && session) {
@@ -115,11 +122,9 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         }
         if (pathChanged && tabId) noteShellCommand("shell.panelTab", shellLabelTextV1("ui.shellCommand.panelTab"), { anchor, tabId });
       },
-      pathMemory: panelPathMemory,
-      onPathMemoryChange: (value: Readonly<Record<string, string>>) => dispatch({ type: "SET_PANEL_PATH_MEMORY", value }),
-      drillOnOpen: anchor === "bottom-middle" ? (path, memory) => toolCategoryOpenPath(path, memory, toolTabs.map((tab) => tab.id)) : undefined,
-    }),
-    [activeToolId, closePeerRightDockAnchors, dock, onAction, panelActivePaths, panelPathMemory, panels, session, hostMode, hostAppId, noteShellCommand, toolTabs, toolGeneration],
+      onPathMemoryChange: (value) => dispatch({ type: "SET_PANEL_PATH_MEMORY", value }),
+      drillOnOpen: (path, memory) => toolCategoryOpenPath(path, memory, toolTabs.map((tab) => tab.id)),
+    },
   );
   //#endregion 🎛️PanelTabBarHosting
 

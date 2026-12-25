@@ -7,6 +7,7 @@ import { type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂�
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { TutorialDriveV1 } from "../../🗨️dialog-origin/🎥️tutorial/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { revealCommandFormV1 } from "../../🔎️command-bar/👀️form-reveal/🟦️.ts";
 import { type ContextMenuItemSpec, type IntroductionInteraction, parseResolvedPluginViewState, type PluginContextMenuRequest, type PluginSourceEvent, retireContributorInstances, hostArmedViewContext, panelViewContext } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type LocalInteractionState } from "@semio-tech/framework/replication";
@@ -233,6 +234,7 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
   );
   const expandedCommandIdRef = useRef(expandedCommandId);
   expandedCommandIdRef.current = expandedCommandId;
+  useEffect(() => (expandedCommandId ? revealCommandFormV1(document) : undefined), [expandedCommandId]);
   const commandStagedArgsByCommandIdRef = useRef(commandStagedArgsByCommandId);
   commandStagedArgsByCommandIdRef.current = commandStagedArgsByCommandId;
   const pendingDocumentOpeningPublicationRef = useRef<Readonly<{ receipt: DocumentOpeningReceiptV1; plugin: PluginWasmHandle; session: ActiveSession }> | null>(null);
@@ -285,7 +287,7 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
 }
 
 /** 🪟 Posts the browser actor view state, runs the focus and input effects and builds the context menu request. */
-export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, brand, activeAppTitle, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef" | "activeWindowIdRef" | "injectActiveTool"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "brand" | "activeAppTitle" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef" | "activeUtilityByWindowIdRef" | "activeToolIdRef">) {
+export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool }: Pick<ReturnType<typeof useUtilityAndToolRegisters>, "resolvedTargetViewState" | "pendingDocumentOpeningPublicationRef" | "activeWindowIdRef" | "injectActiveTool"> & Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "openDocumentSessionsRef" | "session" | "dispatch" | "panel" | "hostMode" | "backboneWorkerRef" | "spaceArtifactCreationOwnersRef" | "closeDocumentRef" | "browserActorUiByRuntimeKeyRef" | "backboneWorkerStreamsDetachRef" | "extensionFetchAbortRef" | "segmentedDownloadAbortRef" | "hubSessionPortRef" | "backgroundSpaceIndexSessionsRef" | "documentAttachmentLanesRef" | "directoryHomeOwnerRef" | "retireDirectoryHomeOwner" | "directoryHomeRetirementRef" | "sessionRef" | "loadedPluginsRef" | "spawnedAppsRef" | "contributorPassesRef" | "externalSlotNodesRef" | "contributorInstancesRef" | "scope" | "primaryPluginId" | "installPlugin" | "registry" | "pluginArtifactRebuiltAtRef" | "reloadPlugin" | "uninstallPlugin" | "pluginSource" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "extraWindowInstancesRef" | "activeUtilityByWindowIdRef" | "activeToolIdRef">) {
   const postBrowserActorViewState = useCallback(
     (worker: Worker, entry: OpenDocumentSession, targetSession: ActiveSession = entry.session) => {
       if (entry.scope === undefined) return;
@@ -372,15 +374,6 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
     lifetime.acquire();
     return () => lifetime.release();
   }, []);
-
-  useEffect(() => {
-    if (!scope.ownsPage) return;
-    if (brand) {
-      document.title = brand.windowTitle;
-    } else if (activeAppTitle) {
-      document.title = activeAppTitle;
-    }
-  }, [activeAppTitle, brand, scope.ownsPage]);
 
   useEffect(() => {
     if (!primaryPluginId) return;

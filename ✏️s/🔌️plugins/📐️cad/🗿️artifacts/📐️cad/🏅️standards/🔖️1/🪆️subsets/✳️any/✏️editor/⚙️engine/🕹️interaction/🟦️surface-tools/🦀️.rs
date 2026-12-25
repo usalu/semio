@@ -2,7 +2,7 @@
 //! trimming a surface by a curve, plane or solid, and polar and grid arrays.
 //! @see [`super::perform`]
 
-use super::results::{derived_results, shape_bounds, CreatedObject, Replacement};
+use super::results::{derived_results, shape_bounds, Copied, CreatedObject, Replacement};
 use super::scene::{add, cross, dot, operand_kind, scale, sub, unit, OperandKind, Point};
 use super::solid_tools::{number, operands, place};
 use super::transforms::rotate_selection;
@@ -169,7 +169,7 @@ pub fn polar_array(request: &Request<'_, impl Fn(&str) -> String>) -> Result<Com
     let center = place(request, "center")?;
     let angle = number(request, "angle").filter(|angle| angle.abs() > 1e-6 && angle.abs() <= 360.0).ok_or(RefusalReason::TurnAngle)?;
     let step = angle.to_radians() / f64::from(if angle.abs() >= 360.0 - 1e-9 { count } else { count - 1 });
-    let mut created = Vec::new();
+    let (mut created, mut copies) = (Vec::new(), Vec::new());
     for index in 1..count {
         let params: HashMap<String, DslValue> = [
             ("targets".to_string(), request.params.get("targets").cloned().unwrap_or(DslValue::Null)),
@@ -180,9 +180,10 @@ pub fn polar_array(request: &Request<'_, impl Fn(&str) -> String>) -> Result<Com
         .into();
         if let CommitOutcome::Replace(replacement) = rotate_selection(&Request { scene: request.scene, context: request.context, params: &params, typology: request.typology, name: request.name, next_id: request.next_id })? {
             created.extend(replacement.created);
+            copies.extend(replacement.copies);
         }
     }
-    Ok(CommitOutcome::Replace(Replacement::new(created, Vec::new())))
+    Ok(CommitOutcome::Replace(Replacement { copies, ..Replacement::new(created, Vec::new()) }))
 }
 
 /// ▦️ `countX` by `countY` instances of the selection (itself the first) a cell `spacing` apart.
@@ -199,14 +200,16 @@ pub fn grid_array(request: &Request<'_, impl Fn(&str) -> String>) -> Result<Comm
     if ids.is_empty() {
         return Err(RefusalReason::SelectToTransform.into());
     }
-    let mut created = Vec::new();
+    let (mut created, mut copies) = (Vec::new(), Vec::new());
     for id in request.scene.operand_objects(ids) {
         let source = request.scene.object(&id).ok_or_else(|| RefusalReason::NotInDocument.of(&id))?;
         for (column, row) in (0..columns).flat_map(|column| (0..rows).map(move |row| (column, row))).skip(1) {
             let origin = add(source.origin, [spacing[0] * f64::from(column), spacing[1] * f64::from(row), 0.0]);
             let attributes = request.scene.openings.get(&source.id).filter(|openings| !openings.is_empty()).map(|openings| super::scene::openings_attribute(openings)).into_iter().collect();
-            created.push(CreatedObject { object: CadObject { id: (request.next_id)("object"), origin, ..source.clone() }, geometry: None, attributes });
+            let copy = (request.next_id)("object");
+            copies.push(Copied { id: copy.clone(), source: source.id.clone(), reflected: false });
+            created.push(CreatedObject { object: CadObject { id: copy, origin, ..source.clone() }, geometry: None, attributes });
         }
     }
-    Ok(CommitOutcome::Replace(Replacement::new(created, Vec::new())))
+    Ok(CommitOutcome::Replace(Replacement { copies, ..Replacement::new(created, Vec::new()) }))
 }

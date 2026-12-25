@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "solid.booleanIntersection",
   "version": "1.0.0",
-  "label": {"native": {"en": "BooleanIntersection", "de": "Boolesche Schnittmenge"}, "reuse": {"en": "BooleanIntersection", "de": "Boolesche Schnittmenge"}},
+  "label": {"native": {"en": "Boolean Intersection", "de": "Boolesche Schnittmenge"}, "reuse": {"en": "Boolean Intersection", "de": "Boolesche Schnittmenge"}},
   "key": "j",
   "produces": {"typology": "spatial.shape.solid.boolean-intersection"},
   "definitions": [

@@ -1,0 +1,43 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-renderer-wgpu-pending-raster"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded pending raster upload registry and the scene cell below the scene state"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-renderer-wgpu-pending-raster"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+testkit = ["semio-framework-job/testkit", "semio-renderer-wgpu-contracts/testkit", "semio-renderer-wgpu-thread-isolation/isolated", "semio-renderer-wgpu-raster-decode/testkit"]
+
+[dependencies]
+semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }
+semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packages/🦀️rust" }
+semio-renderer-wgpu-thread-isolation = { path = "../../../🔒️thread-isolation/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-renderer-wgpu-raster-decode = { path = "../../../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust" }
+semio-framework-trace = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-source-turn = { path = "../../../../../../../../../../🔨️modules/🌱️value/🎟️control/🧬️contract/🎟️source-turn/📦️packages/🦀️rust" }
+semio-ui-prepared = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📦️packages/🦀️rust", features = ["browser-presenter"] }
+semio-ui-wgpu-raster-index = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🪟️surfaces/🚚️resource/📄️raster-sources/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-renderer-wgpu-raster-decode = { path = "../../../../../🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🪣️pending-raster/🖼️decode/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-ui-prepared = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }

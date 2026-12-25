@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "id": "reactor-stage",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🦀️.rs": "afa7b572567afd6b2508e34583a9d94d8cb35f166fe881117ff34be09c04fb90",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs": "161c56a0d4effecb63e444e66b2bc5800cd090c1305358c20959e95fa2ebadc6",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🛑️control-response/🦀️.rs": "180e4bddab2d47778c0540a4f01fd66dde108c782401efe32835e481e8af188c",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📦️packages/🦀️rust/Cargo.toml": "ebcc597fc6a7ff8c5f033ed88f3300f69311ec62f9d425a0d6fea265343626d9",
+  "Cargo.toml": "ccaba7e4f90d87c3e1a908300a6ec70a318f170aff58b54a0994eb0acc356562",
+  "🧰️framework/Cargo.toml": "e723fc4588dee43b19b7195ec685e931cc432721d442c47eb1f5d40e2d0e9a38",
+  "📋️build-owners.json": "34beb589c6a8bafdc2e75cdc46aa12805739991b25afc9e81402aab2337f7ef2"
+ },
+ "deletes": []
+}

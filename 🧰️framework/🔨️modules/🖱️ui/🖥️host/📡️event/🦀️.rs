@@ -675,7 +675,7 @@ pub fn logical_key_to_dispatch_string(key: &winit::keyboard::Key) -> String {
     }
 }
 
-/// 🔤️ The key a chord is matched against: with Command (meta) and Alt held, a composed symbol (Option on macOS)
+/// 🔤️ The key a chord is matched against: with Alt held, alone or with Command (meta), a composed symbol (Option on macOS)
 /// gives way to the letter, digit or bracket of the unmodified layout key, else of the physical key `code`
 /// (W3C `KeyboardEvent.code`). With Command or Ctrl and no Alt, a bracket key that types no ASCII character
 /// (`ü`, `¨`, a dead key) gives its bracket. Every other key stays what the layout typed, so AltGr text is never rewritten.
@@ -687,7 +687,7 @@ pub fn chord_key_v1(key: &str, unmodified: Option<&str>, code: &str, meta: bool,
         return bracket.to_string();
     }
     let spellable = |text: &str| text.len() == 1 && text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'[' || byte == b']');
-    if !(meta && alt) || spellable(key) {
+    if !(alt && (meta || !ctrl)) || spellable(key) {
         return key.to_string();
     }
     if let Some(layout) = unmodified.filter(|text| spellable(text)) {

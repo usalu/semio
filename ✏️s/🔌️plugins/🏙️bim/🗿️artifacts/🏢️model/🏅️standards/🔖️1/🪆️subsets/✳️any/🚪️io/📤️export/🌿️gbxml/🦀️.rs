@@ -4,6 +4,7 @@
 //! of the envelope surface) holding its windows and doors as `Opening`s, constructions come with their `Layer`s and `Material`s and windows with their `WindowType`.
 //! The polygons are turned so +Y points at true north: `Azimuth` is the compass bearing of the outward normal whatever `CADModelAzimuth` a reader applies (it is written as 0). Lengths are metres, areas square metres, temperatures degrees Celsius.
 //! 🔖 `IoFidelity::Lossy`: gbXML describes the thermal envelope, not the building (no structure, no profiles, no annotations); only conditioned-model data of spaces whose envelope is inferred is written.
+//! A wall, slab, roof or ceiling surface without a U-value references a construction without one and is reported as a note; no value is assumed. A window or curtain wall type that states a visible transmittance writes it as `Transmittance type="Visible"`.
 //! The export runs in stages ([`STAGES`]) so a job can report progress and stop between two of them.
 //! 📎 https://www.gbxml.org/schema_doc/7.03/GreenBuildingXML_Ver7.03.html, https://www.iso.org/standard/65708.html
 
@@ -21,22 +22,15 @@ use semio_os_kernel::io::io_mechanism::{ArchiveChildren, IoNativeDirection, IoRu
 use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::session::ModelInferenceSession;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "📊️tables/🦀️.rs"]
 pub mod tables;
 
-#[path = "🧵️xml/🦀️.rs"]
-mod xml;
-pub use xml::{GbxmlAttribute, GbxmlContent, GbxmlElement, GbxmlText, GbxmlTextCursor, GbxmlTextPart, GbxmlTreeSource};
-
-#[path = "🧵️xml/🌐️view/🦀️.rs"]
-mod markup;
+use semio_s_artifact_bim_model_gbxml_xml::standards::v1::subsets::any::io::export::gbxml::markup;
 use markup::{Markup, element, leaf, quantity};
-
-#[path = "📤️pages/🦀️.rs"]
-mod pages;
-pub use pages::GbxmlPages;
+pub use semio_s_artifact_bim_model_gbxml_xml::standards::v1::subsets::any::io::export::gbxml::{GbxmlAttribute, GbxmlContent, GbxmlElement, GbxmlNameSource, GbxmlPages, GbxmlText, GbxmlTextCursor, GbxmlTextPart, GbxmlTreeSource, OriginalNames};
 
 #[path = "🎟️surfaces/🦀️.rs"]
 mod original_surfaces;
@@ -45,10 +39,6 @@ pub use original_surfaces::{OriginalSurfaceRow, OriginalSurfaces, SurfaceAddress
 #[path = "🎟️zones/🦀️.rs"]
 mod original_zones;
 pub use original_zones::{OriginalZone, OriginalZones};
-
-#[path = "🎟️names/🦀️.rs"]
-mod original_names;
-pub use original_names::{GbxmlNameSource, OriginalNames};
 
 #[path = "🎟️constructions/🦀️.rs"]
 mod original_constructions;
@@ -129,6 +119,7 @@ pub struct WindowTypeRow {
     pub description: String,
     pub u_value: Option<f64>,
     pub g_value: Option<f64>,
+    pub visible_transmittance: Option<f64>,
 }
 
 /// 🌡️ A thermal zone: the model zone (or one space) with the set points of its spaces.
@@ -155,6 +146,7 @@ pub struct SpaceRow {
     pub condition: &'static str,
     pub area: f64,
     pub volume: f64,
+    pub air_change_rate: Option<f64>,
     pub people: Option<f64>,
     pub lighting: Option<f64>,
     pub equipment: Option<f64>,
@@ -213,7 +205,6 @@ pub struct Plan {
     pub storeys: BTreeMap<String, String>,
     pub buildings: BTreeMap<String, String>,
     pub sites: BTreeMap<String, String>,
-    pub notes: Vec<String>,
 }
 //#endregion 🔖️Plan
 
@@ -328,7 +319,6 @@ pub fn spaces(b: &mut Build<'_>) {
     }
     for (id, envelope) in &inferred.energy_envelopes {
         let (Some(space), Some(storey)) = (model.spaces.get(id), model.storeys.get(&envelope.storey)) else {
-            b.plan.notes.push(format!("space {id}: its storey is missing"));
             continue;
         };
         let conditions = model.space_conditions.get(id);
@@ -342,6 +332,7 @@ pub fn spaces(b: &mut Build<'_>) {
         if let Some(schedule) = conditions.and_then(|row| row.schedule.as_ref()) {
             description.push(format!("schedule: {schedule}"));
         }
+        let air_change_rate = conditions.and_then(|row| row.air_change_rate);
         let xml = b.plan.names.id("space", id);
         b.plan.spaces.push(SpaceRow {
             cad: id.clone(),
@@ -354,6 +345,7 @@ pub fn spaces(b: &mut Build<'_>) {
             condition: condition_type(heating, cooling),
             area: round9(envelope.floor_area),
             volume: round9(envelope.volume),
+            air_change_rate: air_change_rate.map(round9),
             people: density.map(|density| round9(density * envelope.floor_area)),
             lighting: conditions.and_then(|row| row.lighting_power_density),
             equipment: conditions.and_then(|row| row.equipment_power_density),
@@ -387,7 +379,9 @@ pub fn constructions(b: &mut Build<'_>) {
     let mut by_signature: BTreeMap<String, String> = BTreeMap::new();
     for (space, envelope) in &inferred.energy_envelopes {
         for surface in envelope.surfaces.iter().filter(|surface| !matches!(surface.kind, SurfaceKind::Window | SurfaceKind::Door | SurfaceKind::CurtainWall)) {
-            let Some(u_value) = surface.u_value else { continue };
+            let Some(u_value) = surface.u_value else {
+                continue;
+            };
             let holder = holder_of(model, surface);
             let located = holder.and_then(|holder| layers_of(model, surface, holder));
             let signature = format!("{}|{:016x}", located.map_or("-", |(type_id, _)| type_id), u_value.to_bits());
@@ -428,6 +422,92 @@ pub fn constructions(b: &mut Build<'_>) {
     }
 }
 
+fn unrated_note(model: &ModelSnapshot, surface: &EnvelopeSurface) -> Note {
+    let located = holder_of(model, surface).and_then(|holder| layers_of(model, surface, holder).map(|(id, layers)| (holder, id, layers)));
+    let Some((holder, id, layers)) = located else {
+        return Note::new("surface-unrated-uncovered").arg(surface.id.as_str());
+    };
+    let (kind, name) = match holder {
+        Holder::Wall(_) => ("wall", model.wall_types.get(id).map(|row| row.name.as_str())),
+        Holder::Slab(_) => ("slab", model.slab_types.get(id).map(|row| row.name.as_str())),
+        Holder::Roof(_) => ("roof", model.roof_types.get(id).map(|row| row.name.as_str())),
+        Holder::Ceiling(_) => ("ceiling", model.ceiling_types.get(id).map(|row| row.name.as_str())),
+        Holder::CurtainWall(_) | Holder::Window(_) | Holder::Door(_) => ("element", None),
+    };
+    let code = if layers.is_empty() { "type-unrated-no-layers" } else { "type-unrated-incomplete-layer" };
+    Note::new(code).arg(kind).arg(name.unwrap_or(id))
+}
+
+/// 🔎️ Finds what a gbXML file leaves out, one space or one surface per step, so every writer of the file reports the same notes.
+#[derive(semio_framework_value::RetireOwned, Default)]
+pub struct GbxmlNoteScan {
+    surfaces: bool,
+    space: usize,
+    surface: usize,
+    notes: Vec<Note>,
+}
+
+impl GbxmlNoteScan {
+    /// ⏩️ Looks at the next space, then at the next surface; `true` once all are seen.
+    pub fn advance(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> bool {
+        let Some((id, envelope)) = inferred.energy_envelopes.iter().nth(self.space) else {
+            if self.surfaces {
+                return true;
+            }
+            (self.surfaces, self.space) = (true, 0);
+            return false;
+        };
+        if !self.surfaces {
+            self.space += 1;
+            if model.spaces.get(id).is_none() || model.storeys.get(&envelope.storey).is_none() {
+                self.notes.push(Note::new("gbxml-space-storey-missing").arg(id.as_str()));
+            } else if model.space_conditions.get(id).and_then(|row| row.air_change_rate).is_none() {
+                self.notes.push(Note::new("space-no-air-change").arg(id.as_str()));
+            }
+            return false;
+        }
+        let Some(surface) = envelope.surfaces.get(self.surface) else {
+            (self.space, self.surface) = (self.space + 1, 0);
+            return false;
+        };
+        self.surface += 1;
+        if matches!(surface.kind, SurfaceKind::Window | SurfaceKind::Door) {
+            return false;
+        }
+        if surface.u_value.is_none() && surface.kind != SurfaceKind::CurtainWall {
+            let note = unrated_note(model, surface);
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
+        }
+        if surface.adjacent.is_empty() || *id < surface.adjacent {
+            let polygon = polygon_of(surface, 0.0);
+            let mut geometry = PolygonProjection::new(polygon.len());
+            let projection = loop {
+                if let Some(result) = geometry.advance(64, |index| polygon[index]) { break result; }
+            };
+            if projection.is_none() {
+                self.notes.push(Note::new("surface-degenerate").arg(surface.id.as_str()));
+            }
+        }
+        false
+    }
+
+    /// 📤️ The notes found, in the order of the spaces and then of their surfaces.
+    pub fn take(&mut self) -> Vec<Note> {
+        std::mem::take(&mut self.notes)
+    }
+}
+
+/// 🗒️ Every note of the gbXML file of `model`, for a writer that does not work in steps.
+fn notes_checked<E>(model: &ModelSnapshot, inferred: &ModelInference, checkpoint: &mut impl FnMut() -> Result<(), E>) -> Result<Vec<Note>, E> {
+    let mut scan = GbxmlNoteScan::default();
+    while !scan.advance(model, inferred) {
+        checkpoint()?;
+    }
+    Ok(scan.take())
+}
+
 fn windows(b: &mut Build<'_>) {
     let (model, inferred) = (b.model, b.inferred);
     let used: BTreeSet<&str> = inferred.energy_envelopes.values().flat_map(|envelope| envelope.surfaces.iter()).filter(|surface| matches!(surface.kind, SurfaceKind::Window | SurfaceKind::Door)).map(|surface| surface.element.as_str()).collect();
@@ -437,7 +517,7 @@ fn windows(b: &mut Build<'_>) {
         let Some(row) = model.curtain_wall_types.get(type_id).filter(|_| !b.plan.window_types.contains_key(&key)) else { continue };
         let xml = b.plan.names.id("windowtype", &key);
         let description = row.frame_fraction.map(|fraction| format!("curtain wall, frame fraction {}", number(round9(fraction)))).unwrap_or_else(|| "curtain wall".to_string());
-        b.plan.window_types.insert(key, WindowTypeRow { xml, name: row.name.clone(), description, u_value: row.u_value.map(round9), g_value: row.g_value.map(round9) });
+        b.plan.window_types.insert(key, WindowTypeRow { xml, name: row.name.clone(), description, u_value: row.u_value.map(round9), g_value: row.g_value.map(round9), visible_transmittance: row.visible_transmittance.map(round9) });
     }
     for element in used {
         match model.openings.get(element).map(|opening| &opening.kind) {
@@ -445,7 +525,7 @@ fn windows(b: &mut Build<'_>) {
                 let Some(row) = model.window_types.get(window_type) else { continue };
                 let xml = b.plan.names.id("windowtype", window_type);
                 let description = row.frame_fraction.map(|fraction| format!("frame fraction {}", number(round9(fraction)))).unwrap_or_default();
-                b.plan.window_types.insert(window_type.clone(), WindowTypeRow { xml, name: row.name.clone(), description, u_value: row.u_value.map(round9), g_value: row.g_value.map(round9) });
+                b.plan.window_types.insert(window_type.clone(), WindowTypeRow { xml, name: row.name.clone(), description, u_value: row.u_value.map(round9), g_value: row.g_value.map(round9), visible_transmittance: row.visible_transmittance.map(round9) });
             }
             Some(OpeningKind::Door { door_type }) if !b.plan.door_constructions.contains_key(door_type) => {
                 let Some(u_value) = model.door_types.get(door_type).and_then(|row| row.u_value) else { continue };
@@ -511,7 +591,6 @@ fn surfaces_checked<E>(b: &mut Build<'_>, checkpoint: &mut impl FnMut() -> Resul
             if let Some(result) = geometry.advance(64, |index| polygon[index]) { break result; }
         };
         let Some(projection) = projection else {
-            b.plan.notes.push(format!("surface {}: its polygon is degenerate", merged.surface.id));
             continue;
         };
         let (frame, rect) = (projection.frame, projection.rect);
@@ -605,6 +684,7 @@ fn space_node<'a, E>(row: &SpaceRow, plan: &'a Plan, checkpoint: &mut impl FnMut
     if !row.description.is_empty() {
         children.push(leaf("Description", Vec::new(), &row.description));
     }
+    children.extend(row.air_change_rate.map(|value| quantity("AirChangesPerHour", None, value)));
     children.push(quantity("Area", None, row.area));
     children.push(quantity("Volume", None, row.volume));
     children.extend(row.people.map(|value| quantity("PeopleNumber", Some("NumberOfPeople"), value)));
@@ -685,6 +765,7 @@ fn document_checked<'a, E>(plan: &'a Plan, model: &ModelSnapshot, inferred: &Mod
         }
         inner.extend(row.u_value.map(|value| quantity("U-value", Some("WPerSquareMeterK"), value)));
         inner.extend(row.g_value.map(|value| leaf("SolarHeatGainCoeff", vec![attr("unit", "Fraction"), attr("solarIncidentAngle", "0")], &number(value))));
+        inner.extend(row.visible_transmittance.map(|value| leaf("Transmittance", vec![attr("unit", "Fraction"), attr("type", "Visible"), attr("surfaceType", "Both")], &number(value))));
         children.push(element("WindowType", vec![attr("id", &row.xml)], inner));
     }
     for row in plan.constructions.iter().chain(plan.door_constructions.values()) {
@@ -747,20 +828,21 @@ pub fn plan_of(model: &ModelSnapshot, inferred: &ModelInference) -> Result<Plan,
 }
 
 /// 📄️ The gbXML text of `model` from its inference plus a note per item that could not be written.
-pub fn inferred_to_gbxml(model: &ModelSnapshot, inferred: &ModelInference) -> Result<(String, Vec<String>), String> {
+pub fn inferred_to_gbxml(model: &ModelSnapshot, inferred: &ModelInference) -> Result<(String, Vec<Note>), String> {
     let plan = plan_of(model, inferred)?;
     let tree = document_checked(&plan, model, inferred, &mut || Ok::<_, std::convert::Infallible>(()))
         .unwrap_or_else(|never| match never {});
     let text = document_text_checked(&tree, &mut || Ok::<_, std::convert::Infallible>(()))
         .unwrap_or_else(|never| match never {})?;
     drop(tree);
-    Ok((text, plan.notes))
+    let Ok(notes) = notes_checked(model, inferred, &mut || Ok::<_, std::convert::Infallible>(()));
+    Ok((text, notes))
 }
 
 const GBXML_FIELDS: u64 = kinds::ENERGY | kinds::LEVELS;
 
 /// 📤️ The gbXML text of `model` and the items excluded from the thermal envelope.
-pub fn export_gbxml(model: &ModelSnapshot) -> Result<(String, Vec<String>), String> {
+pub fn export_gbxml(model: &ModelSnapshot) -> Result<(String, Vec<Note>), String> {
     instance::probe::<GBXML_FIELDS, _>(None, model, |inferred| inferred_to_gbxml(model, inferred)).map_err(|error| error.to_string())?
 }
 
@@ -792,12 +874,12 @@ impl StagedGbxml {
     }
 
     /// ⏩️ Runs the next stage; the text and its notes after the last, `None` before.
-    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Option<Result<(String, Vec<String>), String>> {
+    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> Option<Result<(String, Vec<Note>), String>> {
         self.step_checked(model, inferred, &mut || Ok::<_, std::convert::Infallible>(()))
             .unwrap_or_else(|never| match never {})
     }
 
-    fn step_checked<E>(&mut self, model: &ModelSnapshot, inferred: &ModelInference, checkpoint: &mut impl FnMut() -> Result<(), E>) -> Result<Option<Result<(String, Vec<String>), String>>, E> {
+    fn step_checked<E>(&mut self, model: &ModelSnapshot, inferred: &ModelInference, checkpoint: &mut impl FnMut() -> Result<(), E>) -> Result<Option<Result<(String, Vec<Note>), String>>, E> {
         checkpoint()?;
         let Some(plan) = self.plan.take() else { return Ok(None) };
         if self.next == 0 && inferred.energy_envelopes.is_empty() {
@@ -814,7 +896,8 @@ impl StagedGbxml {
         let tree = document_checked(&build.plan, model, inferred, checkpoint)?;
         let text = document_text_checked(&tree, checkpoint)?;
         drop(tree);
-        Ok(Some(text.map(|text| (text, build.plan.notes))))
+        let notes = notes_checked(model, inferred, checkpoint)?;
+        Ok(Some(text.map(|text| (text, notes))))
     }
 }
 

@@ -139,7 +139,7 @@ pub(crate) fn cut_frames_mutation(snapshot: &Mp3Snapshot, value: &str) -> Result
 }
 /// ✂️ The localized `cut-frames` command: a revision-guarded frame-range cut reachable from the command palette.
 pub(crate) fn cut_frames_command() -> semio_plugin::CommandDefinition {
-    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut frames", "Frames ausschneiden"), "document", ActionKind::Mutation).with_args([
+    let mut action = semio_plugin::CommandDefinition::bounded_catalog(CUT_FRAMES_ACTION_ID, semio_ui_locale::LocalizedLabel::native("Cut frames", "Frames ausschneiden"), "document", ActionKind::Mutation).destructive().describe(semio_ui_locale::LocalizedLabel::native("Removes the given range of MPEG frames, written as start-end; needs the current document revision.", "Entfernt den angegebenen Bereich von MPEG-Frames, als Start-Ende notiert; benötigt die aktuelle Dokumentrevision.")).with_args([
         ActionArgDef::document_revision("revision", semio_ui_locale::LocalizedLabel::native("Document revision", "Dokumentrevision")),
         ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Frame range (start-end)", "Framebereich (Start-Ende)")).required(),
     ]);

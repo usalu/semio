@@ -18,12 +18,28 @@
 //! 🎬️ The geometry itself is built by `crate::scene`, shared verbatim with the read-only viewer's
 //! twin of this window (a viewer may not import through `✏️editor`).
 
+#![allow(async_fn_in_trait)]
+#![allow(clippy::too_many_arguments)]
+
+extern crate semio_os_kernel as dsl;
+extern crate semio_os_kernel as protocol;
+extern crate semio_os_kernel as store;
+extern crate semio_s_plugin_energy_engine_model as model;
+extern crate semio_s_plugin_energy_engine_scene as scene;
+extern crate semio_s_artifact_energy_model_snapshot as snapshot;
+extern crate semio_s_artifact_energy_model_editor_commands as editor_commands;
+extern crate semio_s_artifact_energy_model_editor_config as editor_config;
+extern crate semio_s_artifact_energy_model_editor_interaction as editor_interaction;
+extern crate semio_s_artifact_energy_model_editor_results as editor_results;
+#[cfg(test)]
+extern crate semio_s_artifact_energy_model_examples as examples;
+#[cfg(test)]
+extern crate semio_s_plugin_energy_engine_geometry as geometry;
+
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
-#[path = "🧵️gestures/🦀️.rs"]
-pub mod gestures;
-#[path = "🫧️transient/🦀️.rs"]
-pub mod transient;
+pub use semio_s_artifact_energy_model_editor_window_model_gestures as gestures;
+pub use gestures::transient;
 #[path = "🪛️utilities/🦀️.rs"]
 pub mod utilities;
 #[path = "🎬️actions/🦀️.rs"]
@@ -56,9 +72,7 @@ use semio_plugin::WindowOptions;
 use std::collections::HashMap;
 
 //#region 🔖️Constants
-/// 🪟️ The manifest's window-kind id. Fixed: the tree panel, the inspector and the results overlay
-/// all address this window by it.
-pub const WINDOW_KIND_ID: &str = "energy.model.3d";
+pub use gestures::WINDOW_KIND_ID;
 /// 📄️ This window's sole render body key.
 pub const BODY_KEY: &str = "energy.model.3d";
 /// 🎥️ The camera verb the react `World3dHost` dispatches on its own after every orbit/pan/zoom

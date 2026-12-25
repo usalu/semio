@@ -20,3 +20,9 @@ async fn editor_and_viewer_share_one_dialect() {
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio/SemioModelEditor", SemioModelEditor, || semio_plugin::App { definition: create_semio_model_editor(), examples: Vec::new() }, fixtures_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|root| root.join("🧪️tests/🧫️fixtures/🏛️mutate-semio-model").is_dir()).expect("Model fixture root").to_path_buf());
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<SemioModelEditor>>(create_semio_model_editor).await;
+}

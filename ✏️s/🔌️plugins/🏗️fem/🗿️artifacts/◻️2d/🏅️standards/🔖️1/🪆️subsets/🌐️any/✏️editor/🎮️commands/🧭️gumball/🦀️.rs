@@ -242,6 +242,20 @@ pub fn fem_editor_fault_notices(prefix: &'static str, kinds: &[(&'static str, &'
         table.push((code(format!("{window}.window-context-required")), notice("This needs the window it is run from.", "Das braucht das Fenster, aus dem es gestartet wird.")));
     }
     table.push((code("focus-entity.unknown-entity".into()), notice("Nothing in the document has this id, so there is nothing to focus.", "Nichts im Dokument hat diese Kennung, daher gibt es nichts zu fokussieren.")));
+    table.push((code("mesh.field".into()), notice("'{field}' is not a mesh setting.", "'{field}' ist keine Netzeinstellung.")));
+    table.push((code("mesh.nothing".into()), notice("Give at least one mesh setting to change.", "Gib mindestens eine Netzeinstellung an.")));
+    table.push((code("mesh.value".into()), notice("'{value}' is not a valid value for '{field}'.", "'{value}' ist kein gültiger Wert für '{field}'.")));
+    table.push((code("mesh.range".into()), notice("'{value}' is outside {range} for '{field}'.", "'{value}' liegt für '{field}' außerhalb von {range}.")));
+    table.push((code("mesh.invalid".into()), notice("These mesh settings are not valid: {reason}.", "Diese Netzeinstellungen sind nicht gültig: {reason}.")));
+    table.push((code("mesh-size.duplicate".into()), notice("A local mesh size '{id}' already exists.", "Eine lokale Netzgröße '{id}' gibt es bereits.")));
+    table.push((code("mesh-size.missing".into()), notice("The local mesh size '{id}' does not exist.", "Die lokale Netzgröße '{id}' gibt es nicht.")));
+    table.push((code("mesh-size.field".into()), notice("'{field}' is not a field of a local mesh size.", "'{field}' ist kein Feld einer lokalen Netzgröße.")));
+    table.push((code("mesh-size.value".into()), notice("'{value}' is not a number.", "'{value}' ist keine Zahl.")));
+    table.push((code("mesh-size.point".into()), notice("A point needs finite coordinates.", "Ein Punkt braucht endliche Koordinaten.")));
+    table.push((code("mesh-size.target-id".into()), notice("A {kind} target needs the id of one.", "Ein Ziel der Art {kind} braucht dessen Kennung.")));
+    table.push((code("mesh-size.target-kind".into()), notice("'{kind}' cannot carry a local mesh size.", "'{kind}' kann keine lokale Netzgröße tragen.")));
+    table.push((code("mesh-size.target-missing".into()), notice("The {kind} '{id}' does not exist.", "{kind} '{id}' gibt es nicht.")));
+    table.push((code("load.target-kind".into()), notice("'{kind}' cannot carry a load.", "'{kind}' kann keine Last tragen.")));
     table.push((code("member.degenerate".into()), notice("A member needs two different nodes.", "Ein Stab braucht zwei verschiedene Knoten.")));
     table.push((code("results.window-context-required".into()), notice("Choose the result display from a Results window.", "Wähle die Ergebnisanzeige in einem Ergebnisfenster.")));
     table

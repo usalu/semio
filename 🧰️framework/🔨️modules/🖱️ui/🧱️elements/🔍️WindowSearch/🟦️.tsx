@@ -280,6 +280,11 @@ export function routeWindowSearchEscape(search: SearchSpec | undefined, event: P
   if (isUiTypingTarget(event.target) && !isWindowSearchTypingTarget(event.target)) return false;
   const focused = document.activeElement;
   if (focused instanceof HTMLElement && isUiTypingTarget(focused) && !focused.closest('[data-slot="search"]')) return false;
+  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  if (search.input && (field?.value || search.input.value)) {
+    writeSearchDraft(search.input, "");
+    field?.dispatchEvent(new CustomEvent(SEARCH_LINE_RELEASE_EVENT_V1, { bubbles: true }));
+  }
   onAbort();
   return true;
 }
@@ -336,7 +341,8 @@ export function routeEngagementKey(search: SearchSpec | undefined, event: Pick<K
   const input = search?.input;
   if (!search || !input || input.disabled || event.defaultPrevented || event.isComposing) return null;
   const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
-  const command = engagementKeyCommand({ sessionActive: Boolean(search.sessionActive), draft: field?.value || input.value || "", options: search.possibles ?? [], surface: engagementKeySurface(event.target), overrides }, event);
+  const abandoned = event.key === "Enter" && field !== null && document.activeElement !== field;
+  const command = engagementKeyCommand({ sessionActive: Boolean(search.sessionActive), draft: abandoned ? "" : field?.value || input.value || "", options: search.possibles ?? [], surface: engagementKeySurface(event.target), overrides }, event);
   if (!command) return null;
   if (command.kind === "draft") {
     if (event.target instanceof HTMLInputElement && event.target.closest('[data-slot="search"]')) return null;
@@ -494,7 +500,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
         data-shared-border-state={sessionActive ? "active" : undefined}
         data-session-active={sessionActive ? "true" : undefined}
         data-possibles-open={showPossiblesList ? "true" : undefined}
-        className={cn("pointer-events-auto w-full max-w-full", sessionActive && "bg-active-base", className)}
+        className={cn("pointer-events-auto w-full max-w-full", sessionActive && "bg-active-base text-active-foreground [&_[data-slot=search-row]_*]:text-active-foreground [&_input]:placeholder:text-active-foreground", className)}
       >
         <Popover
           open={showPossiblesList}
@@ -524,22 +530,19 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                       return;
                     }
                     if (event.key === "Escape") {
-                      if (showPossiblesList) {
-                        event.preventDefault();
-                        setPossiblesExpanded(false);
-                        return;
-                      }
-                      if (draft && sessionActive) {
+                      setPossiblesExpanded(false);
+                      if ((draft || showPossiblesList) && sessionActive) {
                         event.preventDefault();
                         event.stopPropagation();
                         applyDraft("");
                         return;
                       }
+                      if (draft) applyDraft("");
                       if (input!.onAbort) {
                         event.preventDefault();
                         event.stopPropagation();
                         input!.onAbort();
-                        releaseDraft();
+                        if (!draft) releaseDraft();
                         if (sessionActive) leavingRef.current = true;
                         else queueMicrotask(leaveLine);
                       }

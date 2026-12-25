@@ -1,9 +1,9 @@
 {
   "title": "Repair Semio Plugin Composition Publication Test Build",
   "emoji": "🩹",
-  "status": "open",
+  "status": "closed",
   "description": "`semio-plugin-composition-publication` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0308 mismatched types (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/../../🧪️tests/🧩️private-child-metadata/🦀️.rs:39). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-abi -p semio-plugin-typing-edit -p semio-plugin-tool-machine -p semio-plugin-scrub-host -p semio-plugin-interpreter-runtime -p semio-plugin-interpreter-instance -p semio-plugin-interpreter -p semio-plugin-interpreter-imports -p semio-plugin-interpreter-fixtures -p semio-plugin-interpreter-core-laws -p semio-plugin-composition-emission -p semio-plugin-composition-publication -p semio-plugin-publication-mounted -p semio-plugin-publication-mounted-tests -p semio-plugin-extension -p semio-plugin-declared-verdict -p semio-plugin-testing-caller -p semio-plugin-testing-laws -p semio-plugin-testing-instance-laws -p semio-plugin-testing-fixtures-publication -p semio-plugin-testing-fixtures -p semio-plugin-child-group-source-retention-laws -p semio-plugin-child-group-authored-laws -p semio-plugin-child-group-wire-laws`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
-  "summary": "`semio-plugin-composition-publication` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
+  "summary": "`semio-plugin-composition-publication` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2850"
   },
@@ -43,6 +43,20 @@
       "client": "claude-code",
       "checkpoint": "1495e8afd44e2434b7d4356fc1d1a65e60c771d3",
       "prompt": "`semio-plugin-composition-publication` broke its tests check again at revision tree-20261219T1200: E0046 not all trait items implemented, missing: `prepared_operation_envelope_actor` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️composition/📬️publication/🤝️group/🧪️tests/🦀️.rs:5). The first errors are in first-errors.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-24 10:32:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "summary": "`semio-plugin-composition-publication` compiles its tests check again at revision stage-agent-mesh-20261224T044746-973aaa (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-COMPOSITION-PUBLICATION-TEST-BUILD/compile-health.json"
+        }
+      ]
     }
   ]
 }

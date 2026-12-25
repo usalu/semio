@@ -1,0 +1,14 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-24 15:29:10
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-24 15:29:11
+@@ -38,10 +38,6 @@
+ mod node_facts;
+ pub use node_facts::{dag_category_color, dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagClusterPicture, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagPortFacts};
+ 
+-#[path = "🔷️silhouette/🦀️.rs"]
+-mod silhouette;
+-pub use silhouette::{dag_node_shape, dag_shape_glyph, dag_shape_lines, dag_shape_outline, DagNodeShape, DAG_NODE_SHAPES, DAG_SHAPE_ICON_PREFIX};
+-
+ #[path = "🧱️footprint/🦀️.rs"]
+ mod footprint;
+ pub use footprint::{

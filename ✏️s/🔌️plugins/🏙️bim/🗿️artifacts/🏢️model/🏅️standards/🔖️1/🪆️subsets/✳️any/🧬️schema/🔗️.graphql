@@ -873,6 +873,7 @@ type SpaceConditions {
   heating_setpoint: Float
   cooling_setpoint: Float
   ventilation_rate: Float
+  air_change_rate: Float
   lighting_power_density: Float
   equipment_power_density: Float
   schedule: String
@@ -1089,6 +1090,15 @@ type Viewport {
   scale: Int!
   crop: ViewCrop
   label: String
+  table: TableFrame
+}
+
+type TableFrame {
+  width: Float!
+  height: Float!
+  columns: Int!
+  text_size: Float!
+  continues: String
 }
 
 type SheetRevision {
@@ -1214,6 +1224,7 @@ type WindowType {
   material: String!
   u_value: Float
   g_value: Float
+  visible_transmittance: Float
   frame_fraction: Float
 }
 
@@ -1286,6 +1297,7 @@ type CurtainWallType {
   mullion_material: String!
   u_value: Float
   g_value: Float
+  visible_transmittance: Float
   frame_fraction: Float
 }
 

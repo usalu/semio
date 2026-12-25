@@ -1,5 +1,6 @@
 /** 🪪️ Instances under the actor a hub assigned: which actor an instance was created under, and the replacement of an instance that was created before the hub named one.
  * @see ./🧪️tests/🟦️.test.ts */
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { PluginWasmHandle } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { pluginInstanceWasRetiredV1 } from "../../🔌️PluginRuntime/🪦️instance-retirement/🟦️.ts";
 import { prepareDocumentSurfaceV1 } from "../🔀️surface-switch/📄️document/🟦️.ts";
@@ -73,9 +74,7 @@ export async function reopenUnderHubActorV1(port: HubActorReopeningPortV1, actor
 
 /** 📣️ The notice while editing waits for the hub to name this person's actor. */
 export function hubActorConnectingTextV1(locale: string): string {
-  return locale.startsWith("de")
-    ? "Verbindung zum gemeinsamen Dokument wird hergestellt. Danach kann weiter bearbeitet werden."
-    : "Connecting to the shared document. Editing continues once it is connected.";
+  return localizedLabelTextV1({ en: "Connecting to the shared document. Editing continues once it is connected.", de: "Verbindung zum gemeinsamen Dokument wird hergestellt. Danach kann weiter bearbeitet werden." }, locale);
 }
 
 /** 🪟️ A spawned program as the space panel lists it. */

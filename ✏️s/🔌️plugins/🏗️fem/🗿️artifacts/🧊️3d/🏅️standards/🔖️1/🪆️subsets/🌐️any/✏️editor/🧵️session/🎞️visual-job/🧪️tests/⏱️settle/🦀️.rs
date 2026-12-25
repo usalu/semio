@@ -35,9 +35,9 @@ fn a_default_slab_and_the_demo_settle_within_an_interactive_turn_budget() {
     use semio_s_fem_node::volumetric::FemNodeValue;
     let slab = Fem3dSnapshotValue {
         nodes: (0..4).map(|index| FemNodeValue { id: format!("n{index}"), x: [0.0, 4.0, 4.0, 0.0][index], y: [0.0, 0.0, 2.0, 2.0][index], z: 0.0 }).collect(),
-        materials: vec![FemMaterialValue { id: "concrete".into(), name: "Concrete".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 }],
+        materials: vec![FemMaterialValue { id: "concrete".into(), name: "Concrete".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 , alpha: 0.0}],
         solids: vec![FemSolid { id: "s".into(), name: "S".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]], holes: vec![], base_z: 0.0, height: 0.5, layers: 1, mesh_size: 0.5, material_id: "concrete".into(), axis: FemAxis::Z }],
-        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect(),
+        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz], spring: Default::default(), face: Default::default() }).collect(),
         load_cases: vec![FemLoadCase { id: "dead".into(), name: "Dead".into(), loads: vec![], self_weight: true }],
         ..Default::default()
     };

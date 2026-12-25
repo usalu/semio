@@ -176,6 +176,14 @@ where
                         .map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, TextSpan::at(line_no, 1)))?,
                 );
             }
+            OpsHeaderLine::Members { id: transition_id, actor, clock, after, payload } => {
+                let payload = semio_framework_io_base64::base64_standard_decode(&payload).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("members payload: {error}"), TextSpan::at(line_no, 1)))?;
+                let transition = semio_os_spr::decode_history_transition(&payload).map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), TextSpan::at(line_no, 1)))?;
+                transitions.push(
+                    transition_from_ops_line(&id, transition_id, actor, &clock, after, transition)
+                        .map_err(|error| TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, TextSpan::at(line_no, 1)))?,
+                );
+            }
             OpsHeaderLine::Inverse { edit, ops } => {
                 let mut inverse = Vec::with_capacity(ops.len());
                 for operation in &ops {

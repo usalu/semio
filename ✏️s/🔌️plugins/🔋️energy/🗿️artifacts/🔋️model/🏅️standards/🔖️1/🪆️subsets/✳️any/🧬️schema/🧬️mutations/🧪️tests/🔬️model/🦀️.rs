@@ -4,6 +4,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_s_artifact_energy_model_mutation_fixtures as fixtures;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_mut_model as model_mutations;
+extern crate semio_s_artifact_energy_model_mut_model_weather as model_weather_mutations;
 extern crate semio_s_artifact_energy_model_mut_model_simulation as model_simulation_mutations;
 extern crate semio_s_artifact_energy_model_mutations as mutations;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
@@ -19,7 +20,7 @@ mod disconnect_referenced_model {
 
 #[path = "."]
 mod unbind_weather_file {
-    pub use crate::model_mutations::unbind_weather_file::*;
+    pub use crate::model_weather_mutations::unbind_weather_file::*;
     #[path = "../../🔋️model/🌤️unbind-weather-file/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🔋️model/🌤️unbind-weather-file/🧪️tests/✅️unbinds/🦀️.rs"]
@@ -28,7 +29,7 @@ mod unbind_weather_file {
 
 #[path = "."]
 mod bind_weather_file {
-    pub use crate::model_mutations::bind_weather_file::*;
+    pub use crate::model_weather_mutations::bind_weather_file::*;
     #[path = "../../🔋️model/🌦️bind-weather-file/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🔋️model/🌦️bind-weather-file/🧪️tests/✅️binds/🦀️.rs"]

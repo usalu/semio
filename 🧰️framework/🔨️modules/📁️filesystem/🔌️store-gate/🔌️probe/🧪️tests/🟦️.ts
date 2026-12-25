@@ -1,4 +1,4 @@
-/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`waiting-for-consent`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more threads than the policy bound.
+/** 🔌️ Contract: a probe of the store root tells a volume that lists from one that answers a `stat` and blocks every open (`slow`), from one that does not answer at all (`stalled`) and from no mount (`missing`), and it never holds more threads than the policy bound.
  * @see ./🧫️fixtures/🔣️.json the cases */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";

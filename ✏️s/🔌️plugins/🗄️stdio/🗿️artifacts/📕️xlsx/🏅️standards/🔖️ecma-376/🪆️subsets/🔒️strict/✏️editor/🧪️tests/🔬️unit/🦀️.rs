@@ -167,3 +167,9 @@ async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
         assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<XlsxStrictEditor>>(create_xlsx_strict_editor).await;
+}

@@ -9,7 +9,10 @@ import {createBuildBootstrapCapabilitiesV1} from "../../../../../🏗️build/�
 import {captureCompilerBuildSourceInventoryV1} from "../../../../../🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts";
 import {withNativeSourceSnapshotV1,sourceSnapshotFileVariableV1} from "../../../../../🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts";
 import {capturedLoaderArgumentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
-import {buildSourceClosureStreamLoaderV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureStreamLoaderV1,leaseBuildSourceContentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
+import {collectCatalogueDataV1} from "../../../../../🏗️build/🕸️graph/📥️inference/♻️revision/📋️roster/📌️capture/📥️source/🟨️.mjs";
+import {contentStoreDirectoryV1} from "../../../../../🏗️build/🏛️sealed/🌳️state/🟦️.ts";
+import contentStoreSchema from "../../../../../🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json" with {type:"json"};
 import {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelDiagnosticsV1,closeOwnedCommandChannelV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,scriptInvocationEnvironment,withScriptProcessEnvelope} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
@@ -22,13 +25,14 @@ test("actual captured playground entry reaches its first hello under an issued c
  const capabilities=await createBuildBootstrapCapabilitiesV1(root,argv,environment);
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:captured-hello",maximumElapsedMilliseconds:90000},capabilities,Date.now()),async invocation=>{
   const control=createIssuedResourceControlV1(invocation,"test:captured-hello",60000),entry="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/📥️captured/🟦️.ts";
-  const captured=await captureCompilerBuildSourceInventoryV1(root,entry,invocation,control,environment,true),rows=await hostGuestContractRowsV1(root,control.signal),inventory=completeRetainedHostContractV1(captured,rows,rows);let hello:string|null=null,diagnostics="",childPid:number|null=null;
-  const used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,async snapshot=>{
-   try{await withOwnedCommandChannelV1(process.execPath,[...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[snapshot.sha256]),...argv],probe,{control,env:{...scriptInvocationEnvironment(invocation,environment),[sourceSnapshotFileVariableV1]:snapshot.file,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},output:{maximumBytes:65536,maximumLines:512}},async channel=>{
+  const captured=await captureCompilerBuildSourceInventoryV1(root,entry,invocation,control,environment,collectCatalogueDataV1),rows=await hostGuestContractRowsV1(root,control.signal),inventory=completeRetainedHostContractV1(captured,rows,rows);let hello:string|null=null,diagnostics="",childPid:number|null=null;
+  const contents=contentStoreDirectoryV1(root),release=leaseBuildSourceContentsV1(contents,inventory.files.map(row=>row.sha256));
+  const used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,contents,async snapshot=>{
+   try{await withOwnedCommandChannelV1(process.execPath,[...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[snapshot.sha256]),...argv],probe,{control,env:{...scriptInvocationEnvironment(invocation,environment),[sourceSnapshotFileVariableV1]:snapshot.file,[contentStoreSchema.definitions.Policy.const.contentsEnvironment]:contents,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},output:{maximumBytes:65536,maximumLines:512}},async channel=>{
     childPid=channel.pid;hello=await readOwnedCommandChannelLineV1(channel);diagnostics=readOwnedCommandChannelDiagnosticsV1(channel);await closeOwnedCommandChannelV1(channel);
    });}catch(error){diagnostics+="\n"+String(error);}
   });
-  expect(used).toBe(true);expect(hello,diagnostics).not.toBeNull();
+  release();expect(used).toBe(true);expect(hello,diagnostics).not.toBeNull();
   const value=JSON.parse(hello!);expect(value).toMatchObject({version:1,kind:"hello"});expect(value.pid).toBe(childPid);expect(value.nonce).toMatch(/^[a-f0-9]{64}$/u);
  });
  }finally{if(!supplied)await rm(probe,{recursive:true,force:true});}

@@ -1,0 +1,30 @@
+{
+  "description": "EN: the paths a replica with a closed publish ground is asked to publish: those that differ from what it published or applied come back as `retry` and are published once the ground is ok. DE: Die Pfade, die eine Replik mit geschlossenem Veröffentlichungsgrund veröffentlichen soll: die abweichenden kommen als `retry` zurück und werden veröffentlicht, sobald der Grund offen ist.",
+  "ignore": "ignored/\n",
+  "before": {
+    "kept.txt": "kept\n",
+    "edited.txt": "old\n",
+    "gone.txt": "gone\n"
+  },
+  "write": {
+    "edited.txt": "new content\n",
+    "made/now/created.txt": "created\n",
+    "ignored/scratch.txt": "scratch\n"
+  },
+  "remove": [
+    "gone.txt"
+  ],
+  "asked": [
+    "edited.txt",
+    "gone.txt",
+    "ignored/scratch.txt",
+    "kept.txt",
+    "made/now/created.txt",
+    "never.txt"
+  ],
+  "retry": [
+    "edited.txt",
+    "gone.txt",
+    "made/now/created.txt"
+  ]
+}

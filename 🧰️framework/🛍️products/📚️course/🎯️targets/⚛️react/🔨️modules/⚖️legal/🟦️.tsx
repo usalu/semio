@@ -58,8 +58,8 @@ export function LegalFooter(props: { readonly legal: CourseLegal | undefined; re
   if (text === undefined && imprint === undefined && policy === undefined) return null;
   return (
     <footer ref={frame} data-course-footer="" data-shared-border-frame="" data-shared-border-edges="top" data-level="panel" data-glass-chip="" data-elevation-root="" className="course-footer relative flex shrink-0 items-stretch" lang={locale}>
-      <div data-shared-border-group="" className="flex min-w-0 flex-1 items-stretch">
-      <div className="course-footer-start flex min-w-0 flex-1 items-stretch">{props.children}</div>
+      <div data-shared-border-group="" className="course-footer-row flex min-w-0 flex-1 items-stretch">
+      <div className="course-footer-start flex min-w-0 flex-1 items-stretch">{props.children}<span aria-hidden="true" className="course-footer-perch" /></div>
       <nav className="course-footer-end flex items-stretch" aria-label={text === undefined ? everyLanguage("course.legal.label") : text("course.legal.label")}>
         <ul role="list" className="m-0 flex list-none items-stretch p-0">
           {text === undefined ? null : (

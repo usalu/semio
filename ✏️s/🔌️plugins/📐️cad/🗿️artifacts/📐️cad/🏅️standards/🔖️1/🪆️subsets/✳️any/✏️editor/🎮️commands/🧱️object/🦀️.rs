@@ -7,14 +7,17 @@
 //! child id stays stable, and every leaf is its own editable history row.
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
-use semio_s_artifact_cad_cad_transform::{cad_child_leaves_emit, cad_pane_models, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
+use semio_s_artifact_cad_cad_transform::{cad_child_leaves_emit, cad_pane_models, CadPaneModels, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
 use semio_s_artifact_cad_cad_inferences::next_cad_id;
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
-use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
+use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, ids_or_selection, make_object_for_typology, patch_objects_leaves};
 use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
 use semio_s_artifact_cad_cad_mutations::CadMutation;
-use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot};
+use semio_s_artifact_cad_cad_model::{geometry::cad_object_from_model_element, snapshot::CadPaneId, snapshot::CadSnapshot};
+use semio_s_artifact_cad_cad_kit::editor::cad::terminology::object_name;
+use semio_s_artifact_cad_cad_model::geometry::CadObject;
+use semio_ui_locale::{Locale, Terminology};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
@@ -60,12 +63,84 @@ fn patch_emit(doc: &ArtifactView<'_, CadSnapshot>, ids: &[String], field: &str, 
     cad_child_leaves_emit(&models, None, leaves)
 }
 
+/// 🏷️ Whether `entered` is how `object` is already named to some viewer: the row commits what it shows, and a generated
+/// name handed back unchanged must not become typed text.
+fn named(object: &CadObject, entered: &str) -> bool {
+    [Terminology::Native, Terminology::Reuse].into_iter().any(|terminology| [Locale::En, Locale::De].into_iter().any(|locale| object_name(object, Some((terminology, locale))) == entered))
+}
+
+/// 🔒️ Whether `field` changes where or what an object is, which a locked object refuses.
+fn reshapes(field: &str) -> bool {
+    field == "label" || ["origin.", "rotation.", "scale.", "orientation.", "shape."].iter().any(|prefix| field.starts_with(prefix))
+}
+
+fn refused(code: &str, message: impl Into<String>) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new(code), message.into())
+}
+
+/// 🎛️ One inspection panel edit across `ids`: a locked object refuses it, a number is read with either decimal mark and
+/// leaves every object alone that already shows it, and the rows of a mixed selection nothing was chosen for change
+/// nothing. `None` for every field that needs none of that.
+fn entry_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, ids: &[String], field: &str, value: Option<&String>) -> Option<Result<Emit<CadMutation, CadConfigMutation>, Fault>> {
+    let entered = value?;
+    let nothing = || Some(Ok(Emit::default()));
+    if entered == CAD_MIXED {
+        return nothing();
+    }
+    if !reshapes(field) {
+        return None;
+    }
+    let models = cad_pane_models(doc.snapshot, &doc.children);
+    if models.0.iter().flat_map(|(_, _, model)| model.elements.iter()).any(|element| ids.contains(&element.id) && cad_object_from_model_element(element).locked) {
+        return Some(Err(refused("cad.object.locked", "locked")));
+    }
+    if field == "label" {
+        let renamed: Vec<String> = models.0.iter().flat_map(|(_, _, model)| model.elements.iter()).filter(|element| ids.contains(&element.id) && !named(&cad_object_from_model_element(element), entered)).map(|element| element.id.clone()).collect();
+        if entered.trim().is_empty() || renamed.is_empty() {
+            return nothing();
+        }
+        let leaves = patch_objects_leaves(&models, &renamed, field, Some(&semio_framework_value::DslValue::String(entered.clone())), None);
+        return Some(Ok(cad_child_leaves_emit(&models, None, leaves)));
+    }
+    if entered.trim().is_empty() {
+        return nothing();
+    }
+    let Some(number) = entry_number(entered) else { return Some(Err(refused("cad.object.not-a-number", entered.clone()))) };
+    if field.starts_with("scale.") && number <= 0.0 {
+        return Some(Err(refused("cad.shape.positive-factor", "positive-factor")));
+    }
+    if let Some(key) = field.strip_prefix("shape.") {
+        return Some(shape_emit(doc, verb, &models, ids, key, number));
+    }
+    let (base, decimals) = match field.split_once('.') {
+        Some(("rotation", _)) => ("rotation", 2),
+        Some((base, _)) => (base, 3),
+        None => return None,
+    };
+    let axis = axis3_index(field, base)?;
+    let changed: Vec<String> = models
+        .0
+        .iter()
+        .flat_map(|(_, _, model)| model.elements.iter())
+        .filter(|element| ids.contains(&element.id))
+        .filter(|element| {
+            let object = cad_object_from_model_element(element);
+            let held = match base {
+                "origin" => object.origin[axis],
+                "scale" => object.scale.unwrap_or([1.0; 3])[axis],
+                _ => euler_degrees(object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]))[axis],
+            };
+            !entry_unchanged(held, number, decimals)
+        })
+        .map(|element| element.id.clone())
+        .collect();
+    let leaves = patch_objects_leaves(&models, &changed, field, Some(&semio_framework_value::DslValue::float(number)), None);
+    Some(Ok(cad_child_leaves_emit(&models, None, leaves)))
+}
+
 /// 🎛️ A `shape.<parameter>` edit: each addressed object that has the parameter is rebuilt under its own id, all as one
 /// history step; a value its tool refuses changes nothing and says why.
-fn shape_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, ids: &[String], field: &str, value: Option<&String>) -> Option<Result<Emit<CadMutation, CadConfigMutation>, Fault>> {
-    let key = field.strip_prefix("shape.")?;
-    let Some(value) = value.and_then(|value| value.trim().replace(',', ".").parse::<f64>().ok()) else { return Some(Ok(Emit::default())) };
-    let models = cad_pane_models(doc.snapshot, &doc.children);
+fn shape_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, models: &CadPaneModels, ids: &[String], key: &str, value: f64) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     let mut entries = Vec::new();
     for (pane, _, model) in &models.0 {
         let scene = cad_commit_scene(doc.snapshot, &doc.children, *pane);
@@ -73,16 +148,14 @@ fn shape_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, ids: &[String], f
             let Some(object) = scene.object(&element.id) else { continue };
             let shape = element_shape(element);
             let computed = object.solid_handle.as_ref().is_some_and(|handle| scene.geometry.as_ref().is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
-            if !parameters(object, shape.as_deref(), computed).iter().any(|(name, _)| *name == key) {
+            if !parameters(object, shape.as_deref(), computed).iter().any(|(name, held)| *name == key && !entry_unchanged(*held, value, 3)) {
                 continue;
             }
-            match reshape_parameter(object, shape.as_deref(), computed, (key, value), &|prefix: &str| next_cad_id(prefix)) {
-                Ok(replacement) => entries.extend(replacement_entries(&models, *pane, &replacement)),
-                Err(refusal) => return Some(Err(Fault::new(FaultOrigin::App, FaultCode::new(format!("cad.shape.{}", refusal.reason.code())), refusal.key()))),
-            }
+            let replacement = reshape_parameter(object, shape.as_deref(), computed, (key, value), &|prefix: &str| next_cad_id(prefix)).map_err(|refusal| refused(&format!("cad.shape.{}", refusal.reason.code()), refusal.key()))?;
+            entries.extend(replacement_entries(models, *pane, &replacement));
         }
     }
-    Some(Ok(if entries.is_empty() { Emit::default() } else { cad_transform_tool_emit(doc, verb, entries) }))
+    Ok(if entries.is_empty() { Emit::default() } else { cad_transform_tool_emit(doc, verb, entries) })
 }
 
 //#region 🔖️AddObject
@@ -128,7 +201,7 @@ pub mod patch_object {
         if let Some(emit) = origin_delta_emit(doc, "patchObject", vec![payload.object_id.clone()], &payload.field, payload.value.as_ref(), payload.delta) {
             return Ok(emit);
         }
-        if let Some(emit) = shape_emit(doc, "patchObject", std::slice::from_ref(&payload.object_id), &payload.field, payload.value.as_ref()) {
+        if let Some(emit) = entry_emit(doc, "patchObject", std::slice::from_ref(&payload.object_id), &payload.field, payload.value.as_ref()) {
             return emit;
         }
         Ok(patch_emit(doc, std::slice::from_ref(&payload.object_id), &payload.field, payload.value.as_ref(), payload.delta))
@@ -157,7 +230,7 @@ pub mod patch_selection {
         if let Some(emit) = origin_delta_emit(doc, "patchSelection", ids.clone(), &payload.field, payload.value.as_ref(), payload.delta) {
             return Ok(emit);
         }
-        if let Some(emit) = shape_emit(doc, "patchSelection", &ids, &payload.field, payload.value.as_ref()) {
+        if let Some(emit) = entry_emit(doc, "patchSelection", &ids, &payload.field, payload.value.as_ref()) {
             return emit;
         }
         Ok(patch_emit(doc, &ids, &payload.field, payload.value.as_ref(), payload.delta))

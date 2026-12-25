@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"id":"stripes","acrossTargets":false,"fills":[{"target":0,"loops":[[[0,0],[10,0],[10,10],[0,10]]]},{"target":0,"loops":[[[10,0],[20,0],[20,10],[10,10]]]},{"target":0,"loops":[[[20,0],[30,0],[30,10],[20,10]]]}],"backings":[{"fill":0,"loops":[[[0,0],[20,0],[20,10],[0,10]]]},{"fill":1,"loops":[[[10,0],[30,0],[30,10],[10,10]]]}]},
+    {"id":"one-fill","acrossTargets":true,"fills":[{"target":0,"loops":[[[0,0],[10,0],[10,10],[0,10]],[[20,0],[30,0],[30,10],[20,10]]]}],"backings":[]},
+    {"id":"corner-touch","acrossTargets":true,"fills":[{"target":0,"loops":[[[0,0],[10,0],[10,10],[0,10]]]},{"target":0,"loops":[[[10,10],[20,10],[20,20],[10,20]]]}],"backings":[]},
+    {"id":"island-in-hole","acrossTargets":false,"fills":[{"target":0,"loops":[[[0,0],[30,0],[30,30],[0,30]],[[10,10],[10,20],[20,20],[20,10]]]},{"target":0,"loops":[[[10,10],[20,10],[20,20],[10,20]]]}],"backings":[{"fill":0,"loops":[[[0,0],[30,0],[30,30],[0,30]]]}]},
+    {"id":"other-target-under-lines","acrossTargets":false,"fills":[{"target":0,"loops":[[[0,0],[10,0],[10,10],[0,10]]]},{"target":1,"loops":[[[10,0],[20,0],[20,10],[10,10]]]}],"backings":[]},
+    {"id":"other-target-without-lines","acrossTargets":true,"fills":[{"target":0,"loops":[[[0,0],[10,0],[10,10],[0,10]]]},{"target":1,"loops":[[[10,0],[20,0],[20,10],[10,10]]]}],"backings":[{"fill":0,"loops":[[[0,0],[20,0],[20,10],[0,10]]]}]}
+  ]
+}

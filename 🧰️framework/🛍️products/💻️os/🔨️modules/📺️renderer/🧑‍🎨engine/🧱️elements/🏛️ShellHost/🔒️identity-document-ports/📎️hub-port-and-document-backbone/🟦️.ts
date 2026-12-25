@@ -1,4 +1,5 @@
 /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
+import { BROWSER_DATA_DIR } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
 import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { replaceAttachedDocumentV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
@@ -15,6 +16,7 @@ import { parseDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, director
 import { hubDeviceInstanceIdV1 } from "@semio-tech/framework/directory/sign-in";
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
 import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+import { GuestUnwrittenEditsV1 } from "../../🚑️guest-recovery/🟦️.ts";
 import { programHistoryKeyV1, withProgramEntriesV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { EMPTY_LOCAL_CATALOG_V1 } from "../../🗂️local-catalog/🟦️.ts";
 import { type Identity, type LocalCatalog } from "@semio-tech/framework/config/mutations";
@@ -113,7 +115,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
    * `🗂️local-catalog/🟦️.ts`. Opened at mount, local-first, with or without a hub. `localDocumentOwnersRef` routes one kept
    * document's worker events (a write being verified, a read-back) by the client id it was opened under;
    * `rehydratedLocalDocumentsRef` remembers, per landing-app instance, which kept documents it was already handed. */
-  const localDataDir = useMemo(() => readViteSEnv("VITE_S_DATA_DIR"), []);
+  const localDataDir = useMemo(() => readViteSEnv("VITE_S_DATA_DIR") ?? (readViteSEnv("VITE_S_HUB_URL") === undefined && typeof globalThis.indexedDB !== "undefined" ? BROWSER_DATA_DIR : undefined), []);
   const [localCatalog, setLocalCatalog] = useState<LocalCatalog>(EMPTY_LOCAL_CATALOG_V1);
   const localCatalogRef = useRef<LocalCatalog>(EMPTY_LOCAL_CATALOG_V1);
   localCatalogRef.current = localCatalog;
@@ -199,6 +201,7 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
       send: message => {
         if (!current() || backboneWorkerRef.current !== worker) return;
         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
+        if (entry.scope === undefined && ["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
         void entry.persistence.published().catch(error => failDocumentBackbone(runtimeKey, entry, error));
       },

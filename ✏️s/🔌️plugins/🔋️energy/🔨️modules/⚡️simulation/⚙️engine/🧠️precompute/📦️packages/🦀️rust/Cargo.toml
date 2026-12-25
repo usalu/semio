@@ -30,6 +30,7 @@ semio-s-plugin-energy-engine-units = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-control-contract = { path = "../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-test-fixtures = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-plugin-energy-engine-bestest = { path = "../../../🏛️bestest/📦️packages/🦀️rust" }
 semio-framework-trace = { path = "../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }

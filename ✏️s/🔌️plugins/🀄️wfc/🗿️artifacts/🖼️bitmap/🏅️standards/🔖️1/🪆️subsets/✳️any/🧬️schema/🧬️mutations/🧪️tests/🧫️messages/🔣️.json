@@ -1,0 +1,33 @@
+[
+  {
+    "id": "a-pin-outside-the-output",
+    "mutation": {
+      "PinPixel": {
+        "x": 5,
+        "y": 0,
+        "color": 0
+      }
+    },
+    "message": "1 pixel(s) can no longer take this pin edit and were skipped, first at (5, 0). / 1 Pixel können diese Anheftung nicht mehr annehmen und wurden übersprungen, zuerst bei (5, 0)."
+  },
+  {
+    "id": "the-seed-already-held",
+    "mutation": {
+      "ChangeSeed": {
+        "seed": 7
+      }
+    },
+    "message": "Seed is already 7. / Der Startwert ist bereits 7."
+  },
+  {
+    "id": "an-output-without-an-edge",
+    "mutation": {
+      "ResizeOutput": {
+        "width": 0,
+        "height": 2,
+        "periodic": false
+      }
+    },
+    "message": "An output bitmap may not have a zero edge. / Eine Ausgabe-Bitmap darf keine Kante der Länge null haben."
+  }
+]

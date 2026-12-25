@@ -8,11 +8,11 @@ use crate::schema::snapshot::{
 pub fn diff(payload: &super::RestrictPixels, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
     let rect = payload.rect();
     if !rect.well_formed() || packed_stride(&payload.cells, rect.area()).is_none() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "A restriction must name a rectangle with one word per pixel.", ["restricted".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::RESTRICTION_SHAPE.with(&[]).to_string(), ["restricted".to_string()]);
     }
     let ascending = |set: &String| packed_bytes(set).is_some() && packed_colors(set).try_fold(None, |last, color| last.is_none_or(|last| last < color).then_some(Some(color))).is_some();
     if !payload.sets.iter().all(ascending) {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "Allowed colours must be unique and ascending.", ["restricted".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::COLOUR_ORDER.with(&[]).to_string(), ["restricted".to_string()]);
     }
     let palette = base.input.palette.len();
     let (mut cells, mut allowed) = (Vec::new(), Vec::new());
@@ -21,7 +21,7 @@ pub fn diff(payload: &super::RestrictPixels, base: &BitmapSnapshot) -> protocol:
         let (x, y) = rect.pixel(at);
         let Some(word) = packed_word(&payload.cells, at, rect.area()).filter(|word| *word != PIXEL_KEEP) else { continue };
         let Some(set) = payload.sets.get(usize::from(word)) else {
-            return protocol::MutationOutcome::fatal("mutation.invariant", "Every named pixel needs one of the payload's colour sets.", [crate::schema::snapshot::pin_key(x, y)]);
+            return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::COLOUR_SET_MISSING.with(&[]).to_string(), [crate::schema::snapshot::pin_key(x, y)]);
         };
         let taken = takes_set(base, x, y, set);
         if !taken || surviving_colors(set, palette).count() != packed_colors(set).count() {
@@ -52,14 +52,14 @@ pub fn diff(payload: &super::RestrictPixels, base: &BitmapSnapshot) -> protocol:
     let restricted = restricted_with(&base.restricted, &cells, &allowed);
     let restricted = (restricted != base.restricted).then_some(restricted);
     if restricted.is_none() && released.is_empty() && skipped == 0 {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The output already carries these restrictions.");
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::RESTRICTIONS_HELD.with(&[]).to_string());
     }
     let mut outcome = protocol::MutationOutcome::new(BitmapDiff { restricted, pinned: BitmapPinnedDelta::removals(&base.pinned, &released), ..Default::default() });
     if skipped > 0 {
-        outcome = outcome.warning("mutation.partial", format!("{skipped} pixel(s) can no longer take this restriction as made and were skipped or narrowed, first at ({}, {}).", first.0, first.1));
+        outcome = outcome.warning("mutation.partial", crate::schema::snapshot::messages::RESTRICTION_SKIPPED.with(&[&skipped, &first.0, &first.1]).to_string());
     }
     if let Some(pin) = released.first().map(|index| base.pinned[*index]) {
-        outcome = outcome.info("mutation.cascade", format!("{} pin(s) the new restriction excludes were released, first at ({}, {}).", released.len(), pin.x, pin.y));
+        outcome = outcome.info("mutation.cascade", crate::schema::snapshot::messages::PINS_RELEASED.with(&[&released.len(), &pin.x, &pin.y]).to_string());
     }
     outcome
 }

@@ -11508,6 +11508,8 @@
         "🫀️core",
         "⏱️rate",
         "◻️2d",
+        "🏛️foundation",
+        "◻️planar",
         "☀️solar",
         "♻️heat_recovery",
         "⚖️units",
@@ -11583,6 +11585,7 @@
         "🛏️room_air",
         "🥽️mesh",
         "🧊️3d",
+        "🧊️spatial",
         "🧱️elements3d",
         "🧠️precompute",
         "🧪️sim",
@@ -11634,7 +11637,9 @@
         "🩺️diag",
         "🪜️hierarchy",
         "🪶️soft",
-        "⚖️static"
+        "⚖️static",
+          "🔷️geometry",
+          "🔷️solid"
       ],
       "source": "registry"
     },
@@ -11979,7 +11984,29 @@
         "🚪️svg",
         "🛠️gestures",
         "🧩️curriculum",
-        "🖥️mockups"
+        "🖥️mockups",
+        "↔️spacing-kerf",
+        "✂️common-line",
+        "⭕️arcs",
+        "🌾️grain",
+        "💰️value",
+        "💶️cost",
+        "📌️pin-conflict",
+        "📌️pins",
+        "📏️margins",
+        "📐️strip",
+        "🔄️rotation",
+        "🕳️hole-closed",
+        "🕳️hole-nesting",
+        "🗂️multi-sheet",
+        "🗺️irregular-sheet",
+        "🟨️quality-zones",
+        "🧩️concave",
+        "🧱️material",
+        "🧲️groups",
+        "🩹️defects",
+        "🪚️guillotine",
+        "🪞️mirroring"
       ],
       "source": "registry"
     },
@@ -12044,6 +12071,7 @@
         "🗒️note",
         "🧩️puzzle",
         "🧱️block",
+        "🪺️nest",
         "🪐️space",
         "🪵️sourcing"
       ],
@@ -12137,7 +12165,8 @@
         "🗺️geometry-import",
         "🧱️brep",
         "🪜️ladder",
-        "📋️reports"
+        "📋️reports",
+        "🧵️mesh-formats"
       ],
       "source": "registry"
     },
@@ -12469,7 +12498,34 @@
         "🪩️canvas",
         "🧾️repl-model",
         "📋️repl-panes",
-        "🎛️repl"
+        "🎛️repl",
+        "✂️cuts",
+        "✅️verify",
+        "🏗️construct",
+        "💥️collision",
+        "💾️checkpoint",
+        "📐️shape",
+        "🗜️compiled",
+        "🧠️search",
+        "🧩️problem",
+        "📐️trig",
+        "🎛️nester",
+        "💾️codec",
+        "📋️problem",
+        "📐️math",
+        "📦️boxes",
+        "🔁️search",
+        "🔍️verify",
+        "🗜️voxels",
+        "🧱️shape",
+        "🧾️layout",
+        "🪺️nester",
+        "🌍️world",
+        "🪚️guillotine",
+        "🗿️model",
+        "🧺️load",
+        "📍️place",
+        "🧲️snap"
       ],
       "source": "registry"
     },
@@ -14079,6 +14135,7 @@
         "🗒️note",
         "🧩️puzzle",
         "🧱️block",
+        "🪺️nest",
         "🪐️space",
         "🪵️sourcing"
       ],
@@ -15869,7 +15926,11 @@
         "🪜️document-catch-up",
         "🪪️identity-config-facet",
         "🧩️curriculum",
-        "🖥️mockups"
+        "🖥️mockups",
+        "⚖️properties",
+        "🏁️bench",
+        "🔮️oracle",
+        "🧫️fixtures"
       ],
       "memberSlugPattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "source": "registry"

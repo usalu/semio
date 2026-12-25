@@ -3,6 +3,7 @@
 Each portion is one `repo fleet run … cargo carried --action=check --target=wasm32-wasip2` over components of the workspace 🌎️hub. The first request sends the folder, all others name its digest. A portion that fails is split in halves until every plugin has passed or failed by itself, because Cargo stops soon after the first broken crate.
 Results in 🗑️generated/live-tree/wave-check/<digest>/: <plugin>.txt with its errors, results.tsv, summary.md. Compiled units stay on a worker, so repeats are short."""
 import collections, concurrent.futures as cf, json, os, re, subprocess, sys, threading, time
+if os.path.exists(os.path.dirname(os.path.abspath(__file__)) + '/hold-sends.txt') and '--plan' not in sys.argv: sys.exit('held: see hold-sends.txt')
 os.chdir('/Users/ueli/Documents/semio'); T = os.path.dirname(os.path.realpath(__file__)); ROOT = f'{T}/🗑️generated/live-tree/wave-check'; os.makedirs(ROOT, exist_ok=True)
 option = lambda name, default: next((a.split('=', 1)[1] for a in sys.argv if a.startswith(f'--{name}=')), default)
 source = next(a for a in sys.argv[1:] if not a.startswith('--')); size, parallel = int(option('portion', 8)), int(option('parallel', 3)); workers = option('workers', 'any,g1-m15,g1-m13,g1-m11,g1-m21,g1-m02,g1-m07').split(',')

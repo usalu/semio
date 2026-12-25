@@ -228,6 +228,7 @@ pub mod standards {
 }
 #[path = "."]
 pub mod examples {
+    pub use semio_s_artifact_trinity_rewriting_layout::examples::{cap_open_ports, grow_chain, prune_stubs};
     #[path = "."]
     pub mod demo {
         #[cfg(test)]

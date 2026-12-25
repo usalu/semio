@@ -1,0 +1,29 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -9,6 +9,8 @@
+ use std::mem::size_of;
+ 
+ type App = EditorApp<RasterPlayApp>;
++/// 🛡️ The largest file an import accepts while one job cannot account for more without ending the editor.
++const SAFE_IMPORT_FILE_BYTES: usize = 1_000_000;
+ const TOOL: &str = "importPngFile";
+ pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
+ const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
+@@ -154,6 +156,7 @@
+     fn receive_original_command(&mut self, command: &mut RasterCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         let RasterCommand::ImportPngFile(file) = command else { return Err(import_invalid().into()) };
+         let offset = base64_offset(&file.payload).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "Raster import requires a bounded image data URL"))?;
++        if (file.payload.len() - offset) / 4 * 3 > SAFE_IMPORT_FILE_BYTES { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.file-too-large").into()); }
+         self.json |= file.payload.starts_with(JSON_PREFIX);
+         self.import.ingress.begin_at(&mut file.payload, offset, cx)
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -104,6 +104,7 @@
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
++            ("raster.import.file-too-large", LocalizedLabel::native("Files larger than 1 MB cannot be imported yet. Save the image as a smaller file and try again.", "Dateien über 1 MB können noch nicht importiert werden. Das Bild als kleinere Datei speichern und erneut versuchen.")),
+             ("raster.image.too-large", LocalizedLabel::native("This image is too large for the document: all of its images together may take 12,582,912 bytes, about 2.3 million pixels. Use a smaller image or canvas and try again.", "Dieses Bild ist zu groß für das Dokument: Alle seine Bilder zusammen dürfen 12.582.912 Bytes belegen, etwa 2,3 Millionen Pixel. Ein kleineres Bild oder eine kleinere Leinwand verwenden und erneut versuchen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),

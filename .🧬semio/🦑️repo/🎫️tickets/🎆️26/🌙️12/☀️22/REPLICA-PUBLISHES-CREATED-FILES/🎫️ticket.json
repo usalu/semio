@@ -1,0 +1,49 @@
+{
+  "title": "Replica Publishes Created Files",
+  "emoji": "🔁️",
+  "status": "closed",
+  "description": "Finish the long-term fix for source files that are created on one fleet machine and never reach the others: regain a sealed publish ground without a restart, and end an unreadable committed history in a bounded retry with a visible report. Stage only, no Cargo, no replica restart.",
+  "summary": "Staged, not landed: files changed while the publish ground is closed stay queued and go out once the seal is found; an unreadable seal is stated instead of taken for \"not sealed\"; an unreadable git history is asked with growing pauses and raises one history-unreadable finding from the third failure on. New TypeScript tests pass; all Rust is uncompiled. One replay-history test and one type error are already red in the live tree. See report.md for the Cargo commands and the landing steps.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 22:15:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "prompt": "Finish the long-term fix for source files that are created on one fleet machine and never reach the others: regain a sealed publish ground without a restart, and end an unreadable committed history in a bounded retry with a visible report. Stage only, no Cargo, no replica restart.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 22:51:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "a654c062bcc5d4f84310518539c4eae3cd8358d7",
+      "summary": "Staged, not landed: files changed while the publish ground is closed stay queued and go out once the seal is found; an unreadable seal is stated instead of taken for \"not sealed\"; an unreadable git history is asked with growing pauses and raises one history-unreadable finding from the third failure on. New TypeScript tests pass; all Rust is uncompiled. One replay-history test and one type error are already red in the live tree. See report.md for the Cargo commands and the landing steps.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/stage/stage.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/write-stage.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/edit-typescript.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/edit-rust.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPLICA-PUBLISHES-CREATED-FILES/edit-trust.py"
+        }
+      ]
+    }
+  ]
+}

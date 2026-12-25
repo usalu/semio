@@ -42,7 +42,7 @@ fn normalize_rewrites_booleans_but_leaves_boolean_keywords_alone() {
 }
 
 fn revision_stamp_example() -> serde_json::Value {
-    serde_json::to_value(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-7".into(), cursor: "c0".into() }).unwrap()
+    serde_json::to_value(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-7".into(), cursor: "c0".into(), line: None }).unwrap()
 }
 
 fn invocation_report_example() -> serde_json::Value {
@@ -51,8 +51,8 @@ fn invocation_report_example() -> serde_json::Value {
         capability_id: "cad.viewport.translateSelection".into(),
         status: InvocationStatus::Succeeded,
         affected_resources: vec!["semio://artifact/cad-1".into()],
-        revision_before: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-6".into(), cursor: "c0".into() }),
-        revision_after: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-7".into(), cursor: "c1".into() }),
+        revision_before: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-6".into(), cursor: "c0".into(), line: None }),
+        revision_after: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-7".into(), cursor: "c1".into(), line: None }),
         diff_uri: None,
         warnings: Vec::new(),
         undo_token: Some("undo_abc".into()),
@@ -69,7 +69,7 @@ fn prepared_action_report_example() -> serde_json::Value {
     serde_json::to_value(PreparedActionReport {
         prepared_handle: "prep_abc".into(),
         capability_id: "cad.viewport.translateSelection".into(),
-        expected_revision: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-6".into(), cursor: "c0".into() }),
+        expected_revision: Some(RevisionStamp { artifact_id: "cad-1".into(), head_edit_id: "edit-6".into(), cursor: "c0".into(), line: None }),
         preview: serde_json::json!({ "opsCount": { "document": 1, "config": 0, "draft": 0, "childOpBytes": 0 }, "warnings": [], "untrusted": null }),
         expires_at_ms: 1_000,
     })

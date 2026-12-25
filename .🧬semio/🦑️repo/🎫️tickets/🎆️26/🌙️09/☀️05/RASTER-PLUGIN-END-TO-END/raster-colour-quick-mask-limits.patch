@@ -1,0 +1,1525 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -225,6 +225,22 @@
+     /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+     /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+     fn config_follows_document_edit(_verb: &str) -> bool { false }
++    /// 🎭️ Whether `config` is in a mode whose config steps undo and redo take before the document's.
++    fn config_history_open(_config: &Self::Config) -> bool {
++        false
++    }
++    /// 🚪️ Whether publishing `row` enters (`Some(true)`) or leaves (`Some(false)`) that mode.
++    fn config_history_scope(_row: &Self::ConfigMutation) -> Option<bool> {
++        None
++    }
++    /// 👣️ Whether publishing `row` inside that mode is one step of its history; leaving the mode makes the steps one.
++    fn config_history_step(_row: &Self::ConfigMutation) -> bool {
++        false
++    }
++    /// ⛔️ Why `verb` must not run under `config`, checked before anything of it is computed or published.
++    fn config_refuses(_config: &Self::Config, _verb: &str) -> Option<Fault> {
++        None
++    }
+     /// ⏳️ What a typed operation's progress change or retirement dirties in THIS app: the bodies that render
+     /// `ArtifactView::operations`. Only the app knows which of its bodies show them, so the default refreshes
+     /// nothing — an operation's progress never widens the dirty scope its own result declared.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -222,8 +222,24 @@
+     /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+     /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+     fn config_follows_document_edit(_verb: &str) -> bool {
++        false
++    }
++    /// 🎭️ Whether `config` is in a mode whose config steps undo and redo take before the document's.
++    fn config_history_open(_config: &Self::Config) -> bool {
++        false
++    }
++    /// 🚪️ Whether publishing `row` enters (`Some(true)`) or leaves (`Some(false)`) that mode.
++    fn config_history_scope(_row: &Self::ConfigMutation) -> Option<bool> {
++        None
++    }
++    /// 👣️ Whether publishing `row` inside that mode is one step of its history; leaving the mode makes the steps one.
++    fn config_history_step(_row: &Self::ConfigMutation) -> bool {
+         false
+     }
++    /// ⛔️ Why `verb` must not run under `config`, checked before anything of it is computed or published.
++    fn config_refuses(_config: &Self::Config, _verb: &str) -> Option<Fault> {
++        None
++    }
+ 
+     /// ⏳️ This editor's operation-progress refresh scope — forwarded verbatim to
+     /// `ArtifactApp::operation_progress_scope` by `EditorApp<Self>`, where the contract lives.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -129,6 +129,10 @@
+     fn config_follows_document_edit(verb: &str) -> bool {
+         E::config_follows_document_edit(verb)
+     }
++    fn config_history_open(config: &Self::Config) -> bool { E::config_history_open(config) }
++    fn config_history_scope(row: &Self::ConfigMutation) -> Option<bool> { E::config_history_scope(row) }
++    fn config_history_step(row: &Self::ConfigMutation) -> bool { E::config_history_step(row) }
++    fn config_refuses(config: &Self::Config, verb: &str) -> Option<Fault> { E::config_refuses(config, verb) }
+     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{E::host_event_demands(event)}
+     fn host_event(event: &HostEvent) -> Option<Self::Command> {
+         E::host_event(event)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🦀️.rs
+@@ -35,11 +35,13 @@
+     followers: VecDeque<Follower<M, K>>,
+     revisions: Vec<(K, u64)>,
+     revision: u64,
++    /// 🎭️ The steps of a modal config history ([`ArtifactApp::config_history_open`]).
++    pub modal: ModalHistory<M>,
+ }
+ 
+ impl<M, K> Default for ConfigFollowers<M, K> {
+     fn default() -> Self {
+-        Self { published: None, followers: VecDeque::new(), revisions: Vec::new(), revision: 0 }
++        Self { published: None, followers: VecDeque::new(), revisions: Vec::new(), revision: 0, modal: Default::default() }
+     }
+ }
+ 
+@@ -139,6 +141,109 @@
+     }
+ }
+ 
++/// 🧺️ The most modal steps kept each way.
++pub const MODAL_STEPS_MAXIMUM: usize = 64;
++
++/// 👣️ One step: the rows that made it, the rows that take it back and the newest document edit it stands on.
++struct ModalStep<M> {
++    forward: Vec<M>,
++    inverse: Vec<M>,
++    tail: Option<String>,
++}
++
++/// 🎭️ The undo and redo steps of config changed in a mode. Inside the mode undo takes back one step after another; leaving
++/// it makes one step of the whole change, which undo reaches as soon as no newer document edit is applied.
++pub struct ModalHistory<M> {
++    undo: Vec<ModalStep<M>>,
++    redo: Vec<ModalStep<M>>,
++    entry: Option<Vec<M>>,
++    left: Vec<ModalStep<M>>,
++    left_redo: Vec<ModalStep<M>>,
++}
++
++impl<M> Default for ModalHistory<M> {
++    fn default() -> Self {
++        Self { undo: Vec::new(), redo: Vec::new(), entry: None, left: Vec::new(), left_redo: Vec::new() }
++    }
++}
++
++fn keep<M>(steps: &mut Vec<ModalStep<M>>, step: ModalStep<M>) {
++    steps.push(step);
++    if steps.len() > MODAL_STEPS_MAXIMUM {
++        steps.remove(0);
++    }
++}
++
++impl<M: Clone + PartialEq> ModalHistory<M> {
++    /// 🎚️ Takes one publication of the person before it is made: `open` is whether the mode was on, `inverse` takes a row
++    /// back against the config as it is now and `tail` is the newest applied document edit.
++    #[allow(clippy::too_many_arguments)]
++    pub fn observe<E>(&mut self, open: bool, rows: &[M], step: impl Fn(&M) -> bool, scope: impl Fn(&M) -> Option<bool>, mut inverse: impl FnMut(&M) -> Result<Vec<M>, E>, tail: Option<&str>) -> Result<(), E> {
++        let after = rows.iter().filter_map(&scope).last().unwrap_or(open);
++        let forward: Vec<M> = rows.iter().filter(|row| step(row)).cloned().collect();
++        if open && !forward.is_empty() {
++            let mut back = Vec::new();
++            for row in forward.iter().rev() {
++                back.extend(inverse(row)?);
++            }
++            if !self.undo.last().is_some_and(|last| last.forward == forward && last.inverse == back) {
++                self.entry.get_or_insert_with(|| back.clone());
++                keep(&mut self.undo, ModalStep { forward, inverse: back, tail: None });
++                self.redo.clear();
++                self.left_redo.clear();
++            }
++        }
++        if open && !after {
++            let current = self.undo.last().map(|step| step.forward.clone()).or_else(|| self.redo.last().map(|step| step.inverse.clone()));
++            if let (Some(entry), Some(current)) = (self.entry.take(), current) {
++                if entry != current {
++                    keep(&mut self.left, ModalStep { forward: current, inverse: entry, tail: tail.map(str::to_owned) });
++                    self.left_redo.clear();
++                }
++            }
++        }
++        if open != after {
++            (self.undo, self.redo, self.entry) = (Vec::new(), Vec::new(), None);
++        }
++        Ok(())
++    }
++
++    /// ↩️ The rows undo (`redo` false) or redo publishes instead of moving the document, `None` to leave the verb to
++    /// document history. `holds` answers whether the config still holds what rows set.
++    pub fn travel<E>(&mut self, open: bool, redo: bool, tail: Option<&str>, mut holds: impl FnMut(&[M]) -> Result<bool, E>) -> Result<Option<Vec<M>>, E> {
++        let (from, to) = match (open, redo) {
++            (true, false) => (&mut self.undo, &mut self.redo),
++            (true, true) => (&mut self.redo, &mut self.undo),
++            (false, false) => (&mut self.left, &mut self.left_redo),
++            (false, true) => (&mut self.left_redo, &mut self.left),
++        };
++        while let Some(step) = from.last() {
++            if (redo || !open) && step.tail.as_deref() != tail {
++                break;
++            }
++            let (expected, next) = if redo { (&step.inverse, &step.forward) } else { (&step.forward, &step.inverse) };
++            let (still, rows) = (holds(expected)?, next.clone());
++            let Some(mut step) = from.pop() else { break };
++            if still {
++                step.tail = tail.map(str::to_owned);
++                keep(to, step);
++                return Ok(Some(rows));
++            }
++        }
++        Ok(None)
++    }
++
++    /// 🔘️ Whether undo and redo have a modal step to take.
++    pub fn available(&self, open: bool, tail: Option<&str>) -> (bool, bool) {
++        let stands = |step: &ModalStep<M>| step.tail.as_deref() == tail;
++        if open {
++            (!self.undo.is_empty(), self.redo.last().is_some_and(stands))
++        } else {
++            (self.left.last().is_some_and(stands), self.left_redo.last().is_some_and(stands))
++        }
++    }
++}
++
+ fn config_fault(error: semio_framework_value::ValueError) -> Fault {
+     Fault::new(FaultOrigin::Framework, FaultCode::new("history.config-follow"), error.to_string())
+ }
+@@ -157,10 +262,31 @@
+ 
+     /// 🎚️ Notes the config rows `operation` is about to publish beside its document edit.
+     pub fn note_config_publication(&mut self, operation: u64, rows: &[A::ConfigMutation]) -> Result<(), Fault> {
++        self.observe_config_history(rows)?;
+         let config = self.config_store.snapshot_ref();
+         self.config_followers.record(operation, rows, std::mem::discriminant, |row| row.inverse(config)).map_err(config_fault)
+     }
+ 
++    /// 🎭️ Notes the config rows about to be published for the modal history.
++    pub fn observe_config_history(&mut self, rows: &[A::ConfigMutation]) -> Result<(), Fault> {
++        let config = self.config_store.snapshot_ref();
++        let tail = self.store.applied_edit_ids().last().map(|edit| edit.as_str());
++        self.config_followers.modal.observe(A::config_history_open(config), rows, A::config_history_step, A::config_history_scope, |row| row.inverse(config), tail).map_err(config_fault)
++    }
++
++    /// ↩️ The config rows undo or redo publishes instead of moving the document.
++    pub fn travel_config_history(&mut self, redo: bool) -> Result<Option<Vec<A::ConfigMutation>>, Fault> {
++        let config = self.config_store.snapshot_ref();
++        let tail = self.store.applied_edit_ids().last().map(|edit| edit.as_str());
++        self.config_followers.modal.travel(A::config_history_open(config), redo, tail, |rows| rows.iter().try_fold(true, |all, row| Ok(all && row.inverse(config)?.contains(row)))).map_err(config_fault)
++    }
++
++    /// 🔘️ Whether undo and redo have a modal step to take.
++    pub fn config_history_available(&self) -> (bool, bool) {
++        let tail = self.store.applied_edit_ids().last().map(|edit| edit.as_str());
++        self.config_followers.modal.available(A::config_history_open(self.config_store.snapshot_ref()), tail)
++    }
++
+     /// ⏪️ Publishes what the followed config owes the document history after an undo, redo or revert.
+     pub async fn follow_document_edits(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+         if self.config_followers.is_empty() || self.store.local_step_pending() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+@@ -231,6 +231,7 @@
+ 
+         let config_edited = !config_mutations.is_empty();
+         if config_edited {
++            self.stores.observe_config_history(&config_mutations)?;
+             let config_command = ArtifactCommand::Apply { mutations: config_mutations, transaction: None };
+             self.stores.config_store.set_authoring_verb(Some(verb.to_string()));
+             let dispatched = self.stores.config_store.dispatch(config_command, identity).await;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
+@@ -71,6 +71,7 @@
+         let verb=A::command_id(command).await;
+         if admission.verb!=verb{return Err(plugin_sdk_fault("typed source changed its admitted command identity").into())}
+         if let Some(fault)=self.ingest.document_loading_refusal(&*self.tools,verb,X::admitted_while_loading(verb)){return Err(fault.into())}
++        if let Some(fault)=A::config_refuses(self.stores.config_store.snapshot_ref(),verb){return Err(fault.into())}
+         let QualifiedToolProof::AppOwned(registration)=&admission.proof else{return Err(plugin_sdk_fault("typed admission requires its registered original application producer").into())};
+         let ordinary=(registration.latest_wins_target)(command.as_ref()).is_none();
+         if source.operation.is_none(){
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/📨️dispatch/🦀️.rs
+@@ -95,7 +95,8 @@
+     pub fn history_view_stacks(&self, stores: &InstanceStores<A>, child_applied_tails: &HashSet<String>, child_has_redo_tail: bool, inverse_rows: usize) -> (bool, bool) {
+         let can_undo = !stores.store.applied_edit_ids().is_empty() || !child_applied_tails.is_empty() || inverse_rows > self.shell_undone.len() || self.supersede_can_undo(stores) || stores.kept_document_due(false);
+         let can_redo = !self.redo_withdrawn && (!stores.store.redo_edit_ids().is_empty() || child_has_redo_tail || !self.shell_redo.is_empty() || self.supersede_redo_target(stores).is_some() || stores.kept_document_due(true));
+-        (can_undo, can_redo)
++        let (modal_undo, modal_redo) = stores.config_history_available();
++        (can_undo || modal_undo, can_redo || modal_redo)
+     }
+ 
+     /// 🎯️ Shares immutable cache inputs with a command job without cloning the document or history.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs
+@@ -92,6 +92,11 @@
+     pub(super) async fn dispatch_framework_reserved_action(&mut self, action: &str, args: &mut Option<DslValue>, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+         if let Some(fault) = X::reserved_action_refusal(&*self.time_travel, &*self.tool_runs, action) {
+             return Err(fault.into());
++        }
++        if matches!(action, "cut" | "paste") {
++            if let Some(fault) = A::config_refuses(self.stores.config_store.snapshot_ref(), action) {
++                return Err(fault.into());
++            }
+         }
+         if INTERACTION_ACTION_IDS.contains(&action) {
+             return self.dispatch_inline_interaction_action(action, args.as_ref(), meta, cx).await;
+@@ -433,6 +438,11 @@
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.cancelled"), format!("framework route '{action}' was cancelled at commit")));
+         }
+         if action == "undo" || action == "redo" {
++            if let Some(mutations) = self.stores.travel_config_history(action == "redo")? {
++                self.stores.config_store.dispatch(ArtifactCommand::Apply { mutations, transaction: None }, identity).await.map_err(|error| error.into_fault())?;
++                self.tools.record_command(&mut *self.history, action, ActionKind::History, None, None, Vec::new(), None);
++                return Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), vec![history_changed_event().await], UiDirtyScope::Full).await));
++            }
+             if let Some(result) = self.as_time_travel().dispatch_supersede_history_action(action, meta, identity).await? {
+                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🎞️media-transfer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🎞️media-transfer/🦀️.rs
+@@ -98,6 +98,7 @@
+     }
+ 
+     pub(super) async fn import_media(&mut self,port:&str,media:&mut Option<Media>,meta:&ActionMeta,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
++        if let Some(fault)=A::config_refuses(self.stores.config_store.snapshot_ref(),"import-media"){return Err(fault.into())}
+         let log_generation_before=self.history.log_generation;
+         let Some(result)=self.dispatch_ctx().dispatch_import_media(port,media,meta,cx).await? else{return Ok(None)};
+         Ok(Some(self.render_ctx().finish_recorded(log_generation_before,&format!("import-media:{port}"),result).await))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪞️config-followers/🧪️tests/🦀️.rs
+@@ -61,3 +61,80 @@
+         }
+     }
+ }
++
++/// 🎚️ A test row: a selection value, or the mode switch.
++#[derive(Clone, Debug, PartialEq)]
++enum Modal {
++    Select(u8),
++    Mode(bool),
++}
++
++/// 🧑️ A config of one selection and a mode switch, publishing as the instance does.
++#[derive(Default)]
++struct Masked {
++    open: bool,
++    selected: u8,
++    history: ModalHistory<Modal>,
++}
++
++impl Masked {
++    fn publish(&mut self, row: Modal, tail: Option<&str>) {
++        let selected = self.selected;
++        self.history.observe(self.open, std::slice::from_ref(&row), |row| matches!(row, Modal::Select(_)), |row| match row { Modal::Mode(on) => Some(*on), Modal::Select(_) => None }, |_| Ok::<_, ()>(vec![Modal::Select(selected)]), tail).expect("observed");
++        match row {
++            Modal::Select(value) => self.selected = value,
++            Modal::Mode(on) => self.open = on,
++        }
++    }
++
++    fn travel(&mut self, redo: bool, tail: Option<&str>) -> bool {
++        let selected = self.selected;
++        let rows = self.history.travel(self.open, redo, tail, |rows| Ok::<_, ()>(rows == [Modal::Select(selected)])).expect("travelled");
++        let Some(rows) = rows else { return false };
++        for row in rows {
++            if let Modal::Select(value) = row {
++                self.selected = value;
++            }
++        }
++        true
++    }
++}
++
++#[test]
++fn modal_steps_go_back_one_by_one_and_then_leave_the_verb_to_the_document() {
++    let mut masked = Masked::default();
++    masked.publish(Modal::Mode(true), None);
++    for value in [1, 2] {
++        masked.publish(Modal::Select(value), None);
++    }
++    assert_eq!(masked.history.available(true, None), (true, false));
++    assert!(masked.travel(false, None) && masked.selected == 1);
++    assert!(masked.travel(false, None) && masked.selected == 0);
++    assert!(!masked.travel(false, None), "the document is next, the mode stays on");
++    assert!(masked.open);
++    assert!(masked.travel(true, None) && masked.selected == 1);
++}
++
++#[test]
++fn a_mask_step_is_redone_only_after_the_document_edit_undone_later_is_back() {
++    let mut masked = Masked::default();
++    masked.publish(Modal::Mode(true), Some("edit"));
++    masked.publish(Modal::Select(1), Some("edit"));
++    assert!(masked.travel(false, Some("edit")));
++    assert!(!masked.travel(true, None), "the document redo comes first");
++    assert!(masked.travel(true, Some("edit")));
++}
++
++#[test]
++fn leaving_the_mode_makes_one_step_behind_newer_document_edits() {
++    let mut masked = Masked::default();
++    masked.publish(Modal::Mode(true), Some("a"));
++    for value in [1, 2, 3] {
++        masked.publish(Modal::Select(value), Some("a"));
++    }
++    masked.publish(Modal::Mode(false), Some("a"));
++    assert!(!masked.travel(false, Some("b")), "a newer document edit is undone first");
++    assert!(masked.travel(false, Some("a")) && masked.selected == 0);
++    assert!(!masked.travel(false, Some("a")));
++    assert!(masked.travel(true, Some("a")) && masked.selected == 3);
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs
+@@ -21,6 +21,8 @@
+ pub mod terminology;
+ #[path = "../🧾️press-ledger/🦀️.rs"]
+ pub mod press_ledger;
++#[path = "../🎭️quick-mask/🦀️.rs"]
++pub mod quick_mask;
+ #[path = "🖼️image-states/🦀️.rs"]
+ pub mod image_states;
+ //#endregion 🪢️TaxonomyMounts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ semio-os-store-one-item = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { workspace = true }
+ semio-framework-pixels = { workspace = true }
++semio-framework-pixels-quick-mask = { workspace = true }
+ semio-plugin = { workspace = true }
+ semio-plugin-store-lifecycle = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+ semio-os-store-operation-wire = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,77 @@
++//! 🎭️ The quick mask every editing surface agrees on: which commands act on the mask, which are untouched by it and which
++//! it refuses, and how a coverage plane is read from and published to the session selection.
++
++use crate::config::{RasterConfig, RasterConfigMutation, SetPixelSelectionEdit};
++use crate::selection::RasterPixelSelection;
++use semio_framework_pixels_quick_mask::Span;
++use semio_plugin::{Fault, FaultCode, FaultOrigin};
++use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_raster_raster_model::{asset_extent, find_layer, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans};
++
++/// 🔖️ The refusal of a command that cannot act on a mask.
++pub const RASTER_QUICK_MASK_REFUSED: &str = "raster.quick-mask.refused";
++
++/// 🖌️ The commands that change the mask instead of pixels while the quick mask is on.
++pub const RASTER_QUICK_MASK_PAINTS: &[&str] = &["paintStroke", "fillRegion", "fillSelection", "paintGradient", "applyFilter", "magicErase"];
++
++/// 🕊️ The commands the quick mask leaves alone: session settings, view, selection, export and layer organisation, none of
++/// which writes a pixel.
++pub const RASTER_QUICK_MASK_PASSES: &[&str] = &[
++    "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer",
++    "setBrushColor", "setBrushHardness", "setMaskValue", "exportPng", "exportJpeg", "exportBmp", "exportTiff", "exportGif", "exportWebp", "setFillTolerance", "setFilterKind", "setFilterParameter", "setImageGrid",
++    "selectPixels", "setSelectionMerge", "recenterComposite", "setSelectionRadius", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "selectOpaquePixels",
++    "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor", "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom",
++    "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow", "increaseBrushHardness", "decreaseBrushHardness", "nextBrushPreset", "previousBrushPreset", "resetColors",
++    "zoomIn", "zoomOut", "zoomToActualSize", "zoomToFit", "setViewAid", "addGuide", "moveGuide", "removeGuide", "clearGuides", "setSizeOption", "setPaintTool", "setShapeKind", "cancelTextEdit",
++    "storeImageTiles", "loadImageTiles", "editLayerStyle", "toggleDropShadow", "toggleOutline",
++];
++
++/// ⛔️ The commands the quick mask refuses: they would write pixels or content the mask cannot take.
++pub const RASTER_QUICK_MASK_REFUSES: &[&str] = &[
++    "addLayer", "dropLayerKind", "setActiveExample", "flattenLayers", "mergeDown", "mergeLayers", "maskFromSelection", "setPaintTarget", "transformImage", "importPng", "importPngFile", "deleteSelection",
++    "transformLayer", "transformSelection", "nudgeLayer", "resizeImage", "changeCanvasSize", "cropCanvas", "retouchStroke", "addTextLayer", "addShapeLayer", "editLayerContent", "rasterizeLayer",
++    "commitTextEdit", "beginTextEdit", "strokeSelection", "strokeShape",
++];
++
++/// 🚦️ Why `verb` must not run under `config`; a verb on neither list of admitted commands is refused, clipboard and media
++/// verbs of the host among them.
++pub fn quick_mask_refusal(config: &RasterConfig, verb: &str) -> Option<Fault> {
++    let admitted = RASTER_QUICK_MASK_PAINTS.contains(&verb) || RASTER_QUICK_MASK_PASSES.contains(&verb);
++    (config.paint_tools.quick_mask && !admitted).then(|| Fault::new(FaultOrigin::App, FaultCode::new(RASTER_QUICK_MASK_REFUSED), RASTER_QUICK_MASK_REFUSED))
++}
++
++/// 📐️ The pixel extent of the `target` of layer `id`.
++pub fn mask_extent(id: &str, target: &str, document: &RasterSnapshot) -> Option<(u32, u32)> {
++    let (key, width, height) = match (target, find_layer(&document.layers, id)?) {
++        ("pixels", RasterLayerNode::Pixel { image_key, width, height, .. }) => (image_key, width.unwrap_or(512), height.unwrap_or(512)),
++        ("mask", RasterLayerNode::Pixel { mask: Some(mask), width, height, .. }) => (&mask.image_key, mask.width.unwrap_or(width.unwrap_or(512)), mask.height.unwrap_or(height.unwrap_or(512))),
++        ("mask", RasterLayerNode::Group { mask: Some(mask), .. }) => (&mask.image_key, mask.width.unwrap_or(512), mask.height.unwrap_or(512)),
++        _ => return None,
++    };
++    match key {
++        Some(key) => asset_extent(document.assets.get(key)?).ok(),
++        None => Some((width, height)),
++    }
++}
++
++/// 🧵️ The runs of the session selection of that image, `None` when every pixel is selected.
++pub fn mask_spans(config: &RasterConfig, id: &str, target: &str, extent: (u32, u32)) -> Option<Vec<Span>> {
++    let selected = config.pixel_selection.as_ref().filter(|selected| selected.layer_id == id && selected.target == target && (selected.width, selected.height) == extent)?;
++    Some(selected.spans.iter().map(|span| Span { start: span.start, length: span.length, coverage: span.coverage.min(255) as u8 }).collect())
++}
++
++/// 📤️ The session row making `spans` the selection of that image.
++pub fn mask_publication(id: &str, target: &str, (width, height): (u32, u32), spans: Option<&[Span]>) -> Result<Vec<RasterConfigMutation>, semio_framework_value::ValueError> {
++    let selection = match spans {
++        None => None,
++        Some(spans) => {
++            let rows = spans.iter().map(|span| RasterSelectionSpan { start: span.start, length: span.length, coverage: u32::from(span.coverage) });
++            Some(RasterPixelSelection { layer_id: id.to_string(), target: target.to_string(), width, height, spans: RasterSelectionSpans::from_rows(rows)? })
++        }
++    };
++    Ok(vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection })])
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🎭️quick-mask/🦀️.rs
+@@ -1,44 +1,29 @@
+ //! 🎭️ Strokes on the quick mask: they change the pixel selection of the session and never the document. The brush and the
+ //! pencil paint the mask (deselect), the eraser removes it (select), a bucket fills the connected coverage. A brush
+-//! repaints one touched tile per turn; the whole stroke publishes one selection and keeps one undo step in memory.
++//! repaints one touched tile per turn and the whole stroke publishes one selection.
+ 
++use semio_framework_job::OriginalTurnFailure;
+ use semio_framework_pixels::editing::PixelAlphaBrush;
+ use semio_framework_pixels_quick_mask::{paint, plane, selection, splice, touched_tiles, Flood, Rect, Span};
+-use semio_framework_job::OriginalTurnFailure;
+ use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::{raster_fault, PaintStroke};
+-use semio_s_artifact_raster_raster_editor_session::config::{RasterConfig, RasterConfigMutation, SetPixelSelectionEdit};
+-use semio_s_artifact_raster_raster_editor_session::selection::RasterPixelSelection;
++use semio_s_artifact_raster_raster_editor_session::config::{RasterConfig, RasterConfigMutation};
++use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, mask_publication, mask_spans};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+-use semio_s_artifact_raster_raster_model::{asset_extent, find_layer, RasterLayerNode, RasterSelectionSpan, RasterSelectionSpans};
+-use std::cell::RefCell;
+ 
+-/// 🏷️ The tool names of the quick mask start with this.
+-pub const TOOL_PREFIX: &str = "quickMask";
+-/// 📚️ The undo steps one app instance keeps.
+-pub const HISTORY: usize = 16;
+ const PIXELS_PER_TURN: usize = 1 << 16;
+ 
+-type Coverage = Option<Vec<Span>>;
+-
+-struct Step {
+-    instance: u32,
+-    layer: String,
+-    target: String,
+-    extent: (u32, u32),
+-    before: Coverage,
+-    after: Coverage,
++/// 🖌️ The quick mask tool a stroke means, sent by a canvas as such or as the brush, pencil or eraser it names.
++pub(super) fn tool(name: &str) -> Option<&'static str> {
++    Some(match name {
++        "quickMaskBrush" | "brush" => "quickMaskBrush",
++        "quickMaskPencil" | "pencil" => "quickMaskPencil",
++        "quickMaskEraser" | "eraser" => "quickMaskEraser",
++        "quickMaskFill" => "quickMaskFill",
++        "quickMaskUnfill" => "quickMaskUnfill",
++        _ => return None,
++    })
+ }
+ 
+-#[derive(Default)]
+-struct History {
+-    undo: Vec<Step>,
+-    redo: Vec<Step>,
+-}
+-
+-thread_local! {
+-    static HISTORIES: RefCell<History> = const { RefCell::new(History { undo: Vec::new(), redo: Vec::new() }) };
+-}
+-
+ enum Paint {
+     Brush { brush: PixelAlphaBrush, tiles: Vec<Rect>, windows: Vec<(Rect, Vec<u8>)> },
+     Bucket(Flood),
+@@ -46,135 +31,66 @@
+ 
+ struct Job {
+     extent: (u32, u32),
+-    before: Coverage,
++    before: Option<Vec<Span>>,
+     paint: Paint,
+ }
+ 
+-/// 🧵️ The resumable state of one quick mask dispatch.
++/// 🧵️ The resumable state of one quick mask stroke.
+ #[derive(Default)]
+ pub struct QuickMaskWork {
+     job: Option<Job>,
+ }
+ 
+-fn extent(layer: &str, target: &str, snapshot: &RasterSnapshot) -> Option<(u32, u32)> {
+-    let (key, width, height) = match (target, find_layer(&snapshot.layers, layer)?) {
+-        ("pixels", RasterLayerNode::Pixel { image_key, width, height, .. }) => (image_key, width.unwrap_or(512), height.unwrap_or(512)),
+-        ("mask", RasterLayerNode::Pixel { mask: Some(mask), width, height, .. }) => (&mask.image_key, mask.width.unwrap_or(width.unwrap_or(512)), mask.height.unwrap_or(height.unwrap_or(512))),
+-        ("mask", RasterLayerNode::Group { mask: Some(mask), .. }) => (&mask.image_key, mask.width.unwrap_or(512), mask.height.unwrap_or(512)),
+-        _ => return None,
+-    };
+-    match key {
+-        Some(key) => asset_extent(snapshot.assets.get(key)?).ok(),
+-        None => Some((width, height)),
+-    }
+-}
+-
+-fn current(config: &RasterConfig, layer: &str, target: &str, extent: (u32, u32)) -> Coverage {
+-    let selected = config.pixel_selection.as_ref().filter(|selected| selected.layer_id == layer && selected.target == target && (selected.width, selected.height) == extent)?;
+-    Some(selected.spans.iter().map(|span| Span { start: span.start, length: span.length, coverage: span.coverage.min(255) as u8 }).collect())
+-}
+-
+-fn publication(layer: &str, target: &str, (width, height): (u32, u32), coverage: &Coverage) -> Result<Vec<RasterConfigMutation>, OriginalTurnFailure> {
+-    let selection = match coverage {
+-        None => None,
+-        Some(spans) => {
+-            let rows = spans.iter().map(|span| RasterSelectionSpan { start: span.start, length: span.length, coverage: u32::from(span.coverage) });
+-            Some(RasterPixelSelection { layer_id: layer.to_string(), target: target.to_string(), width, height, spans: RasterSelectionSpans::from_rows(rows)? })
+-        }
+-    };
+-    Ok(vec![RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection })])
+-}
+-
+-/// ↩️ Moves the newest step of `instance` to the other stack and answers the coverage to publish; a step whose result is no
+-/// longer the selection forgets the instance's history.
+-fn travel(instance: u32, layer: &str, target: &str, extent: (u32, u32), held: &Coverage, back: bool) -> Option<Coverage> {
+-    HISTORIES.with_borrow_mut(|history| {
+-        let (from, to) = if back { (&mut history.undo, &mut history.redo) } else { (&mut history.redo, &mut history.undo) };
+-        let at = from.iter().rposition(|step| step.instance == instance)?;
+-        let step = from.remove(at);
+-        let (expected, next) = if back { (&step.after, &step.before) } else { (&step.before, &step.after) };
+-        if step.layer != layer || step.target != target || step.extent != extent || expected != held {
+-            from.retain(|step| step.instance != instance);
+-            to.retain(|step| step.instance != instance);
+-            return None;
+-        }
+-        let next = next.clone();
+-        to.push(step);
+-        Some(next)
+-    })
+-}
+-
+-fn record(step: Step) {
+-    HISTORIES.with_borrow_mut(|history| {
+-        let instance = step.instance;
+-        history.redo.retain(|step| step.instance != instance);
+-        history.undo.push(step);
+-        if history.undo.iter().filter(|step| step.instance == instance).count() > HISTORY {
+-            if let Some(oldest) = history.undo.iter().position(|step| step.instance == instance) {
+-                history.undo.remove(oldest);
+-            }
+-        }
+-    });
+-}
+-
+ impl QuickMaskWork {
+-    fn start(payload: &PaintStroke, config: &RasterConfig, extent: (u32, u32), before: &Coverage) -> Result<Paint, OriginalTurnFailure> {
++    fn start(payload: &PaintStroke, config: &RasterConfig, (width, height): (u32, u32), before: Option<&[Span]>) -> Result<Paint, OriginalTurnFailure> {
+         let invalid = || OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid"));
+         let points: Vec<[f64; 2]> = payload.xs.iter().zip(&payload.ys).map(|(x, y)| [*x, *y]).collect();
+         if payload.xs.len() != payload.ys.len() || points.is_empty() {
+             return Err(invalid());
+         }
+-        let (width, height) = extent;
+-        let alpha = match payload.tool.as_str() {
+-            "quickMaskBrush" | "quickMaskPencil" | "quickMaskFill" => 0,
+-            "quickMaskEraser" | "quickMaskUnfill" => 255,
+-            _ => return Err(raster_fault("raster.paint.tool-invalid").into()),
+-        };
+-        if matches!(payload.tool.as_str(), "quickMaskFill" | "quickMaskUnfill") {
++        let Some(tool) = tool(&payload.tool) else { return Err(raster_fault("raster.paint.tool-invalid").into()) };
++        let alpha = if matches!(tool, "quickMaskEraser" | "quickMaskUnfill") { 255 } else { 0 };
++        if matches!(tool, "quickMaskFill" | "quickMaskUnfill") {
+             let [x, y] = points[0];
+             if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
+                 return Err(invalid());
+             }
+-            let coverage = plane(before.as_deref(), width, Rect { x: 0, y: 0, width, height });
++            let coverage = plane(before, width, Rect { x: 0, y: 0, width, height });
+             let flood = Flood::new(coverage, width, (x as u32, y as u32), config.fill_tolerance.min(255) as u8, alpha).map_err(|_| invalid())?;
+             return Ok(Paint::Bucket(flood));
+         }
+-        let hardness = if payload.tool == "quickMaskPencil" { 1.0 } else { config.brush_hardness };
++        let hardness = if tool == "quickMaskPencil" { 1.0 } else { config.brush_hardness };
+         let brush = PixelAlphaBrush { points, size: config.brush_size, opacity: config.brush_opacity, hardness, alpha, pen: None };
+         let tiles = touched_tiles(&brush, width, height).map_err(|_| invalid())?;
+         Ok(Paint::Brush { brush, tiles, windows: Vec::new() })
+     }
+ 
+-    /// 🪜️ One turn: `None` while there is more to paint, else the config rows to publish (none when nothing changed).
+-    pub fn step(&mut self, instance: u32, payload: &PaintStroke, snapshot: &RasterSnapshot, config: &RasterConfig) -> Result<Option<Vec<RasterConfigMutation>>, OriginalTurnFailure> {
++    /// 🪜️ One turn: `None` while there is more to paint, else the config rows to publish (none when nothing changed, and
++    /// none for the ticks of a streamed stroke).
++    pub fn step(&mut self, payload: &PaintStroke, snapshot: &RasterSnapshot, config: &RasterConfig) -> Result<Option<Vec<RasterConfigMutation>>, OriginalTurnFailure> {
++        if matches!(payload.phase.as_deref(), Some("stream" | "abort")) {
++            return Ok(Some(Vec::new()));
++        }
+         let (layer, target) = (payload.layer_id.as_str(), config.paint_target.as_str());
+-        let Some(extent) = extent(layer, target, snapshot) else { return Err(raster_fault("raster.paint.target-missing").into()) };
++        let Some(extent) = mask_extent(layer, target, snapshot) else { return Err(raster_fault("raster.paint.target-missing").into()) };
+         let Some(job) = self.job.as_mut() else {
+-            let before = current(config, layer, target, extent);
+-            let back = payload.tool == "quickMaskUndo";
+-            if back || payload.tool == "quickMaskRedo" {
+-                return match travel(instance, layer, target, extent, &before, back) {
+-                    Some(coverage) => publication(layer, target, extent, &coverage).map(Some),
+-                    None => Ok(Some(Vec::new())),
+-                };
+-            }
+-            let paint = Self::start(payload, config, extent, &before)?;
++            let before = mask_spans(config, layer, target, extent);
++            let paint = Self::start(payload, config, extent, before.as_deref())?;
+             self.job = Some(Job { extent, before, paint });
+             return Ok(None);
+         };
+         if job.extent != extent {
+             return Err(raster_fault("raster.selection.extent-changed").into());
+         }
+-        let (width, height) = extent;
+         let after = match &mut job.paint {
+             Paint::Brush { brush, tiles, windows } => {
+                 if let Some(tile) = tiles.get(windows.len()).copied() {
+-                    let mut window = plane(job.before.as_deref(), width, tile);
++                    let mut window = plane(job.before.as_deref(), extent.0, tile);
+                     paint(&mut window, tile, extent, brush).map_err(|_| OriginalTurnFailure::from(raster_fault("raster.paint.points-invalid")))?;
+                     windows.push((tile, window));
+                     return Ok(None);
+                 }
+-                splice(job.before.as_deref(), (width, height), windows)
++                splice(job.before.as_deref(), extent, windows)
+             }
+             Paint::Bucket(flood) => {
+                 if !flood.step(PIXELS_PER_TURN) {
+@@ -184,16 +100,10 @@
+             }
+         };
+         let before = self.job.take().and_then(|job| job.before);
+-        Self::finish(instance, layer, target, extent, before, after)
+-    }
+-
+-    fn finish(instance: u32, layer: &str, target: &str, extent: (u32, u32), before: Coverage, after: Coverage) -> Result<Option<Vec<RasterConfigMutation>>, OriginalTurnFailure> {
+         if before == after {
+             return Ok(Some(Vec::new()));
+         }
+-        let rows = publication(layer, target, extent, &after)?;
+-        record(Step { instance, layer: layer.to_string(), target: target.to_string(), extent, before, after });
+-        Ok(Some(rows))
++        Ok(Some(mask_publication(layer, target, extent, after.as_deref())?))
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🧪️tests/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🧪️tests/🎭️quick-mask/🦀️.rs
+@@ -1,38 +1,11 @@
+-//! 🧪️ Each quick mask stroke is one undo step of its instance, bounded, and forgotten once the selection moved elsewhere.
+-use super::{record, travel, Coverage, Step, HISTORY};
+-use semio_framework_pixels_quick_mask::Span;
++//! 🧪️ A brush, pencil or eraser stroke sent while the quick mask is on paints the mask, whichever way it names the tool.
++use super::tool;
+ 
+-fn coverage(length: u32) -> Coverage {
+-    Some(vec![Span { start: 0, length, coverage: 255 }])
+-}
+-
+-fn stroke(instance: u32, from: u32) -> Step {
+-    Step { instance, layer: "layer".into(), target: "pixels".into(), extent: (8, 8), before: coverage(from), after: coverage(from + 1) }
+-}
+-
+-fn back(instance: u32, held: u32, undo: bool) -> Option<Coverage> {
+-    travel(instance, "layer", "pixels", (8, 8), &coverage(held), undo)
+-}
+-
+ #[test]
+-fn strokes_undo_and_redo_one_at_a_time_and_stay_within_the_bound() {
+-    for from in 0..=HISTORY as u32 {
+-        record(stroke(7, from));
++fn every_stroke_tool_has_its_mask_twin_and_no_other_name_paints() {
++    for (sent, mask) in [("brush", "quickMaskBrush"), ("pencil", "quickMaskPencil"), ("eraser", "quickMaskEraser")] {
++        assert_eq!((tool(sent), tool(mask)), (Some(mask), Some(mask)));
+     }
+-    let last = HISTORY as u32 + 1;
+-    assert_eq!(back(7, last, true), Some(coverage(last - 1)));
+-    assert_eq!(back(7, last - 1, false), Some(coverage(last)));
+-    for undone in 0..HISTORY as u32 {
+-        assert_eq!(back(7, last - undone, true), Some(coverage(last - undone - 1)), "{undone}");
+-    }
+-    assert_eq!(back(7, 1, true), None);
++    assert_eq!((tool("quickMaskFill"), tool("quickMaskUnfill")), (Some("quickMaskFill"), Some("quickMaskUnfill")));
++    assert_eq!((tool("clone"), tool("quickMaskUndo")), (None, None));
+ }
+-
+-#[test]
+-fn a_selection_changed_elsewhere_forgets_the_history_of_that_instance_only() {
+-    record(stroke(1, 2));
+-    record(stroke(2, 2));
+-    assert_eq!(back(1, 40, true), None);
+-    assert_eq!(back(1, 3, true), None);
+-    assert_eq!(back(2, 3, true), Some(coverage(2)));
+-}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️stroke-works/🦀️.rs
+@@ -225,10 +225,10 @@
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+         if cx.is_cancelled(){return Err(invalid("raster stroke was cancelled").into());}if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}self.bind(input)?;let grant=cx.retained_grant();let demand=<Self as ArtifactCommandWork<A>>::work_demands(self,input,grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}let maximum=cx.fuel_remaining().min(1024)as usize;
+         match self.stage{
+-            0 if self.request()?.tool.starts_with(quick_mask::TOOL_PREFIX)=>{self.stage=40;posted(cx,fixed(size_of::<u8>()))?;},
++            0 if self.request()?.phase.as_deref()!=Some("retry")&&(input.config.paint_tools.quick_mask||self.request()?.tool.starts_with("quickMask"))=>{self.stage=40;posted(cx,fixed(size_of::<u8>()))?;},
+             40=>{
+                 let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;
+-                let rows=self.mask.step(self.instance,payload,input.snapshot,input.config)?;
++                let rows=self.mask.step(payload,input.snapshot,input.config)?;
+                 posted(cx,fixed(size_of::<u8>()))?;
+                 let Some(rows)=rows else{return Ok(ArtifactCommandWorkStep::Progress{stage:"stroke-mask",preview:COMPUTE});};
+                 self.stage=19;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🦀️.rs
+@@ -12,6 +12,8 @@
+ mod job;
+ #[path = "📝️plan/🦀️.rs"]
+ pub mod plan;
++#[path = "🎭️quick-mask/🦀️.rs"]
++mod quick_mask;
+ 
+ pub use factory::{raster_pixel_edit_contract, RasterPixelEditJobFactory, RASTER_PIXEL_EDIT_RAW_BYTES, RASTER_PIXEL_EDIT_TOOL_IDS};
+ pub use job::{LeafContext, LeafJob, LeafStep};
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! port. The emission exists only once every made blob is stored.
+ 
+ use crate::plan::{plan, CropScan, Planned, Publish};
++use crate::quick_mask::MaskJob;
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::Host;
+@@ -43,6 +44,7 @@
+     window: Option<[u32; 4]>,
+     authoring: Option<AuthoringJob>,
+     publish: Option<Publish>,
++    mask: MaskJob,
+ }
+ 
+ impl LeafJob {
+@@ -60,6 +62,12 @@
+         }
+         cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+         cx.consume_fuel(1);
++        if context.config.paint_tools.quick_mask {
++            return Ok(match self.mask.step(command, context)? {
++                None => LeafStep::Advanced,
++                Some(rows) => LeafStep::Done(Box::new(if rows.is_empty() { Emit::default() } else { Emit::config(rows) })),
++            });
++        }
+         if let (RasterCommand::TransformImage(payload), None) = (command, self.window) {
+             if payload.operation == "cropToSelection" {
+                 self.window = self.crop.step(&payload.layer_id, context.config, CROP_RUNS_PER_STEP)?;
+@@ -81,6 +89,7 @@
+     /// 📣️ The stage name and its EN/DE label.
+     pub fn progress(&self) -> (&'static str, &'static [u8]) {
+         match self.authoring.as_ref().map(AuthoringJob::phase) {
++            None if !self.mask.is_idle() => ("pixel-compute", COMPUTE),
+             None => ("pixel-plan", PLAN),
+             Some(AuthoringPhase::Load) => ("pixel-load", LOAD),
+             Some(AuthoringPhase::Compute) => ("pixel-compute", COMPUTE),
+@@ -89,7 +98,7 @@
+     }
+ 
+     pub fn is_idle(&self) -> bool {
+-        self.authoring.is_none()
++        self.authoring.is_none() && self.mask.is_idle()
+     }
+ 
+     /// 📏️ What the next step asks of the grant.
+@@ -110,6 +119,7 @@
+             self.authoring = None;
+         }
+         self.publish = None;
++        self.mask.cancel();
+         Ok(true)
+     }
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,186 @@
++//! 🎭️ Fills, gradients and filters while the quick mask is on: they act on the coverage of the selection exactly as the
++//! brush does, a slice per step, and publish the selection, never a pixel.
++
++use crate::job::LeafContext;
++use semio_framework_pixels::editing::PixelEditJob;
++use semio_framework_pixels::RasterImage;
++use semio_framework_pixels_adjust::EffectJob;
++use semio_framework_pixels_quick_mask::{plane, selection, Flood, Rect, Span};
++use semio_plugin::Fault;
++use semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::raster_fault;
++use semio_s_artifact_raster_raster_editor_commands::commands::apply_filter;
++use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
++use semio_s_artifact_raster_raster_editor_session::config::{parse_gradient_stops, RasterConfig, RasterConfigMutation};
++use semio_s_artifact_raster_raster_editor_session::quick_mask::{mask_extent, mask_publication, mask_spans};
++use semio_s_artifact_raster_raster_mutations_pixels::apply_filter as filter_leaf;
++
++const PIXELS_PER_STEP: usize = 1 << 16;
++
++/// 🖌️ What a sweep pulls each pixel toward, and how strongly.
++enum Sweep {
++    Toward { value: u8, weight: f64 },
++    /// 🌈️ Stops are `(position, grey, alpha)`, each in `0..=1` but the grey in `0..=255`.
++    Gradient { radial: bool, start: [f64; 2], end: [f64; 2], stops: Vec<(f64, f64, f64)>, opacity: f64 },
++}
++
++impl Sweep {
++    fn pixel(&self, x: f64, y: f64) -> (f64, f64) {
++        match self {
++            Self::Toward { value, weight } => (f64::from(*value), *weight),
++            Self::Gradient { radial, start, end, stops, opacity } => {
++                let (dx, dy, px, py) = (end[0] - start[0], end[1] - start[1], x - start[0], y - start[1]);
++                let length = (dx * dx + dy * dy).max(f64::EPSILON);
++                let at = if *radial { ((px * px + py * py) / length).sqrt() } else { (px * dx + py * dy) / length }.clamp(0.0, 1.0);
++                let after = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len() - 1);
++                let (low, high) = (stops[after.saturating_sub(1)], stops[after]);
++                let share = if high.0 > low.0 { ((at - low.0) / (high.0 - low.0)).clamp(0.0, 1.0) } else { 1.0 };
++                (low.1 + (high.1 - low.1) * share, (low.2 + (high.2 - low.2) * share) * opacity)
++            }
++        }
++    }
++}
++
++enum Change {
++    Sweep { plane: Vec<u8>, at: usize, sweep: Sweep },
++    Flood(Flood),
++    Filter(Box<PixelEditJob>),
++    Effect(Box<EffectJob>),
++}
++
++struct Running {
++    layer: String,
++    extent: (u32, u32),
++    before: Option<Vec<Span>>,
++    change: Change,
++}
++
++/// 🧵️ The resumable state of one mask edit.
++#[derive(Default)]
++pub struct MaskJob {
++    running: Option<Running>,
++}
++
++fn invalid(code: &'static str) -> Fault {
++    raster_fault(code)
++}
++
++/// 🌈️ The greys a gradient on the mask runs through: the custom colours by their luminance, else from painting the mask
++/// (red) at the start to removing it at the end.
++fn mask_stops(config: &RasterConfig) -> Vec<(f64, f64, f64)> {
++    let Some(stops) = parse_gradient_stops(&config.paint_tools.gradient_stops) else { return vec![(0.0, 0.0, 1.0), (1.0, 255.0, 1.0)] };
++    stops.into_iter().map(|(at, [r, g, b, a])| (f64::from(at) / 65536.0, 0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b), f64::from(a) / 255.0)).collect()
++}
++
++fn flood(coverage: Vec<u8>, (width, height): (u32, u32), x: f64, y: f64, tolerance: u32, value: u8) -> Result<Change, Fault> {
++    if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
++        return Err(invalid("raster.fill.seed-invalid"));
++    }
++    Flood::new(coverage, width, (x as u32, y as u32), tolerance.min(255) as u8, value).map(Change::Flood).map_err(|_| invalid("raster.fill.seed-invalid"))
++}
++
++impl MaskJob {
++    pub fn is_idle(&self) -> bool {
++        self.running.is_none()
++    }
++
++    pub fn cancel(&mut self) {
++        self.running = None;
++    }
++
++    fn start(command: &RasterCommand, context: &LeafContext<'_>) -> Result<Running, Fault> {
++        let config = context.config;
++        let layer = match command {
++            RasterCommand::FillRegion(payload) => &payload.layer_id,
++            RasterCommand::MagicErase(payload) => &payload.layer_id,
++            RasterCommand::PaintGradient(payload) => &payload.layer_id,
++            RasterCommand::ApplyFilter(payload) => &payload.layer_id,
++            RasterCommand::FillSelection(payload) if payload.source.as_deref() == Some("pattern") => return Err(invalid("raster.quick-mask.refused")),
++            RasterCommand::FillSelection(payload) => &payload.layer_id,
++            _ => return Err(invalid("raster.quick-mask.refused")),
++        };
++        let layer = if layer.is_empty() { context.selected.ok_or_else(|| invalid("raster.selection.one-layer-required"))?.to_owned() } else { layer.clone() };
++        let extent = mask_extent(&layer, &config.paint_target, context.document.snapshot).ok_or_else(|| invalid("raster.paint.target-missing"))?;
++        let before = mask_spans(config, &layer, &config.paint_target, extent);
++        let coverage = plane(before.as_deref(), extent.0, Rect { x: 0, y: 0, width: extent.0, height: extent.1 });
++        let opacity = if config.brush_opacity.is_finite() { config.brush_opacity.clamp(0.0, 1.0) } else { 1.0 };
++        let change = match command {
++            RasterCommand::FillRegion(payload) => flood(coverage, extent, payload.x, payload.y, config.fill_tolerance, 0)?,
++            RasterCommand::MagicErase(payload) => flood(coverage, extent, payload.x, payload.y, config.fill_tolerance, 255)?,
++            RasterCommand::FillSelection(_) => Change::Sweep { plane: coverage, at: 0, sweep: Sweep::Toward { value: 0, weight: opacity } },
++            RasterCommand::PaintGradient(payload) => {
++                let sweep = Sweep::Gradient { radial: payload.shape == "radial", start: [payload.start_x, payload.start_y], end: [payload.end_x, payload.end_y], stops: mask_stops(config), opacity };
++                Change::Sweep { plane: coverage, at: 0, sweep }
++            }
++            RasterCommand::ApplyFilter(payload) => {
++                let mut resolved = payload.clone();
++                apply_filter::resolve_configured_filter(&mut resolved, config).map_err(|_| invalid("raster.filter.invalid"))?;
++                let params = apply_filter::with_noise_seed(&resolved.filter, resolved.params, context.seed);
++                let pixels: Vec<u8> = coverage.iter().flat_map(|value| [*value, *value, *value, 255]).collect();
++                match filter_leaf::effect(&resolved.filter, &params) {
++                    Some(effect) => Change::Effect(Box::new(EffectJob::new(&effect, Rect { x: 0, y: 0, width: extent.0, height: extent.1 }, pixels, None).map_err(|_| invalid("raster.filter.invalid"))?)),
++                    None => {
++                        let amount = params.get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0);
++                        let image = RasterImage { width: extent.0, height: extent.1, pixels };
++                        Change::Filter(Box::new(PixelEditJob::new(image, filter_leaf::operation(&resolved.filter, amount), None).map_err(|_| invalid("raster.filter.invalid"))?))
++                    }
++                }
++            }
++            _ => return Err(invalid("raster.quick-mask.refused")),
++        };
++        Ok(Running { layer, extent, before, change })
++    }
++
++    /// 🪜️ One bounded step: `None` while there is more to compute, else the config rows to publish (none when nothing
++    /// changed).
++    pub fn step(&mut self, command: &RasterCommand, context: &LeafContext<'_>) -> Result<Option<Vec<RasterConfigMutation>>, Fault> {
++        let Some(running) = self.running.as_mut() else {
++            self.running = Some(Self::start(command, context)?);
++            return Ok(None);
++        };
++        match &mut running.change {
++            Change::Sweep { plane, at, sweep } => {
++                let (end, width) = (plane.len().min(*at + PIXELS_PER_STEP), running.extent.0 as usize);
++                for index in *at..end {
++                    let (value, weight) = sweep.pixel((index % width) as f64 + 0.5, (index / width) as f64 + 0.5);
++                    plane[index] = (f64::from(plane[index]) + (value - f64::from(plane[index])) * weight).clamp(0.0, 255.0).round() as u8;
++                }
++                *at = end;
++                if end < plane.len() {
++                    return Ok(None);
++                }
++            }
++            Change::Flood(flood) => {
++                if !flood.step(PIXELS_PER_STEP) {
++                    return Ok(None);
++                }
++            }
++            Change::Filter(job) => {
++                if !job.advance(PIXELS_PER_STEP).map_err(|_| invalid("raster.filter.invalid"))?.done {
++                    return Ok(None);
++                }
++            }
++            Change::Effect(job) => {
++                if !job.advance(PIXELS_PER_STEP).done {
++                    return Ok(None);
++                }
++            }
++        }
++        let Some(Running { layer, extent, before, change }) = self.running.take() else { return Ok(Some(Vec::new())) };
++        let grey = |pixels: &[u8]| pixels.chunks_exact(4).map(|pixel| pixel[0]).collect::<Vec<_>>();
++        let coverage = match change {
++            Change::Sweep { plane, .. } => plane,
++            Change::Flood(flood) => flood.plane().to_vec(),
++            Change::Filter(job) => grey(&job.into_result().map_err(|_| invalid("raster.filter.invalid"))?.pixels),
++            Change::Effect(job) => grey(&job.into_result().map_err(|_| invalid("raster.filter.invalid"))?),
++        };
++        let after = selection(&coverage);
++        if before == after {
++            return Ok(Some(Vec::new()));
++        }
++        mask_publication(&layer, &context.config.paint_target, extent, after.as_deref()).map(Some).map_err(|_| invalid("raster.quick-mask.refused"))
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🎭️quick-mask/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/📦️packages/🦀️rust/Cargo.toml
+@@ -18,7 +18,9 @@
+ [dependencies]
+ semio-framework = { workspace = true }
+ semio-framework-job = { workspace = true }
++semio-framework-pixels = { workspace = true }
+ semio-framework-pixels-adjust = { workspace = true }
++semio-framework-pixels-quick-mask = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -186,6 +186,29 @@
+         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
+     }
+ 
++    /// 🎭️ While the quick mask is on, undo and redo step through the mask first.
++    fn config_history_open(config: &RasterConfig) -> bool {
++        config.paint_tools.quick_mask
++    }
++
++    /// 🚪️ The paint tool settings switch the quick mask.
++    fn config_history_scope(row: &RasterConfigMutation) -> Option<bool> {
++        match row {
++            RasterConfigMutation::SetPaintTools(tools) => Some(tools.quick_mask),
++            _ => None,
++        }
++    }
++
++    /// 👣️ Every change of the selection is one step of the mask.
++    fn config_history_step(row: &RasterConfigMutation) -> bool {
++        matches!(row, RasterConfigMutation::SetPixelSelection(_))
++    }
++
++    /// ⛔️ Nothing that would write pixels past the mask runs while it is on.
++    fn config_refuses(config: &RasterConfig, verb: &str) -> Option<Fault> {
++        semio_s_artifact_raster_raster_editor_session::quick_mask::quick_mask_refusal(config, verb)
++    }
++
+     /// 🪞️ The pixel selection these edits move, turn, drop or clear comes back with undo.
+     fn config_follows_document_edit(verb: &str) -> bool {
+         matches!(verb, "transformImage" | "transformSelection" | "nudgeLayer" | "deleteSelection")
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -102,6 +102,7 @@
+             ("raster.fill.invalid", LocalizedLabel::native("This selection cannot be filled. Select an area on the layer and try again.", "Diese Auswahl lässt sich nicht füllen. Einen Bereich der Ebene auswählen und erneut versuchen.")),
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255. Enter a value in that range.", "Die Farbtoleranz muss zwischen 0 und 255 liegen. Einen Wert in diesem Bereich eingeben.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or its amount is not valid. Choose another filter or amount.", "Dieser Filter oder seine Stärke ist ungültig. Anderen Filter oder andere Stärke wählen.")),
++            ("raster.quick-mask.refused", LocalizedLabel::native("The quick mask is on: this would not paint the mask, so nothing was changed. Leave the quick mask with Q and try again.", "Die Schnellmaske ist an: Das würde nicht die Maske bemalen, deshalb wurde nichts geändert. Die Schnellmaske mit Q verlassen und erneut versuchen.")),
+             ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels only. Switch from painting the mask to the pixels.", "Filter ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️quick-mask/🧪️tests/🦀️.rs
+@@ -0,0 +1,11 @@
++//! 🧪️ The law over the command list: every raster command is decided for the quick mask exactly once.
++use super::{RASTER_QUICK_MASK_PAINTS, RASTER_QUICK_MASK_PASSES, RASTER_QUICK_MASK_REFUSES};
++
++#[test]
++fn no_command_is_decided_twice() {
++    let mut decided: Vec<&str> = [RASTER_QUICK_MASK_PAINTS, RASTER_QUICK_MASK_PASSES, RASTER_QUICK_MASK_REFUSES].concat();
++    let count = decided.len();
++    decided.sort_unstable();
++    decided.dedup();
++    assert_eq!(decided.len(), count);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🧪️tests/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,9 @@
++//! 🧪️ A fill pulls the mask toward its value by the opacity, a gradient runs from painted to removed along its line.
++use super::Sweep;
++
++#[test]
++fn sweeps_state_the_value_and_weight_of_every_pixel() {
++    assert_eq!(Sweep::Toward { value: 0, weight: 0.5 }.pixel(9.0, 9.0), (0.0, 0.5));
++    let gradient = Sweep::Gradient { radial: false, start: [0.0, 0.0], end: [10.0, 0.0], stops: vec![(0.0, 0.0, 1.0), (1.0, 255.0, 1.0)], opacity: 1.0 };
++    assert_eq!((gradient.pixel(-3.0, 0.0).0, gradient.pixel(5.0, 4.0).0, gradient.pixel(30.0, 0.0).0), (0.0, 127.5, 255.0));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -19,7 +19,7 @@
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
+-import {drawQuickMaskStroke,paintQuickMaskOverlay,quickMaskArgs,quickMaskHistory,quickMaskTool,type QuickMaskTool} from "./🎭️quick-mask/🟦️.ts";
++import {drawQuickMaskStroke,paintQuickMaskOverlay,quickMaskArgs,quickMaskTool,type QuickMaskTool} from "./🎭️quick-mask/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+ import {decodeImageSource} from "../../../../../../../../🔨️modules/🔲️pixels/🖼️image/📥️decode/🟦️.ts";
+@@ -52,7 +52,7 @@
+     gradientStart: "Gradient start",
+     gradientEnd: "Gradient end",
+     gradientDegenerate: "Move the gradient end away from its start",
+-    quickMaskOn: "Quick mask: the brush paints the red mask, the eraser removes it, the bucket fills. Undo takes back one mask stroke.",
++    quickMaskOn: "Quick mask: the brush paints the red mask, the eraser removes it, fills, gradients and filters change it. Undo takes back one mask step.",
+     quickMaskPixels: "This tool edits pixels. Leave the quick mask with Q to use it",
+   },
+   de: {
+@@ -81,7 +81,7 @@
+     gradientStart: "Verlaufsanfang",
+     gradientEnd: "Verlaufsende",
+     gradientDegenerate: "Das Verlaufsende vom Anfang weg bewegen",
+-    quickMaskOn: "Schnellmaske: Der Pinsel malt die rote Maske, der Radierer entfernt sie, der Farbeimer füllt. Rückgängig nimmt einen Maskenstrich zurück.",
++    quickMaskOn: "Schnellmaske: Der Pinsel malt die rote Maske, der Radierer entfernt sie, Füllungen, Verläufe und Filter ändern sie. Rückgängig nimmt einen Maskenschritt zurück.",
+     quickMaskPixels: "Dieses Werkzeug bearbeitet Pixel. Zum Verwenden die Schnellmaske mit Q verlassen",
+   },
+ } as const;
+@@ -800,7 +800,7 @@
+     const masked=quickMask?quickMaskTool(tool,event.altKey):null;
+     const refused=(at:PixelCursor|null):boolean=>{
+       if(masked===false){setHint(text?.quickMaskPixels??"");return true;}
+-      const reason:ToolRefusal|null=masked?null:toolRefusal(tool,active,target,retouchSource.current);
++      const reason:ToolRefusal|null=masked||quickMask&&(tool==="gradient"||tool==="magicEraser")?null:toolRefusal(tool,active,target,retouchSource.current);
+       setHint(reason?text?.[reason]??"":"");
+       if(reason&&at)setCursor(at);
+       return reason!==null;
+@@ -889,7 +889,7 @@
+       if(tool==="bucket"){void run(signal=>pick(localPoint(event),signal,event.altKey));return;}
+       maskStroke.current={pointerId:event.pointerId,tool:masked,layerId:active.id,points:[localPoint(event)]};schedulePaint(false);return;
+     }
+-    const refusal=toolRefusal(tool,active,target,retouchSource.current);
++    const refusal=quickMask&&(tool==="gradient"||tool==="magicEraser")?null:toolRefusal(tool,active,target,retouchSource.current);
+     if(refusal) {setHint(text?.[refusal]??"");return;}
+     if(pointer.current!==null) {cancel();return;}
+     pointer.current=event.pointerId;
+@@ -1048,8 +1048,6 @@
+       onBlur={()=>{space.current=false;pan.current=null;settleCamera();for(const tracked of [...navigation.pointers])navigation.up(tracked.pointerId);if(pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;schedulePaint(true);}}}
+       onKeyUp={event=>{if(event.code==="Space"){event.preventDefault();space.current=false;}}}
+       onKeyDown={event=>{
+-        const travel=quickMask?quickMaskHistory(event):null;
+-        if(travel){event.preventDefault();event.stopPropagation();if(active)void dispatchEdit("paintStroke",{layerId:active.id,tool:travel,xs:[],ys:[]});return;}
+         if(keyboardPaint(event)) return;
+         if(event.code==="Space"){event.preventDefault();space.current=true;}
+         if(!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🟦️.ts
+@@ -9,26 +9,20 @@
+ export type QuickMaskTool = "quickMaskBrush" | "quickMaskPencil" | "quickMaskEraser" | "quickMaskFill" | "quickMaskUnfill";
+ 
+ /** 🖌️ The quick mask tool of a canvas tool: the brush and the pencil paint the mask, the eraser removes it, the bucket
+- * fills it and with Alt removes it; `null` for a tool that selects, navigates or samples, and `false` for one that would
+- * edit pixels. */
++ * fills it and with Alt removes it; `null` for a tool that goes its usual way (selecting, navigating, sampling, and the
++ * gradient and magic eraser, which the editor applies to the mask), and `false` for one that would edit pixels. */
+ export function quickMaskTool(tool: string, alt: boolean): QuickMaskTool | null | false {
+   if (tool === "brush") return "quickMaskBrush";
+   if (tool === "pencil") return "quickMaskPencil";
+   if (tool === "eraser") return "quickMaskEraser";
+   if (tool === "bucket") return alt ? "quickMaskUnfill" : "quickMaskFill";
+-  return ["clone", "heal", "smudge", "dodge", "burn", "gradient", "magicEraser"].includes(tool) ? false : null;
++  return ["clone", "heal", "smudge", "dodge", "burn"].includes(tool) ? false : null;
+ }
+ 
+ export function quickMaskArgs(tool: QuickMaskTool, layerId: string, path: readonly PixelPoint[]): { layerId: string; tool: QuickMaskTool; xs: number[]; ys: number[] } {
+   return { layerId, tool, xs: path.map((point) => point[0]), ys: path.map((point) => point[1]) };
+ }
+ 
+-/** ↩️ The quick mask history a key asks for, `null` for every other key. */
+-export function quickMaskHistory(event: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): "quickMaskUndo" | "quickMaskRedo" | null {
+-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "z") return null;
+-  return event.shiftKey ? "quickMaskRedo" : "quickMaskUndo";
+-}
+-
+ /** 🌗️ Writes the red overlay of `coverage` into `rgba` in slices, so a large canvas stays responsive. */
+ export async function paintQuickMaskOverlay(coverage: Uint8Array, rgba: Uint8ClampedArray, signal: AbortSignal): Promise<void> {
+   for (let at = 0; at < coverage.length; at += OVERLAY_PIXELS_PER_TURN) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🎭️quick-mask/🧪️tests/🟦️.ts
+@@ -1,18 +1,16 @@
+ /** 🧪️ The quick mask dispatches of the React canvas and its sliced overlay, against the kernel's overlay. */
+ import { expect, test } from "bun:test";
+ import { quickMaskOverlay } from "../../../../../../../../../../🔨️modules/🔲️pixels/🎭️quick-mask/🟦️.ts";
+-import { paintQuickMaskOverlay, quickMaskArgs, quickMaskHistory, quickMaskTool, QUICK_MASK_TINT } from "../🟦️.ts";
++import { paintQuickMaskOverlay, quickMaskArgs, quickMaskTool, QUICK_MASK_TINT } from "../🟦️.ts";
+ 
+ test("tools map to quick mask strokes, pixel tools are withheld and selection tools stay", () => {
+   expect([quickMaskTool("brush", false), quickMaskTool("pencil", false), quickMaskTool("eraser", false), quickMaskTool("bucket", false), quickMaskTool("bucket", true)]).toEqual(["quickMaskBrush", "quickMaskPencil", "quickMaskEraser", "quickMaskFill", "quickMaskUnfill"]);
+-  expect([quickMaskTool("gradient", false), quickMaskTool("clone", false), quickMaskTool("magicEraser", false)]).toEqual([false, false, false]);
+-  expect([quickMaskTool("rectangle", false), quickMaskTool("wand", false), quickMaskTool("hand", false)]).toEqual([null, null, null]);
++  expect([quickMaskTool("clone", false), quickMaskTool("heal", false), quickMaskTool("smudge", false)]).toEqual([false, false, false]);
++  expect([quickMaskTool("rectangle", false), quickMaskTool("wand", false), quickMaskTool("hand", false), quickMaskTool("gradient", false), quickMaskTool("magicEraser", false)]).toEqual([null, null, null, null, null]);
+ });
+ 
+-test("a stroke sends its columns and undo keys send the quick mask history", () => {
++test("a stroke sends its columns", () => {
+   expect(quickMaskArgs("quickMaskBrush", "a", [[1, 2], [3, 4]])).toEqual({ layerId: "a", tool: "quickMaskBrush", xs: [1, 3], ys: [2, 4] });
+-  const key = (overrides: object) => ({ key: "z", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...overrides });
+-  expect([quickMaskHistory(key({ ctrlKey: true })), quickMaskHistory(key({ metaKey: true, shiftKey: true, key: "Z" })), quickMaskHistory(key({})), quickMaskHistory(key({ ctrlKey: true, key: "y" }))]).toEqual(["quickMaskUndo", "quickMaskRedo", null, null]);
+ });
+ 
+ test("the sliced overlay equals the whole one", async () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+@@ -1100,25 +1100,6 @@
+     Ok(true)
+ }
+ 
+-/// ↩️ Publishes the undo or redo of one quick mask stroke, a `paintStroke` without samples.
+-fn write_quick_mask_history(scene: &UiComponentSceneNode, layer: &str, tool: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+-    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "paintStroke", "surfaceId", &scene.surface_id, "layerId", layer, "tool", tool, "xs", "ys"])?;
+-    let mut batch = input.reserve_actions(1, bytes)?;
+-    batch.action(&scene.controller_id, "paintStroke", bytes, |builder| {
+-        builder.begin_object(None)?;
+-        builder.string(Some("surfaceId"), &scene.surface_id)?;
+-        builder.string(Some("layerId"), layer)?;
+-        builder.string(Some("tool"), tool)?;
+-        for axis in ["xs", "ys"] {
+-            builder.begin_array(Some(axis))?;
+-            builder.end_container()?;
+-        }
+-        builder.end_container()
+-    })?;
+-    batch.publish()?;
+-    Ok(())
+-}
+-
+ /** ⌨️ One key press on a focused paint-2d surface — the pixel cursor, stamp, keyboard marquee and camera keys of React's `keyboardPaint`. The cursor announcement is read back from the host's [`semio_framework_surface::paint::PixelKeyboard`]. Returns whether the surface took the key.
+  *
+  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `keyboardPaint` */
+@@ -1139,12 +1120,6 @@
+         batch.publish()?;
+         return Ok(true);
+     }
+-    if paint.editing_options.paint_tools.quick_mask && (key.ctrl || key.meta) && !key.alt && key.key.eq_ignore_ascii_case("z") {
+-        let layers: Vec<String> = serde_json::from_str(&paint.selection_json).unwrap_or_default();
+-        let Some(layer) = layers.first() else { return Ok(false) };
+-        write_quick_mask_history(scene, layer, if key.shift { "quickMaskRedo" } else { "quickMaskUndo" }, input)?;
+-        return Ok(true);
+-    }
+     if let Some(handled) = chips::chip_key(scene, &key, locale, input)? {
+         return Ok(handled);
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎭️quick-mask/🦀️.rs
+@@ -1,8 +1,8 @@
+-//! 🎭️ Quick mask: the switch, what the tools do while it is on, and the undo and redo of its strokes.
++//! 🎭️ Quick mask: the switch and what the tools do while it is on. Undo and redo are the ordinary history verbs.
+ use super::*;
+ 
+-/// 🎛️ The rows of the quick mask section; the history rows need the layer whose selection the strokes edit.
+-pub(super) fn render(config: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++/// 🎛️ The rows of the quick mask section.
++pub(super) fn render(config: &RasterConfig, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let on = config.paint_tools.quick_mask;
+     let item = |key: &str, label: LabelText| -> UiAssemblyResult<_> { ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{key}")).map_err(|_| capacity()) };
+     let toggle = raster_action("setPaintTool", Some(ui_value_map([("name", ui_value_text("quickMask")?), ("value", ui_value_text("toggle")?)])?))?;
+@@ -15,11 +15,5 @@
+         return Ok(rows);
+     }
+     rows.push(item("quick-mask-hint", labels.quick_mask_paint)?.description(text(labels.quick_mask_hint.as_str())?).try_build().map_err(|_| capacity())?);
+-    if let Some(layer) = selected_ids.first() {
+-        for (key, label, tool) in [("quick-mask-undo", labels.quick_mask_undo, "quickMaskUndo"), ("quick-mask-redo", labels.quick_mask_redo, "quickMaskRedo")] {
+-            let args = ui_value_map([("layerId", ui_value_text(layer)?), ("tool", ui_value_text(tool)?), ("xs", ui_value_list([])?), ("ys", ui_value_list([])?)])?;
+-            rows.push(item(key, label)?.target(activation_target(raster_action("paintStroke", Some(args))?)?).try_build().map_err(|_| capacity())?);
+-        }
+-    }
+     Ok(rows)
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -315,7 +315,7 @@
+         let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+         document_rows = [view_aids::render(document, runtime, labels)?, canvas_rows, image_rows];
+     }
+-    let quick_mask_rows = quick_mask::render(runtime, selected_ids, labels)?;
++    let quick_mask_rows = quick_mask::render(runtime, labels)?;
+     let symmetry_rows = if colored { symmetry::render(runtime, labels)? } else { Vec::new() };
+     let pattern_rows = if colored { pattern::render(runtime, selected_ids, labels)? } else { Vec::new() };
+     let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &quick_mask_rows, &symmetry_rows, &pattern_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -197,9 +197,7 @@
+         quick_mask: native_en "Quick mask", native_de "Schnellmaske", reuse_en "Quick mask", reuse_de "Schnellmaske";
+         quick_mask_edit: native_en "Edit selection as quick mask (Q)", native_de "Auswahl als Schnellmaske bearbeiten (Q)", reuse_en "Edit selection as quick mask (Q)", reuse_de "Auswahl als Schnellmaske bearbeiten (Q)";
+         quick_mask_paint: native_en "Painting the mask", native_de "Maske malen", reuse_en "Painting the mask", reuse_de "Maske malen";
+-        quick_mask_hint: native_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", native_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.", reuse_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", reuse_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.";
+-        quick_mask_undo: native_en "Undo mask stroke", native_de "Maskenstrich rückgängig", reuse_en "Undo mask stroke", reuse_de "Maskenstrich rückgängig";
+-        quick_mask_redo: native_en "Redo mask stroke", native_de "Maskenstrich wiederholen", reuse_en "Redo mask stroke", reuse_de "Maskenstrich wiederholen";
++        quick_mask_hint: native_en "Red is not selected. The brush paints red, the eraser removes it, bucket, fills, gradients and filters change it too, and Alt-click unfills.", native_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, Farbeimer, Füllungen, Verläufe und Filter ändern es ebenfalls, Alt-Klick leert.", reuse_en "Red is not selected. The brush paints red, the eraser removes it, bucket, fills, gradients and filters change it too, and Alt-click unfills.", reuse_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, Farbeimer, Füllungen, Verläufe und Filter ändern es ebenfalls, Alt-Klick leert.";
+         symmetry: native_en "Symmetry", native_de "Symmetrie", reuse_en "Symmetry", reuse_de "Symmetrie";
+         symmetry_off: native_en "Off", native_de "Aus", reuse_en "Off", reuse_de "Aus";
+         symmetry_vertical: native_en "Vertical axis", native_de "Senkrechte Achse", reuse_en "Vertical axis", reuse_de "Senkrechte Achse";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-commands/🦀️.rs
+@@ -22,7 +22,7 @@
+         use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
+         /// 🖌️ One stroke dispatch as both hosts send it: the layer, the tool (`brush`, `pencil` or `eraser`; on the quick mask
+-        /// `quickMaskBrush`, `quickMaskPencil`, `quickMaskEraser`, `quickMaskFill`, `quickMaskUnfill`, `quickMaskUndo` or `quickMaskRedo`) and the samples in the target
++        /// `quickMaskBrush`, `quickMaskPencil`, `quickMaskEraser`, `quickMaskFill` or `quickMaskUnfill`) and the samples in the target
+         /// image's pixels, in drawing order, split into their x and y columns; `phase` places it in the streamed stroke `gesture`
+         /// names (`stream`, `commit`, `abort` with a `reason`; absent: the whole stroke at once).
+         #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -122,8 +122,9 @@
+ /// the other arguments of its one action, which holds 16 KiB of strings.
+ pub(super) const RETOUCH_PATH_BYTES:usize=15*1024;
+ 
+-/// 🎭️ The quick mask stroke a canvas tool makes; `None` for a tool that would edit pixels.
+-pub(super) fn quick_mask_tool(tool:&str,alt:bool)->Option<&'static str>{match tool{"brush"=>Some("quickMaskBrush"),"pencil"=>Some("quickMaskPencil"),"eraser"=>Some("quickMaskEraser"),"bucket"=>Some(if alt{"quickMaskUnfill"}else{"quickMaskFill"}),_=>None}}
++/// 🎭️ The edit a canvas tool makes on the quick mask, the gradient and magic eraser under their own names; `None` for a
++/// tool that would edit pixels.
++pub(super) fn quick_mask_tool(tool:&str,alt:bool)->Option<&'static str>{match tool{"brush"=>Some("quickMaskBrush"),"pencil"=>Some("quickMaskPencil"),"eraser"=>Some("quickMaskEraser"),"bucket"=>Some(if alt{"quickMaskUnfill"}else{"quickMaskFill"}),"gradient"=>Some("gradient"),"magic"=>Some("magic"),_=>None}}
+ 
+ impl PaintGesture {
+     pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
+@@ -158,7 +159,6 @@
+ 
+     /// 🧽️ One magic eraser click, placed like a bucket click.
+     pub fn magic_click(host:&RasterHost,point:Point)->Option<PaintEditCommand>{
+-        if host.transform.quick_mask{return None;}
+         Self::click(host,point).map(|mut command|{command.tool="magic";command})
+     }
+ 
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -252,7 +252,7 @@
+     fn release_paint_gesture(&mut self) {
+         let Some(mut gesture) = self.paint_gesture.take() else { return };
+         let finished = gesture.finish();
+-        if finished.is_some() && !gesture.command.tool.starts_with("quickMask") { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
++        if finished.is_some() && !self.transform.quick_mask { self.settle(gesture); } else { self.restore_retouch_preview(gesture.retouch.as_ref()); }
+         self.paint_edit = match (self.paint_edit.take(), finished) {
+             (Some(pending), Some(mut release)) if pending.phase == Some("stream") && pending.press == release.press => {
+                 release.points.splice(0..0, pending.points);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -11,3 +11,6 @@
+     let json = render(&mut app, "raster.play.layers").await;
+     assert!(json.contains("\"type\":\"tree\""), "{json}");
+ }
++
++#[path = "🎭️quick-mask/🦀️.rs"]
++mod quick_mask_laws;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎭️quick-mask/🦀️.rs
+@@ -0,0 +1,125 @@
++//! 🧪️ The quick mask through the three ways a person or agent reaches a verb: the menu's history verb, the key binding and
++//! the typed command. Undo steps the mask before the document, leaving makes one step, fills act on the mask and what
++//! cannot is refused, and every command is decided.
++use super::context::{self, RasterAppFixture};
++use semio_s_artifact_raster_raster_editor::commands::{add_layer, add_text_layer, apply_filter, fill_selection, paint_stroke, set_paint_tool};
++use semio_s_artifact_raster_raster_editor::{raster_mounted_owner_policy, RasterCommand};
++use semio_s_artifact_raster_raster_editor_session::quick_mask::{quick_mask_refusal, RASTER_QUICK_MASK_PAINTS, RASTER_QUICK_MASK_PASSES, RASTER_QUICK_MASK_REFUSES};
++use semio_s_artifact_raster_raster_model::{layer_node_id, snapshot::retire_raster_snapshot};
++
++/// ⌨️ The verb the manifest binds to `keys`.
++fn bound(keys: &str) -> String {
++    let definition = context::raster_app_manifest_for_tests();
++    definition.keybindings.iter().find(|binding| binding.keys == keys).unwrap_or_else(|| panic!("{keys} is bound")).action.action.clone()
++}
++
++async fn quick_mask(app: &mut RasterAppFixture, value: &str) {
++    context::dispatch(app, RasterCommand::SetPaintTool(set_paint_tool::SetPaintTool { name: "quickMask".into(), value: semio_framework_value::DslValue::String(value.into()) })).await;
++}
++
++async fn pixel_layer(app: &mut RasterAppFixture) -> String {
++    context::dispatch(app, RasterCommand::AddLayer(add_layer::AddLayer { kind: "pixel".into() })).await;
++    let snapshot = app.snapshot().unwrap();
++    let id = layer_node_id(&snapshot.layers[0]).to_owned();
++    retire_raster_snapshot(snapshot);
++    id
++}
++
++async fn paint(app: &mut RasterAppFixture, layer: &str, at: f64) {
++    let stroke = paint_stroke::PaintStroke { layer_id: layer.to_owned(), tool: "brush".into(), xs: vec![at], ys: vec![at], ..Default::default() };
++    context::dispatch(app, RasterCommand::PaintStroke(stroke)).await;
++}
++
++async fn selected(app: &RasterAppFixture) -> Option<Vec<(u32, u32, u32)>> {
++    app.0.stores.test_config().await.pixel_selection.map(|selection| selection.spans.iter().map(|span| (span.start, span.length, span.coverage)).collect())
++}
++
++async fn layers(app: &RasterAppFixture) -> usize {
++    let snapshot = app.snapshot().unwrap();
++    let count = snapshot.layers.len();
++    retire_raster_snapshot(snapshot);
++    count
++}
++
++#[test]
++fn every_command_is_decided_exactly_once() {
++    let decided: Vec<&str> = [RASTER_QUICK_MASK_PAINTS, RASTER_QUICK_MASK_PASSES, RASTER_QUICK_MASK_REFUSES].concat();
++    let commands = <RasterCommand as protocol::OpBinary>::TOOL_JOB_IDS;
++    for command in commands {
++        assert_eq!(decided.iter().filter(|verb| *verb == command).count(), 1, "decide {command} for the quick mask");
++    }
++    assert_eq!(decided.len(), commands.len(), "a listed verb is no command");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn menu_and_key_undo_step_the_mask_then_the_document_and_leaving_makes_one_step() {
++    let (undo, redo) = (bound("mod+z"), bound("mod+shift+z"));
++    for (undo, redo) in [("undo", "redo"), (undo.as_str(), redo.as_str())] {
++        let mut app = context::app().await;
++        let base = layers(&app).await;
++        let layer = pixel_layer(&mut app).await;
++        quick_mask(&mut app, "on").await;
++        paint(&mut app, &layer, 40.0).await;
++        let one = selected(&app).await;
++        paint(&mut app, &layer, 200.0).await;
++        let two = selected(&app).await;
++        assert!(one.is_some() && one != two);
++        context::history(&mut app, undo).await;
++        assert_eq!(selected(&app).await, one);
++        context::history(&mut app, redo).await;
++        assert_eq!(selected(&app).await, two);
++        context::history(&mut app, undo).await;
++        context::history(&mut app, undo).await;
++        assert_eq!((selected(&app).await, layers(&app).await), (None, base + 1));
++        context::history(&mut app, undo).await;
++        assert_eq!(layers(&app).await, base, "with no mask step left the document is undone");
++        assert!(app.0.stores.test_config().await.paint_tools.quick_mask, "the mode stays on");
++        context::history(&mut app, redo).await;
++        context::history(&mut app, redo).await;
++        context::history(&mut app, redo).await;
++        assert_eq!((selected(&app).await, layers(&app).await), (two.clone(), base + 1));
++        quick_mask(&mut app, "off").await;
++        context::history(&mut app, undo).await;
++        assert_eq!((selected(&app).await, layers(&app).await), (None, base + 1), "the whole mask change is one step");
++        context::history(&mut app, redo).await;
++        assert_eq!(selected(&app).await, two);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn menu_key_and_command_fills_act_on_the_mask_and_leave_the_document() {
++    let pattern_key = bound("shift+f");
++    assert_eq!(pattern_key, "fillSelection");
++    let mut app = context::app().await;
++    let layer = pixel_layer(&mut app).await;
++    let before = app.snapshot().unwrap();
++    quick_mask(&mut app, "on").await;
++    context::dispatch(&mut app, RasterCommand::FillSelection(fill_selection::FillSelection { layer_id: layer.clone(), press: None, source: None })).await;
++    assert_eq!(selected(&app).await, Some(Vec::new()), "the fill paints the whole mask");
++    context::dispatch(&mut app, RasterCommand::ApplyFilter(apply_filter::ApplyFilter { layer_id: layer, filter: "invert".into(), params: semio_framework_value::DslValue::Object(Vec::new()), press: None })).await;
++    assert_eq!(selected(&app).await, None, "inverting the painted mask selects everything");
++    let after = app.snapshot().unwrap();
++    assert_eq!(after, before);
++    retire_raster_snapshot(after);
++    retire_raster_snapshot(before);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_command_that_cannot_act_on_a_mask_is_refused_and_changes_nothing() {
++    let mut app = context::app().await;
++    pixel_layer(&mut app).await;
++    quick_mask(&mut app, "on").await;
++    let before = app.snapshot().unwrap();
++    let command = RasterCommand::AddTextLayer(add_text_layer::AddTextLayer::default());
++    let mut action = semio_plugin::artifact_app_laws::meta("local");
++    action.view_state = Some(context::raster_view_state().into());
++    let refused = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
++    assert!(refused.is_err(), "the typed command is refused at admission");
++    let refusal = quick_mask_refusal(&app.0.stores.test_config().await, "addTextLayer").expect("a refusal");
++    assert_eq!(refusal.code.0, "raster.quick-mask.refused");
++    assert!(quick_mask_refusal(&app.0.stores.test_config().await, "paste").is_some(), "the host's paste is refused too");
++    let after = app.snapshot().unwrap();
++    assert_eq!(after, before);
++    retire_raster_snapshot(after);
++    retire_raster_snapshot(before);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️quick-mask/🧪️tests/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 🧪️ The law over the command list, read from the sources: every raster command is decided for the quick mask exactly
++ * once, so a new command fails here until it paints the mask, passes it by or is refused. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++
++const read = (path: string) => readFileSync(resolve(import.meta.dir, path), "utf8");
++const rules = read("../🦀️.rs");
++const list = (name: string) => [...new RegExp(`pub const ${name}: &\\[&str\\] = &\\[([^\\]]*)\\];`, "u").exec(rules)![1]!.matchAll(/"(\w+)"/gu)].map(([, verb]) => verb!);
++const commands = [...read("../../🎮️commands/🦀️.rs").matchAll(/^ {8}"(\w+)" as "[\w-]+" =>/gmu)].map(([, verb]) => verb!);
++
++test("every command is decided for the quick mask exactly once", () => {
++  const decided = [...list("RASTER_QUICK_MASK_PAINTS"), ...list("RASTER_QUICK_MASK_PASSES"), ...list("RASTER_QUICK_MASK_REFUSES")];
++  expect(commands.length).toBeGreaterThan(100);
++  expect(commands.filter((verb) => !decided.includes(verb))).toEqual([]);
++  expect(decided.filter((verb) => !commands.includes(verb))).toEqual([]);
++  expect(decided.filter((verb, at) => decided.indexOf(verb) !== at)).toEqual([]);
++});
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+@@ -41,6 +41,7 @@
+ semio-s-artifact-raster-raster-io-tile-import = { workspace = true }
+ semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+ semio-s-artifact-raster-raster-editor-pixel-works = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
+ semio-s-artifact-raster-raster-editor-stroke-works = { workspace = true }
+ semio-s-artifact-raster-raster-editor-modes = { workspace = true }
+ semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }

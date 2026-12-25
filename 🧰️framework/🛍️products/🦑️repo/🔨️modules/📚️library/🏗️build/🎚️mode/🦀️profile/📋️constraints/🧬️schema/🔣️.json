@@ -353,6 +353,33 @@
           "isolated"
         ]
       }
+    },
+    "trial": {
+      "type": "array",
+      "maxItems": 512,
+      "description": "⚗️ Per package settings of the optimised live gateway that are measured before the groups adopt them; no renderer reads them. See https://doc.rust-lang.org/cargo/reference/profiles.html#overrides",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "package"
+        ],
+        "properties": {
+          "package": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+            "maxLength": 128
+          },
+          "optLevel": {
+            "enum": [
+              "3"
+            ]
+          },
+          "codegenUnits": {
+            "const": 1
+          }
+        }
+      }
     }
   },
   "definitions": {

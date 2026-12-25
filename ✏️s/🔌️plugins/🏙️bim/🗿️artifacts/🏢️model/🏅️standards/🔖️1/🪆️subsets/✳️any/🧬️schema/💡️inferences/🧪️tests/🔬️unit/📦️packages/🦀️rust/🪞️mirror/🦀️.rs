@@ -50,6 +50,12 @@ pub mod standards {
                             pub mod tests;
                         }
                         #[path = "."]
+                        pub mod notes {
+                            #[cfg(test)]
+                            #[path = "../../../../../../../🚪️io/📤️export/🗒️notes/🧪️tests/🔬️unit/🦀️.rs"]
+                            pub mod tests;
+                        }
+                        #[path = "."]
                         pub mod gbxml {
                             #[path = "."]
                             pub mod tables {

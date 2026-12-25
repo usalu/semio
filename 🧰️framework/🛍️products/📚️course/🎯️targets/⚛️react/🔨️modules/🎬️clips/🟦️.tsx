@@ -3,7 +3,7 @@
  * and says it is coming soon; one that has it links to that site in a tab of its own.
  * @see ../🏠️home/🟦️.tsx — the overview that hosts the cards and pages
  * @see ../../../../🧬️schema/🔣️.json — `Clip`, the contract of a clip and where its address goes */
-import { createContext, useContext, useId, type ReactElement, type ReactNode } from "react";
+import { useContext, useId, type ReactElement } from "react";
 import type { Clip } from "@semio-tech/course";
 import { localized, type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
 import { Icon, SharedBorderRow, cn, overviewCardChipClass } from "@semio-tech/ui-react/chrome";
@@ -11,16 +11,7 @@ import { BodyButton, BodyLink, CELL, CourseCard, Glyph, PageFrame, PageHeader } 
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { HOME_PAGES } from "../🧭️session/🧮️state/🟦️.ts";
 import type { CourseSession } from "../🧭️session/🟦️.ts";
-
-/** 🖼️ The built URL of every poster the site ships, by the file name a clip names. */
-export type ClipPosters = Readonly<Record<string, string>>;
-
-const ClipPostersContext = createContext<ClipPosters>({});
-
-/** 🎁️ Hands the posters of the site's build to every clip below. */
-export function ClipPostersProvider(props: { readonly posters: ClipPosters | undefined; readonly children: ReactNode }): ReactElement {
-  return <ClipPostersContext.Provider value={props.posters ?? {}}>{props.children}</ClipPostersContext.Provider>;
-}
+import { ClipPostersContext } from "./🖼️posters/🟦️.tsx";
 
 /** 🔗️ Where a clip is hosted for `locale`; `undefined` while it is not hosted in that language. */
 export function clipUrl(clip: Clip, locale: CourseLocale): string | undefined {

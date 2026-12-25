@@ -1,0 +1,32 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -102,7 +102,7 @@
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+-            ("raster.image.too-large", LocalizedLabel::native("This image is too large for the document: all of its images together may take 12,582,912 bytes, about 2.3 million pixels. Use a smaller image or canvas and try again.", "Dieses Bild ist zu groß für das Dokument: Alle seine Bilder zusammen dürfen 12.582.912 Bytes belegen, etwa 2,3 Millionen Pixel. Ein kleineres Bild oder eine kleinere Leinwand verwenden und erneut versuchen.")),
++            ("raster.image.too-large", LocalizedLabel::native("This image is too large for the document: all of its images together may take 62,914,560 bytes, about 11.8 million pixels. Use a smaller image or canvas and try again.", "Dieses Bild ist zu groß für das Dokument: Alle seine Bilder zusammen dürfen 62.914.560 Bytes belegen, etwa 11,8 Millionen Pixel. Ein kleineres Bild oder eine kleinere Leinwand verwenden und erneut versuchen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.json", LocalizedLabel::native("This JSON file cannot be opened: it is damaged, or it is not an image document exported as JSON. Export the image as JSON again and choose that file.", "Diese JSON-Datei kann nicht geöffnet werden: Sie ist beschädigt oder kein als JSON exportiertes Bilddokument. Das Bild erneut als JSON exportieren und diese Datei wählen.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
+@@ -26,6 +26,18 @@
+     expect(data.toString("base64").length).toBeGreaterThan(fixture.imageBytesBudget);
+   });
+ 
++  test("the notices about the document's image limit state the budget", () => {
++    const table = readFileSync(resolve(root, "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs"), "utf8");
++    const pixels = (fixture.imageBytesBudget / 4) * 3 / 4 / 1_000_000;
++    for (const [code, extra] of [["raster.image.too-large", true], ["raster.import.image-too-large", false]] as const) {
++      const [, en, de] = new RegExp(`\\("${code}", LocalizedLabel::native\\("([^"]*)", "([^"]*)"\\)\\)`, "u").exec(table)!;
++      for (const [text, locale, unit] of [[en!, "en-US", "million"], [de!, "de-DE", "Millionen"]] as const) {
++        expect(text, code).toContain(new Intl.NumberFormat(locale).format(fixture.imageBytesBudget));
++        if (extra) expect(text, code).toContain(`${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(pixels)} ${unit}`);
++      }
++    }
++  });
++
+   test("every case follows the real base64 length", () => {
+     for (const row of fixture.cases) {
+       const after = row.heldBytes - ((row as { releasedBytes?: number }).releasedBytes ?? 0) + Buffer.alloc(row.rawBytes).toString("base64").length;

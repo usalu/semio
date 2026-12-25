@@ -233,7 +233,7 @@ fn fire_summary_of(document: &En1993Snapshot, fire: &FireExposure) -> Option<Fir
 fn fire_remedy(document: &En1993Snapshot, fire: &FireExposure, passes: impl Fn(&FireLtbSummary) -> bool) -> Option<Remedy> {
     let with = |design_temperature: f64, protection_thickness: f64| fire_summary_of(document, &FireExposure { design_temperature, protection_thickness, ..fire.clone() });
     let holds = |design_temperature: f64, protection_thickness: f64| with(design_temperature, protection_thickness).is_some_and(|s| passes(&s));
-    let current = with(fire.design_temperature, fire.protection_thickness)?;
+    with(fire.design_temperature, fire.protection_thickness)?;
     let heating = with(20.0, fire.protection_thickness)?.theta_a;
     if fire.design_temperature > heating {
         if !holds(heating, fire.protection_thickness) {
@@ -247,7 +247,7 @@ fn fire_remedy(document: &En1993Snapshot, fire: &FireExposure, passes: impl Fn(&
         let allowed = (ok * 10.0).floor() / 10.0;
         return Some(Remedy::at_most(
             SubjectRef::new(&fire.id, format!("fireExposures[id={}].designTemperature", fire.id), loc(&format!("Fire {}", fire.id), &format!("Brand {}", fire.id))),
-            temperature_c(current.theta_a),
+            temperature_c(fire.design_temperature),
             temperature_c(allowed),
             loc(&format!("Limit the design steel temperature to {allowed:.1} °C."), &format!("Bemessungstemperatur des Stahls auf {allowed:.1} °C begrenzen.")),
         ));

@@ -4,11 +4,11 @@
   "version": "1.0.0",
   "label": {
     "native": {
-      "en": "Angle dimension",
+      "en": "Angle Dimension",
       "de": "Winkelbemaßung"
     },
     "reuse": {
-      "en": "Angle dimension",
+      "en": "Angle Dimension",
       "de": "Winkelbemaßung"
     }
   },

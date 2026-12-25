@@ -1,0 +1,356 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts
+@@ -790,7 +790,12 @@
+  */
+ export type JobKindId = string;
+ 
+-export type Keybinding = { keys: string, action: ActionDescriptor, };
++export type Keybinding = { keys: string, action: ActionDescriptor, 
++/**
++ * 🏷️ What the shortcut overview calls this binding, in every language; absent, the text is derived from the control's
++ * label and the arguments.
++ */
++label?: LocalizedLabel, };
+ 
+ export type MeasureSelectItem = { id: string, value: string, label: string, };
+ 
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧭️address/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧭️address/🦀️.rs
+@@ -7,6 +7,7 @@
+ use serde::Serialize;
+ use std::collections::BTreeMap;
+ use semio_ui_declaration::layout::ActionDescriptor;
++use semio_ui_locale::LocalizedLabel;
+ 
+ // #region 🛂️Manifest
+ //#region 🔖️Manifest
+@@ -18,6 +19,11 @@
+ pub struct Keybinding {
+     pub keys: String,
+     pub action: ActionDescriptor,
++    /// 🏷️ What the shortcut overview calls this binding, in every language; absent, the text is derived from the control's
++    /// label and the arguments.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub label: Option<LocalizedLabel>,
+ }
+ 
+ /// ⌨️ Operating system selector for a platform-specific keybinding.
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧭️address/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧭️address/📦️packages/🦀️rust/Cargo.toml
+@@ -24,3 +24,4 @@
+ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+ serde = { workspace = true }
+ semio-ui-declaration = { path = "../../../../🖱️ui/📜️declaration/📦️packages/🦀️rust" }
++semio-ui-locale = { path = "../../../../🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts
+@@ -91,7 +91,7 @@
+ 
+ /** 📦️ The manifest fields the catalogue reads. */
+ export type ShortcutManifestV1 = {
+-  readonly keybindings?: readonly { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown } }[];
++  readonly keybindings?: readonly { readonly keys: string; readonly action: { readonly action: string; readonly args?: unknown }; readonly label?: unknown }[];
+   readonly actions?: readonly ManifestAction[];
+   readonly commands?: readonly ManifestCommand[];
+   readonly windowKinds?: readonly { readonly id: string; readonly actions?: readonly ManifestAction[]; readonly utilities?: readonly string[] }[];
+@@ -123,18 +123,18 @@
+   const labelOf = (label: unknown): ShortcutLabelV1 => ({ en: text(label, "en"), de: text(label, "de") });
+   const named = (label: unknown, id: string): ShortcutLabelV1 => (label === undefined ? { en: humanized(id), de: humanized(id) } : labelOf(label));
+   const actions = [...(app.actions ?? []), ...(app.windowKinds ?? []).flatMap((window) => window.actions ?? [])];
+-  const keyed = (action: "setActiveUtility" | "setActiveTool", argument: "utilityId" | "toolId", id: string, keys: string): void => {
++  const keyed = (action: "setActiveUtility" | "setActiveTool", argument: "utilityId" | "toolId", id: string, keys: string, declaredLabel?: unknown): void => {
+     const utility = action === "setActiveUtility";
+     const label = (utility ? app.utilities : app.tools)?.find((entry) => entry.id === id)?.label;
+     const contexts = utility
+       ? (app.windowKinds ?? []).filter((window) => window.utilities?.includes(id)).map((window) => `window:${window.id}`)
+       : (app.modes ?? []).filter((mode) => mode.tools?.includes(id)).map((mode) => `mode:${mode.id}`);
+-    declareShortcutV1(rows, { controlId: `${action}:${argument}=${id}`, label: named(label, id), keys, topic: "tools", scope: "app", yields: false, contexts });
++    declareShortcutV1(rows, { controlId: `${action}:${argument}=${id}`, label: declaredLabel === undefined ? named(label, id) : labelOf(declaredLabel), keys, topic: "tools", scope: "app", yields: false, contexts });
+   };
+-  const bound = (id: string, args: unknown, keys: string): void => {
++  const bound = (id: string, args: unknown, keys: string, declaredLabel?: unknown): void => {
+     const record = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
+-    if (id === "setActiveUtility" && typeof record.utilityId === "string") return keyed("setActiveUtility", "utilityId", record.utilityId, keys);
+-    if (id === "setActiveTool" && typeof record.toolId === "string") return keyed("setActiveTool", "toolId", record.toolId, keys);
++    if (id === "setActiveUtility" && typeof record.utilityId === "string") return keyed("setActiveUtility", "utilityId", record.utilityId, keys, declaredLabel);
++    if (id === "setActiveTool" && typeof record.toolId === "string") return keyed("setActiveTool", "toolId", record.toolId, keys, declaredLabel);
+     const declared = app.commands?.find((command) => command.id === id) ?? actions.find((action) => action.id === id);
+     const base = named(declared?.label, id);
+     const options = Object.entries(record).flatMap(([name, value]) => {
+@@ -142,10 +142,11 @@
+       const option = (declared?.args?.find((arg) => arg.id === name)?.schema as { readonly options?: readonly ManifestOption[] } | undefined)?.options?.find((entry) => entry.value === value);
+       return [named(option?.label, value)];
+     });
+-    const label = options.length === 0 ? base : { en: `${base.en}: ${options.map((option) => option.en).join(", ")}`, de: `${base.de}: ${options.map((option) => option.de).join(", ")}` };
++    const derived = options.length === 0 ? base : { en: `${base.en}: ${options.map((option) => option.en).join(", ")}`, de: `${base.de}: ${options.map((option) => option.de).join(", ")}` };
++    const label = declaredLabel === undefined ? derived : labelOf(declaredLabel);
+     declareShortcutV1(rows, { controlId: keybindingControlIdV1(id, args), label, keys, topic: declared?.kind === "view" ? "view" : "edit", scope: "app", yields: false, contexts: [] });
+   };
+-  for (const binding of app.keybindings ?? []) bound(binding.action.action, binding.action.args, binding.keys);
++  for (const binding of app.keybindings ?? []) bound(binding.action.action, binding.action.args, binding.keys, binding.label);
+   for (const command of app.commands ?? []) for (const binding of command.keybindings ?? []) if (!binding.platform) bound(command.id, undefined, binding.chord);
+   const taken = (id: string, keys: string): boolean => shortcutChordsV1(keys).some((chord) => rows.some((row) => row.controlId !== id && shortcutChordsV1(row.keys).some((known) => known.toLowerCase() === chord.toLowerCase())));
+   for (const action of actions) if (action.keys && !((action.id === "clearSelection" || action.id === "selectAll") && taken(action.id, action.keys))) bound(action.id, undefined, action.keys);
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🦀️.rs
+@@ -226,7 +226,9 @@
+ pub fn app_shortcut_rows(app: &AppDefinition) -> Vec<ShortcutRow> {
+     let mut rows = Vec::new();
+     for binding in &app.keybindings {
+-        declare_shortcut(&mut rows, action_row(app, &binding.action.action, binding.action.args.as_ref(), &binding.keys));
++        let derived = action_row(app, &binding.action.action, binding.action.args.as_ref(), &binding.keys);
++        let label = binding.label.clone().unwrap_or(derived.label.clone());
++        declare_shortcut(&mut rows, ShortcutRow { label, ..derived });
+     }
+     for command in &app.commands {
+         for binding in command.keybindings.iter().filter(|binding| binding.platform.is_none()) {
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🟦️.ts
+@@ -34,3 +34,8 @@
+   expect(rows.map((row) => [row.controlId, row.label.en])).toEqual([["arrange:operation=group", "Arrange: Group"], ["setActiveUtility:utilityId=pen", "Pen"]]);
+   expect(shortcutConflictsV1(rows, false)).toHaveLength(1);
+ });
++
++test("a binding's own label replaces the derived text in every language and others stay derived", () => {
++  const rows = appShortcutRowsV1({ keybindings: fixture.bindingLabels.bindings }, (label, locale) => (label as { readonly native: Record<string, string> }).native[locale]!);
++  expect(rows.map((row) => ({ controlId: row.controlId, keys: row.keys, en: row.label.en, de: row.label.de }))).toEqual(fixture.bindingLabels.expected);
++});
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🦀️.rs
+@@ -54,3 +54,17 @@
+         assert_eq!(serde_json::Value::Array(found), case["expected"], "{}", case["name"]);
+     }
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn a_binding_label_replaces_the_derived_text_in_every_language_and_others_stay_derived() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let mut app = crate::testkit::app_with(Vec::new(), Vec::new()).await;
++    app.keybindings = serde_json::from_value(fixture["bindingLabels"]["bindings"].clone()).unwrap();
++    let rows = app_shortcut_rows(&app);
++    let found: Vec<serde_json::Value> = rows
++        .iter()
++        .filter(|row| row.control_id.starts_with("setOption"))
++        .map(|row| serde_json::json!({ "controlId": row.control_id, "keys": row.keys, "en": row.label.resolve(Terminology::Native, Locale::En), "de": row.label.resolve(Terminology::Native, Locale::De) }))
++        .collect();
++    assert_eq!(serde_json::Value::Array(found), fixture["bindingLabels"]["expected"]);
++}
+--- a/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🧪️tests/🧫️fixtures/🔣️.json
+@@ -78,5 +78,15 @@
+       ],
+       "expected": [{ "chord": "p", "first": "paint", "second": "pen" }]
+     }
+-  ]
++  ],
++  "bindingLabels": {
++    "bindings": [
++      { "keys": "q", "action": { "controllerId": "a", "action": "setOption", "args": { "name": "quickMask", "value": "toggle" } }, "label": { "native": { "en": "Quick mask on or off", "de": "Schnellmaske ein oder aus" }, "reuse": { "en": "Quick mask on or off", "de": "Schnellmaske ein oder aus" } } },
++      { "keys": "shift+y", "action": { "controllerId": "a", "action": "setOption", "args": { "name": "symmetry", "value": "next" } } }
++    ],
++    "expected": [
++      { "controlId": "setOption:name=quickMask:value=toggle", "keys": "q", "en": "Quick mask on or off", "de": "Schnellmaske ein oder aus" },
++      { "controlId": "setOption:name=symmetry:value=next", "keys": "shift+y", "en": "Set Option: Symmetry, Next", "de": "Set Option: Symmetry, Next" }
++    ]
++  }
+ }
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json
+@@ -3,6 +3,21 @@
+   "$id": "https://json.schemas.assets.semio-tech.com/framework/manifest/schema.json",
+   "title": "Manifest Schema Module",
+   "$defs": {
++    "Keybinding": {
++      "description": "⌨️ One chord of an app and the action it dispatches. `label` is what the shortcut overview calls the binding, in every language with no default language; without it the text is derived from the control's label and the arguments.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["keys", "action"],
++      "properties": {
++        "keys": { "type": "string", "minLength": 1 },
++        "action": {
++          "type": "object",
++          "required": ["controllerId", "action"],
++          "properties": { "controllerId": { "type": "string" }, "action": { "type": "string" }, "args": {} }
++        },
++        "label": { "$ref": "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json#/$defs/LocalizedLabel" }
++      }
++    },
+     "CapabilityDescription": {
+       "description": "💬️ What an agent-published verb says about itself in `semantics.description` — every `ActionDefinition`/`CommandDefinition` whose resolved `CapabilityAudience` is `agent` MUST declare one. The `LocalizedLabel` matrix (terminology × locale): every cell is one to three sentences on one line saying what the verb does, to what, and with which consequence; a destructive or export verb names exactly what is lost or written. English AND German, no default language. Three cross-field rules a JSON Schema cannot state are part of this contract and are enforced identically by Rust `catalog::description_problems` and TypeScript `capabilityDescriptionProblems` (`🌉️mcp/🗂️catalog`): the German cell differs from the English cell, no cell repeats the verb's own title in that locale, and no two verbs of one app share an English description.",
+       "type": "object",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs
+@@ -231,25 +231,25 @@
+         let app_roster: Vec<ActionDefinition> = actions.iter().filter(|action| !explicitly_owned_action_ids.contains(&action.id)).cloned().collect();
+         let mut bound_keys: BTreeSet<String> = self.keybindings.iter().map(|binding| binding.keys.clone()).collect();
+         let mut keybindings: Vec<Keybinding> =
+-            self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: binding.args } }).collect();
++            self.keybindings.into_iter().map(|binding| Keybinding { label: binding.label, keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: binding.args } }).collect();
+         for command in &self.commands {
+             for keys in command.keybindings.iter().filter(|binding| binding.platform.is_none()).map(|binding| &binding.chord) {
+                 if bound_keys.insert(keys.clone()) {
+-                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: command.id.clone(), args: None } });
++                    keybindings.push(Keybinding { label: None, keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: command.id.clone(), args: None } });
+                 }
+             }
+         }
+         for action in actions.iter().chain(self.window_kinds.iter().flat_map(|window| window.actions.iter())) {
+             if let Some(keys) = &action.keys {
+                 if bound_keys.insert(keys.clone()) {
+-                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: action.id.clone(), args: None } });
++                    keybindings.push(Keybinding { label: None, keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: action.id.clone(), args: None } });
+                 }
+             }
+         }
+         for utility in &self.utilities {
+             if let Some(keys) = &utility.keys {
+                 if bound_keys.insert(keys.clone()) {
+-                    keybindings.push(Keybinding {
++                    keybindings.push(Keybinding { label: None,
+                         keys: keys.clone(),
+                         action: KeybindingActionDescriptor {
+                             controller_id: self.controller_id.clone(),
+@@ -563,7 +563,7 @@
+             if declared_action_ids.insert(action.id.clone()) {
+                 if let Some(keys) = &action.keys {
+                     if bound_keys.insert(keys.clone()) {
+-                        definition.keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: action.id.clone(), args: None } });
++                        definition.keybindings.push(Keybinding { label: None, keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: action.id.clone(), args: None } });
+                     }
+                 }
+                 definition.actions.push(action);
+@@ -582,7 +582,7 @@
+         }
+         if fit_hosted {
+             if bound_keys.insert(semio_framework::NODE_GRAPH_FIT_KEY.to_string()) {
+-                definition.keybindings.push(Keybinding { keys: semio_framework::NODE_GRAPH_FIT_KEY.to_string(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: fit.id, args: None } });
++                definition.keybindings.push(Keybinding { label: None, keys: semio_framework::NODE_GRAPH_FIT_KEY.to_string(), action: KeybindingActionDescriptor { controller_id: definition.controller_id.clone(), action: fit.id, args: None } });
+             }
+         }
+         Ok(definition)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🪟️window-kinds-and-panels/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🪟️window-kinds-and-panels/🦀️.rs
+@@ -158,14 +158,20 @@
+     }
+ 
+     pub async fn keybinding(mut self, keys: impl Into<String>, action: impl Into<String>) -> Self {
+-        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: None });
++        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: None, label: None });
+         self
+     }
+ 
+     /// 🎛️ Binds a chord to one action with the arguments that pick its variant.
+     pub async fn keybinding_with_args(mut self, keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue) -> Self {
+-        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: Some(args) });
++        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: Some(args), label: None });
+         self
+     }
+ 
++    /// 🏷️ Binds a chord as [`Self::keybinding_with_args`] does and names the binding for the shortcut overview.
++    pub async fn keybinding_labelled(mut self, keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue, label: LocalizedLabel) -> Self {
++        self.keybindings.push(KeybindingSpec { keys: keys.into(), controller_id: self.controller_id.clone(), action: action.into(), args: Some(args), label: Some(label) });
++        self
++    }
++
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🎭️surface/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🎭️surface/🦀️.rs
+@@ -173,6 +173,7 @@
+     panel_tab_framework(tab: PanelTabSpec),
+     keybinding(keys: impl Into<String>, action: impl Into<String>),
+     keybinding_with_args(keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue),
++    keybinding_labelled(keys: impl Into<String>, action: impl Into<String>, args: semio_framework_value::DslValue, label: LocalizedLabel),
+     view_action(id: impl Into<String>, label: impl Into<LocalizedLabel>),
+     shell_action(id: impl Into<String>, label: impl Into<LocalizedLabel>),
+     action_with(action: ActionDefinition),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📐️specs-and-validators/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/📐️specs-and-validators/🦀️.rs
+@@ -189,4 +189,5 @@
+     pub controller_id: String,
+     pub action: String,
+     pub args: Option<semio_framework_value::DslValue>,
++    pub label: Option<LocalizedLabel>,
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎡️wgpu-wheel-and-escape-routing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🎡️wgpu-wheel-and-escape-routing/🦀️.rs
+@@ -93,7 +93,7 @@
+ fn shell_with_escape_binding() -> ShellState {
+     let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+     let mut app = test_app(Vec::new(), Vec::new());
+-    app.keybindings = vec![Keybinding { keys: "escape".into(), action: ActionDescriptor { controller_id: "app.controller".into(), action: "engagementAbort".into(), args: None } }];
++    app.keybindings = vec![Keybinding { label: None, keys: "escape".into(), action: ActionDescriptor { controller_id: "app.controller".into(), action: "engagementAbort".into(), args: None } }];
+     shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 1, app, view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+     shell
+ }
+@@ -167,7 +167,7 @@
+ fn an_unowned_app_chord_falls_through_to_the_framework_edit_verbs() {
+     let mut shell = ShellState::new(Vec::new(), String::new(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+     let mut app = test_app(Vec::new(), Vec::new());
+-    app.keybindings = vec![Keybinding { keys: "mod+z".into(), action: ActionDescriptor { controller_id: "app.controller".into(), action: "undo".into(), args: None } }];
++    app.keybindings = vec![Keybinding { label: None, keys: "mod+z".into(), action: ActionDescriptor { controller_id: "app.controller".into(), action: "undo".into(), args: None } }];
+     shell.docs.session = Some(ActiveSession { plugin_id: "test".into(), instance_id: 1, app, view_state: ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+     let mut input = InputState::<ActionDescriptor>::default();
+     let modifiers = PointerModifiers { meta: true, ..PointerModifiers::default() };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-shell-shortcuts-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-shell-shortcuts-palette/🦀️.rs
+@@ -248,7 +248,7 @@
+     let app = &mut shell.docs.session.as_mut().unwrap().app;
+     app.commands = semio_framework::clipboard_command_definitions();
+     app.keybindings = app.commands.iter().flat_map(|command| command.keybindings.iter().map(|binding| {
+-        semio_framework::manifest::Keybinding {
++        semio_framework::manifest::Keybinding { label: None,
+             keys: binding.chord.clone(),
+             action: ActionDescriptor { controller_id: app.controller_id.clone(), action: command.id.clone(), args: None },
+         }
+@@ -1001,7 +1001,7 @@
+         .as_array()
+         .unwrap()
+         .iter()
+-        .map(|binding| semio_framework::Keybinding {
++        .map(|binding| semio_framework::Keybinding { label: None,
+             keys: binding["keys"].as_str().unwrap().to_string(),
+             action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "test".into(), action: binding["action"]["action"].as_str().unwrap().to_string(), args: dsl(&binding["action"]["args"]) },
+         })
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-chord-example-role-parity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️wgpu-chord-example-role-parity/🦀️.rs
+@@ -92,7 +92,7 @@
+ }
+ 
+ fn binding(keys: &str, action: &str) -> Keybinding {
+-    Keybinding { keys: keys.into(), action: ActionDescriptor { controller_id: "test".into(), action: action.into(), args: None } }
++    Keybinding { label: None, keys: keys.into(), action: ActionDescriptor { controller_id: "test".into(), action: action.into(), args: None } }
+ }
+ 
+ /// ⚖️ LAW: Escape resolves the app's OWN `escape` binding — which is what makes React's `chord-escape`
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🛰️wgpu-dock-close-reopen-journals/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🛰️wgpu-dock-close-reopen-journals/🦀️.rs
+@@ -296,7 +296,7 @@
+ /// dispatch funnel instead — which is the half that was blocked on the dock, not on the keyboard.
+ #[test]
+ fn escape_with_a_docked_owner_dispatches_the_apps_engagement_abort() {
+-    let mut shell = journey_shell(vec![Keybinding { keys: "escape".into(), action: ActionDescriptor { controller_id: "test".into(), action: "engagementAbort".into(), args: None } }]);
++    let mut shell = journey_shell(vec![Keybinding { label: None, keys: "escape".into(), action: ActionDescriptor { controller_id: "test".into(), action: "engagementAbort".into(), args: None } }]);
+     shell.input.overlay_state = OverlayState::Dropdown("example".into());
+     let mut input = InputState::<ActionDescriptor>::default();
+     let outcome = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &mut input));
+@@ -311,7 +311,7 @@
+ /// `engagementAbort` at all three: the keyboard ladder resolved the binding at every one of them.
+ #[test]
+ fn escape_with_an_empty_dock_is_the_hinted_no_op_run_19_measured() {
+-    let mut shell = journey_shell(vec![Keybinding { keys: "escape".into(), action: ActionDescriptor { controller_id: "test".into(), action: "engagementAbort".into(), args: None } }]);
++    let mut shell = journey_shell(vec![Keybinding { label: None, keys: "escape".into(), action: ActionDescriptor { controller_id: "test".into(), action: "engagementAbort".into(), args: None } }]);
+     assert!(shell.dock.dock.close_window(TOP) && shell.dock.dock.close_window(PERSPECTIVE));
+     let mut input = InputState::<ActionDescriptor>::default();
+     let outcome = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_keyboard_async(semio_ui_wgpu_input::KeyAction::Escape, &PointerModifiers::default(), &mut input));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs
+@@ -163,7 +163,7 @@
+     let overrides = HashMap::from([("setActiveTool:toolId=measure".to_string(), "shift+m".to_string()), ("editSelection:operation=group".to_string(), "mod+alt+g".to_string())]);
+     assert_eq!(semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&overrides, "measure", Some("m")), Some("shift+m"));
+     assert_eq!(semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&overrides, "pick", Some("p")), Some("p"));
+-    let binding = |keys: &str, operation: &str| semio_framework::Keybinding { keys: keys.into(), action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "app".into(), action: "editSelection".into(), args: Some(semio_framework::DslValue::object([("operation".to_string(), semio_framework::DslValue::String(operation.into()))])) } };
++    let binding = |keys: &str, operation: &str| semio_framework::Keybinding { label: None, keys: keys.into(), action: semio_ui_declaration::layout::ActionDescriptor { controller_id: "app".into(), action: "editSelection".into(), args: Some(semio_framework::DslValue::object([("operation".to_string(), semio_framework::DslValue::String(operation.into()))])) } };
+     let declared = [binding("mod+g", "group"), binding("mod+shift+g", "ungroup")];
+     let in_force = semio_renderer_wgpu_shell_pointer::keybindings_in_force(&declared, &overrides);
+     assert_eq!(in_force.iter().map(|binding| binding.keys.as_str()).collect::<Vec<_>>(), ["mod+alt+g", "mod+shift+g"]);

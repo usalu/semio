@@ -1,0 +1,8 @@
+[
+  { "name": "inches become metres", "args": { "field": "thicknessM", "held": "0.1", "id": "3", "unit": "thickness", "value": "4" }, "si": { "field": "thicknessM", "id": "3", "value": "0.1016" } },
+  { "name": "an untouched field keeps the held value", "args": { "field": "volumeM3", "held": "48", "id": "1", "unit": "volume", "value": "1695.104" }, "si": { "field": "volumeM3", "id": "1", "value": "48" } },
+  { "name": "fahrenheit becomes celsius", "args": { "field": "maxHeatingSupplyAirTempC", "held": "50", "id": "7", "unit": "temperature", "value": "104" }, "si": { "field": "maxHeatingSupplyAirTempC", "id": "7", "value": "40" } },
+  { "name": "a throttle range is a difference", "args": { "coolingThrottleRangeK": "2", "field": "heatingThrottleRangeK", "heatingThrottleRangeK": "2", "thermostat": "4", "unit": "temperatureDifference", "value": "9" }, "si": { "coolingThrottleRangeK": "2", "field": "heatingThrottleRangeK", "heatingThrottleRangeK": "2", "thermostat": "4", "value": "5" } },
+  { "name": "an empty capacity stays unlimited", "args": { "field": "maxHeatingCapacityW", "held": "15000", "id": "7", "unit": "capacity", "value": "" }, "si": { "field": "maxHeatingCapacityW", "id": "7", "value": "" } },
+  { "name": "an unknown unit is refused by the command", "args": { "field": "thicknessM", "id": "3", "unit": "furlong", "value": "4" }, "si": { "field": "thicknessM", "id": "3" } }
+]

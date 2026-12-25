@@ -1,0 +1,111 @@
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🦀️.rs
+@@ -5,8 +5,8 @@
+ use crate::schema::mutations::replace_content::Grid2dContent;
+ use crate::standards::v1::subsets::any::io::exchange::{export_file, import_file, IMPORT_EXTENSIONS};
+ use crate::{Grid2dMutation, Grid2dSnapshot};
++use semio_framework_diagnostic::notice::{notices_value, Notice};
+ use semio_plugin::{Effect, Emit, Fault};
+-use semio_s_artifact_stdio_semio_drawing::io::refusal::bilingual_line;
+ use std::collections::BTreeMap;
+ 
+ /// 📦️ The file-open request id the shell echoes back on `importMediaFile`.
+@@ -18,15 +18,26 @@
+     Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message)
+ }
+ 
+-/// 📤️ The download of the grid in `format` with the shown assignment, and a message naming what the format dropped.
+-pub fn export<C>(document: &Grid2dSnapshot, shown: &BTreeMap<(u32, u32), String>, format: &str) -> Result<Emit<Grid2dMutation, C>, Fault> {
++/// 📣️ What the file drops: one sentence in the person's language, or for a caller without a person the notices as data, each
++/// with its code and both texts.
++fn loss_message(notices: &[Notice], locale: Option<semio_ui_locale::Locale>) -> String {
++    match locale {
++        Some(locale) => notices.iter().filter_map(|notice| notice.text.in_locale(locale.as_str())).collect::<Vec<_>>().join(" "),
++        None => semio_framework_pack_json::to_json_string(&notices_value(notices)),
++    }
++}
++
++/// 📤️ The download of the grid in `format` with the shown assignment, and a message in the person’s language naming what the format dropped.
++pub fn export<C>(document: &Grid2dSnapshot, shown: &BTreeMap<(u32, u32), String>, format: &str, locale: Option<semio_ui_locale::Locale>) -> Result<Emit<Grid2dMutation, C>, Fault> {
+     let file = export_file(document, shown, format.trim()).map_err(|error| refused("wfc.grid2d.media.export", error))?;
+     let (data, encoding) = match String::from_utf8(file.bytes) {
+         Ok(text) => (text, None),
+         Err(error) => (base64_codec::base64_standard_encode(error.as_bytes()), Some("base64".to_string())),
+     };
+     let mut effects = vec![Effect::DownloadMediaExport { filename: file.name, mime_type: file.mime.to_string(), data, encoding }];
+-    effects.extend(bilingual_line(&file.notices).map(|message| Effect::Notify { message }));
++    if !file.notices.is_empty() {
++        effects.push(Effect::Notify { message: loss_message(&file.notices, locale) });
++    }
+     Ok(Emit { effects, ..Default::default() })
+ }
+ 
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🧪️tests/🔬️unit/🦀️.rs
+@@ -10,11 +10,11 @@
+ fn every_export_format_downloads_one_file() {
+     let document = crate::examples::grid2d::pipes::document();
+     for format in crate::standards::v1::subsets::any::io::exchange::EXPORT_FORMATS {
+-        let emit: Out = export(&document, &BTreeMap::new(), format).unwrap_or_else(|error| panic!("{format}: {error:?}"));
++        let emit: Out = export(&document, &BTreeMap::new(), format, None).unwrap_or_else(|error| panic!("{format}: {error:?}"));
+         assert!(emit.effects.iter().any(|effect| matches!(effect, Effect::DownloadMediaExport { filename, data, .. } if filename.ends_with(format) && !data.is_empty())), "{format}");
+         assert!(emit.artifact_mutations.is_empty());
+     }
+-    assert!(export::<semio_plugin::NoConfigMutation>(&document, &BTreeMap::new(), "exe").is_err());
++    assert!(export::<semio_plugin::NoConfigMutation>(&document, &BTreeMap::new(), "exe", None).is_err());
+ }
+ 
+ #[test]
+@@ -42,3 +42,32 @@
+     }
+     assert!(matches!(<crate::editor::grid2d::Grid2dEditor as ArtifactEditor>::command_from_action("loadMediaRequest", &mut None, &mut None), Ok(Grid2dEditorCommand::LoadMediaRequest)));
+ }
++
++/// 🌐️ What a format drops is told in the person's language alone; a caller without a person gets it as data with both texts.
++#[test]
++fn a_loss_notice_speaks_only_the_persons_language() {
++    use crate::standards::v1::subsets::any::io::exchange::{export_file, EXPORT_FORMATS};
++    let document = crate::examples::grid2d::pipes::document();
++    let mut lossy = 0;
++    for format in EXPORT_FORMATS {
++        let file = export_file(&document, &BTreeMap::new(), format).unwrap_or_else(|error| panic!("{format}: {error}"));
++        if file.notices.is_empty() {
++            continue;
++        }
++        lossy += 1;
++        let notices = |locale: Option<semio_ui_locale::Locale>| {
++            let emit = export::<semio_plugin::NoConfigMutation>(&document, &BTreeMap::new(), format, locale).unwrap_or_else(|error| panic!("{format}: {error:?}"));
++            emit.effects.iter().filter_map(|effect| match effect { Effect::Notify { message } => Some(message.clone()), _ => None }).collect::<Vec<_>>()
++        };
++        for locale in semio_ui_locale::Locale::ALL {
++            assert_eq!(notices(Some(locale)), vec![file.notices.iter().filter_map(|notice| notice.text.in_locale(locale.as_str())).collect::<Vec<_>>().join(" ")], "{format}");
++        }
++        let data: serde_json::Value = serde_json::from_str(&notices(None)[0]).expect("without a person the notice is data");
++        for (at, notice) in file.notices.iter().enumerate() {
++            let entry = &data[at.to_string()];
++            assert_eq!(entry["code"].as_str(), Some(notice.code.0.as_str()), "{format}");
++            assert_eq!((entry["text"]["en"].as_str(), entry["text"]["de"].as_str()), (Some(notice.text.en.as_str()), Some(notice.text.de.as_str())), "{format}");
++        }
++    }
++    assert!(lossy > 0, "some format drops something");
++}
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -748,7 +748,7 @@
+             Grid2dEditorCommand::ExportMedia { format } => {
+                 let commit = preview::paint_commit_from_payload(doc.snapshot, situation.solve_json, situation.run.clone(), situation.revision);
+                 let shown = commit.into_iter().flat_map(|commit| commit.assignments).map(|(x, y, tile)| ((x, y), tile)).collect();
+-                return media::export(doc.snapshot, &shown, format);
++                return media::export(doc.snapshot, &shown, format, view_state.map(|view| view.locale));
+             }
+             Grid2dEditorCommand::LoadMediaRequest => return Ok(media::request()),
+             Grid2dEditorCommand::ImportMediaFile { name, payload } => return media::import(doc.snapshot, name, payload),
+@@ -862,6 +862,8 @@
+         use semio_ui_locale::LocalizedLabel;
+         static NOTICES: std::sync::LazyLock<Vec<(&str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+             let mut notices = vec![
++            ("wfc.grid2d.media.export", LocalizedLabel::native("The grid cannot be exported in this format.", "Das Raster lässt sich in diesem Format nicht exportieren.")),
++            ("wfc.grid2d.media.import", LocalizedLabel::native("The file could not be read as a grid of this document.", "Die Datei konnte nicht als Raster dieses Dokuments gelesen werden.")),
+             ("wfc.grid2d.retained.work-repeated", LocalizedLabel::native("This step already ran. Repeat the action.", "Dieser Schritt lief bereits. Die Aktion wiederholen.")),
+             ("wfc.grid2d.retained.route", LocalizedLabel::native("This step belongs to another action. Repeat the action.", "Dieser Schritt gehört zu einer anderen Aktion. Die Aktion wiederholen.")),
+             ("wfc.grid2d.value.invalid", LocalizedLabel::native("{value} is not a valid value here.", "{value} ist hier kein gültiger Wert.")),

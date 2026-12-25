@@ -1,4 +1,5 @@
 /** ⌨️ Settings chrome panel, Keybindings tab: the keybinding capture step and the keybindings settings tree. */
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { Button, Input, SHELL_KEYBINDINGS, SharedBorderRow, type TreePanelConfig, formatKeybindingShortcut, humanizeControlId, keybindingPlatformUsesMetaV1, resolveControlLabelId, uiDataLabel } from "@semio-tech/ui-react";
 import { shortcutConflictsV1, shortcutOverviewV1, type ShortcutRowV1 } from "../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { APP_YIELDING_SHELL_CONTROL_IDS, effectiveChordsV1 } from "../../🏛️ShellHost/⌨️window-scope/🟦️.ts";
@@ -116,7 +117,7 @@ export function buildSettingsKeybindingsTree(host: SettingsHostApi): TreePanelCo
       ),
     };
   };
-  const search = locale === "de" ? "Tastenkürzel suchen" : "Search shortcuts";
+  const search = localizedLabelTextV1({ en: "Search shortcuts", de: "Tastenkürzel suchen" }, locale);
   return {
     sections: [
       {

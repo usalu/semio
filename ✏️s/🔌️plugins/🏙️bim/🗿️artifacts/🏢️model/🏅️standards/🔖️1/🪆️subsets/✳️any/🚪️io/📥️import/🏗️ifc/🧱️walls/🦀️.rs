@@ -194,28 +194,37 @@ fn opening(i: &mut Import<'_>, host_ifc: u64, opening_ifc: u64) {
 
 /// 🧱️ Reads every wall, then every opening of those walls.
 pub async fn read(i: &mut Import<'_>) {
+    let mut walls: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.walls).into_entries().collect();
+    let mut opened: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.openings).into_entries().collect();
     for entity in ["IFCWALLSTANDARDCASE", "IFCWALL"] {
         for (index, (instance, args)) in i.doc.rows(entity).into_iter().enumerate() {
             pace(index).await;
             wall(i, instance.id, args, entity);
+            walls.extend(std::mem::take(&mut i.model.walls).into_entries());
         }
     }
+    i.model.walls = walls.into_iter().collect();
     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().map(|(host, openings)| (*host, openings.clone())).collect();
     for (index, (host, openings)) in voids.into_iter().enumerate() {
         pace(index).await;
         for opening_ifc in openings {
             opening(i, host, opening_ifc);
+            opened.extend(std::mem::take(&mut i.model.openings).into_entries());
         }
     }
+    i.model.openings = opened.into_iter().collect();
 }
 
 /// 🪟️ Reads openings after their curtain wall hosts have been imported.
 pub async fn read_curtain_openings(i: &mut Import<'_>) {
+    let mut opened: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.openings).into_entries().collect();
     let voids: Vec<(u64, Vec<u64>)> = i.doc.index.voids.iter().filter(|(host, _)| i.ids.get(host).is_some_and(|id| i.model.curtain_walls.contains_key(id))).map(|(host, openings)| (*host, openings.clone())).collect();
     for (index, (host, openings)) in voids.into_iter().enumerate() {
         pace(index).await;
         for opening_ifc in openings {
             opening(i, host, opening_ifc);
+            opened.extend(std::mem::take(&mut i.model.openings).into_entries());
         }
     }
+    i.model.openings = opened.into_iter().collect();
 }

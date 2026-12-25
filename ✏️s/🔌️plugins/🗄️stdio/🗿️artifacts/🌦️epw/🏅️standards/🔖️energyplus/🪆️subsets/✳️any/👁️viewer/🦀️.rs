@@ -122,3 +122,12 @@ pub mod artifact_items {
 pub const STDIO_EPW_DOCUMENT_SCHEMA: &str = "stdio.epw";
 }
 //#endregion 🧩️ArtifactItems
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::EpwViewer>>(super::create_epw_viewer).await;
+    }
+}

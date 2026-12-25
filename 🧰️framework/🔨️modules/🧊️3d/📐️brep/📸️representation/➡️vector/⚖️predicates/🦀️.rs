@@ -46,13 +46,9 @@ impl From<Ordering> for Orient {
     }
 }
 
-/// 🎯️ Decides the sign of `value` (a sum of `terms`) certainly, or returns `None` when
-/// accumulated floating-point roundoff across `terms.len()` operations could plausibly have
-/// flipped the sign — the caller must then escalate to exact arithmetic.
+/// ⚖️ The sign of `value` when it lies farther from zero than `bound`, a proven limit of its roundoff.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn filtered_sign(value: f64, terms: &[f64]) -> Option<Orient> {
-    let magnitude: f64 = terms.iter().map(|t| t.abs()).sum();
-    let bound = (terms.len() as f64 + 1.0) * f64::EPSILON * magnitude;
+fn sign_beyond(value: f64, bound: f64) -> Option<Orient> {
     if value > bound {
         Some(Orient::Positive)
     } else if value < -bound {
@@ -61,6 +57,19 @@ fn filtered_sign(value: f64, terms: &[f64]) -> Option<Orient> {
         None
     }
 }
+
+/// 🎯️ Decides the sign of `value` (a sum of `terms`) certainly, or returns `None` when
+/// accumulated floating-point roundoff across `terms.len()` operations could plausibly have
+/// flipped the sign — the caller must then escalate to exact arithmetic. Only sound when no term
+/// cancels internally: a term holding a difference of products needs a permanent instead.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn filtered_sign(value: f64, terms: &[f64]) -> Option<Orient> {
+    let magnitude: f64 = terms.iter().map(|t| t.abs()).sum();
+    sign_beyond(value, (terms.len() as f64 + 1.0) * f64::EPSILON * magnitude)
+}
+
+/// 📏️ Shewchuk's `iccerrboundA`: the roundoff of the `f64` incircle determinant is at most this times its permanent.
+const IN_CIRCLE_BOUND: f64 = (10.0 + 96.0 * (f64::EPSILON * 0.5)) * (f64::EPSILON * 0.5);
 
 // #endregion 🔖️Filtered
 
@@ -329,7 +338,10 @@ fn orient3d_exact(a: Pnt3, b: Pnt3, c: Pnt3, d: Pnt3) -> Orient {
 
 /// 🎯️ The incircle test: [`Orient::Positive`] when `d` lies strictly inside the circle through
 /// `a, b, c` (assuming `a, b, c` are given counterclockwise), [`Orient::Negative`] outside,
-/// [`Orient::Zero`] on the circle.
+/// [`Orient::Zero`] on the circle. The sign is exact as long as no product of up to four coordinate
+/// differences overflows or underflows `f64`.
+///
+/// @see https://www.cs.cmu.edu/~quake/robust.html
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn in_circle2d(a: Pnt2, b: Pnt2, c: Pnt2, d: Pnt2) -> Orient {
     let adx = a.x - d.x;
@@ -338,14 +350,15 @@ pub fn in_circle2d(a: Pnt2, b: Pnt2, c: Pnt2, d: Pnt2) -> Orient {
     let bdy = b.y - d.y;
     let cdx = c.x - d.x;
     let cdy = c.y - d.y;
-    let ad2 = adx * adx + ady * ady;
-    let bd2 = bdx * bdx + bdy * bdy;
-    let cd2 = cdx * cdx + cdy * cdy;
-    let t1 = adx * (bdy * cd2 - cdy * bd2);
-    let t2 = ady * (bdx * cd2 - cdx * bd2);
-    let t3 = ad2 * (bdx * cdy - cdx * bdy);
-    let det = t1 - t2 + t3;
-    filtered_sign(det, &[t1, t2, t3]).unwrap_or_else(|| in_circle2d_exact(a, b, c, d))
+    let alift = adx * adx + ady * ady;
+    let blift = bdx * bdx + bdy * bdy;
+    let clift = cdx * cdx + cdy * cdy;
+    let (bc, cb) = (bdx * cdy, cdx * bdy);
+    let (ca, ac) = (cdx * ady, adx * cdy);
+    let (ab, ba) = (adx * bdy, bdx * ady);
+    let det = alift * (bc - cb) + blift * (ca - ac) + clift * (ab - ba);
+    let permanent = (bc.abs() + cb.abs()) * alift + (ca.abs() + ac.abs()) * blift + (ab.abs() + ba.abs()) * clift;
+    sign_beyond(det, IN_CIRCLE_BOUND * permanent).unwrap_or_else(|| in_circle2d_exact(a, b, c, d))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

@@ -17,9 +17,9 @@ fn document(mesh: Option<FemMeshSettings>) -> Fem3dSnapshotValue {
             FemElement::Bar { id: "post".into(), start: "c".into(), end: "d".into(), material_id: "steel".into(), section_id: "s".into() },
         ],
         solids: vec![FemSolid { id: "s1".into(), name: "slab".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0]], holes: vec![], base_z: 1.0, height: 0.5, layers: 1, mesh_size: 1.0, material_id: "steel".into(), axis: FemAxis::Z }],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, g: 80e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, g: 80e9, nu: 0.3, rho: 7850.0 , alpha: 0.0}],
         sections: vec![],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "a".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "a".into(), fixed: vec![FemDof::Tz] }, FemSupport { id: "s3".into(), node_id: "ghost".into(), fixed: vec![FemDof::Tx] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "a".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), face: Default::default() }, FemSupport { id: "s2".into(), node_id: "a".into(), fixed: vec![FemDof::Tz], spring: Default::default(), face: Default::default() }, FemSupport { id: "s3".into(), node_id: "ghost".into(), fixed: vec![FemDof::Tx], spring: Default::default(), face: Default::default() }],
         load_cases: vec![
             FemLoadCase { id: "dead".into(), name: "dead".into(), loads: vec![FemLoad::Nodal { id: "l1".into(), node_id: "c".into(), dof: FemDof::Tz, value: -1.0 }, FemLoad::MemberUdl { id: "l2".into(), element_id: "e1".into(), wx: 0.0, wy: 0.0, wz: -1.0 }], self_weight: false },
             FemLoadCase { id: "live".into(), name: "live".into(), loads: vec![FemLoad::Nodal { id: "l1".into(), node_id: "c".into(), dof: FemDof::Tx, value: 1.0 }, FemLoad::Nodal { id: "l3".into(), node_id: "b".into(), dof: FemDof::Tz, value: 1.0 }], self_weight: false },

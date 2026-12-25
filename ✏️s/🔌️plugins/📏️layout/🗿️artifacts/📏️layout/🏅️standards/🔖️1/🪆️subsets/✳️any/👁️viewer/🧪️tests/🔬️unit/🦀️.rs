@@ -142,3 +142,7 @@ fn viewer_font_installation_reports_missing_package_assets() {
 
 #[path = "🖼️drawing.rs"]
 mod drawing;
+
+#[cfg(test)]
+#[path = "../🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

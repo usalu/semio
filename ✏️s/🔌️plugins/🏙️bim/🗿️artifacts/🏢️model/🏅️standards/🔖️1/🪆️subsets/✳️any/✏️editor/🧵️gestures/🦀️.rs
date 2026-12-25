@@ -86,6 +86,7 @@ pub fn build_tool(utility: &str, window_kind: &str) -> Box<dyn Tool> {
         "draw-section" => Box::new(semio_s_artifact_bim_model_coordination::editor::bim::gestures::views::ViewLine::new(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Section)),
         "draw-elevation" => Box::new(semio_s_artifact_bim_model_coordination::editor::bim::gestures::views::ViewLine::new(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind::Elevation)),
         "corner" => Box::<semio_s_artifact_bim_model_move_storey::editor::bim::gestures::corner::Corner>::default(),
+        "fillet" => Box::<semio_s_artifact_bim_model_move_storey::editor::bim::gestures::fillet::Fillet>::default(),
         "match" => Box::<semio_s_artifact_bim_model_move_storey::editor::bim::gestures::matching::Match>::default(),
         "component" => Box::<semio_s_artifact_bim_model_move_storey::editor::bim::gestures::place::Place>::default(),
         "route" => Box::<route::Route>::default(),
@@ -361,6 +362,7 @@ pub struct GestureOwner {
     caches: semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::ToolCaches,
     worked: BTreeMap<String, Option<u32>>,
     overviews: BTreeMap<String, (u32, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig)>,
+    restored: BTreeMap<String, (store::Viewport3dOrbit, bool)>,
     tick: u64,
     ghosts_before: u64,
 }
@@ -395,6 +397,14 @@ impl GestureOwner {
                 fresh
             }
         }
+    }
+
+    /// 🧭️ Whether the kept camera of the 3D window `window` misses the model: judged once, at the first paint where `looks` can tell, and true only while the window still holds that camera, so a camera the author moves is never taken back.
+    pub fn stale_camera(&mut self, window: &str, camera: store::Viewport3dOrbit, looks: Option<bool>) -> bool {
+        if let Some(looks) = looks {
+            self.restored.entry(window.to_string()).or_insert((camera, !looks));
+        }
+        self.restored.get(window).is_some_and(|(kept, stale)| *stale && *kept == camera)
     }
 
     /// 🔢️ The order of the next window-transient publication: greater than every earlier one of this instance and than `seen`, the newest the window already holds.
@@ -480,6 +490,11 @@ pub fn window_worked(instance: Option<&semio_plugin::ArtifactInstanceOperationOw
 /// 🎥️ [`GestureOwner::overview`] of `instance`; `fresh` for an instance whose owner is busy or absent.
 pub fn window_overview(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, revision: u32, held: bool, fresh: semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig) -> semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::config::BimWorldWindowConfig {
     instance.and_then(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.overview(window, revision, held, fresh.clone()))).ok()).unwrap_or(fresh)
+}
+
+/// 🧭️ [`GestureOwner::stale_camera`] of `instance`; no for an instance whose owner is busy or absent.
+pub fn window_stale_camera(instance: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, window: &str, camera: store::Viewport3dOrbit, looks: Option<bool>) -> bool {
+    instance.is_some_and(|owner| owner.with_mut::<GestureOwner, _>(|owner| Ok(owner.stale_camera(window, camera, looks))).unwrap_or_default())
 }
 
 /// 🧊️ The static layer of the plan window `window` for `key`: the one the instance kept when its key still holds, else the one `build` makes from the kept one and the instance keeps. An instance whose owner is busy or absent builds without keeping.

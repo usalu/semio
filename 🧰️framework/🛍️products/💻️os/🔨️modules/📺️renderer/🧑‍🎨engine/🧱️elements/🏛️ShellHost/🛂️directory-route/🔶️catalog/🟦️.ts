@@ -1,5 +1,6 @@
 /** 🔶️ The catalog phase of useDirectoryAndRoute. */
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
+import { encodedArchiveExcessV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { localCatalogActorConfig } from "@semio-tech/framework/backbone/config-lane";
@@ -27,7 +28,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey,
     inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef,
     localDataDir, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef,
-    presenceCursorRef, openDocumentSessionsRef, ensureBackboneWorker
+    presenceCursorRef, openDocumentSessionsRef, ensureBackboneWorker, showTransientNoticeRef
   } = core;
   //#region FrameworkOsShell
   //#region 🗂️LocalCatalog
@@ -53,6 +54,11 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
    * failed PUT never counts as kept. `false` once the deadline passes. */
   const writeLocalDocumentRef = useRef(async (_admission: LocalCatalogAdmissionV1): Promise<boolean> => false);
   writeLocalDocumentRef.current = async (admission: LocalCatalogAdmissionV1): Promise<boolean> => {
+    const excess = encodedArchiveExcessV1(admission.archive);
+    if (excess !== null) {
+      tellDocumentTooLargeV1("kept", excess, admission.document.name || admission.document.documentId, uiLocaleRef, showTransientNoticeRef);
+      return false;
+    }
     const worker = ensureBackboneWorker();
     const clientInstanceId = crypto.randomUUID();
     const { documentId, schema } = admission.document;

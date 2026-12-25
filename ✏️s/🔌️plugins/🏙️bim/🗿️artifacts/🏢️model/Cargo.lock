@@ -9530,6 +9530,7 @@ dependencies = [
  "semio-s-artifact-bim-model-family-tests",
  "semio-s-artifact-bim-model-formula",
  "semio-s-artifact-bim-model-gbxml",
+ "semio-s-artifact-bim-model-gbxml-xml",
  "semio-s-artifact-bim-model-geometry-values",
  "semio-s-artifact-bim-model-gestures",
  "semio-s-artifact-bim-model-gestures-latency-tests",
@@ -10068,6 +10069,7 @@ dependencies = [
  "semio-s-artifact-bim-model-modify",
  "semio-s-artifact-bim-model-move-storey",
  "semio-s-artifact-bim-model-mut-any-107",
+ "semio-s-artifact-bim-model-mut-any-139",
  "semio-s-artifact-bim-model-mut-any-144",
  "semio-s-artifact-bim-model-mut-any-146",
  "semio-s-artifact-bim-model-mut-any-152",
@@ -10109,6 +10111,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-87",
  "semio-s-artifact-bim-model-mut-any-88",
  "semio-s-artifact-bim-model-mut-any-91",
+ "semio-s-artifact-bim-model-mut-any-94",
  "semio-s-artifact-bim-model-plan-linework",
  "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
@@ -10864,6 +10867,7 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-144",
  "semio-s-artifact-bim-model-mut-any-190",
  "semio-s-artifact-bim-model-mut-any-85",
+ "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
  "semio-s-artifact-bim-model-schema",
  "semio-s-artifact-bim-model-sheets",
@@ -11035,6 +11039,7 @@ dependencies = [
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-curtain-walls",
  "semio-s-artifact-bim-model-examples",
+ "semio-s-artifact-bim-model-gbxml-xml",
  "semio-s-artifact-bim-model-inferences",
  "semio-s-artifact-bim-model-schema",
  "semio-s-artifact-bim-model-snapshot",
@@ -11048,6 +11053,19 @@ dependencies = [
  "semio-ui-locale",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-bim-model-gbxml-xml"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-bim-model-curtain-walls",
+ "semio-s-artifact-bim-model-examples",
+ "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -11957,13 +11975,16 @@ dependencies = [
  "semio-s-artifact-bim-model-mut-any-156",
  "semio-s-artifact-bim-model-mut-any-158",
  "semio-s-artifact-bim-model-mut-any-159",
+ "semio-s-artifact-bim-model-mut-any-160",
  "semio-s-artifact-bim-model-mut-any-161",
  "semio-s-artifact-bim-model-mut-any-163",
  "semio-s-artifact-bim-model-mut-any-164",
  "semio-s-artifact-bim-model-mut-any-167",
  "semio-s-artifact-bim-model-mut-any-168",
  "semio-s-artifact-bim-model-mut-any-169",
+ "semio-s-artifact-bim-model-mut-any-170",
  "semio-s-artifact-bim-model-mut-any-171",
+ "semio-s-artifact-bim-model-mut-any-173",
  "semio-s-artifact-bim-model-mut-any-177",
  "semio-s-artifact-bim-model-mut-any-179",
  "semio-s-artifact-bim-model-mut-any-180",
@@ -21928,6 +21949,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-bim-model-plan-drawing"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-geometry",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-s-artifact-bim-model-components",
+ "semio-s-artifact-bim-model-diff",
+ "semio-s-artifact-bim-model-formula",
+ "semio-s-artifact-bim-model-quantities",
+ "semio-s-artifact-bim-model-ramp-runs",
+ "semio-s-artifact-bim-model-schema",
+ "semio-s-artifact-bim-model-snapshot",
+ "semio-s-artifact-bim-model-spaces",
+ "semio-s-artifact-bim-model-storey-levels",
+ "semio-s-artifact-bim-model-wall-layout",
+]
+
+[[package]]
 name = "semio-s-artifact-bim-model-plan-linework"
 version = "0.1.0"
 dependencies = [
@@ -21967,6 +22008,7 @@ dependencies = [
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-examples",
  "semio-s-artifact-bim-model-formula",
+ "semio-s-artifact-bim-model-plan-drawing",
  "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
  "semio-s-artifact-bim-model-schema",
@@ -25219,186 +25261,10 @@ name = "semio-s-artifact-stdio-ifc2x3-catalog"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-01",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-02",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-03",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-04",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-05",
- "semio-s-artifact-stdio-ifc2x3-catalog-entities-06",
- "semio-s-artifact-stdio-ifc2x3-catalog-functions-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-rules-00",
- "semio-s-artifact-stdio-ifc2x3-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc2x3-catalog-types-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
 ]
 
 [[package]]
 name = "semio-s-artifact-stdio-ifc4-catalog"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
- "semio-s-artifact-stdio-ifc4-catalog-entities-00",
- "semio-s-artifact-stdio-ifc4-catalog-entities-01",
- "semio-s-artifact-stdio-ifc4-catalog-entities-02",
- "semio-s-artifact-stdio-ifc4-catalog-entities-03",
- "semio-s-artifact-stdio-ifc4-catalog-entities-04",
- "semio-s-artifact-stdio-ifc4-catalog-entities-05",
- "semio-s-artifact-stdio-ifc4-catalog-entities-06",
- "semio-s-artifact-stdio-ifc4-catalog-entities-07",
- "semio-s-artifact-stdio-ifc4-catalog-entities-08",
- "semio-s-artifact-stdio-ifc4-catalog-functions-00",
- "semio-s-artifact-stdio-ifc4-catalog-rules-00",
- "semio-s-artifact-stdio-ifc4-catalog-types-00",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-01"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-02"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-03"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-04"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-05"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-06"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-07"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-entities-08"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-functions-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-rules-00"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-ifc-declarations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-ifc4-catalog-types-00"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-stdio-ifc-declarations",

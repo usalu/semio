@@ -44,7 +44,7 @@ pub struct ToolRunCtx<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFact
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X> ToolRunCtx<'ctx, A, M, X> {
     /// 🔍️ The shared twin over the same borrows, for the `&self` members.
     pub fn shared(&self) -> ToolRunRef<'_, A, M, X> {
-        ToolRunRef { stores: &*self.stores, child_composition: &*self.child_composition, tool_runs: &*self.tool_runs, extension: PhantomData }
+        ToolRunRef { stores: &*self.stores, child_composition: &*self.child_composition, tool_runs: &*self.tool_runs, provisional_revisions: self.tool_machines.provisional_revisions(), extension: PhantomData }
     }
 
     /// ⬇️ Reborrows the `render` bundle this bundle bridges to.
@@ -63,6 +63,7 @@ pub struct ToolRunRef<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactor
     pub stores: &'v InstanceStores<A>,
     pub child_composition: &'v ChildComposition<M>,
     pub tool_runs: &'v ToolRunLedger<A>,
+    pub provisional_revisions: [u64; 3],
     pub extension: PhantomData<fn() -> X>,
 }
 
@@ -77,6 +78,6 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X> C
 impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X> ToolRunRef<'v, A, M, X> {
     /// 🔌️ The shared bundle of this extension, shared from the extension seam's view.
     pub fn of_extension_ref<'e>(ext: &'e ExtensionRef<'_, A, M, X>) -> ToolRunRef<'e, A, M, X> {
-        ToolRunRef { stores: ext.stores, child_composition: ext.child_composition, tool_runs: ext.tool_runs, extension: PhantomData }
+        ToolRunRef { stores: ext.stores, child_composition: ext.child_composition, tool_runs: ext.tool_runs, provisional_revisions: ext.provisional_revisions, extension: PhantomData }
     }
 }

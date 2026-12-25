@@ -2,7 +2,7 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {sourceCutOptionV1} from "../📸️cut-flag/🟦️.ts";
 
-export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: keyof typeof schema.$defs.PlaygroundProtocol.const.sourceCutScopes; sourceCutDigest?:string; freshLane?: true; serveExisting?: true; drawAuthoredRaster?: true; signedLayoutFixture?: true; nativeApp?: "s.draw.drawing@1/*#editor" | "s.draw.drawing@1/*#viewer" }>;
+export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "react" | "wgpu" | "native"; profile: "prototype" | "release"; publishedEmitter?: string; sourceCut?: true; sourceCutComponent?: keyof typeof schema.$defs.PlaygroundProtocol.const.sourceCutScopes; sourceCutDigest?:string; freshLane?: true; serveExisting?: true; rendererSourceCutDigest?: string; drawAuthoredRaster?: true; signedLayoutFixture?: true; nativeApp?: "s.draw.drawing@1/*#editor" | "s.draw.drawing@1/*#viewer" }>;
 
 /** ⏳️ Independently admitted live browser stages finish before the root books its own reservation. */
 export function playgroundDefersRootCapacityV1(request:PlaygroundServeRequestV1|null):boolean {
@@ -14,15 +14,16 @@ export function playgroundDefersRootCapacityV1(request:PlaygroundServeRequestV1|
 /** 🎮️ Admits only the complete root request for the playground owner. It stays free of the playground owner's modules so a provider closure that names the request reaches no generated output.
  * @see ../🧬️schema/🔣️.json */
 export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundServeRequestV1 | null {
-  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag, drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
+  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, freshLaneFlag, serveExistingFlag, rendererSourceCutFlag, drawAuthoredRasterFlag, nativeAppFlag } = schema.$defs.PlaygroundProtocol.const;
   if (!prefix.every((word, index) => argv[index] === word) || argv.length < operands) return null;
   const [, , variant, renderer, profile] = argv;
-  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: PlaygroundServeRequestV1["sourceCutComponent"], sourceCutDigest:string|undefined, freshLane = false, serveExisting = false, drawAuthoredRaster = false, signedLayoutFixture = false, nativeApp: string | undefined;
+  let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: PlaygroundServeRequestV1["sourceCutComponent"], sourceCutDigest:string|undefined, freshLane = false, serveExisting = false, rendererSourceCutDigest: string | undefined, drawAuthoredRaster = false, signedLayoutFixture = false, nativeApp: string | undefined;
   for (let index = operands; index < argv.length; index++) {
     const flag = argv[index]!;
     if (flag === schema.$defs.SignedLayoutFixtureProtocol.const.fixtureFlag && !signedLayoutFixture) signedLayoutFixture = true;
     else if (flag === freshLaneFlag && !freshLane) freshLane = true;
     else if (flag === serveExistingFlag && !serveExisting) serveExisting = true;
+    else if (flag.startsWith(rendererSourceCutFlag + "=") && rendererSourceCutDigest === undefined) rendererSourceCutDigest = flag.slice(rendererSourceCutFlag.length + 1);
     else if (flag === drawAuthoredRasterFlag && !drawAuthoredRaster) drawAuthoredRaster = true;
     else if (flag === nativeAppFlag && nativeApp === undefined && argv[index + 1] !== undefined) nativeApp = argv[++index];
     else if (flag === publishedEmitterFlag && publishedEmitter === undefined && argv[index + 1] !== undefined) publishedEmitter = argv[++index];
@@ -37,7 +38,7 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
     else return null;
   }
   if (sourceCut && freshLane) return null;
-  const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(signedLayoutFixture ? { signedLayoutFixture: true } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}), ...(drawAuthoredRaster ? { drawAuthoredRaster: true } : {}), ...(nativeApp === undefined ? {} : { nativeApp }) };
+  const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(sourceCutDigest ? { sourceCutDigest } : {}), ...(signedLayoutFixture ? { signedLayoutFixture: true } : {}), ...(freshLane ? { freshLane: true } : {}), ...(serveExisting ? { serveExisting: true } : {}), ...(rendererSourceCutDigest === undefined ? {} : { rendererSourceCutDigest }), ...(drawAuthoredRaster ? { drawAuthoredRaster: true } : {}), ...(nativeApp === undefined ? {} : { nativeApp }) };
   if (validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length) return null;
   return Object.freeze(request as PlaygroundServeRequestV1);
 }

@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {checkoutReplicaIncompleteV1,fleetCheckoutReplicaV1,type CheckoutPollReadV1} from "../🟦️.ts";
 import {checkoutTestGateV1} from "../../🚦️gate/🟦️.ts";
+import {fileSharedVerdictPortV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🗝️shared-verdict/🟦️.ts";
 
 /** 🧭️ Contract: the replica view observes the fleet from the fleet store itself, so no machine is "not Ready (Incomplete fleet observation)" because of the `repo` binary an account happens to have; an observation that cannot finish names the missing part and the source in English and German. */
 const now=1_700_000_000_000,oracle=join(import.meta.dir,"🐍️.py"),roots:string[]=[];
@@ -185,4 +186,15 @@ test("named setup requires the selected origin's own current operation-ready rec
  expect(await replica.roster!(caller.signal)).toEqual(["g1-peer"]);
  caller.abort(Error("cancelled setup observation"));
  await expect(replica.namedSetup!(identity,caller.signal)).rejects.toThrow("cancelled setup observation");
+});
+
+test("a slow store skips the fleet only while there is no census record, and is reported as slow",async()=>{
+ const bare=fleet(origins,"g1-self"),recorded=fleet(origins,"g1-self");
+ for(const {store} of [bare,recorded])fileSharedVerdictPortV1().write(store,{access:"slow",atMs:Date.now()});
+ writeFileSync(join(recorded.root,".cache","f","ready-census.json"),JSON.stringify({version:1,store:recorded.store,takenMs:now-1000,rows:[{origin:"g1-peer",platform:"windows",liveness:"ready",refusal:null}]}));
+ const failure=await fleetCheckoutReplicaV1(bare.root,()=>now)!.peers!("win32-x64").then(()=>"",error=>String(error.message));
+ expect(failure).toContain("the shared fleet store is slow");
+ expect(failure).toContain("der gemeinsame Flottenspeicher ist langsam");
+ expect(failure).not.toContain("consent");
+ expect(await fleetCheckoutReplicaV1(recorded.root,()=>now)!.peers!("win32-x64")).toEqual(["g1-peer"]);
 });

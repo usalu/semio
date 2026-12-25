@@ -3,6 +3,7 @@ const SURFACE_FILE_ACTION: crate::app_contract::FileActionSpec = crate::app_cont
 
 static SURFACE_FILE_ACTION_PUSHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static SURFACE_FILE_ACTION_FINISHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static SURFACE_FILE_ACTION_EXTENT: std::sync::Mutex<Option<crate::app_contract::DocumentExtent>> = std::sync::Mutex::new(None);
 
 /// 🔢️ Reads big-endian words: the finishing steps, the value count and the values, each of which becomes one mutation; what follows is skipped and a value of -1 is refused.
 #[derive(Default)]
@@ -50,6 +51,10 @@ impl crate::app_contract::NaturalFileStream<Vec<SurfaceMutation>> for SurfaceCou
 
     fn take_notice(&mut self) -> Option<crate::app_contract::NaturalFileNotice> {
         self.notice.take()
+    }
+
+    fn measured(&mut self, extent: crate::app_contract::DocumentExtent) {
+        *SURFACE_FILE_ACTION_EXTENT.lock().expect("extent") = Some(extent);
     }
 }
 
@@ -195,7 +200,15 @@ async fn a_file_action_publishes_one_batch_or_nothing_and_the_next_one_succeeds(
             seq += 1;
             let before = app.snapshot().expect("snapshot").count;
             let rows = app.history_snapshot().await.expect("history").upserts.into_iter().filter(|entry| entry.edit_id.is_some()).count();
+            let archive = protocol::encode_document_archive_bytes(&app.document_archive().await.expect("archive")).expect("the archive encodes").len();
+            SURFACE_FILE_ACTION_EXTENT.lock().expect("extent").take();
             let (status, notice) = drive_surface_file_action(&mut app, row, seq, cx).await;
+            if let Some(extent) = SURFACE_FILE_ACTION_EXTENT.lock().expect("extent").take() {
+                assert!(extent.taken() <= archive && archive - extent.taken() <= 8, "{}: {extent:?} against an archive of {archive} bytes", row["id"]);
+                assert!(extent.maximum < semio_framework::kernel::COMMAND_MAXIMUM_BYTES && extent.maximum <= protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES);
+            } else {
+                assert_ne!(row["status"], "accepted", "{}: a recorded file action was measured", row["id"]);
+            }
             assert_eq!(notice.map(|bytes| surface_notice(&bytes)), row.get("notice").cloned(), "{}", row["id"]);
             let expected = if row["status"] == "refused" { Status::Refused } else { Status::Accepted };
             assert_eq!(status, expected, "{}", row["id"]);

@@ -71,20 +71,20 @@ export function resolveUtilities(app: Pick<AppDefinition, "utilities">, windowKi
   return resolved;
 }
 
-/** 🧰️ Resolves a `UtilityDefinition.group` id's display label: the app's own `groupLabels` overlay first, then the shared `ui.ribbon.parent.*` chrome vocabulary for known category ids ({@link ribbonParentLabel}), else the raw id. */
-function resolveUtilityGroupLabel(group: string, appLabelsOverlay: PluginAppLabelsOverlay): string {
-  return resolveAppLabel(appLabelsOverlay, "group", group, ribbonParentLabel(group) ?? group);
+/** 🧰️ Resolves a `UtilityDefinition.group` id's display label: the app's own `groupLabels` overlay first, then the manifest's `groupLabel`, then the shared `ui.ribbon.parent.*` chrome vocabulary for known category ids ({@link ribbonParentLabel}), else the raw id. */
+function resolveUtilityGroupLabel(group: string, declared: string, appLabelsOverlay: PluginAppLabelsOverlay): string {
+  return resolveAppLabel(appLabelsOverlay, "group", group, declared || (ribbonParentLabel(group) ?? group));
 }
 
 /** 🧰️ One `UtilityDefinition` → the lean `DerivedUtilitySpec` consumed by {@link deriveUtilityNodes}, resolving the label (and, for grouped utilities, the group label) through the app's locale/terminology overlay. `UtilityDefinition.label` is a manifest `LocalizedLabel` field. */
-function utilityDefinitionToSpec(utility: UtilityDefinition, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string): DerivedUtilitySpec {
+function utilityDefinitionToSpec(utility: UtilityDefinition, declaredGroupLabel: unknown, appLabelsOverlay: PluginAppLabelsOverlay, terminology: string, locale: string): DerivedUtilitySpec {
   return {
     id: utility.id,
     label: resolveAppLabel(appLabelsOverlay, "utility", utility.id, resolveManifestLabel(utility.label, terminology, locale)),
     iconId: utility.iconId,
     shortcut: (utility.keys ? formatKeybindingShortcut(utility.keys) : "") || undefined,
     group: utility.group ?? undefined,
-    groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, appLabelsOverlay) : undefined,
+    groupLabel: utility.group ? resolveUtilityGroupLabel(utility.group, resolveManifestLabel(declaredGroupLabel, terminology, locale), appLabelsOverlay) : undefined,
     category: utility.category ?? "utilities",
   };
 }
@@ -122,7 +122,7 @@ export function resolveUtilityNodes(
   return tagSetActiveUtilityWindow(
     deriveUtilityNodes(
       app.controllerId,
-      utilities.map((utility) => utilityDefinitionToSpec(utility, appLabelsOverlay, terminology, locale)),
+      utilities.map((utility) => utilityDefinitionToSpec(utility, utilities.find((other) => other.group === utility.group && other.groupLabel !== undefined)?.groupLabel, appLabelsOverlay, terminology, locale)),
       (activeUtilityId === undefined ? windowKind.initialUtilityId : activeUtilityId) ?? undefined,
     ),
     windowId,

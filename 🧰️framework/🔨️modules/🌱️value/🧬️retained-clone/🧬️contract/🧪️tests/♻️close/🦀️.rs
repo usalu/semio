@@ -116,3 +116,15 @@ fn paired_captured_selection_visits_each_controller_once(){
  for _ in 0..256{if cursor.ready(){break}let maximum=source.wallet().remaining_work().min(law["perTurnWork"].as_u64().unwrap());crate::retained_clone::selection_observation::begin();let(d,work)=cursor.quote(&source,Op::Advance,4096,maximum);let visits=crate::retained_clone::selection_observation::finish();assert!(visits>0&&visits<=bound,"paired quote repeated a native controller: {visits}");let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();crate::retained_clone::selection_observation::begin();let(step,heap)=cursor.drive(&mut source,Op::Advance,4096,maximum,grant,work);let visits=crate::retained_clone::selection_observation::finish();assert!(visits>0&&visits<=bound,"native dispatch reselected its captured frontier: {visits}");assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
  assert!(cursor.ready());let maximum=source.wallet().remaining_work().min(4096);let(d,work)=cursor.quote(&source,Op::Take,0,maximum);let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Take,0,maximum,grant,work);finish_depth_harness(&mut source,&mut cursor);assert_eq!(observe(||drop(cursor)).1,(0,0));for _ in 0..128{if source.terminal_is_empty(){break}source.close_once().unwrap();}assert!(source.terminal_is_empty());assert_eq!(observe(||drop(source)).1,(0,0));
 }
+
+fn widest_quote<T:RetainedClone>(owner:T)->usize{
+ use depth_producer::{Harness,Op};let mut source=RetainedCloneSource::from_owner(owner);let mut cursor=Harness::<T>::new(&source);let mut widest=0;
+ for _ in 0..1024{if cursor.ready(){break}let maximum=source.wallet().remaining_work().min(4096);crate::retained_clone::selection_observation::begin();let(d,work)=cursor.quote(&source,Op::Advance,4096,maximum);widest=widest.max(crate::retained_clone::selection_observation::finish());let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Advance,4096,maximum,grant,work);}
+ assert!(cursor.ready());let maximum=source.wallet().remaining_work().min(4096);let(d,work)=cursor.quote(&source,Op::Take,0,maximum);let grant=source.with_bank(|_,bank|bank.loan(1,d.copy_bytes)).unwrap();cursor.drive(&mut source,Op::Take,0,maximum,grant,work);finish_depth_harness(&mut source,&mut cursor);drop(cursor);for _ in 0..1024{if source.terminal_is_empty(){break}source.close_once().unwrap();}assert!(source.terminal_is_empty());widest
+}
+
+#[test]
+fn optional_and_boxed_quotes_grow_linearly_with_nesting(){
+ let shallow=widest_quote(Some(Box::new(Some("x".to_owned()))));let deep=widest_quote(Some(Box::new(Some(Box::new(Some(Box::new(Some("x".to_owned()))))))));
+ assert!(shallow>0&&deep<=shallow*4,"a quote repeated its child: {shallow} selections at depth 3, {deep} at depth 7");
+}

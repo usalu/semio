@@ -1,5 +1,6 @@
 {
   "required": { "en": "A weather source is required before a run", "de": "Vor einem Lauf ist eine Wetterquelle nötig" },
+  "notOpen": { "en": "The weather file is not open: open the linked EPW weather file, then run the simulation again", "de": "Die Wetterdatei ist nicht geöffnet: die verknüpfte EPW-Wetterdatei öffnen und die Simulation erneut ausführen" },
   "outdated": { "en": "Results are outdated", "de": "Ergebnisse sind veraltet" },
   "rerun": { "en": "Run again", "de": "Erneut simulieren" },
   "import": { "en": "Import EPW file…", "de": "EPW-Datei importieren…" },

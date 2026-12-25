@@ -44,6 +44,7 @@ import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { usePresenceFollow } from "../👀️follow/🟦️.tsx";
 import { CrowdDoor, TaskFigures, crowdGate, crowdShown, keysHidden, type OthersChoice } from "../🗳️crowd/🟦️.tsx";
 import { CHALLENGE_LABELS } from "../⛰️challenge/🏷️labels/🟦️.ts";
+import { revealDelta } from "../🧩️task/🧮️reveal/🟦️.ts";
 import { formatCountdown, formatDuration } from "../📏️quantity/🟦️.ts";
 import { usePetQuestion } from "../🐾️pets/🟦️.tsx";
 
@@ -382,10 +383,20 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
     moved.current = false;
   }, [current]);
 
+  const steps = useRef<HTMLElement>(null);
   const view = state.runs[run];
   const listed = view === undefined ? [] : view.sheet.tasks.filter((entry) => taskListed(state.course, view.quiz, entry.id, at));
   const remote = props.readOnly ? listed.findIndex((task) => task.id === followed.task) : undefined;
   const shownCurrent = remote === undefined || remote < 0 ? props.readOnly ? followed.presentation?.taskPage ?? current : current : remote;
+  useEffect(() => {
+    const step = steps.current?.querySelector<HTMLElement>('[aria-current="step"]');
+    let port = step?.parentElement ?? null;
+    while (port !== null && port.scrollWidth <= port.clientWidth) port = port.parentElement;
+    if (step === null || step === undefined || port === null) return;
+    const box = step.getBoundingClientRect();
+    const seen = port.getBoundingClientRect();
+    port.scrollLeft += revealDelta(box.left, box.right, seen.left, seen.right);
+  }, [shownCurrent, view?.sheet]);
   usePetQuestion(run, listed[Math.min(shownCurrent, listed.length - 1)]?.id);
   usePresenceTask(props.readOnly ? undefined : listed[Math.min(shownCurrent, listed.length - 1)]?.id);
   const { thinking } = usePresenceView();
@@ -448,8 +459,8 @@ export function RunScreen(props: { readonly session: CourseSession; readonly sta
             <Progress className="course-run-progress" label={text("course.run.progress", { done, total: tasks.length })} value={done} max={Math.max(1, tasks.length)} valueText={text("course.run.progress", { done, total: tasks.length })} />
             {timed && view.status === "open" ? <ClockWatch tasks={tasks} opened={view.opened} shown={task?.id} now={now} text={text} /> : null}
           </SharedBorderRow>
-          <Scrollable orientation="horizontal" {...CELL} className="course-steps-scroll" viewportClassName="w-max min-w-full">
-            <SharedBorderRow as="nav" framed={false} orientation="horizontal" aria-label={text("course.run.tasks")} className="course-steps">
+          <Scrollable orientation="horizontal" {...CELL} data-course-scroll-fade="" className="course-steps-scroll" viewportClassName="w-max min-w-full">
+            <SharedBorderRow ref={steps} as="nav" framed={false} orientation="horizontal" aria-label={text("course.run.tasks")} className="course-steps">
               {tasks.map((entry, position) => (
                 <AccessGate key={entry.id} course={state.course} page={view.quiz} task={entry.id} at={at} locale={locale} text={text}>
                   <button

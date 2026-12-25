@@ -154,6 +154,18 @@ export function isTextControlIcon(icon: ControlIcon): boolean {
   return typeof icon === "object" && "kind" in icon && icon.kind === "text";
 }
 
+/** 🔠️ A written option whose text ends in an axis pair, like `Ground plane (XY)`, shows the pair alone and keeps the full text as its tooltip and accessible name. */
+export function compactControlText(icon: ControlIcon): { readonly icon: ControlIcon; readonly name?: string } {
+  if (typeof icon !== "object" || icon === null || !("kind" in icon) || icon.kind !== "text") return { icon };
+  const pair = /^.+\(([A-Z]{2,3})\)$/.exec(icon.text);
+  return pair ? { icon: { kind: "text", text: pair[1]! }, name: icon.text } : { icon };
+}
+
+/** 🏷️ The tooltip and accessible name of a shortened option; nothing for an option shown in full, so its own names stay. */
+export function compactControlName(name: string | undefined): { readonly "aria-label"?: string; readonly title?: string } {
+  return name ? { "aria-label": name, title: name } : {};
+}
+
 function engagementControlLabel(control: EngagementControl): string | undefined {
   if (!control.label) return undefined;
   if (control.kind === "ring" || control.kind === "toggleGroup" || control.kind === "select" || !control.unit) return control.label;
@@ -301,7 +313,7 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
         className={cn("pointer-events-auto w-full max-w-full", sessionActive && "bg-active-base", className)}
       >
         {primaryStepStatus ? (
-          <SharedBorderRowCell data-slot="engagement-step-heading" className="text-foreground text-sm font-medium leading-tight">
+          <SharedBorderRowCell data-slot="engagement-step-heading" className={cn("text-sm font-medium leading-tight", sessionActive ? "text-active-foreground" : "text-foreground")}>
             {primaryStepStatus.content}
           </SharedBorderRowCell>
         ) : null}
@@ -310,7 +322,7 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
           <EngagementControlView key={row.id ?? row.label ?? row.kind} control={row} />
         ))}
         {secondaryStatus?.length ? (
-          <SharedBorderRowCell data-slot="engagement-status" role="status" aria-live="polite" aria-atomic="true" className="flex-wrap justify-center gap-single text-xs text-muted-foreground">
+          <SharedBorderRowCell data-slot="engagement-status" role="status" aria-live="polite" aria-atomic="true" className={cn("flex-wrap justify-center gap-single text-xs", sessionActive ? "text-active-foreground" : "text-muted-foreground")}>
             {secondaryStatus.map((item) => (
               <span key={item.id} data-slot="engagement-status-item">
                 {item.content}
@@ -319,7 +331,7 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
           </SharedBorderRowCell>
         ) : null}
         {checkStatus?.length ? (
-          <SharedBorderRowCell data-slot="engagement-check" className="justify-center text-xs text-muted-foreground">
+          <SharedBorderRowCell data-slot="engagement-check" className={cn("justify-center text-xs", sessionActive ? "text-active-foreground" : "text-muted-foreground")}>
             {checkStatus.map((item) => (
               <span key={item.id} data-slot="engagement-status-item">
                 {item.content}
@@ -335,13 +347,14 @@ const Engagement: React.FC<EngagementProps> = ({ sessionActive = false, options,
             role="group"
             aria-label={sessionActive ? stepOptionsAriaLabel || ENGAGEMENT_USER.actionsAria : ENGAGEMENT_USER.actionsAria}
           >
-            <ButtonGroup id={UI_ENGAGEMENT.actions} className="flex-1 justify-center">
+            <ButtonGroup id={UI_ENGAGEMENT.actions} className="h-auto min-h-medium flex-1 flex-wrap justify-center">
               {options!.map((option) => {
                 const written = isTextControlIcon(option.icon);
                 const actionLabel = written ? undefined : normalizeEngagementActionText(option.label ?? "");
+                const compact = compactControlText(option.icon);
                 const optionControlId = isInternalChromeControlId(option.id) ? undefined : option.id;
                 return (
-                  <ButtonGroupItem key={option.id} id={optionControlId} aria-label={actionLabel} aria-pressed={option.pressed} icon={option.icon} text={actionLabel} className={cn(option.pressed && interactiveActiveFillClass)} data-state={option.pressed ? "on" : undefined} onClick={option.onPress} disabled={option.disabled} />
+                  <ButtonGroupItem key={option.id} id={optionControlId} aria-label={compact.name ?? actionLabel} {...compactControlName(compact.name)} aria-pressed={option.pressed} icon={compact.icon} text={actionLabel} className={cn(option.pressed && interactiveActiveFillClass)} data-state={option.pressed ? "on" : undefined} onClick={option.onPress} disabled={option.disabled} />
                 );
               })}
             </ButtonGroup>

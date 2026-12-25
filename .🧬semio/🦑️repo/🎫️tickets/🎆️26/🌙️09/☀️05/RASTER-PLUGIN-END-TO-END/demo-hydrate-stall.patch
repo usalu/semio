@@ -1,0 +1,68 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -5,12 +5,28 @@
+ async fn demo_load_survives_a_grant_that_runs_out_at_any_step() {
+     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json")).unwrap();
+     let files = demo_archive_files().await;
+-    let whole = load_demo(&files, None).await;
++    let whole = load_demo(&files, None, None).await;
+     for items in fixture["items"].as_array().unwrap() {
+         let items = items.as_u64().unwrap() as usize;
+-        assert_eq!(load_demo(&files, Some(items)).await, whole, "{items} retained items per cleanup pass");
++        assert_eq!(load_demo(&files, Some(items), None).await, whole, "{items} retained items per cleanup pass");
+     }
+ }
++
++/// 🌐️ The same load under the per-turn grants a browser host issues to Raster, which are far below the native fixture's:
++/// a load that waits for stock no turn brings stands still here and not above.
++#[semio_framework_async_macros::async_test]
++async fn demo_load_finishes_under_the_hosts_turn_grants() {
++    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
++    let files = demo_archive_files().await;
++    let whole = load_demo(&files, None, None).await;
++    for grant in [policy.maintenance, policy.preparation] {
++        assert_eq!(load_demo(&files, None, Some(grant)).await, whole, "{grant:?}");
++    }
++}
++
++/// ⏳️ The turns a load may take without moving its counts before the law calls it a standstill; the guest's own ceiling of
++/// status polls ends a silent load earlier.
++const STANDSTILL_TURNS: usize = 256;
+ 
+ async fn demo_archive_files() -> semio_os_kernel::os_store::serialization::ArtifactPackFiles {
+     let mut app = context::app().await;
+@@ -24,7 +40,7 @@
+ 
+ /// 🛬️ One whole load and what it shows: the archive's counts and the rendered composite. `items` bounds the retained items
+ /// of each turn's live cleanup pass; the poll that follows is funded, as the host's next plain poll is.
+-async fn load_demo(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, items: Option<usize>) -> (u64, u64, String) {
++async fn load_demo(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles, items: Option<usize>, host: Option<semio_framework_value::RetainedCloneGrant>) -> (u64, u64, String) {
+     use semio_os_kernel::os_spr::channel::DocumentArchiveLoadState;
+     use semio_plugin::artifact_app_laws::{self, fixture_renew_turn, plugin_admit_document_load, plugin_poll_document_load, OriginalFixtureCaller, OriginalFixtureScope};
+     use semio_plugin::plugin_runtime::{plugin_destroy_app, plugin_step_close_cleanup, plugin_step_live_cleanup, PluginRuntime, RuntimeAppCell, LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN};
+@@ -41,7 +57,9 @@
+     let cx = scope.cx();
+     plugin_admit_document_load(&runtime, 1, files, &mut artifact_app_laws::fixture_identity(), cx).await.expect("admit the Demo archive");
+     let (grant, _) = cx.original_turn_ceiling();
++    let _host = host.map(artifact_app_laws::arm_host_turn_grant);
+     let mut finished = None;
++    let (mut counts, mut unmoved) = ((0, 0), 0);
+     for turn in 0..OriginalFixtureCaller::maximum_turns() {
+         fixture_renew_turn(cx, OriginalFixtureCaller::turn_fuel(), grant).expect("renew the cleanup turn");
+         let narrowed = semio_framework_value::RetainedCloneGrant { maximum_items: items.map_or(grant.maximum_items, |items| items), ..cx.retained_grant() };
+@@ -65,7 +83,13 @@
+                 break;
+             }
+             DocumentArchiveLoadState::Running => {}
+-            state => panic!("turn {turn}, {items:?} items: the load ended {state:?}"),
++            state => panic!("turn {turn}, {items:?} items, host {host:?}: the load ended {state:?} at {}/{}: {}", status.completed, status.total, String::from_utf8_lossy(&status.fault)),
++        }
++        unmoved = if (status.completed, status.total) == counts { unmoved + 1 } else { 0 };
++        counts = (status.completed, status.total);
++        if unmoved > STANDSTILL_TURNS {
++            let instance = cell.host_instance().expect("the loading instance");
++            panic!("turn {turn}, {items:?} items, host {host:?}: the load stands at {counts:?}: {}", artifact_app_laws::fixture_document_load_diagnostic(&instance.app, cx));
+         }
+     }
+     let (completed, total) = finished.unwrap_or_else(|| panic!("{items:?} items: the Demo load never finished"));

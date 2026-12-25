@@ -183,8 +183,8 @@ export const SHARD_JSPI_FAULT_CODE = "plugin.runtime.jspi-unavailable";
 /** 🌐️ English first, German second, no default language (this is net-new operator vocabulary and the
  * shell's own chrome dictionary is not this module's to extend). */
 export const SHARD_JSPI_FAULT_TEXT = Object.freeze({
-  en: "This browser cannot run semio plugins: WebAssembly JavaScript Promise Integration (WebAssembly.Suspending / WebAssembly.promising) is unavailable. Chromium-based browsers ship it on by default; Firefox needs javascript.options.wasm_js_promise_integration in about:config, Node.js needs --experimental-wasm-jspi, and headless Chromium needs --enable-features=WebAssemblyJavaScriptPromiseIntegration.",
-  de: "Dieser Browser kann semio-Plugins nicht ausführen: WebAssembly JavaScript Promise Integration (WebAssembly.Suspending / WebAssembly.promising) ist nicht verfügbar. Chromium-basierte Browser liefern sie standardmäßig aus; Firefox benötigt javascript.options.wasm_js_promise_integration in about:config, Node.js --experimental-wasm-jspi und headless Chromium --enable-features=WebAssemblyJavaScriptPromiseIntegration.",
+  en: "This browser cannot run semio plugins: WebAssembly JavaScript Promise Integration (WebAssembly.Suspending / WebAssembly.promising) is unavailable. Use Chrome or Edge 137, Firefox 153, Safari or iOS 27, or newer. Node.js needs --experimental-wasm-jspi.",
+  de: "Dieser Browser kann semio-Plugins nicht ausführen: WebAssembly JavaScript Promise Integration (WebAssembly.Suspending / WebAssembly.promising) ist nicht verfügbar. Bitte Chrome oder Edge 137, Firefox 153, Safari oder iOS 27 oder neuer verwenden. Node.js benötigt --experimental-wasm-jspi.",
 });
 
 export type ShardJspiScope = { readonly WebAssembly?: { readonly Suspending?: unknown; readonly promising?: unknown } };

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Placemark id="kml-point"><name>KML point</name><description>Ümlaut &amp; ampersand</description><Point><coordinates>8.0380,46.6255,1100</coordinates></Point></Placemark>
+  <Placemark id="kml-line"><name>KML line</name><LineString><coordinates>8.0300,46.6260 8.0350,46.6290 8.0420,46.6295</coordinates></LineString></Placemark>
+  <Placemark id="kml-area"><name>KML area</name><Polygon><outerBoundaryIs><LinearRing><coordinates>8.052,46.612 8.062,46.612 8.062,46.620 8.052,46.620 8.052,46.612</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Document></kml>

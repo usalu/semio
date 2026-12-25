@@ -5,7 +5,7 @@ set -u
 ticket="$(cd "$(dirname "$0")" && pwd)"
 cd "$ticket/../../../../../../.." || exit 1
 variant="$1"; log="$2"; generation=1
-export SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=prototype SEMIO_REPO_SELF_REINSTALL=off SEMIO_OFFLOAD=never SEMIO_SOURCE_SNAPSHOT_OWNER=$$
+export SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=prototype SEMIO_REPO_SELF_REINSTALL=off SEMIO_OFFLOAD=never SEMIO_HOST_CAPACITY_PRIORITY=interactive SEMIO_SOURCE_SNAPSHOT_OWNER=$$
 runs="$ticket/🗑️generated/start-build.pids"; mkdir -p "$runs"; : > "$runs/$$"; trap 'rm -f "$runs/$$"' EXIT
 another_run_alive() {
   local file pid
@@ -50,11 +50,24 @@ for attempt in $(seq 1 12); do
   described="$ticket/🗑️generated/described-${kept##*/}"
   if [ -n "${SEMIO_OWNED_SOURCE_SNAPSHOT:-}" ] && [ ! -e "$described" ]; then
     echo "DESCRIBE $(date +%T) on $kept" >> "$log"
-    repo ./📜️script.ts components describe flow-extension-bim flow-extension-brep flow-extension-draw flow-extension-list procedural --profile prototype --snapshot-root "$kept" > "$log.describe.$attempt" 2>&1
+    repo capacity run --memory=2048 --cpu=3 -- repo ./📜️script.ts components describe flow-extension-bim flow-extension-brep flow-extension-draw flow-extension-list procedural --profile prototype --snapshot-root "$kept" > "$log.describe.$attempt" 2>&1
     status=$?
     echo "DESCRIBE exit $status $(date +%T)" >> "$log"
     if [ $status = 0 ]; then : > "$described"
-    elif [ $status = 75 ] || grep -qE "NOT RUN \(capacity|Capacity execution failed|host warden cancelled|exit status: 75|preparation-custody-changed" "$log.describe.$attempt"; then sleep 30; continue
+    elif [ $status = 75 ] || grep -qE "NOT RUN \(capacity|Capacity execution failed|host warden cancelled|exit status: 75|cannot be granted and no fleet placement|preparation-custody-changed|TOML Parse error|CargoLockRefused|failed to load manifest" "$log.describe.$attempt"; then sleep 30; continue
+    else exit $status; fi
+  fi
+  built="$ticket/🗑️generated/built-${kept##*/}"
+  if [ -n "${SEMIO_OWNED_SOURCE_SNAPSHOT:-}" ] && [ ! -e "$built" ]; then
+    echo "COMPONENTS $(date +%T) on $kept" >> "$log"
+    spare="$(repo capacity status --language=en 2>/dev/null | sed -nE 's/.*floor [0-9]+ MB, (-?[0-9]+) MB spare.*/\1/p' | head -1)"
+    grant=2048; [ "${spare:-0}" -ge 3500 ] && grant=3328
+    echo "GRANT $grant MB, spare ${spare:-unknown} MB" >> "$log"
+    repo capacity run --memory=$grant --cpu=3 -- repo ./📜️script.ts components describe procedural flow playbook playbook-module-procedural flow-extension-bim flow-extension-brep flow-extension-dictionary flow-extension-draw flow-extension-list flow-extension-logic flow-extension-math flow-extension-primitive flow-extension-text --profile prototype --snapshot-root "$kept" > "$log.components.$attempt" 2>&1
+    status=$?
+    echo "COMPONENTS exit $status $(date +%T)" >> "$log"
+    if [ $status = 0 ]; then : > "$built"
+    elif [ $status = 75 ] || grep -qE "NOT RUN \\(capacity|Capacity execution failed|host warden cancelled|exit status: 75|cannot be granted and no fleet placement|preparation-custody-changed|TOML Parse error|CargoLockRefused|failed to load manifest" "$log.components.$attempt"; then sleep 30; continue
     else exit $status; fi
   fi
   echo "START $(date +%T) attempt $attempt" >> "$log"
@@ -69,8 +82,8 @@ for attempt in $(seq 1 12); do
   done
   wait $build; status=$?
   echo "EXIT $status $(date +%T) attempt $attempt" >> "$log"
-  grep -qE "NOT RUN \(capacity|host warden cancelled|exit status: 75|preparation-custody-changed|unresolved-module|Cannot find module|has no manifest|--locked was passed|Run the lock operation once|failed to load manifest" "$log.run.$attempt" || exit $status
-  if [ $status != 75 ] && ! grep -qE "NOT RUN \(capacity|host warden cancelled|exit status: 75|preparation-custody-changed" "$log.run.$attempt"; then another_run_alive || rm -f "$ticket/🗑️generated/snapshot-taken"; generation=$((generation + 1)); fi
+  grep -qE "NOT RUN \(capacity|host warden cancelled|exit status: 75|cannot be granted and no fleet placement|preparation-custody-changed|unresolved-module|Cannot find module|has no manifest|--locked was passed|Run the lock operation once|failed to load manifest" "$log.run.$attempt" || exit $status
+  if [ $status != 75 ] && ! grep -qE "NOT RUN \(capacity|host warden cancelled|exit status: 75|cannot be granted and no fleet placement|preparation-custody-changed|TOML Parse error|CargoLockRefused|failed to load manifest" "$log.run.$attempt"; then another_run_alive || rm -f "$ticket/🗑️generated/snapshot-taken"; generation=$((generation + 1)); fi
   sleep 30
 done
 exit 1

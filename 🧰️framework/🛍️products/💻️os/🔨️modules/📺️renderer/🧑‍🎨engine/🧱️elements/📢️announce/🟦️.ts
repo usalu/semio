@@ -1,4 +1,6 @@
 /** 📢️ One polite, visually hidden live region for shell events that leave no visible message: undo, redo and tool changes. */
+
+import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 let region: HTMLElement | null = null;
 
 /** 🗣️ Speaks `text`; an identical repeat is spoken again. */
@@ -18,6 +20,5 @@ export function announceV1(text: string): void {
 /** ⏪️ The spoken confirmation of a history verb, `null` for every other action. */
 export function historyAnnouncementV1(action: string, locale: string): string | null {
   if (action !== "undo" && action !== "redo") return null;
-  const german = locale.toLowerCase().startsWith("de");
-  return action === "undo" ? (german ? "Rückgängig" : "Undo") : german ? "Wiederholen" : "Redo";
+  return localizedLabelTextV1(action === "undo" ? { en: "Undo", de: "Rückgängig" } : { en: "Redo", de: "Wiederholen" }, locale);
 }

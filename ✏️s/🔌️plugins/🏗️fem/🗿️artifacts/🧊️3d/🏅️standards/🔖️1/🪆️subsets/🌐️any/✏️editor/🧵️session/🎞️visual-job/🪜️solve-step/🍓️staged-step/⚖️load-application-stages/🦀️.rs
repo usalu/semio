@@ -71,6 +71,7 @@ impl Fem3dNumericalChild {
                 self.load_solid_cursor = 0;
                 Fem3dNumericalStage::ResolveAreaLoad
             }
+            FemLoad::Face { .. } | FemLoad::Point { .. } | FemLoad::Thermal { .. } | FemLoad::MemberThermal { .. } | FemLoad::Prescribed { .. } => return Err((b"fem3d.numerical-load-unsupported".to_vec()).into()),
         };
         Ok(self.stage == Fem3dNumericalStage::Complete)
     }

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** 📄️ Full archive handoff traces preserve the predecessor until its successor is ready. */
 import { expect,it } from "vitest";
 import { applyPatch } from "fast-json-patch";

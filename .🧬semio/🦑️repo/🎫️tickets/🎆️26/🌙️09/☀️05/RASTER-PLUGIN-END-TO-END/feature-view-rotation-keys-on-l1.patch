@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -29,7 +29,7 @@
+     ("paintGradient", ["Gradient", "Verlauf"], "combine", "shift+g"),
+     ("retouchClone", ["Clone Stamp", "Kopierstempel"], "copy", "s"),
+     ("retouchHeal", ["Healing Brush", "Reparaturpinsel"], "wand-sparkles", "j"),
+-    ("retouchSmudge", ["Smudge", "Verwischen"], "hand", "r"),
++    ("retouchSmudge", ["Smudge", "Verwischen"], "hand", "shift+r"),
+     ("retouchDodge", ["Dodge", "Abwedeln"], "sun", "k"),
+     ("retouchBurn", ["Burn", "Nachbelichten"], "moon", "shift+k"),
+     ("sampleColor", ["Sample Color", "Farbe aufnehmen"], "pipette", "i"),

@@ -17,6 +17,7 @@ from mutate_remodeling_1_vocabulary import (
     U64_MAX,
     CONTENT_ENVELOPE,
     MESH_FIELDS,
+    IDENTITY_PLACEMENT,
     _find,
     ordered_index,
 )
@@ -340,6 +341,42 @@ def _apply_replace_result(doc, p, slot, arg):
     return after
 
 
+def _with_frame_priors(doc, priors):
+    """🧭️ Places the frame priors, which a document without any does not state."""
+    after = copy.deepcopy(doc)
+    after.pop("framePriors", None)
+    if priors:
+        after["framePriors"] = copy.deepcopy(priors)
+    return after
+
+
+def apply_set_frame_prior(doc, p):
+    priors = [prior for prior in doc.get("framePriors", []) if prior["assetId"] != p["prior"]["assetId"]]
+    priors.insert(ordered_index(priors, p["prior"]["assetId"], lambda prior: prior["assetId"]), p["prior"])
+    return _with_frame_priors(doc, priors)
+
+
+def apply_discard_frame_prior(doc, p):
+    return _with_frame_priors(doc, [prior for prior in doc.get("framePriors", []) if prior["assetId"] != p["assetId"]])
+
+
+def apply_update_placement(doc, p):
+    after = copy.deepcopy(doc)
+    after.pop("placement", None)
+    if p["placement"] != IDENTITY_PLACEMENT:
+        after["placement"] = copy.deepcopy(p["placement"])
+    return after
+
+
+def apply_update_region(doc, p):
+    """🔲️ The region is stored in reconstruction coordinates, so no placement ever rewrites it."""
+    after = copy.deepcopy(doc)
+    after.pop("region", None)
+    if p["region"] is not None:
+        after["region"] = copy.deepcopy(p["region"])
+    return after
+
+
 APPLIERS = {
     "create-stream": apply_create_stream,
     "delete-stream": apply_delete_stream,
@@ -363,6 +400,10 @@ APPLIERS = {
     "append-content": apply_append_content,
     "remove-content": apply_remove_content,
     "commit-reconstruction": apply_commit_reconstruction,
+    "set-frame-prior": apply_set_frame_prior,
+    "discard-frame-prior": apply_discard_frame_prior,
+    "update-placement": apply_update_placement,
+    "update-region": apply_update_region,
 }
 for _kind, _key in PARAMS_KEY.items():
     APPLIERS[_kind] = (lambda key: lambda doc, p: _apply_update_params(doc, p, key))(_key)

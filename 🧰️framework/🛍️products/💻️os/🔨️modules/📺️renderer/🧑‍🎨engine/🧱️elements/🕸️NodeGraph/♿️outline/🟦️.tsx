@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
  */
 
+import { resolveNodeGraphMarks } from "../🏷️marks/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { type AppCatalogueTranslation, type NodeGraphScene } from "@semio-tech/framework";
 import { catalogueText } from "../🧩️extension-texts/🟦️.ts";
@@ -24,6 +25,7 @@ export type GraphOutlineNode = {
   readonly state: GraphNodeState;
   readonly message: string | null;
   readonly selected: boolean;
+  readonly mark?: string;
   readonly ports: readonly GraphOutlinePort[];
 };
 export type GraphOutline = { readonly nodes: readonly GraphOutlineNode[]; readonly wires: readonly string[] };
@@ -90,6 +92,8 @@ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): 
   const widgets = new Map((Array.isArray(snapshot.widgets) ? (snapshot.widgets as Widget[]) : []).map((widget) => [String(widget.id), widget]));
   const evaluated = parseObject(scene.evalJson);
   const rows = (evaluated.version !== undefined && "channels" in evaluated ? (evaluated.channels ?? {}) : evaluated) as Record<string, { out?: Record<string, unknown> } | undefined>;
+  const marks = resolveNodeGraphMarks(scene.marks);
+  const marked = (target: string, name: string): string => (marks.get(target)?.label ? `${name} (${marks.get(target)!.label})` : name);
   const halted = (parseObject(scene.capabilitiesJson).evaluation as { halted?: unknown } | undefined)?.halted === true;
   const statuses = parseObject(scene.statusJson) as Record<string, { status?: string; message?: string; ports?: readonly string[] }>;
   const records = scene.nodes ?? [];
@@ -114,7 +118,7 @@ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): 
     const target = end(edge.targetNodeId, edge.targetPortId);
     appended(sources, `${edge.targetNodeId}@${edge.targetPortId}`, source);
     appended(targets, `${edge.sourceNodeId}@${edge.sourcePortId}`, target);
-    return `${source} → ${target}`;
+    return marked(edge.id, `${source} → ${target}`);
   });
   const nodes = records.map((node): GraphOutlineNode => {
     const widget = widgets.get(node.id);
@@ -133,9 +137,10 @@ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): 
       state,
       message: state === "error" ? (status?.message ?? null) : state === "blocked" ? (status?.ports ?? []).join(", ") : null,
       selected: selected.has(node.id),
+      ...(marks.get(node.id)?.label ? { mark: marks.get(node.id)!.label } : {}),
       ports: [
-        ...node.inputs.map((port): GraphOutlinePort => ({ name: portName(node.id, port), direction: "in", peers: sources.get(`${node.id}@${portHandleId(port)}`) ?? [] })),
-        ...node.outputs.map((port): GraphOutlinePort => ({ name: portName(node.id, port), direction: "out", peers: targets.get(`${node.id}@${portHandleId(port)}`) ?? [] }))
+        ...node.inputs.map((port): GraphOutlinePort => ({ name: marked(`${node.id}@${portHandleId(port)}`, portName(node.id, port)), direction: "in", peers: sources.get(`${node.id}@${portHandleId(port)}`) ?? [] })),
+        ...node.outputs.map((port): GraphOutlinePort => ({ name: marked(`${node.id}@${portHandleId(port)}`, portName(node.id, port)), direction: "out", peers: targets.get(`${node.id}@${portHandleId(port)}`) ?? [] }))
       ]
     };
   });
@@ -281,7 +286,7 @@ const OutlineNodeRow = React.memo(function OutlineNodeRow(props: OutlineNodeRowP
   return (
     <li data-graph-outline-node={node.id} aria-posinset={position} aria-setsize={size}>
       <button type="button" tabIndex={-1} aria-pressed={node.selected} onClick={() => latest.current.onFocusNode(node.id)}>
-        {[node.name, (node.operator && !node.name.startsWith(node.operator) ? node.operator : null) ?? labels.kinds[node.kind] ?? labels.kinds.node, node.value === null ? null : `${labels.value} ${node.value}`, ...node.results.map((result) => `${labels.result} ${resultText(result, labels)}`), labels.states[node.state], node.message].filter(Boolean).join(", ")}
+        {[node.name, (node.operator && !node.name.startsWith(node.operator) ? node.operator : null) ?? labels.kinds[node.kind] ?? labels.kinds.node, node.value === null ? null : `${labels.value} ${node.value}`, ...node.results.map((result) => `${labels.result} ${resultText(result, labels)}`), labels.states[node.state], node.message, node.mark].filter(Boolean).join(", ")}
       </button>
       {actions
         ? nodeButtons(node, actions).map((button, at) => (

@@ -2226,8 +2226,8 @@
             "id": "prompt-height",
             "role": "prompt",
             "text": {
-              "native": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"},
-              "reuse": {"en": "Drag or type the wall height", "de": "Wandhöhe ziehen oder eingeben"}
+              "native": {"en": "Click or type the wall height", "de": "Wandhöhe anklicken oder eingeben"},
+              "reuse": {"en": "Click or type the wall height", "de": "Wandhöhe anklicken oder eingeben"}
             },
             "position": {
               "kind": "if",
@@ -2276,12 +2276,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the v divisions, then press Enter",
-                "de": "Teilung in v eingeben, dann Enter drücken"
+                "en": "Type the v divisions, then click or press Enter",
+                "de": "Teilung in v eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Type the v divisions, then press Enter",
-                "de": "Teilung in v eingeben, dann Enter drücken"
+                "en": "Type the v divisions, then click or press Enter",
+                "de": "Teilung in v eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {
@@ -2298,12 +2298,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Type the u divisions, then press Enter",
-                "de": "Teilung in u eingeben, dann Enter drücken"
+                "en": "Type the u divisions, then click or press Enter",
+                "de": "Teilung in u eingeben, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Type the u divisions, then press Enter",
-                "de": "Teilung in u eingeben, dann Enter drücken"
+                "en": "Type the u divisions, then click or press Enter",
+                "de": "Teilung in u eingeben, dann klicken oder Enter drücken"
               }
             },
             "position": {

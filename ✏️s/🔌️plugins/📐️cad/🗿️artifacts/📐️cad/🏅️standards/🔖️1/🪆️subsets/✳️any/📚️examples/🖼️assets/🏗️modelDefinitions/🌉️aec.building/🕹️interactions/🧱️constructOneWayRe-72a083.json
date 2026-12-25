@@ -3,8 +3,8 @@
   "id": "structure.structure.constructOneWayReinforcedConcreteSlab",
   "version": "1.0.0",
   "label": {
-    "native": {"en": "Construct One Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte konstruieren"},
-    "reuse": {"en": "Construct One Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte konstruieren"}
+    "native": {"en": "Construct One-Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte konstruieren"},
+    "reuse": {"en": "Construct One-Way Reinforced Concrete Slab", "de": "Einachsig gespannte Stahlbetonplatte konstruieren"}
   },
   "key": "o",
   "interaction": {

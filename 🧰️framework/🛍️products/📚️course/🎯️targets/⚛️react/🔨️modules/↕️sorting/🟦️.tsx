@@ -4,8 +4,8 @@
  * Keys shown: every place shows its key — the presented values as an ascending ladder — so the learner assigns each
  * item the place of its value; the key is read with its place ("Place 3: 2.5 kW"), never as the value of the item
  * standing there. Every item has move-up and move-down buttons (they stay focusable at the ends and
- * announce why nothing moved, and where the item now stands and its key when it moved) and a grip to drag it onto
- * another item's place. Focus stays on the button that moved an item. The presented order only counts as an answer
+ * announce why nothing moved, and where the item now stands and its key when it moved). A pointer drags an item onto
+ * another item's place — the edge of that row on which it will land is marked — or taps it and then that row. Focus stays on the button that moved an item. The presented order only counts as an answer
  * once the learner moves an item or keeps the order explicitly; keeping it says so and moves focus to the list,
  * because its button leaves with the question it answered. On an easy run an item whose key lies far off its value
  * shows a hint beside its label, which also describes its move buttons: a question about what its key claims against
@@ -33,7 +33,7 @@ import type { CompareHint, Hint, SheetSortingTask, Slug, SortingAnswer } from "@
 import { ItemMockup } from "../🖥️mockup/🟦️.tsx";
 import { localized } from "../🌐️i18n/🟦️.ts";
 import { Aside, BodyButton, CELL, CardIcon, GROUP, IconLabel, LiveRegion, Rows, useAnnouncement } from "../🪟️chrome/🟦️.tsx";
-import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, compareText, describedBy, elementId, exampleGuess, hintName, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
+import { DragGrip, GuessField, Zone, HintNote, ICON_BUTTON_CLASS, LockedNote, compareText, describedBy, elementId, exampleGuess, hintName, TouchHint, useCarry, useFocusAfterRender, useHintAnnouncement, type TaskViewProps } from "../🧩️task/🟦️.tsx";
 import { PRESENCE_ANCHORS } from "../👥️presence/👁️view/🟦️.ts";
 import { formatQuantity } from "../📏️quantity/🟦️.ts";
 import { useGradualCount } from "../🧱️gradual-items/🟦️.ts";
@@ -137,11 +137,21 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
     focusAfterRender(listId);
   };
 
+  const carry = useCarry({
+    locked: locked || keys === undefined,
+    accepts: (_item, zone) => zone.startsWith(ITEM_ZONE),
+    place: (id, zone) => move(order.indexOf(id), order.indexOf(zone.slice(ITEM_ZONE.length))),
+    name: label,
+    announce,
+    text,
+  });
+
   return (
     <>
       <Aside>
         <p className="course-notice-line">{text("course.sorting.hint", { quantity })}</p>
         <p className="course-notice-line">{keys === undefined ? text("course.sorting.guessHint", { example: exampleGuess(task.quantity) }) : text("course.sorting.keysHint")}</p>
+        {keys === undefined || locked ? null : <TouchHint text={text} />}
         {keys === undefined ? <p className="course-notice-line tabular-nums">{text("course.sorting.guessCount", { done: guessed, total: task.items.length })}</p> : null}
       </Aside>
       {keys !== undefined && answer === undefined && !locked ? (
@@ -150,7 +160,7 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
           <BodyButton icon="check" onClick={keep}>{text("course.sorting.keep")}</BodyButton>
         </div>
       ) : null}
-      <Zone data-flush="" aria-label={text("course.sorting.list", { quantity })}>
+      <Zone data-flush="" aria-label={text("course.sorting.list", { quantity })} {...carry.surface()}>
       <p {...CELL} className="course-sort-edge" aria-hidden="true">
         ▲ {text("course.sorting.smallest")}
       </p>
@@ -168,10 +178,10 @@ export function SortingTaskView(props: TaskViewProps<SheetSortingTask, SortingAn
               className="course-sort"
               data-course-item={id}
               data-presence-anchor={PRESENCE_ANCHORS.item(id)}
-              data-course-drag={keys === undefined ? undefined : ""}
+              {...(keys === undefined ? undefined : carry.item(id))}
               data-course-drop={keys === undefined ? undefined : `${ITEM_ZONE}${id}`}
             >
-              {keys === undefined ? null : <DragGrip title={text("course.sorting.drag", { item: label(id) })} locked={locked} onDrop={(zone) => zone.startsWith(ITEM_ZONE) && move(index, order.indexOf(zone.slice(ITEM_ZONE.length)))} />}
+              {keys === undefined ? null : <DragGrip title={text("course.sorting.drag", { item: label(id) })} locked={locked} />}
               <span {...CELL} className="course-sort-place" aria-hidden={keys === undefined ? "true" : undefined}>
                 <span aria-hidden="true">{index + 1}</span>
                 {keys === undefined ? null : <span className="sr-only">{text("course.sorting.place", { position: index + 1, value: keyText(index) })}</span>}

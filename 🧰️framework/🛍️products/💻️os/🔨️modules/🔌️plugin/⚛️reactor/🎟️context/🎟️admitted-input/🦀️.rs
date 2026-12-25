@@ -95,6 +95,37 @@ pub fn take_poll(slot: &RefCell<Option<Vec<u8>>>, shape: &Cell<Option<TurnShape>
     }
 }
 
+/// 🔁️ Recognizes the compact succession wire in the owned JSON value form and returns the pack form both paths consume.
+pub fn succession_wire(wire: &[u8]) -> Option<Vec<u8>> {
+    if wire.len() > 1024 || !wire.starts_with(b"{\"operation\":\"succeed\"") {
+        return None;
+    }
+    let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(std::str::from_utf8(wire).ok()?, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    match ActorInputWire::from_value(&value) {
+        Ok(succession @ ActorInputWire::Succeed { .. }) => Some(succession.encode()),
+        _ => None,
+    }
+}
+
+/// 🎟️ Moves a recognized succession into the slot `take_succession` reads; it borrows nothing of the host wire afterwards.
+pub fn stash_succession(slot: &RefCell<Option<Vec<u8>>>, succession: &[u8], cancelled: bool, held: bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<super::OriginalActorFixedKind, semio_framework_job::OriginalTurnFailure> {
+    let answer = |ready, input_returned, refusal| Ok(super::OriginalActorFixedKind::InputAdmission { ready, input_returned, refusal });
+    if cancelled {
+        return answer(false, true, None);
+    }
+    if held {
+        return answer(false, true, Some(ValueRefusalKind::OwnershipLimit));
+    }
+    let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: succession.len(), retained_capacity_bytes: succession.len(), ..Default::default() };
+    if cx.should_yield() || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) {
+        return answer(false, false, None);
+    }
+    cx.consume_retained(progress)?;
+    cx.consume_fuel(1);
+    *slot.try_borrow_mut().map_err(|_| busy())? = Some(succession.to_vec());
+    answer(true, true, None)
+}
+
 /// 🔁️ Consumes an admitted succession for the context admission; an empty slot is an ordinary admission and any other wire stays in its slot for its own export.
 pub fn take_succession(slot: &RefCell<Option<Vec<u8>>>) -> Result<Option<OriginalActorSuccession>, ValueError> {
     let mut held = slot.try_borrow_mut().map_err(|_| busy())?;

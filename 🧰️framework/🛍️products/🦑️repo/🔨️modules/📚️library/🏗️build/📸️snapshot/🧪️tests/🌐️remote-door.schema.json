@@ -39,7 +39,7 @@
               "missing",
               "denied",
               "stalled",
-              "waiting-for-consent"
+              "slow"
             ]
           },
           "refuse": {

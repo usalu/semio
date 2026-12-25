@@ -1,0 +1,70 @@
+/** 🧪️ The browser document states against their language-neutral table; SQLite ranks the same table independently. */
+import { Database } from "bun:sqlite";
+import { describe, expect, test } from "bun:test";
+import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
+import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, watchFirstDocumentEditV1, browserOnlyShellV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
+import cases from "./🧫️states.json";
+
+const statusOf = (status: (typeof cases.cases)[number]["status"]): ArtifactSyncStatus | null =>
+  status && ({ persisted: status.persisted, pendingMutations: status.pendingMutations, ...("code" in status ? { writeFailure: { code: status.code } } : {}) } as unknown as ArtifactSyncStatus);
+
+describe("browser document state", () => {
+  test("every case", () => {
+    for (const row of cases.cases) {
+      const state = browserDocumentStateV1({ available: row.available, attached: row.attached, status: statusOf(row.status), writer: row.writer, unopened: row.unopened });
+      expect([row, state, browserBackupIsLiveV1(state)]).toEqual([row, row.state as typeof state, row.live]);
+    }
+  });
+
+  test("SQLite ranks the same states", () => {
+    const database = new Database(":memory:");
+    for (const row of cases.cases) {
+      const ranked = database
+        .query(`with i(status, persisted, pending, code, writer, unopened, attached, available) as (values (?, ?, ?, ?, ?, ?, ?, ?))
+          select case when not available then 'unavailable' when not attached then 'fresh' when code = 'folder-unreadable' then 'unreadable' when unopened then 'unopened' when code = 'quota-exceeded' then 'full' when code = 'open-elsewhere' then 'elsewhere'
+            when code = 'external-divergence' then 'diverged' when code is not null then 'failed' when not status then 'starting' when writer = 0 then 'follower' when persisted and pending = 0 then 'saved' else 'saving' end as state from i`)
+        .get(row.status !== null, row.status?.persisted ?? null, row.status?.pendingMutations ?? null, row.status && "code" in row.status ? row.status.code! : null, row.writer, row.unopened, row.attached, row.available) as { state: string };
+      expect(ranked.state).toBe(row.state);
+    }
+  });
+
+  test("leaving asks only when something would be lost", () => {
+    const database = new Database(":memory:");
+    for (const row of cases.cases) {
+      const state = row.state as BrowserDocumentStateV1;
+      expect([row, browserWouldLoseV1(state, false), browserWouldLoseV1(state, true)]).toEqual([row, row.loses[0]!, row.loses[1]!]);
+      for (const edited of [false, true]) {
+        const ranked = database.query(`select case when ?1 in ('saved', 'follower') then 0 when ?1 in ('saving', 'full', 'failed', 'elsewhere', 'diverged') then 1 else ?2 end as lost`).get(state, edited) as { lost: number };
+        expect(ranked.lost === 1).toBe(row.loses[edited ? 1 : 0]!);
+      }
+    }
+  });
+
+  test("only a shell without hub, host and data folder keeps documents in the browser", () => {
+    for (const row of cases.shells) expect([row, browserOnlyShellV1({ hostMode: row.hostMode, hubConfigured: row.hubConfigured, dataDir: row.dataDir ?? undefined, storage: row.storage })]).toEqual([row, row.browserOnly]);
+  });
+
+  test("saving starts with the first edit", () => {
+    for (const row of cases.edits) {
+      const input = new EventTarget();
+      let count = 0, edited = 0, notify = () => {};
+      const stop = watchFirstDocumentEditV1({ input, editCount: () => count, subscribe: (listener) => ((notify = listener), () => {}), edited: () => edited++ });
+      for (const step of row.steps) {
+        if (step === "touch") input.dispatchEvent(new Event("pointerdown"));
+        else {
+          if (step === "change") count++;
+          notify();
+        }
+      }
+      stop();
+      expect([row.name, edited]).toEqual([row.name, row.edited]);
+    }
+  });
+
+  test("every text exists in English and German", () => {
+    for (const copy of [...Object.values(BROWSER_DOCUMENT_STATE_TEXT_V1), ...Object.values(BROWSER_DOCUMENT_LABELS_V1)]) {
+      expect(copy.en.length).toBeGreaterThan(0);
+      expect(copy.de.length).toBeGreaterThan(0);
+    }
+  });
+});

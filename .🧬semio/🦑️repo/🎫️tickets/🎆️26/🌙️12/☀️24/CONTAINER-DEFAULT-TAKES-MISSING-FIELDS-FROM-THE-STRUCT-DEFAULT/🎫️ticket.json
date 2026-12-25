@@ -1,0 +1,19 @@
+{
+  "title": "Container default takes missing fields from the struct Default",
+  "emoji": "🌱",
+  "status": "open",
+  "description": "Fix #[value(default)] on structs in the FromValue derive so that a missing field takes the value from the struct's own Default implementation, as serde's container default does, in the plain, controlled and native receiving paths. Failing test first with serde as oracle, check the 61+ affected types and the TypeScript twins.",
+  "goal": "RUNNING-FRAMEWORK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-24 02:35:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "142d9e7a8589a8c9ed08dea826652b18ef88ac7a",
+      "prompt": "Fix #[value(default)] on structs in the FromValue derive so that a missing field takes the value from the struct's own Default implementation, as serde's container default does, in the plain, controlled and native receiving paths. Failing test first with serde as oracle, check the 61+ affected types and the TypeScript twins.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

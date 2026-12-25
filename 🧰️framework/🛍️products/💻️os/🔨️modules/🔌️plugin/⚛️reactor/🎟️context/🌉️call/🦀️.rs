@@ -49,11 +49,27 @@ impl OriginalActorGuestEntry{
  /// 🔁️ A quiescent actor exchanges its exhausted funds; a job source or output, pending input or retained cause refuses without spending.
  pub fn succeed_step(&mut self,budget:semio_framework_actor::OriginalJobBudget,clock:fn()->Option<u64>,succession:semio_framework_actor::OriginalActorSuccession)->OriginalActorCall<OriginalActorAdmission,AdmissionFailure>{
   let input=budget.input;let refused=|error:ValueError|OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(error.into())};
-  if let Err(error)=Self::plugin_budget(budget){return refused(error)}
-  if budget.cancelled{return refused(ValueError::literal(ValueRefusalKind::Canceled,"actor succession cancelled"))}
-  if self.has_close_failure()||self.fault.is_some()||self.retirement.is_some()||self.value_fault.is_some()||self.value_retirement.is_some()||self.cleanup_fault.is_some()||self.cleanup_fault_retirement.is_some(){return refused(refusal("actor succession refused while its original failure is retained"))}
-  if self.pending_input.is_some()||self.jobs.has_source()||self.jobs.has_output()||self.jobs.output_identity().is_some(){return refused(ValueError::literal(ValueRefusalKind::OwnershipLimit,"actor succession requires a quiescent actor"))}
+  if let Err(error)=self.succession_free(budget){return refused(error)}
   self.context.succeed_step(input,budget.step_budget(),clock,succession)
+ }
+ fn succession_free(&self,budget:semio_framework_actor::OriginalJobBudget)->Result<(),ValueError>{
+  Self::plugin_budget(budget)?;
+  if budget.cancelled{return Err(ValueError::literal(ValueRefusalKind::Canceled,"actor succession cancelled"))}
+  if self.has_close_failure()||self.fault.is_some()||self.retirement.is_some()||self.value_fault.is_some()||self.value_retirement.is_some()||self.cleanup_fault.is_some()||self.cleanup_fault_retirement.is_some(){return Err(refusal("actor succession refused while its original failure is retained"))}
+  if self.pending_input.is_some()||self.jobs.has_source()||self.jobs.has_output()||self.jobs.output_identity().is_some(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"actor succession requires a quiescent actor"))}
+  Ok(())
+ }
+ /// 🧾️ The owned ABI's succession turn: paid from the predecessor's funds, its Admission header says `ready` only when the
+ /// successor is admissible, and the successor is adopted once that header has been exposed.
+ pub fn succeed_owned_step(&mut self,budget:semio_framework_actor::OriginalJobBudget,clock:fn()->Option<u64>,succession:semio_framework_actor::OriginalActorSuccession,quiescent:bool)->Result<Option<u64>,ValueError>{
+  Self::plugin_budget(budget)?;
+  if !self.context.is_ready(){return Err(refusal("actor succession requires its admitted context"))}
+  let admissible=if quiescent{self.succession_free(budget).and_then(|()|self.context.succession_admissible(budget.input,clock,succession))}else{Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"actor succession requires a quiescent actor"))};
+  let refusal=admissible.err().map(|error|error.kind);let mut answered=false;
+  if self.dispatch_context_succession_header_step(budget.input,budget.step_budget(),clock,refusal,&mut answered)?.is_none(){return Ok(None)}
+  let word=self.expose_source_header()?;
+  if answered&&refusal.is_none(){self.context.adopt_succession(succession)?}
+  Ok(Some(word))
  }
  /// 🪪️ The kernel operation whose stock funds this actor now.
  pub fn tenure(&self)->Option<u64>{self.context.tenure()}

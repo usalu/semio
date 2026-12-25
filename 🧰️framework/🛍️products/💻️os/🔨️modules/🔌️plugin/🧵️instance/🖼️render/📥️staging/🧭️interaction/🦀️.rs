@@ -223,6 +223,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —
+    /// only for domains that carry a selection or a hover, and of an app-published topology only those named nodes, so an edit with nothing named never walks the document —
     /// deliberately DIFFERENT from `resolve_domain_topology`'s closure/range use: a `Flat` domain is
     /// OMITTED from the map entirely (not inserted as an empty topology), because `validate_state`
     /// treats a missing domain entry as "no membership information, keep every id" while an EMPTY
@@ -246,9 +247,21 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             let selected_ids = state.selection.get(&def.id).map(|selection| selection.ids.clone()).unwrap_or_default();
             let hovered_ids = state.hover.get(&def.id).map(|hover| hover.ids.clone()).unwrap_or_default();
+            if selected_ids.is_empty() && hovered_ids.is_empty() {
+                continue;
+            }
             let checkable = origin == InteractionRevalidateOrigin::DocumentChange && !selected_ids.is_empty();
-            let topology = self.resolve_domain_topology(def, selected_ids.into_iter().chain(hovered_ids)).await?;
-            if topology.ordered.is_empty() && !checkable {
+            let (published, topology) = if def.hierarchy == protocol::HierarchyProvider::Topology {
+                let named: std::collections::BTreeSet<&str> = selected_ids.iter().chain(&hovered_ids).map(String::as_str).collect();
+                match self.app_interaction_topology().await?.domains.get(&def.id) {
+                    Some(full) => (!full.ordered.is_empty(), protocol::DomainTopology { ordered: full.ordered.iter().filter(|node| named.contains(node.id.as_str())).cloned().collect() }),
+                    None => (false, protocol::DomainTopology::default()),
+                }
+            } else {
+                let resolved = self.resolve_domain_topology(def, selected_ids.into_iter().chain(hovered_ids)).await?;
+                (!resolved.ordered.is_empty(), resolved)
+            };
+            if !published && !checkable {
                 continue;
             }
             domains.insert(def.id.clone(), topology);

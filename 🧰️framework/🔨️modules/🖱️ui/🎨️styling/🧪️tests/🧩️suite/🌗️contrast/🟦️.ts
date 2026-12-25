@@ -85,7 +85,7 @@ describe("chrome text-on-surface contrast pairs", () => {
 
   it("never compares a text paint with another text paint, and holds every other ink to the non-text floor", () => {
     for (const pair of THEME_CHROME_CONTRAST_PAIRS) {
-      expect(pair.text === "foreground" || pair.text.endsWith("Foreground")).toBe(pair.minimum === undefined);
+      expect(pair.text === "foreground" || pair.text.endsWith("Foreground") || (pair.text === "borderElement" && pair.inkShare !== undefined)).toBe(pair.minimum === undefined);
       expect(pair.surface.endsWith("Foreground") || pair.surface === "foreground" || pair.surface.startsWith("border")).toBe(false);
     }
   });

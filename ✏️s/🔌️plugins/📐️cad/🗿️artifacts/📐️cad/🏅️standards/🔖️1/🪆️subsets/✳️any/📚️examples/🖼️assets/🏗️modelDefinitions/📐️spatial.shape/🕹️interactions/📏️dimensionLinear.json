@@ -4,11 +4,11 @@
   "version": "1.0.0",
   "label": {
     "native": {
-      "en": "Linear dimension",
+      "en": "Linear Dimension",
       "de": "Lineare Bemaßung"
     },
     "reuse": {
-      "en": "Linear dimension",
+      "en": "Linear Dimension",
       "de": "Lineare Bemaßung"
     }
   },

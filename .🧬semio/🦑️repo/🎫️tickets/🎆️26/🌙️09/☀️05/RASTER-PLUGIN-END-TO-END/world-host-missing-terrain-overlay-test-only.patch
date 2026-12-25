@@ -1,0 +1,36 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs	2026-12-24 15:41:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs	2026-12-24 15:41:15
+@@ -59,7 +59,6 @@
+     state.session.pick_bounds = ctx.pick_clip.unwrap_or(bounds);
+     sync_world3d_state(state, scene, bounds);
+     let _ = step_world3d_camera_fit(state);
+-    apply_terrain_load_request(state);
+     apply_terrain_style_if_changed(&mut state.session, &mut state.scene, &mut state.terrain, gpu);
+     if let Some(elevation) = state.terrain.take_camera_origin_elevation(state.camera.scene_camera_digest, state.camera.camera_user_moved) {
+         if elevation > state.camera.orbit.target.z {
+@@ -93,8 +92,6 @@
+     let shadow = environment_scene_shadow(&state.scene.environment, light_dir, shadow_profile);
+     let mut line_vertices = Vec::new();
+     let mut terrain_draws = sync_terrain(&mut state.session, &mut state.authority, &mut state.scene, &mut state.terrain, &mut state.assets, gpu, &camera, inner, &mut line_vertices);
+-    append_terrain_measure_lines(state, &mut line_vertices);
+-    append_terrain_brush_outline(&state.session, &state.camera, &state.terrain, [ctx.input.pointer_x, ctx.input.pointer_y], &mut line_vertices);
+     for draw in &mut terrain_draws {
+         draw.shadow_role = world3d_shadow_role(World3dShadowGeometry::Terrain, shadow.enabled);
+     }
+@@ -450,7 +447,6 @@
+         paint_world3d_tool_refusal(ctx, inner, &refusal);
+         ctx.draw.pop_scissor();
+     }
+-    paint_world3d_terrain_stroke_preview(ctx, state, &view_proj.to_cols_array(), inner);
+     ctx.draw.push_scissor(inner);
+     paint_world3d_contour_labels(ctx, &state.terrain, &camera, &view_proj.to_cols_array(), inner, state.session.modelling_locale);
+     ctx.draw.pop_scissor();
+@@ -478,7 +474,6 @@
+         draw_text(ctx, label, inner.x + 6.0, y + size + 3.0, size, theme.text_muted);
+         ctx.draw.pop_scissor();
+     }
+-    paint_world3d_terrain_overlay(ctx, state, inner);
+     for (index, status) in state.overlay.prepared_status.iter().flatten().enumerate() {
+         if let Some(text) = status.text() {
+             let y = inner.y + 20.0 + index as f32 * (theme.font_size_small + 6.0);

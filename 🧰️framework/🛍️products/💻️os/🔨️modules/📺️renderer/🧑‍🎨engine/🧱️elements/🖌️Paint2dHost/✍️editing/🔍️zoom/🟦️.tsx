@@ -29,6 +29,8 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
   const [marquee, setMarquee] = useState<ZoomRect | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
+  if (!locale) return null;
+  const text = labels[locale];
   const area = () => container.current?.getBoundingClientRect();
   const pointOf = (event: PointerEvent<HTMLDivElement>): ZoomPoint => {
     const bounds = area();
@@ -75,14 +77,14 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     if (!bounds) return;
     const next = releaseZoom(finished.drag, camera.current, bounds, pointOf(event));
     onCameraChange(next, true);
-    setAnnouncement(`${labels[locale ?? "en"].name} ${Math.round(next.zoom * 100)} %`);
+    setAnnouncement(`${text.name} ${Math.round(next.zoom * 100)} %`);
   };
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const bounds = area();
     if (event.ctrlKey || event.metaKey || !bounds) return;
     const handled = () => { event.preventDefault(); event.stopPropagation(); };
     if (event.key === "Escape" && gesture.current) { handled(); reset(); return; }
-    const result = zoomKey(keyRect.current, camera.current, bounds, event.key, { shift: event.shiftKey, alt: event.altKey }, locale ?? "en");
+    const result = zoomKey(keyRect.current, camera.current, bounds, event.key, { shift: event.shiftKey, alt: event.altKey }, locale);
     if (result.kind === "ignored") {
       const step = event.altKey ? null : keyboardCameraStep(camera.current, event.key);
       if (step) { handled(); onCameraChange(step, true); }
@@ -96,8 +98,6 @@ export function ZoomOverlay({ camera, container, onCameraChange, onWheel }: {
     if (result.kind === "camera") onCameraChange(result.camera, true);
   };
 
-  if (!locale) return null;
-  const text = labels[locale];
   return <>
     {marquee && <div aria-hidden="true" data-paint2d-zoom-area="" className="pointer-events-none absolute z-30 border border-dashed border-accent" style={{ left: marquee[0], top: marquee[1], width: marquee[2], height: marquee[3] }} />}
     <div tabIndex={0} role="application" aria-label={text.name} aria-description={text.keys} data-paint2d-zoom="" {...sharedBorderlessBoxProps} className="absolute inset-0 z-30 touch-none outline-none cursor-zoom-in"

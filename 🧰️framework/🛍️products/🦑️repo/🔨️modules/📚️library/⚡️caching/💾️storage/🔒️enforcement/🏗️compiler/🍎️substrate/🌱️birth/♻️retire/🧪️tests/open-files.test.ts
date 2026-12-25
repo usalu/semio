@@ -11,6 +11,6 @@ test.skipIf(process.platform==="win32")("the open-file census asks a mounted ima
 
 test.skipIf(process.platform==="win32")("the real census names a process holding a file below the directory",()=>{
  const directory=mkdtempSync(join(tmpdir(),"semio-open-files-")),descriptor=openSync(join(directory,"held"),"w");
- try{expect(realHolderPortsV1.openFiles(directory).map(row=>row.pid)).toContain(process.pid);}
+ try{expect(realHolderPortsV1.open(directory)).toContain(process.pid);}
  finally{closeSync(descriptor);rmSync(directory,{recursive:true,force:true});}
 },60000);

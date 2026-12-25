@@ -131,7 +131,7 @@ impl protocol::ColdMutation<BitmapInputWindowConfig> for BitmapInputWindowConfig
             Self::SetZoom { zoom } => BitmapInputWindowConfigDiff { zoom: (base.zoom != *zoom).then(|| zoom.clone()), ..Default::default() },
         };
         if protocol::DiffAlgebra::<BitmapInputWindowConfig>::is_empty(&diff) {
-            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The window configuration already holds that value.");
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::WINDOW_HELD.with(&[]).to_string());
         }
         protocol::MutationOutcome::new(diff)
     }

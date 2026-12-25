@@ -7,16 +7,16 @@ import {basename,join,resolve} from "node:path";
  * @see ../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts */
 const [stageArgument,crateArgument]=process.argv.slice(2);
 if(!stageArgument||!crateArgument)throw new Error("usage: <stage> <crate-folder>[,<crate-folder>…]");
-const root=process.cwd(),stage=resolve(stageArgument),manifest=JSON.parse(readFileSync(join(stage,"stage.json"),"utf8")) as {bases:Record<string,string|null>;deletes:string[]},platform="darwin-arm64",excluded=new Set(["g1-m01","g1-m20"]),memoryMegabytes=Number(process.env.STAGE_CARGO_MEGABYTES??3584),patienceMilliseconds=30*60_000;
+const root=process.cwd(),stage=resolve(stageArgument),manifest=JSON.parse(readFileSync(join(stage,"stage.json"),"utf8")) as {bases:Record<string,string|null>;deletes:string[]},platform="darwin-arm64",excluded=new Set(["g1-m01"]),memoryMegabytes=Number(process.env.STAGE_CARGO_MEGABYTES??3584),patienceMilliseconds=Number(process.env.STAGE_CARGO_PATIENCE_MINUTES??30)*60_000;
 const offload=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload");
-const {runRemoteOperationV1}=await import(join(offload,"🛰️remote-operation/🔌️client/🟦️.ts")),{remoteRunArgumentsV1}=await import(join(offload,"🛰️remote-operation/⌨️command/🟦️.ts")),{fleetCheckoutReplicaV1}=await import(join(offload,"🔬️checkout-test/🧭️replica/🟦️.ts"));
+const {runRemoteOperationV1}=await import(join(process.env.STAGE_CARGO_CLIENT_ROOT??root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts")),{remoteRunArgumentsV1}=await import(join(offload,"🛰️remote-operation/⌨️command/🟦️.ts")),{fleetCheckoutReplicaV1}=await import(join(offload,"🔬️checkout-test/🧭️replica/🟦️.ts"));
 const entries:{path:string;op:"write"|"delete";base?:string;after?:string}[]=[],bytes=new Map<string,Uint8Array>();
 for(const [path,base] of Object.entries(manifest.bases)){
  if(manifest.deletes.includes(path)){entries.push({path,op:"delete",...base?{base}:{}});continue;}
  const content=readFileSync(join(stage,"tree",path)),after=createHash("sha256").update(content).digest("hex");
  bytes.set(after,content);entries.push({path,op:"write",...base?{base}:{},after});
 }
-const out=join(homedir(),".local/share/semio/stage-cargo-remote",basename(stage));mkdirSync(out,{recursive:true});
+const out=join(homedir(),".local/share/semio/stage-cargo-remote",basename(stage)+(process.env.STAGE_CARGO_CLIENT_ROOT?"-staged-client":""));mkdirSync(out,{recursive:true});
 const stop=new AbortController();for(const name of ["SIGINT","SIGTERM","SIGHUP"] as const)process.once(name,()=>stop.abort());
 const busy=new Set<string>();
 /** 🧠️ Free memory in MB of every worker as the fleet status reports it now; a worker it does not name counts as 0. */

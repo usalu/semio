@@ -94,6 +94,16 @@ fn walls_keep_axis_type_location_height_and_phase() {
 }
 
 #[test]
+fn a_file_without_a_curtain_wall_keeps_every_window_door_and_row() {
+    let model = importable();
+    assert!(model.curtain_walls.is_empty() && !model.openings.is_empty());
+    let (back, notes) = imported(&model);
+    assert!(notes.is_empty(), "{notes:?}");
+    let counts = |model: &ModelSnapshot| [model.walls.len(), model.openings.len(), model.slabs.len(), model.columns.len(), model.beams.len(), model.spaces.len(), model.components.len(), model.component_overrides.len(), model.mep_elements.len(), model.properties.len(), model.classifications.len()];
+    assert_eq!(counts(&back), counts(&model));
+}
+
+#[test]
 fn openings_keep_host_kind_offset_size_overrides_and_flips() {
     let model = importable();
     let (back, _) = imported(&model);

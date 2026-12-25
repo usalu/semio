@@ -780,7 +780,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       event.preventDefault();event.stopPropagation();
       const at=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)};
       retouchSource.current=setRetouchSource(active.id,[at.x+0.5,at.y+0.5]);
-      setCursor(at);setHint("");setAnnouncement(`${text?.sourceSet??""}. ${cursorAnnouncement(locale==="de"?"de":"en",at,keyboardExtent)}`);schedulePaint(true);return true;
+      setCursor(at);setHint("");setAnnouncement(`${text?.sourceSet??""}. ${cursorAnnouncement(locale??"",at,keyboardExtent)}`);schedulePaint(true);return true;
     }
     if(tool==="gradient"){
       const step=gradientKey(gradient.current,event.key,event.shiftKey,cursor,keyboardExtent);
@@ -791,7 +791,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
       const handle=step.draft&&(step.outcome==="start"?step.draft.start:step.draft.end);
       if(handle){
         setCursor({x:handle[0],y:handle[1]});
-        setAnnouncement(`${step.outcome==="start"?text?.gradientStart:text?.gradientEnd}. ${cursorAnnouncement(locale==="de"?"de":"en",{x:handle[0],y:handle[1]},keyboardExtent)}`);
+        setAnnouncement(`${step.outcome==="start"?text?.gradientStart:text?.gradientEnd}. ${cursorAnnouncement(locale??"",{x:handle[0],y:handle[1]},keyboardExtent)}`);
       }
       if(step.outcome==="degenerate")setHint(text?.gradientDegenerate??"");
       const args=step.commit&&gradientArgs(active.id,step.commit,paintTools);
@@ -808,13 +808,13 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
     if(moved){
       event.preventDefault();event.stopPropagation();
       setAnchor(event.shiftKey?(anchor??origin):null);setCursor(moved);
-      setAnnouncement(cursorAnnouncement(locale==="de"?"de":"en",moved,keyboardExtent));return true;
+      setAnnouncement(cursorAnnouncement(locale??"",moved,keyboardExtent));return true;
     }
     if(event.key!=="Enter"&&!(event.code==="Space"&&isStrokeTool(tool))) return false;
     event.preventDefault();event.stopPropagation();
     if(event.repeat||!ready) return true;
     const at=cursor??origin;
-    if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale==="de"?"de":"en",at,keyboardExtent));}
+    if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale??"",at,keyboardExtent));}
     if(isStrokeTool(tool)) {
       if(refused(at)) return true;
       const layerId=active.id,stroke=tool,path=keyboardStrokePath(stroke,at,anchor);

@@ -1,0 +1,1128 @@
+{
+ "scenes": [
+  {
+   "name": "textured-statue",
+   "seed": 11,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 32,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 32,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "white-mug",
+   "seed": 12,
+   "object": "mug",
+   "materials": [
+    "ceramic",
+    "printed label",
+    "patterned cloth"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.26,
+     0
+    ],
+    "radius": 1.15,
+    "radiusSwing": 0.05,
+    "height": 0.85,
+    "heightSwing": 0.2,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 30,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 30,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "brick-block",
+   "seed": 13,
+   "object": "building",
+   "materials": [
+    "brick",
+    "windows",
+    "speckle"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 3.1,
+    "radiusSwing": 0.2,
+    "height": 1.55,
+    "heightSwing": 0.3,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 36,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 36,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "marker-cube",
+   "seed": 14,
+   "object": "markerCube",
+   "materials": [
+    "marker faces"
+   ],
+   "light": {
+    "direction": [
+     0,
+     1,
+     0
+    ],
+    "ambient": 1.0,
+    "diffuse": 0.0
+   },
+   "path": {
+    "kind": "markerCube",
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "radius": 3.2
+   },
+   "photos": 30,
+   "size": [
+    128,
+    128
+   ],
+   "focalRatio": 0.85,
+   "effects": {
+    "noise": 0
+   },
+   "bounds": {
+    "minAccepted": 30,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "exposure-drift",
+   "seed": 11,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     1.0,
+     0.55,
+     0.15
+    ],
+    "ambient": 0.35,
+    "diffuse": 0.8,
+    "shadows": true
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 30,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.5,
+    "exposureStops": 1.0,
+    "whiteBalance": 0.12,
+    "vignetting": 0.35
+   },
+   "bounds": {
+    "minAccepted": 30,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "blur-jpeg-lens",
+   "seed": 15,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 30,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 3.0,
+    "motionBlurShare": 0.2,
+    "motionBlurPixels": 14,
+    "jpegQuality": 70
+   },
+   "bounds": {
+    "minAccepted": 30,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   },
+   "distortion": {
+    "k1": -0.12,
+    "k2": 0.02
+   }
+  },
+  {
+   "name": "phone-walk",
+   "seed": 16,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "phoneWalk",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "height": 1.05,
+    "sweep": 260,
+    "frames": 90
+   },
+   "photos": 90,
+   "size": [
+    1920,
+    1080
+   ],
+   "focalRatio": 0.85,
+   "effects": {
+    "noise": 2.0
+   },
+   "bounds": {
+    "minAccepted": 50,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "wall-relief",
+   "seed": 17,
+   "object": "wallRelief",
+   "materials": [
+    "stone facade"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "sideways",
+    "target": [
+     0,
+     0.8,
+     0
+    ],
+    "from": -2.2,
+    "to": 2.2,
+    "distance": 2.4,
+    "height": 0.95,
+    "heightSwing": 0.15,
+    "roll": 2
+   },
+   "photos": 24,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 24,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "facade-inward",
+   "seed": 19,
+   "object": "wallRelief",
+   "materials": [
+    "stone facade"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "sideways",
+    "target": [
+     0,
+     0.8,
+     0
+    ],
+    "from": -2.2,
+    "to": 2.2,
+    "distance": 2.4,
+    "height": 0.95,
+    "heightSwing": 0.15,
+    "roll": 2,
+    "follow": 0.35
+   },
+   "photos": 24,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.7,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 24,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "two-passes",
+   "seed": 18,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "twoPasses",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.3,
+    "low": 0.45,
+    "high": 1.8,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 40,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 40,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "large-12mp",
+   "seed": 11,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 16,
+   "size": [
+    4000,
+    3000
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "minAccepted": 16,
+    "cameraShare": 0.95,
+    "rotationMaxDeg": 0.5,
+    "surfaceP90Share": 0.008,
+    "completeness": 0.95,
+    "components": 1,
+    "spuriousShare": 0.005
+   }
+  },
+  {
+   "name": "large-48mp",
+   "seed": 11,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.2,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 8,
+   "size": [
+    8000,
+    6000
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "failure": true
+   }
+  },
+  {
+   "name": "too-few",
+   "seed": 19,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 3,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "failure": true
+   }
+  },
+  {
+   "name": "rotation-only",
+   "seed": 20,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "turn",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "position": [
+     0,
+     1.0,
+     2.2
+    ],
+    "sweep": 90
+   },
+   "photos": 16,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "failure": true
+   }
+  },
+  {
+   "name": "blank-wall",
+   "seed": 21,
+   "object": "blankWall",
+   "materials": [
+    "plain paint"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "sideways",
+    "target": [
+     0,
+     0.8,
+     0
+    ],
+    "from": -1.0,
+    "to": 1.0,
+    "distance": 1.6,
+    "height": 0.9
+   },
+   "photos": 20,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "failure": true
+   }
+  },
+  {
+   "name": "unrelated",
+   "seed": 22,
+   "object": "mixed",
+   "materials": [
+    "stone",
+    "ceramic",
+    "brick",
+    "wood",
+    "cloth"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.7,
+    "radiusSwing": 0.25,
+    "height": 1.3,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 12,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.2
+   },
+   "bounds": {
+    "failure": true
+   }
+  },
+  {
+   "name": "all-blurred",
+   "seed": 23,
+   "object": "statue",
+   "materials": [
+    "stone",
+    "wood",
+    "painted clutter",
+    "printed room"
+   ],
+   "light": {
+    "direction": [
+     0.4,
+     0.85,
+     0.35
+    ],
+    "ambient": 0.55,
+    "diffuse": 0.5
+   },
+   "path": {
+    "kind": "ring",
+    "target": [
+     0,
+     0.55,
+     0
+    ],
+    "radius": 2.2,
+    "radiusSwing": 0.25,
+    "height": 1.1,
+    "heightSwing": 0.35,
+    "roll": 3,
+    "jitter": 0.02
+   },
+   "photos": 30,
+   "size": [
+    1600,
+    1200
+   ],
+   "focalRatio": 0.82,
+   "effects": {
+    "noise": 1.5,
+    "motionBlurShare": 1.0,
+    "motionBlurPixels": 60
+   },
+   "bounds": {
+    "failure": true
+   }
+  }
+ ],
+ "oracle": {
+  "shapes": [
+   {
+    "kind": "sphere",
+    "centre": [
+     0.2,
+     0.5,
+     -0.1
+    ],
+    "radius": 0.4,
+    "rays": [
+     {
+      "origin": [
+       0,
+       0.5,
+       3
+      ],
+      "direction": [
+       0.064382278,
+       0.0,
+       -0.997925309
+      ],
+      "distance": 2.706445
+     },
+     {
+      "origin": [
+       2,
+       1.5,
+       1
+      ],
+      "direction": [
+       -0.784151527,
+       -0.415139044,
+       -0.461265604
+      ],
+      "distance": 1.937047
+     },
+     {
+      "origin": [
+       0,
+       3,
+       0
+      ],
+      "direction": [
+       0.554700196,
+       -0.832050294,
+       0.0
+      ],
+      "distance": null
+     }
+    ]
+   },
+   {
+    "kind": "box",
+    "centre": [
+     -0.3,
+     0.2,
+     0.1
+    ],
+    "half": [
+     0.5,
+     0.2,
+     0.35
+    ],
+    "rays": [
+     {
+      "origin": [
+       1.5,
+       1.2,
+       2
+      ],
+      "direction": [
+       -0.642447549,
+       -0.356915305,
+       -0.67813908
+      ],
+      "distance": 2.285667
+     },
+     {
+      "origin": [
+       -0.3,
+       2,
+       0.1
+      ],
+      "direction": [
+       0.110263569,
+       -0.992372124,
+       0.055131785
+      ],
+      "distance": 1.612298
+     },
+     {
+      "origin": [
+       1,
+       1,
+       1
+      ],
+      "direction": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "distance": null
+     }
+    ]
+   },
+   {
+    "kind": "cylinder",
+    "centre": [
+     0.1,
+     0.3,
+     0
+    ],
+    "radius": 0.3,
+    "halfHeight": 0.25,
+    "rays": [
+     {
+      "origin": [
+       1.5,
+       0.4,
+       1
+      ],
+      "direction": [
+       -0.812362394,
+       -0.058025885,
+       -0.580258853
+      ],
+      "distance": 1.422862
+     },
+     {
+      "origin": [
+       0.2,
+       2,
+       0.3
+      ],
+      "direction": [
+       -0.057831493,
+       -0.983135384,
+       -0.17349448
+      ],
+      "distance": 1.474873
+     },
+     {
+      "origin": [
+       2,
+       2,
+       2
+      ],
+      "direction": [
+       0.0,
+       -0.707106781,
+       -0.707106781
+      ],
+      "distance": null
+     }
+    ]
+   },
+   {
+    "kind": "torus",
+    "centre": [
+     0,
+     0.2,
+     0
+    ],
+    "major": 0.5,
+    "minor": 0.12,
+    "rays": [
+     {
+      "origin": [
+       0,
+       0.2,
+       2
+      ],
+      "direction": [
+       0.0,
+       0.0,
+       -1.0
+      ],
+      "distance": 1.38
+     },
+     {
+      "origin": [
+       0.5,
+       2,
+       0
+      ],
+      "direction": [
+       0.0,
+       -0.999614421,
+       0.027767067
+      ],
+      "distance": 1.680668
+     },
+     {
+      "origin": [
+       0,
+       2,
+       0
+      ],
+      "direction": [
+       0.0,
+       -1.0,
+       0.0
+      ],
+      "distance": null
+     }
+    ]
+   }
+  ],
+  "projection": {
+   "fx": 1312.0,
+   "fy": 1312.0,
+   "cx": 800.0,
+   "cy": 600.0,
+   "k1": -0.12,
+   "k2": 0.02,
+   "centre": [
+    1.1,
+    0.9,
+    1.8
+   ],
+   "target": [
+    0,
+    0.4,
+    0
+   ],
+   "points": [
+    {
+     "point": [
+      0,
+      0.4,
+      0
+     ],
+     "pixel": {
+      "x": 800.0,
+      "y": 600.0
+     }
+    },
+    {
+     "point": [
+      0.6,
+      0.8,
+      0.2
+     ],
+     "pixel": {
+      "x": 1129.496563318,
+      "y": 375.556397964
+     }
+    },
+    {
+     "point": [
+      -0.7,
+      0,
+      0.4
+     ],
+     "pixel": {
+      "x": 345.205905713,
+      "y": 816.567900835
+     }
+    },
+    {
+     "point": [
+      0.5,
+      -0.1,
+      -0.6
+     ],
+     "pixel": {
+      "x": 1178.670891192,
+      "y": 819.454487437
+     }
+    },
+    {
+     "point": [
+      -0.4,
+      1.0,
+      -0.3
+     ],
+     "pixel": {
+      "x": 703.218053984,
+      "y": 238.283852293
+     }
+    }
+   ]
+  }
+ }
+}

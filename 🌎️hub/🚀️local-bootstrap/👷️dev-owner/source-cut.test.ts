@@ -34,6 +34,6 @@ test("four-package retained owner routes publication through the source-bound si
  const selected=trustedBootstrapSelectPackages("stdio,gis,space,process");expect(selected.map(row=>row.pluginId).sort()).toEqual(["gis","process","space","stdio"]);
  const owner=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),material=readFileSync(new URL("../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts",import.meta.url),"utf8"),publication=readFileSync(new URL("../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts",import.meta.url),"utf8");
  expect(owner).toContain("withRetainedMaterializedTrustedCatalogBundleV1(host,context.control,selection");
- expect(material).toContain("validateAndPublishTrustedStdioGisCandidate(host,phase,receipt,undefined,sourceRoot,value=>");
+ expect(material).toContain("validateAndPublishTrustedCandidate(host,phase,receipt,undefined,sourceRoot,value=>");
  expect(publication).toContain("withTrustedPublicationSourceV1(host,phaseControl,sourceRoot");expect(publication).toContain("publishTrustedBootstrapCurrent(host,actual,receipt,validationRoot,expectedCurrent,sourceCutDigest)");
 });

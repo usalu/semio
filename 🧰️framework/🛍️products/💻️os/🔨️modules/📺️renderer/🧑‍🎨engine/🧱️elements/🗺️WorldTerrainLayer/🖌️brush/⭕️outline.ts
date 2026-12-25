@@ -3,14 +3,15 @@
 export type TerrainOutlinePoint = readonly [number, number, number];
 
 const TOLERANCE = 1e-11;
-const drawnFaces = new WeakMap<ArrayLike<number>, ReadonlySet<string>>();
+const drawnFaces = new WeakMap<ArrayLike<number>, ReadonlySet<number>>();
 
-/** 🔺️ The drawn triangles of one mesh, collected once while the pointer moves over it. */
-function facesOf(indices: ArrayLike<number>): ReadonlySet<string> {
+/** 🔺️ The drawn cell halves of one mesh, `2 * north-west vertex + half`, collected once while the pointer moves over it. */
+function facesOf(indices: ArrayLike<number>): ReadonlySet<number> {
   let faces = drawnFaces.get(indices);
   if (!faces) {
-    faces = new Set(Array.from({ length: indices.length / 3 }, (_, face) => `${indices[face * 3]},${indices[face * 3 + 1]},${indices[face * 3 + 2]}`));
-    drawnFaces.set(indices, faces);
+    const halves = new Set<number>();
+    for (let at = 0; at < indices.length; at += 3) halves.add(indices[at + 2] === indices[at]! + 1 ? 2 * indices[at]! : 2 * indices[at]! - 1);
+    drawnFaces.set(indices, faces = halves);
   }
   return faces;
 }
@@ -40,8 +41,8 @@ export function terrainBrushOutline(
           { vertices: [first, first + width, first + 1], weights: [1 - u - v, v, u] },
           { vertices: [first + 1, first + width, first + width + 1], weights: [1 - v, 1 - u, u + v - 1] },
         ];
-        for (const { vertices, weights } of halves) {
-          if (!faces.has(vertices.join(",")) || weights.some((weight) => weight < -TOLERANCE)) continue;
+        for (const [half, { vertices, weights }] of halves.entries()) {
+          if (!faces.has(2 * first + half) || weights.some((weight) => weight < -TOLERANCE)) continue;
           return [0, 1, 2].map((axis) => vertices.reduce((sum, vertex, corner) => sum + positions[vertex * 3 + axis]! * weights[corner]!, 0)) as unknown as TerrainOutlinePoint;
         }
       }

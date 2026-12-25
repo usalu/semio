@@ -22921,6 +22921,161 @@
     "kind": "text",
     "value": "a b"
    }
+  },
+  {
+   "name": "text concatenation",
+   "source": "s + \" \" + \"wall\"",
+   "python": "P('s') + ' ' + 'wall'",
+   "env": {
+    "w": {
+     "kind": "length",
+     "value": 2.4
+    },
+    "h": {
+     "kind": "length",
+     "value": 0.9
+    },
+    "a": {
+     "kind": "angle",
+     "value": 0.5235987755982988
+    },
+    "n": {
+     "kind": "number",
+     "value": 3.0
+    },
+    "zero": {
+     "kind": "number",
+     "value": 0.0
+    },
+    "area": {
+     "kind": "area",
+     "value": 2.16
+    },
+    "vol": {
+     "kind": "volume",
+     "value": 1.296
+    },
+    "f": {
+     "kind": "bool",
+     "value": true
+    },
+    "g": {
+     "kind": "bool",
+     "value": false
+    },
+    "s": {
+     "kind": "text",
+     "value": "oak"
+    }
+   },
+   "expected": {
+    "kind": "text",
+    "value": "oak wall"
+   }
+  },
+  {
+   "name": "text concatenation in a branch",
+   "source": "if f then s + \"-1\" else \"\" + s",
+   "python": "(P('s') + '-1') if P('f') else ('' + P('s'))",
+   "env": {
+    "w": {
+     "kind": "length",
+     "value": 2.4
+    },
+    "h": {
+     "kind": "length",
+     "value": 0.9
+    },
+    "a": {
+     "kind": "angle",
+     "value": 0.5235987755982988
+    },
+    "n": {
+     "kind": "number",
+     "value": 3.0
+    },
+    "zero": {
+     "kind": "number",
+     "value": 0.0
+    },
+    "area": {
+     "kind": "area",
+     "value": 2.16
+    },
+    "vol": {
+     "kind": "volume",
+     "value": 1.296
+    },
+    "f": {
+     "kind": "bool",
+     "value": true
+    },
+    "g": {
+     "kind": "bool",
+     "value": false
+    },
+    "s": {
+     "kind": "text",
+     "value": "oak"
+    }
+   },
+   "expected": {
+    "kind": "text",
+    "value": "oak-1"
+   }
+  },
+  {
+   "name": "text plus number",
+   "source": "s + n",
+   "python": "P('s') + P('n')",
+   "env": {
+    "w": {
+     "kind": "length",
+     "value": 2.4
+    },
+    "h": {
+     "kind": "length",
+     "value": 0.9
+    },
+    "a": {
+     "kind": "angle",
+     "value": 0.5235987755982988
+    },
+    "n": {
+     "kind": "number",
+     "value": 3.0
+    },
+    "zero": {
+     "kind": "number",
+     "value": 0.0
+    },
+    "area": {
+     "kind": "area",
+     "value": 2.16
+    },
+    "vol": {
+     "kind": "volume",
+     "value": 1.296
+    },
+    "f": {
+     "kind": "bool",
+     "value": true
+    },
+    "g": {
+     "kind": "bool",
+     "value": false
+    },
+    "s": {
+     "kind": "text",
+     "value": "oak"
+    }
+   },
+   "expected": {
+    "error": {
+     "code": "operand-kind",
+     "path": []
+    }
+   }
   }
  ]
 }

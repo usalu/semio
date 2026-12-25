@@ -1,0 +1,194 @@
+{
+ "name": "recreated-positions-swap-cycle",
+ "hand": "Both are recreated with swapped places and no names: still the same shape.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "k",
+    "kind": "K",
+    "name": "key",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   },
+   {
+    "id": "m",
+    "kind": "M",
+    "name": "mate",
+    "x": 90,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e",
+    "kind": "E",
+    "source": {
+     "node": "k"
+    },
+    "target": {
+     "node": "m"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "k",
+     "kind": "K",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "m",
+     "kind": "M",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "k"
+     },
+     "target": {
+      "node": "m"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "j",
+     "kind": "M",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "i",
+     "kind": "K",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "g",
+     "kind": "E",
+     "source": {
+      "node": "i"
+     },
+     "target": {
+      "node": "j"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "k": "k",
+     "m": "m"
+    },
+    "edges": {
+     "f": "e"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "cycle",
+    "start": 0,
+    "period": 1
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "k": "k",
+       "m": "m"
+      },
+      "edges": {
+       "f": "e"
+      }
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "i-2",
+      "kind": "K",
+      "name": "",
+      "x": 90,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "j-1",
+      "kind": "M",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "g-3",
+      "kind": "E",
+      "source": {
+       "node": "i-2"
+      },
+      "target": {
+       "node": "j-1"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

@@ -76,6 +76,7 @@ impl PostgresDirectory {
                 sqlx_core::query::query("DELETE FROM hub_document_descriptor WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
                 sqlx_core::query::query("DELETE FROM hub_space_membership WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
                 sqlx_core::query::query("DELETE FROM hub_space_invite WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
+                sqlx_core::query::query("DELETE FROM hub_space_payload WHERE space_id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
                 sqlx_core::query::query("DELETE FROM hub_space WHERE id = $1").bind(space_id).execute(&mut **tx).await.map_err(backend)?;
             }
             DirectoryEventBody::MemberUpserted { space_id, user_id, role } => {

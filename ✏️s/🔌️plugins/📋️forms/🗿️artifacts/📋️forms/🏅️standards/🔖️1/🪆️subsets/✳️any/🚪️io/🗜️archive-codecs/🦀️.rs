@@ -10,12 +10,26 @@ pub mod standards {
             pub mod any {
                 #[path = "."]
                 pub mod io {
+                    #[path = "../📊️tables/🦀️.rs"]
+                    pub mod tables;
                     #[path = "."]
                     pub mod import {
                         #[path = "."]
                         pub mod deserializers {
                             #[path = "."]
                             pub mod artifacts {
+                                #[path = "."]
+                                pub mod txt {
+                                    #[path = "."]
+                                    pub mod v_utf_8 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
                                 #[path = "."]
                                 pub mod csv {
                                     #[path = "."]
@@ -29,12 +43,24 @@ pub mod standards {
                                     }
                                 }
                                 #[path = "."]
-                                pub mod txt {
+                                pub mod tsv {
                                     #[path = "."]
-                                    pub mod v_utf_8 {
+                                    pub mod v_iana {
                                         #[path = "."]
                                         pub mod any {
-                                            #[path = "../📥️import/🧩️deserializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
+                                            #[path = "../📥️import/🧩️deserializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
+                                pub mod xlsx {
+                                    #[path = "."]
+                                    pub mod v_ecma_376 {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../📥️import/🧩️deserializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs"]
                                             mod component;
                                             pub use component::*;
                                         }
@@ -110,6 +136,18 @@ pub mod standards {
                                     }
                                 }
                                 #[path = "."]
+                                pub mod tsv {
+                                    #[path = "."]
+                                    pub mod v_iana {
+                                        #[path = "."]
+                                        pub mod any {
+                                            #[path = "../📤️export/🧵️serializers/🗿️artifacts/📑️tsv/🔖️iana/✳️any/🦀️.rs"]
+                                            mod component;
+                                            pub use component::*;
+                                        }
+                                    }
+                                }
+                                #[path = "."]
                                 pub mod xlsx {
                                     #[path = "."]
                                     pub mod v_ecma_376 {
@@ -140,23 +178,4 @@ pub mod standards {
             }
         }
     }
-}
-
-/// 📥️ The registry rows that read a foreign file into a form.
-pub fn import_entry_list() -> Vec<semio_os_kernel::io::io_mechanism::IoEntry> {
-    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
-    use semio_os_kernel::io::io_mechanism::deserializer_entry;
-    use semio_s_artifact_forms_forms_snapshot::{FormsSnapshot, FORMS_DIALECT};
-    vec![
-        deserializer_entry::<FormsSnapshot, import::json::v_rfc8259::any::JsonIntoForms>(FORMS_DIALECT),
-        deserializer_entry::<FormsSnapshot, import::zip::v2_0::any::ZipIntoForms>(FORMS_DIALECT),
-        deserializer_entry::<FormsSnapshot, import::txt::v_utf_8::any::TxtIntoForms>(FORMS_DIALECT),
-        deserializer_entry::<FormsSnapshot, import::csv::v_rfc4180::any::CsvIntoForms>(FORMS_DIALECT),
-    ]
-}
-
-/// 📥️ The same rows held for the running process — what the import command runs.
-pub fn import_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {
-    static ENTRIES: std::sync::OnceLock<Vec<semio_os_kernel::io::io_mechanism::IoEntry>> = std::sync::OnceLock::new();
-    ENTRIES.get_or_init(import_entry_list).as_slice()
 }

@@ -1,0 +1,286 @@
+{
+ "name": "endpoint-port-absent",
+ "hand": "An endpoint without a port accepts e1, e2 and e3.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [
+     {
+      "id": "l",
+      "kind": "p",
+      "direction": "undirected",
+      "properties": {}
+     },
+     {
+      "id": "r",
+      "kind": "p",
+      "direction": "undirected",
+      "properties": {}
+     }
+    ],
+    "properties": {}
+   },
+   {
+    "id": "b",
+    "kind": "N",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [
+     {
+      "id": "i",
+      "kind": "p",
+      "direction": "undirected",
+      "properties": {}
+     }
+    ],
+    "properties": {}
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "kind": "E",
+    "source": {
+     "node": "a",
+     "port": "l"
+    },
+    "target": {
+     "node": "b",
+     "port": "i"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e2",
+    "kind": "E",
+    "source": {
+     "node": "a",
+     "port": "r"
+    },
+    "target": {
+     "node": "b",
+     "port": "i"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e3",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [],
+  "strategy": {
+   "mode": "once",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {
+     "f": "e1"
+    }
+   },
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {
+     "f": "e2"
+    }
+   },
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {
+     "f": "e3"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 0,
+   "stepMatches": [],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [
+       {
+        "id": "l",
+        "kind": "p",
+        "direction": "undirected",
+        "properties": {}
+       },
+       {
+        "id": "r",
+        "kind": "p",
+        "direction": "undirected",
+        "properties": {}
+       }
+      ],
+      "properties": {}
+     },
+     {
+      "id": "b",
+      "kind": "N",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [
+       {
+        "id": "i",
+        "kind": "p",
+        "direction": "undirected",
+        "properties": {}
+       }
+      ],
+      "properties": {}
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "kind": "E",
+      "source": {
+       "node": "a",
+       "port": "l"
+      },
+      "target": {
+       "node": "b",
+       "port": "i"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e2",
+      "kind": "E",
+      "source": {
+       "node": "a",
+       "port": "r"
+      },
+      "target": {
+       "node": "b",
+       "port": "i"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e3",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

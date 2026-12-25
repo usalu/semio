@@ -100,6 +100,11 @@ pub fn collapse_view(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill:
     Wfc2dCollapseView { slots, wave_edges }
 }
 
+/// 👁️ Slot id → tile id of every slot the windows show a tile for: what `keep-preview` pins and a picture export draws.
+pub fn shown_assignments(document: &Wfc2dSnapshot, transient: &Wfc2dTransient, fill: Option<&Wfc2dFillTickPayload>) -> BTreeMap<String, String> {
+    collapse_view(document, transient, fill).slots.into_iter().filter_map(|slot| slot.tile.map(|tile| (slot.id, tile))).collect()
+}
+
 /// ⚠️ A contradiction in words. The search has usually rewound by the time it is shown, so the slot's count says which of the two happened.
 pub fn contradiction_words(locale: semio_ui_locale::Locale, count: u32) -> String {
     match (locale, count) {

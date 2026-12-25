@@ -101,13 +101,14 @@ pub fn movable(row: &EntityKind) -> bool {
 /// 🗃️ The rows under each storey and under each host, grouped once per render when a storey or an element row is first built, so no row scans the model for its own.
 struct Children<'a> {
     snapshot: &'a ModelSnapshot,
+    totals: bool,
     on_storey: OnceCell<BTreeMap<String, Vec<(&'static EntityKind, Vec<String>)>>>,
     hosted: OnceCell<BTreeMap<&'a str, Vec<(&'static EntityKind, &'a String)>>>,
 }
 
 impl<'a> Children<'a> {
-    fn new(snapshot: &'a ModelSnapshot) -> Self {
-        Self { snapshot, on_storey: OnceCell::new(), hosted: OnceCell::new() }
+    fn new(snapshot: &'a ModelSnapshot, totals: bool) -> Self {
+        Self { snapshot, totals, on_storey: OnceCell::new(), hosted: OnceCell::new() }
     }
 
     fn on_storey(&self, storey: &str) -> &[(&'static EntityKind, Vec<String>)] {
@@ -191,7 +192,7 @@ fn sheet_children(snapshot: &ModelSnapshot, sheet: &str) -> Vec<(&'static Entity
 }
 
 fn element_row(windows: &TreeWindows<'_>, children: &Children<'_>, snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, row: &'static EntityKind, id: &str) -> UiAssemblyResult<BuiltNode> {
-    let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| snapshot.sheets.get(id).map(|sheet| format!("{} · {}", sheet.number, sheet.paper.name()))).or_else(|| inference.zone_totals.get(id).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
+    let length = inference.wall_layout.get(id).map(|layout| format!("{:.2} m", layout.length)).or_else(|| snapshot.sheets.get(id).map(|sheet| format!("{} · {}", sheet.number, sheet.paper.name()))).or_else(|| inference.zone_totals.get(id).filter(|_| children.totals).map(|zone| format!("{} · {:.2} m²", zone.spaces, zone.net_area))).or_else(|| inference.scheme_totals.get(id).filter(|_| children.totals).map(|scheme| format!("{} · {:.2} m²", scheme.spaces, scheme.area)));
     let mut builder = entity_item(snapshot, row, id, length.as_deref())?;
     if movable(row) {
         builder = movable_item(builder, labels, id)?;
@@ -266,10 +267,10 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
 //#endregion 🔖️Rows
 
 //#region 🔖️Render
-/// 🌳️ Renders the outliner.
-pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+/// 🌳️ Renders the outliner. While the model is being `checking`ed, zones and area schemes show no totals: those held belong to the revision before.
+pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>, checking: bool) -> UiAssemblyResult<BuiltNode> {
     let model = roster(snapshot);
-    let children = Children::new(snapshot);
+    let children = Children::new(snapshot, !checking);
     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
     let build = |row: &Row<'_>| match row {
         Row::Empty => empty_row(labels),

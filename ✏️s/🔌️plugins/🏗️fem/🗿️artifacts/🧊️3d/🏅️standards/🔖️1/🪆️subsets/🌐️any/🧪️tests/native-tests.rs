@@ -24,7 +24,7 @@ fn original() -> RetainedCloneGrant {
 fn authoring() -> Fem3dSnapshotValue {
     let mut s = Fem3dSnapshotValue::default();
     s.nodes = vec![FemNodeValue { id: "a".into(), x: 1., y: 2., z: 3. }, FemNodeValue { id: "b".into(), x: 4., y: 5., z: 6. }];
-    s.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. }];
+    s.materials = vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 2e11, g: 8e10, nu: 0.25, rho: 7850. , alpha: 0.0}];
     s
 }
 fn admitted_receiver(value:Fem3dSnapshotValue,g:RetainedCloneGrant)->(Fem3dReceiving,RetainedCloneProgress){

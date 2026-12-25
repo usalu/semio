@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/update-region/schema.json",
+  "title": "UpdateRegion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "region"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "updateRegion"
+    },
+    "region": {
+      "oneOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RegionBox"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "RegionBox",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Region",
+          "de": "Arbeitsbereich"
+        },
+        "description": {
+          "en": "Oriented box in reconstruction coordinates, before placement: center, rotation and half_extents stay unchanged when the placement changes, so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Null selects the whole scene.",
+          "de": "Orientierter Quader in Rekonstruktionskoordinaten, vor der Platzierung: center, rotation und half_extents bleiben bei geänderter Platzierung unverändert, der Quader bewegt sich also mit dem Modell; eine Ecke in Weltkoordinaten ist scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Null wählt die gesamte Szene."
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

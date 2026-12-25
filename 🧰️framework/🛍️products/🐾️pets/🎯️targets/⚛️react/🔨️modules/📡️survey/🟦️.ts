@@ -66,6 +66,7 @@ export const UNCOPYABLE = "canvas, video, audio, iframe, object, embed";
 const TABLE_PARTS = "tr, td, th, thead, tbody, tfoot, caption, col, colgroup";
 const XHTML = "http://www.w3.org/1999/xhtml";
 const UNSEEN = "[inert], [hidden], [data-concealed]";
+const PAGE_FOCUSED = `[tabindex="-1"]:not(${PET_CONTROLS})`;
 const EDGE_SLACK = 0.5;
 const NO_EDGES: readonly Surface[] = [];
 const SHOW_ELEMENT = 1;
@@ -88,6 +89,8 @@ export interface SurveyOptions {
   /** 🪟️ The surfaces that are frames around open room (a card whose border is a line and whose inside is where pets roam): their top edge carries pets and their sides are walls, but their box is never a solid, whatever acts on a press inside it and whatever it stands on. */
   readonly open?: string;
   readonly props?: string;
+  /** 📖️ Elements under which every visible word and picture is kept free wherever it stands, line by line, whatever tag holds it (a reading region such as the page's main content; none when absent): for a host whose content runs beneath the pets. */
+  readonly reading?: string;
   readonly controls?: string;
   readonly pointer?: Point | null;
   readonly frame?: Element | null;
@@ -158,7 +161,7 @@ export function stageBox(root: Document | Element, frame?: Element | null): Rect
 }
 
 /** ✂️ The region the ancestors of `element` let through: the intersection of the boxes of every ancestor that clips its overflow (scrolling panes, clipped cards), `null` when nothing clips. The root and the body never count: their overflow belongs to the viewport, which the stage already is. */
-function clipOf(element: Element, view: Window | null, known: Map<Element, Edges | null>): Edges | null {
+function clipOf(element: Pick<Node, "parentElement">, view: Window | null, known: Map<Element, Edges | null>): Edges | null {
   const parent = element.parentElement;
   if (parent === null || view === null || parent === parent.ownerDocument.body || parent === parent.ownerDocument.documentElement) return null;
   const cached = known.get(parent);
@@ -256,6 +259,25 @@ function linesOf(element: Element): Edges[] | null {
   return lines;
 }
 
+/** 📖️ What a reading region shows: one region per line of each of its texts and one per picture, each cut down to what its scrolling and clipping ancestors let one see (`null` where nothing is left), one at a time so a survey can rest between them. Inert, hidden and concealed subtrees and `apart` show nothing. */
+function* shownBy(root: Element, view: Window | null, clips: Map<Element, Edges | null>, apart: Element | null): Generator<Edges | null, void, void> {
+  const page = root.ownerDocument;
+  const walker = page.createTreeWalker(root, SHOW_ELEMENT | SHOW_TEXT, (node) => (node === apart || (node.nodeType === 1 && (node as Element).matches(UNSEEN)) ? FILTER_REJECT : FILTER_ACCEPT));
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (node.nodeType === 1) {
+      const element = node as Element;
+      if (element.matches(PICTURES)) yield shown(element.getBoundingClientRect(), clipOf(element, view, clips));
+      continue;
+    }
+    if ((node.nodeValue ?? "").trim() === "") continue;
+    const range = page.createRange();
+    range.selectNodeContents(node);
+    if (typeof range.getClientRects !== "function") continue;
+    const clip = clipOf(node, view, clips);
+    for (const rect of [...range.getClientRects()]) yield shown(rect, clip);
+  }
+}
+
 /** 🔭️ Measures `root` into the `surveyed` event of a stage, reads only.
  *
  * Surfaces are the top edges of the elements matching `surfaces` that are neither inert, hidden nor concealed, cross the stage,
@@ -276,8 +298,9 @@ function linesOf(element: Element): Edges[] | null {
  *    but its own cell: what it shows is its text and its controls, which are kept free, and its face is no solid, so a
  *    pet may stand in front of the empty face of a card over the one it perches on — unless the host says the card
  *    acts on a press (`controls`): then its whole face is solid;
- * 3. the focused element grown by {@link FOCUS_MARGIN} unless it is the page itself or a region that contains a surface
- *    (a focused surface keeps its whole margin, so nobody stands in its focus indicator).
+ * 3. the focused element grown by {@link FOCUS_MARGIN} unless it is the page itself, a region that contains a surface or
+ *    a region only the page focuses (`tabindex="-1"` on what is no control, so a screen reader starts there: its texts and
+ *    its controls are kept free one by one) (a focused surface keeps its whole margin, so nobody stands in its focus indicator).
  *
  * Walls are the sides of the surfaces' elements, in their order, then the sides of the other elements matching `walls`
  * (which are walls and nothing else: no surface, no solid), in document order; each element's left side (`side` −1,
@@ -303,7 +326,7 @@ function* surveying(root: Document | Element, options: SurveyOptions): Generator
   const page = documentOf(root);
   const view = page.defaultView;
   const stage = stageBox(root, options.frame);
-  const [carrying = [], kept = [], walled = [], props = []] = seen(root, [options.surfaces ?? PET_SURFACES, options.keepouts ?? PET_KEEPOUTS, options.walls, options.props ?? PET_PROPS], options.frame ?? null);
+  const [carrying = [], kept = [], walled = [], props = [], read = []] = seen(root, [options.surfaces ?? PET_SURFACES, options.keepouts ?? PET_KEEPOUTS, options.walls, options.props ?? PET_PROPS, options.reading], options.frame ?? null);
   const grounds = new Set<Element>(carrying);
   const carriers = new Set<Element>();
   const clips = new Map<Element, Edges | null>();
@@ -353,9 +376,16 @@ function* surveying(root: Document | Element, options: SurveyOptions): Generator
       if (box !== null) keepouts.push(box);
     }
   }
+  for (const element of read) {
+    for (const region of shownBy(element, view, clips, options.frame ?? null)) {
+      const box = region === null ? null : keepout(region, KEEPOUT_MARGIN, surfaces, stage);
+      if (box !== null) keepouts.push(box);
+      yield;
+    }
+  }
   keepouts.push(...solids);
   const focused = page.activeElement;
-  if (focused !== null && focused !== page.body && focused !== page.documentElement && !carriers.has(focused) && root.contains(focused) && focused.closest(UNSEEN) === null) {
+  if (focused !== null && focused !== page.body && focused !== page.documentElement && !carriers.has(focused) && !focused.matches(PAGE_FOCUSED) && root.contains(focused) && focused.closest(UNSEEN) === null) {
     const region = shown(focused.getBoundingClientRect(), clipOf(focused, view, clips));
     const box = region === null ? null : keepout(region, FOCUS_MARGIN, grounds.has(focused) ? NO_EDGES : surfaces, stage);
     if (box !== null) keepouts.push(box);

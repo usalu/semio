@@ -9391,6 +9391,7 @@ dependencies = [
  "semio-s-artifact-bim-model-components",
  "semio-s-artifact-bim-model-curtain-walls",
  "semio-s-artifact-bim-model-examples",
+ "semio-s-artifact-bim-model-gbxml-xml",
  "semio-s-artifact-bim-model-inferences",
  "semio-s-artifact-bim-model-schema",
  "semio-s-artifact-bim-model-snapshot",
@@ -9402,6 +9403,19 @@ dependencies = [
  "semio-s-artifact-stdio-xml",
  "semio-ui-contract",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-bim-model-gbxml-xml"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-bim-model-curtain-walls",
+ "semio-s-artifact-bim-model-examples",
+ "semio-s-artifact-stdio-xml",
 ]
 
 [[package]]
@@ -9793,6 +9807,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-bim-model-plan-drawing"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-geometry",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-s-artifact-bim-model-components",
+ "semio-s-artifact-bim-model-diff",
+ "semio-s-artifact-bim-model-formula",
+ "semio-s-artifact-bim-model-quantities",
+ "semio-s-artifact-bim-model-ramp-runs",
+ "semio-s-artifact-bim-model-schema",
+ "semio-s-artifact-bim-model-snapshot",
+ "semio-s-artifact-bim-model-spaces",
+ "semio-s-artifact-bim-model-storey-levels",
+ "semio-s-artifact-bim-model-wall-layout",
+]
+
+[[package]]
 name = "semio-s-artifact-bim-model-plan-linework"
 version = "0.1.0"
 dependencies = [
@@ -9827,6 +9861,7 @@ dependencies = [
  "semio-s-artifact-bim-model-diff",
  "semio-s-artifact-bim-model-examples",
  "semio-s-artifact-bim-model-formula",
+ "semio-s-artifact-bim-model-plan-drawing",
  "semio-s-artifact-bim-model-quantities",
  "semio-s-artifact-bim-model-ramp-runs",
  "semio-s-artifact-bim-model-schema",
@@ -10658,6 +10693,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-bestest",
  "semio-s-plugin-energy-engine-calendar",
  "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-results",
  "semio-s-plugin-energy-engine-schedule",
  "semio-s-plugin-energy-engine-sim-retirement",
  "semio-ui-locale",
@@ -10869,6 +10905,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-geometry",
  "semio-s-plugin-energy-engine-material",
  "semio-s-plugin-energy-engine-model",
+ "semio-s-plugin-energy-engine-schedule",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -10923,6 +10960,7 @@ dependencies = [
  "csv",
  "semio-framework-async-macros",
  "semio-framework-diagnostic",
+ "semio-framework-geometry",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-pack-json-float",
@@ -10931,6 +10969,11 @@ dependencies = [
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-exchange-table",
  "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-brep-snapshot",
+ "semio-s-artifact-stdio-semio-mesh-snapshot",
+ "semio-s-artifact-stdio-semio-model-snapshot",
+ "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-zip",
  "semio-s-plugin-energy-engine-air-exchange",
  "semio-s-plugin-energy-engine-bestest",
@@ -10958,6 +11001,9 @@ dependencies = [
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
  "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-semio-mesh-snapshot",
+ "semio-s-artifact-stdio-semio-model-snapshot",
+ "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
  "semio-s-plugin-energy-engine-air-exchange",
  "semio-s-plugin-energy-engine-bestest",
@@ -11024,6 +11070,7 @@ dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-diagnostic",
  "semio-framework-pack",
+ "semio-framework-value",
  "semio-os-kernel",
  "semio-os-store-test-support",
  "semio-plugin",
@@ -11033,6 +11080,10 @@ dependencies = [
  "semio-s-artifact-energy-model-import",
  "semio-s-artifact-energy-model-mutations",
  "semio-s-artifact-energy-model-snapshot",
+ "semio-s-artifact-stdio-semio-brep-snapshot",
+ "semio-s-artifact-stdio-semio-mesh-snapshot",
+ "semio-s-artifact-stdio-semio-model-snapshot",
+ "semio-s-artifact-stdio-semio-table-model",
 ]
 
 [[package]]
@@ -12656,6 +12707,7 @@ version = "0.1.0"
 dependencies = [
  "csv",
  "semio-framework",
+ "semio-framework-artifact-reference",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -12676,7 +12728,6 @@ dependencies = [
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-results",
  "semio-s-plugin-energy-engine-schedule",
@@ -20375,7 +20426,6 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-value",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-output",
  "semio-s-plugin-energy-engine-results",
@@ -20390,7 +20440,6 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-s-plugin-energy-engine-kernel",
- "semio-s-plugin-energy-engine-meters",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-precompute",
  "semio-s-plugin-energy-engine-sim-retirement",

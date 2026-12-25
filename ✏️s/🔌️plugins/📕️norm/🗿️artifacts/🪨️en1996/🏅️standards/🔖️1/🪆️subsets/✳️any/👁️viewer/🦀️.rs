@@ -181,7 +181,7 @@ pub fn create_en1996_viewer() -> semio_plugin::AppDefinition {
             ]),
         )
         .action_interactive_job("viewportAct", semio_plugin::InteractiveJobClassification::Migrated)
-        .action_describe("viewportAct", semio_ui_locale::LocalizedLabel::native("Steps the checks and combinations or changes the colour field, track and playback of the viewport; only this client's ephemeral view changes, never the document.", "Schaltet Nachweise und Kombinationen weiter oder ändert Farbfeld, Verlauf und Wiedergabe des Viewports; nur die flüchtige Ansicht dieses Clients ändert sich, nie das Dokument."))
+        .action_describe("viewportAct", semio_ui_locale::LocalizedLabel::native("Changes only this client's model view; action picks: viewportStepCheck, viewportStepGoverning, viewportStepCombination or viewportStep (number 1 on, -1 back), viewportSeek, viewportZoom or viewportSetPlaybackSpeed (number), viewportSetActiveField, viewportSelectTrack, viewportSetCamera or viewportFrame (text), viewportTogglePlay, viewportResetView, viewportSetUnits (si, engineering). The document never changes.", "Ändert nur die Modellansicht dieses Clients; action wählt: viewportStepCheck, viewportStepGoverning, viewportStepCombination oder viewportStep (number 1 vor, -1 zurück), viewportSeek, viewportZoom oder viewportSetPlaybackSpeed (number), viewportSetActiveField, viewportSelectTrack, viewportSetCamera oder viewportFrame (text), viewportTogglePlay, viewportResetView, viewportSetUnits (si, engineering). Das Dokument bleibt unverändert."))
         .build_definition()
 }
 //#endregion 🔖️Manifest
@@ -226,3 +226,12 @@ pub mod lanes {
     semio_s_plugin_norm_app_surface::norm_viewer_lane_stores!(transient_extension = "norm.en1996.view.transient", owner = "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🫧️lanes");
 }
 //#endregion 🪢️Mounts
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::En1996Viewer>>(super::create_en1996_viewer).await;
+    }
+}

@@ -191,7 +191,7 @@ mod decode {
                     other => return Err(format!("a support's fixed list carries {}, not a degree-of-freedom tag", other.to_string())),
                 }
             }
-            supports.push(FemSupport { id: support.str("id"), node_id: support.str("nodeId"), fixed });
+            supports.push(FemSupport { id: support.str("id"), node_id: support.str("nodeId"), fixed, spring: Default::default(), face: Default::default() });
         }
         let mut load_cases = Vec::new();
         for case in value.array("loadCases") {
@@ -205,7 +205,7 @@ mod decode {
         Ok(Fem3dSnapshot {
             nodes: value.array("nodes").iter().map(|node| FemNodeValue { id: node.str("id"), x: number(node, "x"), y: number(node, "y"), z: number(node, "z") }).collect(),
             elements,
-            materials: value.array("materials").iter().map(|material| FemMaterialValue { id: material.str("id"), name: material.str("name"), e: number(material, "e"), g: number(material, "g"), nu: number(material, "nu"), rho: number(material, "rho") }).collect(),
+            materials: value.array("materials").iter().map(|material| FemMaterialValue { id: material.str("id"), name: material.str("name"), e: number(material, "e"), g: number(material, "g"), nu: number(material, "nu"), rho: number(material, "rho"), alpha: 0.0 }).collect(),
             sections: value.array("sections").iter().map(|section| FemSection { id: section.str("id"), name: section.str("name"), area: number(section, "area"), iy: number(section, "iy"), iz: number(section, "iz"), j: number(section, "j") }).collect(),
             solids: value
                 .array("solids")
@@ -226,7 +226,7 @@ mod decode {
             supports,
             load_cases,
             combinations: value.array("combinations").iter().map(|combination| FemCombination { id: combination.str("id"), name: combination.str("name"), terms: terms(combination) }).collect(),
-            analysis: FemAnalysisSettings { modal_count: number(&analysis, "modalCount").max(0.0) as usize, buckling_count: number(&analysis, "bucklingCount").max(0.0) as usize, deformation_scale: number(&analysis, "deformationScale") },
+            analysis: FemAnalysisSettings { modal_count: number(&analysis, "modalCount").max(0.0) as usize, buckling_count: number(&analysis, "bucklingCount").max(0.0) as usize, deformation_scale: number(&analysis, "deformationScale"), ..Default::default() }, mesh: None,
         })
     }
 }

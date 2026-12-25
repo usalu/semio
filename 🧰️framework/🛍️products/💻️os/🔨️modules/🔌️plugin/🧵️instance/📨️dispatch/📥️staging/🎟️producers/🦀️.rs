@@ -112,12 +112,33 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,action:&Option<(String,Vec<u8>)>,notice:&semio_plugin_decl_media::original_media::natural_source::NaturalFileNoticeSlot,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         if finished.is_some(){return Ok(true)}
         if self.original_reserved_prepares() {
+            if action.is_some() && self.measure_reserved_request(cx).await? { return Ok(false); }
             let mut render = self.as_render();
             if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, action, notice, meta, cx)? {
                 return Ok(false);
             }
         }
         self.advance_original_reserved_mount(semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID,meta,finished,cx).await
+    }
+    /// 📐️ Gives the assembled request of a file action the extent of the document, once; `true` while that takes this turn.
+    async fn measure_reserved_request(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let owed = self.pending.reserved_preparation.as_ref().and_then(|owner| owner.request.as_ref()).is_some_and(|request| request.extent.is_none());
+        if !owed { return Ok(false); }
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 { return Ok(true); }
+        let extent = self.document_extent().await?;
+        if let Some(request) = self.pending.reserved_preparation.as_mut().and_then(|owner| owner.request.as_mut()) { request.extent = Some(extent); }
+        cx.consume_fuel(1);
+        Ok(true)
+    }
+    /// 📐️ Measures the document archive with its own encoders and drops the bytes. An archive must also fit the one command that opens it, with room for the command's header.
+    pub async fn document_extent(&self) -> Result<semio_plugin_decl_app::DocumentExtent, Fault> {
+        const COMMAND_HEADER_BYTES: usize = 32;
+        let envelope = self.stores.store.envelope();
+        let history = store::os_store::text_format::print_document_spr(envelope).await.map_err(|error| error.into_fault())?.len();
+        let members = protocol::DocumentArchivePack { members: self.child_composition.archive_member_entries().await?, ..Default::default() };
+        let members = protocol::encode_document_archive_bytes(&members).map_err(|error| plugin_sdk_fault(error.to_string()))?.len();
+        let maximum = protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.min(semio_framework::kernel::COMMAND_MAXIMUM_BYTES - COMMAND_HEADER_BYTES);
+        Ok(semio_plugin_decl_app::DocumentExtent { model: semio_framework_value::ByteReadSource::byte_len(envelope.vcs.genesis.pack()), history, members, maximum })
     }
     /// 🧾️ Prepares the original clipboard action request, then mounts its producer through the stepped reserved mount until the receipt settles.
     pub async fn advance_original_reserved_action(&mut self,action:&str,args:&mut Option<DslValue>,meta:&ActionMeta,contract:semio_framework::ToolExecutionContract,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

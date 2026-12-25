@@ -1,0 +1,36 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts
+@@ -137,10 +137,10 @@
+ 
+ /** 🔁️ How often a command that ran out of space is repeated after the cleanup. */
+ export const UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1=policy.gc.outOfSpaceRetries;
+-const GIB=1024**3,collectorEnvironmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SystemRoot","ComSpec","LANG","LC_ALL","LC_MESSAGES","SEMIO_LANGUAGE"]);
++const GIB=1024**3,collectorEnvironmentKeys=Object.freeze(["PATH","HOME","USERPROFILE","TMPDIR","TEMP","TMP","SystemRoot","ComSpec","LANG","LC_ALL","LC_MESSAGES","SEMIO_LANGUAGE","SEMIO_CAS_ROOT","SEMIO_REPO_BINARY"]);
+ const gib=(bytes:number):string=>(bytes/GIB).toFixed(1);
+ 
+-/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root; a start that fails is returned, never thrown (on a full image the native collection that the compile's out-of-space path runs gives its own ballast back). The throttle stamp is written first, so a storm of writers starts one process, not many. */
++/** 🚀️ Starts the background collector: detached, one priority step below its caller, its output in `gc.log` of the cache root and with the few variables it needs, among them the store (`SEMIO_CAS_ROOT`) and the native program (`SEMIO_REPO_BINARY`) of its build, because a collector that looks into another store takes every entry for lost; a start that fails is returned, never thrown (on a full image the native collection that the compile's out-of-space path runs gives its own ballast back). The throttle stamp is written first, so a storm of writers starts one process, not many. */
+ export function startUnitCacheCollectorV1(options:Readonly<{root:string;capacityBytes:number;environment:Readonly<Record<string,string|undefined>>;runtime?:string;script?:string;watch?:boolean}>):Readonly<{state:"started"}|{state:"failed";reason:string}>{
+  try{
+   const stamp=join(options.root,"gc.stamp"),log=join(options.root,"gc.log"),env:Record<string,string>={SEMIO_CACHE_BACKGROUND:"1"};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧪️tests/🟦️.ts
+@@ -179,6 +179,18 @@
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
++test("the background collector judges the entries against the store and with the program of its build, and inherits nothing else",async()=>{
++ const root=scratch();
++ try{
++  const script=join(root,"report.ts"),told=join(root,"told.json");writeFileSync(script,`import {writeFileSync} from "node:fs";writeFileSync(${JSON.stringify(told)},JSON.stringify(process.env));`);
++  const environment={PATH:process.env.PATH,HOME:process.env.HOME,SEMIO_CAS_ROOT:join(root,"cas"),SEMIO_REPO_BINARY:join(root,"repo"),SEMIO_REMOTE_CACHE_TOKEN:"secret"};
++  expect(startUnitCacheCollectorV1({root,capacityBytes:1000,environment,script})).toEqual({state:"started"});
++  for(let attempt=0;attempt<100&&!existsSync(told);attempt++)await new Promise(done=>setTimeout(done,30));
++  await new Promise(done=>setTimeout(done,50));const seen=JSON.parse(readFileSync(told,"utf8")) as Record<string,string>;
++  expect(seen).toMatchObject({SEMIO_CAS_ROOT:environment.SEMIO_CAS_ROOT,SEMIO_REPO_BINARY:environment.SEMIO_REPO_BINARY});expect(seen.SEMIO_REMOTE_CACHE_TOKEN).toBeUndefined();
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
+ test("a command that ran out of space is repeated exactly once after the cleanup, and only then is the image reported as still full",async()=>{
+  for(const[name,outcomes,runs,collected,reported]of[["succeeds",[false],1,0,0],["recovers",[true,false],2,1,0],["stays full",[true,true],2,1,1],["fails otherwise",[false],1,0,0]] as const){
+   let run=0,collect=0,full=0;

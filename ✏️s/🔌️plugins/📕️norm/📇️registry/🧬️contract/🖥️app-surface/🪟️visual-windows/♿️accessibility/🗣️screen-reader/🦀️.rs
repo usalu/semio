@@ -120,7 +120,7 @@ pub fn handle_node(handle: &Handle, value: Option<f64>, utilisation: Option<Boun
     });
     AriaNode {
         role_description: Some(t(lang, "handle", "Griff")),
-        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Enter opens a value field and applies it, Escape cancels, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Eingabe öffnet ein Wertfeld und übernimmt es, Escape bricht ab, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
+        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Escape cancels, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Escape bricht ab, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
         value_text: text,
         range: value.map(|now| AriaRange { now: field(now), min: bounds.map(|b| b.0), max: bounds.map(|b| b.1) }),
         ..AriaNode::new("slider", name)

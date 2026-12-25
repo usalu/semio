@@ -38,3 +38,9 @@ Changes go in stage folders (`repo land checkout`), checked and landed by the qu
 - Load is not the difference: today's load is 45 to 53 with `fseventsd` at 5.6 MB.
 - Deleted watch roots refuted (`fseventsd-deleted-roots-experiment.sh`): 40 clients whose folders were deleted, then 40,000 create/unlink pairs beside them: 6.6 MB at most, back to 5.6 MB after the clients ended.
 - Not covered by any probe: git's daemon itself as a client, dead attached images as watched volumes, history replay (`sinceWhen` in the past) and durations of days. The last three need the fleet time series; history replay is not run on the hub because a large replay could grow a daemon nobody here can restart.
+
+## Incident 2026-12-24 07:42: hub NFS server served nothing
+* Cause in time: `sudo killall nesessionmanager` on the hub at 07:42:01, run by the user on the advice of this work. From that second `nfsd` counters stood still while connections stayed established; all workers were cut off from the store and left the scheduler. Nothing raised an alarm for 12 minutes. Recovery asked of the user: `sudo nfsd restart`.
+* Rule: a system service is restarted first on one worker, never first on the hub.
+* `nesessionmanager` is never restarted by any proposal or automatic repair; its growth stays open (cure without cutting connections, for example at a planned restart of the machine).
+* Alarm to build, "NFS server serves nothing": server counters unchanged for 60 s while clients are connected, or no origin but the hub writes to the store for 3 minutes.

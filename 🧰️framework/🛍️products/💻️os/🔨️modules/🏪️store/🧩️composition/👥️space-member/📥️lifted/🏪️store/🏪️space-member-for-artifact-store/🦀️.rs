@@ -3,6 +3,18 @@
 use super::*;
 use semio_os_store_engine_member_group::ApplyBatchGroup as _;
 
+/// 📣️ Announces over `store`'s backbone the one edit a committed group member publication made visible there; `false` when
+/// the store has no backbone or the edit was already announced. Call it right after the common decision committed, while
+/// that edit is still the store's tail.
+pub async fn announce_member_publication<P, Mutation>(store: &mut ArtifactStore<P, Mutation>, publication: &mut dyn ErasedMemberStoreOneItemPublication) -> Result<bool, VcsError>
+where
+    P: semio_os_spr::StoreState + 'static,
+    Mutation: semio_os_spr::StoreMutationFor<P> + 'static,
+{
+    let publication = publication.as_any_mut().downcast_mut::<MemberStoreOneItemPublication<P, Mutation>>().ok_or_else(|| VcsError::ValidationFailed("member publication concrete owner type does not match".into()))?;
+    store.flush_published_apply_batch(&mut publication.publication).await
+}
+
 //#region 🔖️EphemeralLanes
 //#region 🔖️Backbone
 //#region 🔖️BlobStore
@@ -80,8 +92,8 @@ where
     }
     fn owned_publication_birth_bytes(&self, request: &MemberStoreOwnedBatchRequest) -> Result<usize, String> {
         if request.mutations.mutations::<Mutation>().is_none() { return Err("member batch mutation type does not match its exact store".into()); }
-        let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && self.wire.backbone.is_none() && !self.owners.owned_disposer_terminal)
-            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, backbone={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.wire.backbone.is_some(), self.owners.owned_disposer_terminal))?;
+        let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && !self.owners.owned_disposer_terminal)
+            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.owners.owned_disposer_terminal))?;
         if request.actor.is_empty() || request.actor.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES || request.group_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES) {
             return Err("member batch metadata exceeds its fixed identity capacity".into());
         }
@@ -99,15 +111,15 @@ where
         let metadata_copy_bytes = size_of::<semio_framework_value::SharedUtf8>() + request.group_id.as_ref().map_or(0, String::len) + request.transaction.as_ref().map_or(0, |transaction| transaction.id.len() + transaction.tool.len()) + self.log.envelope.active_alternative_id.as_ref().map_or(0,String::len) + self.owners.one_item_preparation_factory.as_ref().and_then(|factory|factory.stamped_mutation_id()).map_or(0,|id|id.0.len());
         if grant.maximum_copy_bytes < metadata_copy_bytes { return Ok(None); }
         if request.mutations.mutations::<Mutation>().is_none() { return Err("member batch mutation type does not match its exact store".into()); }
-        let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && self.wire.backbone.is_none() && !self.owners.owned_disposer_terminal)
-            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, backbone={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.wire.backbone.is_some(), self.owners.owned_disposer_terminal))?;
+        let factory = self.owners.one_item_preparation_factory.as_ref().filter(|_| self.owners.snapshot_retirement_factory.is_some() && self.owners.mutation_retirement_factory.is_some() && !self.owners.owned_disposer_terminal)
+            .ok_or_else(|| format!("member requires its exact retained typed preparation and retirement authority (preparation={}, snapshot_retirement={}, mutation_retirement={}, disposer_terminal={})", self.owners.one_item_preparation_factory.is_some(), self.owners.snapshot_retirement_factory.is_some(), self.owners.mutation_retirement_factory.is_some(), self.owners.owned_disposer_terminal))?;
         if request.actor.is_empty() || request.actor.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES || request.group_id.as_ref().is_some_and(|id| id.is_empty() || id.len() > ARTIFACT_STORE_ONE_ITEM_ID_BYTES) {
             return Err("member batch metadata exceeds its fixed identity capacity".into());
         }
         let issuer = request.mutations.source_retirement_issuer::<Mutation>().ok_or_else(|| "member batch lost its exact admitted retirement issuer".to_string())?;
         let inputs = request.mutations.take_mutations::<Mutation>().ok_or_else(|| "member batch source is already transferred or closing".to_string())?;
         let source = ArtifactStoreBatchSourceOf::new(ArtifactTypedBatchItemAuthority { preparation: Arc::clone(factory), retirement: Arc::clone(self.owners.mutation_retirement_factory.as_ref().expect("admitted original mutation retirement authority")) }, inputs, Some(issuer), self.log.operation_wire);
-        match self.begin_apply_batch_owned(request.operation, request.expected_generation, request.expected_revision, request.actor.clone(), HistoryLane::Document, request.group_id.clone(), source, false, request.transaction.clone()) {
+        match self.begin_apply_batch_owned(request.operation, request.expected_generation, request.expected_revision, request.actor.clone(), HistoryLane::Document, request.group_id.clone(), source, self.wire.backbone.is_some(), request.transaction.clone()) {
             Ok(publication) => Ok(Some((Box::new(MemberStoreOneItemPublication { member: Some(SnapshotReadRegistryAliasRetirement::new(self.owners.snapshot_read_leases.clone())), publication, group_history: None, group_displaced: None }), semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:metadata_copy_bytes,retained_capacity_bytes:birth_bytes,..Default::default()}))),
             Err(rejected) => {
                 let (reason, inputs) = rejected.into_owners();

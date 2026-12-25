@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🦀️.rs
+@@ -17,6 +17,11 @@
+ // per-turn, threaded through every `GuestRuntime::execute_turn`/`step_job` call) replaces the single
+ // process-wide constant this used to be.
+ 
++/// 🎚️ The quotas a native host hands to `instance-open`: `memory_bytes` never exceeds [`semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], the most a natively loaded guest can grow to, since a native host does not raise the linked maximum.
++pub fn native_instance_quotas(declared: &semio_framework::kernel::QuotaSchema) -> semio_framework::kernel::QuotaSchema {
++    semio_framework::kernel::QuotaSchema { memory_bytes: declared.memory_bytes.map(|bytes| bytes.min(semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64)), ..declared.clone() }
++}
++
+ //#region 📈️RuntimeMetricsPublisher
+ /// 📈️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (T1): native-side sampling + 2Hz cadence gate for bus
+ /// topic `os.runtime.metrics` — `semio_framework_actor::KernelMetrics`'s own doc comment: "the host
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = ["semio-plugin-host-engine/testkit", "semio-plugin-host-guest-runtime/testkit", "semio-plugin-host-post-turn-relay/testkit", "semio-plugin-host-process-transport/testkit", "semio-plugin-host-routers/testkit", "semio-plugin-host-shard/testkit"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-os-vcs = { path = "../../../../🌿️vcs/📦️packages/🦀️rust" }
+@@ -92,7 +93,6 @@
+ semio-framework-artifact-reference = { workspace = true }
+ wasmtime = { version = "47.0.3", features = ["cranelift", "component-model", "component-model-async"] }
+ semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+-semio-framework-trace = { workspace = true }
+ 
+ [[test]]
+ name = "original_host_factory"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🦀️.rs
+@@ -128,7 +128,7 @@
+             config: Vec::new(),
+             assets,
+             capabilities: caps,
+-            quotas: self.descriptor.quotas.clone(),
++            quotas: semio_plugin_host::native_instance_quotas(&self.descriptor.quotas),
+         });
+         let deadline = scope.clamp_before(std::time::Instant::now() + INSTANCE_OPEN_WALL_BUDGET, std::time::Duration::ZERO);
+         let opened = open_poll(&mut guest, scope, deadline).and_then(|()| {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🧪️tests/🦀️.rs
+@@ -46,6 +46,15 @@
+ }
+ 
+ #[test]
++fn an_opened_guest_is_never_told_more_memory_than_a_native_host_gives() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for row in corpus["memoryQuotas"].as_array().unwrap() {
++        let declared = semio_framework::kernel::QuotaSchema { memory_bytes: row["declared"].as_u64(), ..Default::default() };
++        assert_eq!(semio_plugin_host::native_instance_quotas(&declared).memory_bytes, row["told"].as_u64(), "{row}");
++    }
++}
++
++#[test]
+ fn continuation_retains_lifecycle_receipt_until_acknowledgment_is_admitted() {
+     let corpus: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+     let request: ActorInstanceOpenRequest = serde_json::from_value(corpus["request"].clone()).unwrap();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🧪️tests/🔣️.json
+@@ -1,4 +1,9 @@
+ {
++  "memoryQuotas": [
++    {"declared":2147483648,"told":536870912},
++    {"declared":67108864,"told":67108864},
++    {"declared":null,"told":null}
++  ],
+   "request": {"activationGeneration":"1","instanceId":7,"requestSequence":8},
+   "captured": {"kind":"captured","lifetime":{"activationGeneration":"1","instanceId":7,"guestLifetime":"31"},"requestSequence":8},
+   "cases": {

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "contract": "semio.value.container-default/v1",
+  "rows": [
+    { "id": "empty", "type": "authored", "json": {} },
+    { "id": "one-scalar", "type": "authored", "json": { "azimuth": 10.5 } },
+    { "id": "one-text", "type": "authored", "json": { "color": "#000000" } },
+    { "id": "authored-zeros", "type": "authored", "json": { "enabled": false, "azimuth": 0, "color": "", "position": [0, 0, 0], "tags": [], "label": null } },
+    { "id": "partial-nested", "type": "authored", "json": { "camera": { "x": 3 } } },
+    { "id": "complete", "type": "authored", "json": { "enabled": false, "azimuth": 1, "color": "red", "position": [1, 2, 3], "tags": ["a"], "label": "b", "camera": { "x": 1, "zoom": 2 }, "limit": 3, "mode": "Off", "plain": 4, "path": 5 } },
+    { "id": "null-scalar", "type": "authored", "json": { "azimuth": null } },
+    { "id": "derived-empty", "type": "derived", "json": {} },
+    { "id": "derived-partial", "type": "derived", "json": { "count": 7 } },
+    { "id": "generic-empty", "type": "generic", "json": {} },
+    { "id": "generic-partial", "type": "generic", "json": { "rows": [1, 2] } },
+    { "id": "required-absent", "type": "required", "json": {} },
+    { "id": "required-present", "type": "required", "json": { "id": "r" } }
+  ],
+  "budget": { "missingTextBytes": 7, "missingTagBytes": 4 }
+}

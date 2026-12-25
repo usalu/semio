@@ -89,6 +89,45 @@ fn restricting_every_pinned_slot_of_the_largest_document_takes_bounded_steps_and
     assert_eq!(restored, document);
 }
 
+/// 📌️ Pinning every slot is accepted at any size the schema allows and leaves one packed operation below the sync limit: by id
+/// while the names fit, by position beyond that, undone and redone exactly.
+#[test]
+fn pinning_every_slot_takes_bounded_steps_and_one_packed_operation_up_to_the_largest_document() {
+    use crate::schema::mutations::set_slot_pins::WFC_3D_ID_FORM_BYTES;
+    use protocol::OpBinary;
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../🧬️schema/🧬️mutations/🧷️set-slot-pins/🧪️tests/🧫️fixtures/📏️packed-slots.json")).expect("the packed slot law parses");
+    let limit = law["largestOperationBytes"].as_u64().expect("the operation limit") as usize;
+    let mut base = crate::examples::two_room_corridor::snapshot();
+    let slot = base.slots[0].clone();
+    let tile = base.tiles[0].id.clone();
+    let named = (WFC_3D_ID_FORM_BYTES - (tile.len() + 7)) / ("slot-00000".len() + 7);
+    for (count, by_id) in [(named, true), (named + 1, false), (65536, false)] {
+        let mut document = base.clone();
+        document.slots = (0..count).map(|index| Slot3d { id: format!("slot-{index:05}"), pinned_tile_id: None, restricted_tile_ids: Vec::new(), ..slot.clone() }).collect();
+        let command = Wfc3dEditorCommand::PinSlots { ids: document.slots.iter().map(|slot| slot.id.clone()).collect(), tile_id: tile.clone() };
+        let mut edit = Wfc3dSlotEdit::begin(&command, &document, &Wfc3dConfig::default(), &Wfc3dCommandScope::default()).expect("accepted").expect("a slot edit");
+        loop {
+            let before = edit.read();
+            let done = edit.step(&document, WFC_3D_SLOT_EDIT_STEP);
+            assert!(edit.read() - before <= WFC_3D_SLOT_EDIT_STEP);
+            if done {
+                break;
+            }
+        }
+        let emit = edit.finish(&document).expect("emits");
+        let [operation] = emit.artifact_mutations.as_slice() else { panic!("{count} slots are one operation") };
+        let Wfc3dMutation::SetSlotPins(payload) = operation else { panic!("a pin operation") };
+        assert_eq!((payload.layout.is_empty(), payload.slots.len()), (by_id, if by_id { count } else { 0 }), "{count}");
+        assert!(operation.encode_op().expect("encodes").len() <= limit, "{count}");
+        let inverse = <Wfc3dMutation as protocol::ColdMutation<Wfc3dSnapshot>>::inverse(operation, &document).expect("inverse");
+        let pinned = vcs::apply_mutation(&document, operation).expect("applies").0;
+        assert!(pinned.slots.iter().all(|slot| slot.pinned_tile_id.as_ref() == Some(&tile)), "{count}");
+        let undone = inverse.iter().rev().fold(pinned.clone(), |current, step| vcs::apply_mutation(&current, step).expect("undoes").0);
+        assert_eq!(undone, document, "{count}");
+        assert_eq!(vcs::apply_mutation(&undone, operation).expect("redoes").0, pinned, "{count}");
+    }
+}
+
 #[test]
 fn the_language_agnostic_slot_edit_law_holds() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪜️slot-edit.json")).expect("the law parses");

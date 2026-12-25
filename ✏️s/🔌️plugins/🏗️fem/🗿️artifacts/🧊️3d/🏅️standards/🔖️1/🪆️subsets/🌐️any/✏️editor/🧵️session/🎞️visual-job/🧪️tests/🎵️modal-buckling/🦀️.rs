@@ -64,7 +64,7 @@ const HEA200: (f64, f64, f64, f64) = (0.00538, 3.692e-5, 1.336e-5, 2.098e-7);
 const SHS150: (f64, f64, f64, f64) = (0.004416, 1.4595e-5, 9.7301e-6, 2.2646e-5);
 const ALL: [FemDof; 6] = [FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rx, FemDof::Ry, FemDof::Rz];
 
-fn fixed(id: &str, node: &str, dofs: &[FemDof]) -> FemSupport { FemSupport { id: id.into(), node_id: node.into(), fixed: dofs.to_vec() } }
+fn fixed(id: &str, node: &str, dofs: &[FemDof]) -> FemSupport { FemSupport { id: id.into(), node_id: node.into(), fixed: dofs.to_vec(), spring: Default::default(), face: Default::default() } }
 
 fn line(direction: [f64; 3], length: f64, elements: usize, (area, iy, iz, j): (f64, f64, f64, f64), supports: Vec<FemSupport>, loads: Vec<FemLoad>) -> Doc {
     use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemElement, FemLoadCase};
@@ -74,7 +74,7 @@ fn line(direction: [f64; 3], length: f64, elements: usize, (area, iy, iz, j): (f
     let mut value = Fem3dSnapshotValue {
         nodes: (0..=elements).map(|index| FemNodeValue { id: format!("n{index}"), x: direction[0] * step * index as f64, y: direction[1] * step * index as f64, z: direction[2] * step * index as f64 }).collect(),
         elements: (0..elements).map(|index| FemElement::Frame { id: format!("e{index}"), start: format!("n{index}"), end: format!("n{}", index + 1), material_id: "steel".into(), section_id: "section".into(), roll: 0.0 }).collect(),
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 210e9, g: 80.769230769e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "Steel".into(), e: 210e9, g: 80.769230769e9, nu: 0.3, rho: 7850.0 , alpha: 0.0}],
         sections: vec![FemSection { id: "section".into(), name: "Section".into(), area, iy, iz, j }],
         supports,
         load_cases: vec![FemLoadCase { id: "axial".into(), name: "Axial".into(), loads, self_weight: false }],

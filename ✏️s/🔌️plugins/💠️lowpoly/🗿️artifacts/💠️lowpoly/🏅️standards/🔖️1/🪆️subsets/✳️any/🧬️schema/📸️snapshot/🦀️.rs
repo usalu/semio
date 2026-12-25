@@ -386,6 +386,11 @@ impl Patchable<LowpolyObjectPatch> for LowpolyObject {
 pub const LOWPOLY_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.lowpoly.lowpoly", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 //#endregion 🔖️Dialect
 //#region 🔖️ArtifactKind
+/// 📥️ Every stdio format a lowpoly document can be read from.
+pub const LOWPOLY_IMPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.obj", "stdio.ply", "stdio.stl", "stdio.txt"];
+/// 📤️ Every stdio format a lowpoly document can be written as.
+pub const LOWPOLY_EXPORT_STDIO_KINDS: &[&str] = &["stdio.dwg", "stdio.dxf", "stdio.gltf", "stdio.json", "stdio.las", "stdio.obj", "stdio.ply", "stdio.png", "stdio.stl", "stdio.txt"];
+
 /// 🧱️ The two artifact kinds this plugin contributes — lifted out of the old ui crate's manifest
 /// builder chain so the app's `🔖️Manifest` region can stitch it in as a single passthrough.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
@@ -400,8 +405,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: LOWPOLY_DOCUMENT_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into()],
-        import_stdio_kinds: vec!["stdio.dwg".into(), "stdio.gltf".into(), "stdio.json".into(), "stdio.las".into(), "stdio.obj".into(), "stdio.ply".into(), "stdio.png".into(), "stdio.stl".into()],
+        export_stdio_kinds: LOWPOLY_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+        import_stdio_kinds: LOWPOLY_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

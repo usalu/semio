@@ -121,15 +121,14 @@ pub async fn plugin_instance_background_surfaces<PA: PluginApp>(runtime: &Plugin
 pub async fn plugin_render_surface<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance_id:u32,surface:&str,receive:&mut dyn FnMut(&mut Option<ComponentTree>,&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Vec<ui_contract::PresenceUpdate>>,semio_framework_job::OriginalTurnFailure>{
     with_instances_turn_mut(runtime,|list|{
         let mut instance=find_instance(list,instance_id)?;
-        let is_window = {
+        {
             let original=&mut *instance;
             let context=original.surface_contexts.borrow(surface).ok_or_else(||plugin_internal_fault(format!("surface {surface} has no host context")))?;
             count_render(context.body_key);
             let original_render_result=::semio_framework_async::poll::resolve_ready(original.app.render(context.body_key,None,context.view_state,cx));
             let Some(())=original_render_result? else{return Ok(None)};
-            context.view_state.window_id.is_some()
-        };
-        if is_window { instance.cell.pending_effects.retain(); }
+        }
+        instance.cell.pending_effects.retain();
         if !receive(instance.app.original_render_tree_source(cx)?,cx)?{return Ok(None)};
         let mut presence=::semio_framework_async::poll::resolve_ready(instance.app.take_pending_presence());
         let target=ui_contract::SurfaceId::try_from(surface).map_err(|_|plugin_internal_fault("presence surface exceeds fixed capacity"))?;

@@ -1,0 +1,114 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📢️history-announcement/🟦️.ts
+@@ -0,0 +1,29 @@
++/** 📢️ Undo and redo run from the keyboard change the document without moving focus, so the shell says which one ran in one
++ * visually hidden polite live region. */
++const WORDS = { undo: { en: "Undo", de: "Rückgängig" }, redo: { en: "Redo", de: "Wiederholen" } } as const;
++const REGION = "data-semio-history-announcement";
++
++export const historyAnnouncementV1 = (verb: "undo" | "redo", locale: string): string | null => {
++  const language = locale.split("-")[0];
++  return language === "en" || language === "de" ? WORDS[verb][language] : null;
++};
++
++/** 🔊️ Speaks `verb` in `locale`; repeating the same verb speaks again because the region is emptied first. */
++export function announceHistoryV1(verb: "undo" | "redo", locale: string, page: Document | undefined = globalThis.document): void {
++  const text = historyAnnouncementV1(verb, locale);
++  if (!page || text === null) return;
++  let region = page.querySelector(`[${REGION}]`);
++  if (!region) {
++    region = page.createElement("p");
++    region.setAttribute(REGION, "");
++    region.setAttribute("role", "status");
++    region.setAttribute("aria-live", "polite");
++    region.setAttribute("class", "sr-only");
++    page.body.append(region);
++  }
++  region.textContent = "";
++  const spoken = region;
++  queueMicrotask(() => {
++    spoken.textContent = text;
++  });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📢️history-announcement/🧪️tests/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 🧪️ History announcements, read back from the page the way a screen reader finds them (role and live setting). */
++import { expect, test } from "bun:test";
++import { announceHistoryV1, historyAnnouncementV1 } from "../🟦️.ts";
++import fixture from "../🧫️fixtures/🔣️.json";
++
++function page() {
++  const nodes: { attributes: Record<string, string>; textContent: string }[] = [];
++  return {
++    nodes,
++    querySelector: (selector: string) => nodes.find((node) => selector.slice(1, -1) in node.attributes) ?? null,
++    createElement: () => {
++      const node = { attributes: {} as Record<string, string>, textContent: "", setAttribute: (name: string, value: string) => void (node.attributes[name] = value) };
++      return node;
++    },
++    body: { append: (node: (typeof nodes)[number]) => void nodes.push(node) },
++  };
++}
++
++test("each verb is named in English and German", () => {
++  for (const row of fixture.cases) expect(historyAnnouncementV1(row.verb as "undo", `${row.locale}-CH`)).toBe(row.text);
++  expect(historyAnnouncementV1("undo", "fr")).toBeNull();
++});
++
++test("one polite status region is reused", async () => {
++  const held = page();
++  for (const row of fixture.cases) {
++    announceHistoryV1(row.verb as "undo", row.locale, held as unknown as Document);
++    await Promise.resolve();
++    expect(held.nodes).toHaveLength(1);
++    expect([held.nodes[0]!.attributes.role, held.nodes[0]!.attributes["aria-live"], held.nodes[0]!.textContent]).toEqual(["status", "polite", row.text]);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📢️history-announcement/🧫️fixtures/🔣️.json
+@@ -0,0 +1,25 @@
++{
++ "description": "What a screen reader hears after a history chord ran.",
++ "cases": [
++  {
++   "verb": "undo",
++   "locale": "en",
++   "text": "Undo"
++  },
++  {
++   "verb": "undo",
++   "locale": "de",
++   "text": "Rückgängig"
++  },
++  {
++   "verb": "redo",
++   "locale": "en",
++   "text": "Redo"
++  },
++  {
++   "verb": "redo",
++   "locale": "de",
++   "text": "Wiederholen"
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -32,6 +32,7 @@
+ import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
+ import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
++import { announceHistoryV1 } from "../../📢️history-announcement/🟦️.ts";
+ import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+ 
+ const chainKeyDispatch = createKeyChainV1();
+@@ -269,7 +270,7 @@
+       const historyVerb = keyApp.role === "viewer" ? null : historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord);
+       if (historyVerb !== null) {
+         event.preventDefault();
+-        void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));
++        void chainKeyDispatch(() => runAfterGestureLanesV1(async () => { await onAction({ controllerId: keyApp.controllerId, action: historyVerb }); announceHistoryV1(historyVerb, uiLocale); }));
+       }
+     },
+     [onAction, session, focusedApp, focusedSpawnedId, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],

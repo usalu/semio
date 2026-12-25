@@ -98,6 +98,75 @@ pub enum ZoneEquipmentType {
     WaterToAirHp,
 }
 
+/// 🔥️ What a unit's heating section draws; a heat pump's efficiency is its coefficient of performance.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub enum HeatSourceKind {
+    #[default]
+    Electricity,
+    NaturalGas,
+    HeatPump,
+}
+
+/// 🧰️ What a zone unit is made of; its coil capacities stay on the assignment.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub enum ZoneEquipmentDesign {
+    Baseboard { source: HeatSourceKind, efficiency: f64 },
+    ForcedAir { heating: bool, source: HeatSourceKind, efficiency: f64, cooling: bool, cooling_cop: f64, sensible_heat_ratio: f64, fan_flow_m3_s: f64, fan_pressure_pa: f64, fan_efficiency: f64, outdoor_air_m3_s: f64 },
+}
+
+/// 🎚️ The scalar wire discriminator of a zone unit design.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value_derive::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+pub enum ZoneEquipmentDesignTag {
+    Baseboard,
+    ForcedAir,
+}
+
+/// 🧩️ A design as fixed copied fields: tag, heat source, the heating and cooling section flags and, in order,
+/// efficiency, cooling COP, sensible heat ratio, fan flow, fan pressure, fan efficiency and outdoor air flow.
+pub type ZoneEquipmentDesignParts = (ZoneEquipmentDesignTag, HeatSourceKind, [bool; 2], [f64; 7]);
+
+impl Default for ZoneEquipmentDesign {
+    fn default() -> Self {
+        Self::Baseboard { source: HeatSourceKind::Electricity, efficiency: 1.0 }
+    }
+}
+
+impl ZoneEquipmentDesign {
+    /// 🧩️ Decomposes into the fixed fields; fields a design does not use are zero.
+    pub fn parts(self) -> ZoneEquipmentDesignParts {
+        match self {
+            Self::Baseboard { source, efficiency } => (ZoneEquipmentDesignTag::Baseboard, source, [false; 2], [efficiency, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            Self::ForcedAir { heating, source, efficiency, cooling, cooling_cop, sensible_heat_ratio, fan_flow_m3_s, fan_pressure_pa, fan_efficiency, outdoor_air_m3_s } => {
+                (ZoneEquipmentDesignTag::ForcedAir, source, [heating, cooling], [efficiency, cooling_cop, sensible_heat_ratio, fan_flow_m3_s, fan_pressure_pa, fan_efficiency, outdoor_air_m3_s])
+            }
+        }
+    }
+
+    /// ✅️ Rebuilds a design, refusing impossible efficiencies, ratios and flows and any non-zero unused field.
+    pub fn from_parts((tag, source, [heating, cooling], numbers): ZoneEquipmentDesignParts) -> Option<Self> {
+        if !numbers.iter().all(|value| value.is_finite() && *value >= 0.0) {
+            return None;
+        }
+        let [efficiency, cooling_cop, sensible_heat_ratio, fan_flow_m3_s, fan_pressure_pa, fan_efficiency, outdoor_air_m3_s] = numbers;
+        let heater = match source {
+            HeatSourceKind::HeatPump => efficiency >= 1.0,
+            HeatSourceKind::Electricity | HeatSourceKind::NaturalGas => efficiency > 0.0 && efficiency <= 1.0,
+        };
+        match tag {
+            ZoneEquipmentDesignTag::Baseboard => (heater && source != HeatSourceKind::HeatPump && !heating && !cooling && numbers[1..] == [0.0; 6]).then_some(Self::Baseboard { source, efficiency }),
+            ZoneEquipmentDesignTag::ForcedAir => {
+                let heating_fits = if heating { heater } else { source == HeatSourceKind::Electricity && efficiency == 0.0 };
+                let cooling_fits = if cooling { cooling_cop > 0.0 && sensible_heat_ratio > 0.0 && sensible_heat_ratio <= 1.0 } else { cooling_cop == 0.0 && sensible_heat_ratio == 0.0 };
+                let air_fits = fan_flow_m3_s > 0.0 && fan_efficiency > 0.0 && fan_efficiency <= 1.0 && outdoor_air_m3_s <= fan_flow_m3_s;
+                (heating_fits && cooling_fits && air_fits).then_some(Self::ForcedAir { heating, source, efficiency, cooling, cooling_cop, sensible_heat_ratio, fan_flow_m3_s, fan_pressure_pa, fan_efficiency, outdoor_air_m3_s })
+            }
+        }
+    }
+}
+
 /// 🌀️ Air loop configuration reference in model.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValueDerive, FromValueDerive, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]

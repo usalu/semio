@@ -11,5 +11,59 @@
   "signedRefusal": {
     "encodedCharacters": 70000,
     "reason": "action-guest-refused: raster.import-invalid: Invalid PNG"
+  },
+  "refusedImport": {
+    "terminology": "native",
+    "fileName": "broken.json",
+    "faultNotices": [
+      {
+        "code": "wfc.bitmap.import.json",
+        "label": {
+          "native": {
+            "en": "{file} is not a readable document.",
+            "de": "{file} ist kein lesbares Dokument."
+          },
+          "reuse": {
+            "en": "{file} is not a readable document.",
+            "de": "{file} ist kein lesbares Dokument."
+          }
+        }
+      }
+    ],
+    "refusal": {
+      "origin": "app",
+      "code": "wfc.bitmap.import.json",
+      "severity": "error",
+      "message": "not JSON",
+      "scope": {},
+      "params": {
+        "file": "broken.json"
+      },
+      "retryable": false
+    },
+    "expected": {
+      "en": {
+        "text": "broken.json is not a readable document.",
+        "kind": "error",
+        "code": "wfc.bitmap.import.json"
+      },
+      "de": {
+        "text": "broken.json ist kein lesbares Dokument.",
+        "kind": "error",
+        "code": "wfc.bitmap.import.json"
+      }
+    },
+    "transferFaults": [
+      {
+        "id": "file unreadable",
+        "message": "The requested file could not be read"
+      },
+      {
+        "id": "connection lost",
+        "origin": "edge",
+        "code": "edge.connection-lost",
+        "message": "connection lost"
+      }
+    ]
   }
 }

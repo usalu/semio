@@ -1,0 +1,55 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs
+@@ -163,6 +163,35 @@
+     }
+ }
+ 
++/// 🔁️ The browser's reload above the paged threshold: the Demo is painted, its archive taken as the host stores it, the app
++/// closed, and a fresh app reopens it through the command door with the same picture.
++#[semio_framework_async_macros::async_test]
++async fn painted_demo_above_the_paged_threshold_reopens_with_the_same_picture() {
++    use semio_plugin::artifact_app_laws;
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke;
++
++    let body = semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE;
++    let demo = demo_archive_files().await;
++    let (saved, painted) = {
++        let mut app = context::app().await;
++        let context::RasterAppFixture(inner, scope) = &mut app;
++        artifact_app_laws::load_document(inner, &demo, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.expect("open the Demo");
++        let untouched = artifact_app_laws::render_registered_fixture_app(inner, body, &context::raster_view_state(), scope.cx()).await.expect("render the Demo");
++        context::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: "backdrop".into(), tool: "brush".into(), xs: vec![8.5, 116.5, 224.5], ys: vec![8.5, 116.5, 8.5], phase: None, reason: None, gesture: None })).await;
++        let context::RasterAppFixture(inner, scope) = &mut app;
++        let painted = artifact_app_laws::render_registered_fixture_app(inner, body, &context::raster_view_state(), scope.cx()).await.expect("render the painted Demo");
++        assert_ne!(painted, untouched, "the stroke is visible");
++        let archive = PluginApp::document_archive(inner).await.expect("the archive the host stores");
++        assert!(archive.members.is_empty(), "a raster document has no members");
++        (semio_os_kernel::os_store::serialization::ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: String::new() }, painted)
++    };
++    assert!(saved.pack.len() > 1 << 20 || saved.spr.len() > 1 << 20, "the archive takes the paged door: pack {} and SPR {} bytes", saved.pack.len(), saved.spr.len());
++    let (finished, reopened) = load_demo_paged(&saved, None, None).await;
++    assert!(finished, "the reopened load is complete");
++    assert_eq!(reopened, painted, "the same picture after reopening");
++}
++
+ /// 📜️ The version-1 memberless folder archive a host stores: a version octet, the framed Pack and SPR, no member.
+ fn folder_archive(files: &semio_os_kernel::os_store::serialization::ArtifactPackFiles) -> Vec<u8> {
+     let mut bytes = vec![1u8];
+@@ -266,6 +295,7 @@
+         admit_demo_command(&mut app, cx, files, &starved, &at).await;
+     }
+ 
++    let started = std::time::Instant::now();
+     let mut finished = None;
+     let (mut counts, mut unmoved) = ((0, 0), 0);
+     for turn in 0..OriginalFixtureCaller::maximum_turns() {
+@@ -301,6 +331,7 @@
+         .unwrap_or_else(|failure| panic!("{at}, turn {turn}: poll failed: {failure:?}"));
+         match status.state {
+             DocumentArchiveLoadState::Ready => {
++                println!("{at}: ready after {turn} turns in {:?}", started.elapsed());
+                 finished = Some((status.completed, status.total));
+                 break;
+             }

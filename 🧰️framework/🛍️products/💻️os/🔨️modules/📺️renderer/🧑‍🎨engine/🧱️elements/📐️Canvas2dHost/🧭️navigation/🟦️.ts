@@ -1,8 +1,10 @@
 /** 🧭️ Canvas navigation: what a wheel event asks for, the held Space that turns a drag into a pan, and the bounds that fit and fit-to-selection frame. */
+import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { isEditableEventTarget } from "../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
+import { surfaceEmptyStateV1, type SurfaceEmptyStateV1 } from "../../🈳️empty-state/🟦️.tsx";
 
 /** 🖱️ The fields of a wheel event that tell a wheel notch, a trackpad scroll and a pinch apart. */
 export type CanvasWheelInputV1 = { readonly deltaX: number; readonly deltaY: number; readonly deltaMode: number; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean };
@@ -52,6 +54,11 @@ export function trackCanvasSpaceV1(): () => void {
   };
 }
 
+/** 🫱️ Hands the held Space to a surface that presses with it, so that press does not pan. */
+export function yieldCanvasSpaceV1(): void {
+  spaceHeld = false;
+}
+
 /** ✋️ Whether Space is held, so a left drag pans. */
 export function canvasSpaceHeldV1(): boolean {
   return spaceHeld;
@@ -64,7 +71,7 @@ const FIT_ROWS = {
 
 /** 🔍️ The two view rows a canvas adds to its context menu, labelled in the reader's language, with their keys. */
 export function canvasViewMenuRowsV1(locale: string, fit: (scope: "all" | "selection") => void, hasSelection: boolean): ContextMenuItem[] {
-  const text = locale.startsWith("de") ? FIT_ROWS.de : FIT_ROWS.en;
+  const text = localizedTextsV1<keyof typeof FIT_ROWS.en>(FIT_ROWS, locale);
   return [
     { id: "canvas.view.separator", separator: true },
     { id: "canvas.view.fit", label: uiDataLabel(text.fit), shortcut: "Shift+1", onSelect: () => fit("all") },
@@ -115,6 +122,12 @@ export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?
     }
   }
   return bounds;
+}
+
+/** 🈳️ The empty state a `meta` layer states for a canvas with nothing to show. */
+export function canvasEmptyStateV1(layersJson: string | undefined): SurfaceEmptyStateV1 | null {
+  const layers = canvas2dLayerRecords(layersJson ?? "[]") as readonly { readonly role?: string; readonly emptyState?: unknown }[];
+  return surfaceEmptyStateV1(layers.find((record) => record.role === "meta" && record.emptyState !== undefined)?.emptyState);
 }
 
 /** ✏️ What the gesture bar needs from the layers: whether a gesture runs (`gesture`) or Tab has a target (`gestureCycle`) on the meta layer, and whether the select tool shows a selection. */

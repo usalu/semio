@@ -23,12 +23,13 @@ fn simply_supported_beam_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "n1".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "n2".into(), x: 6.0, y: 0.0 }],
         elements: vec![FemElement::Beam { id: "e1".into(), start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "ipe300".into() }],
         regions: vec![],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }, FemMaterialValue { id: "timber_spare".into(), name: "GL24h".into(), e: 11.5e9, nu: 0.3, rho: 420.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }, FemMaterialValue { id: "timber_spare".into(), name: "GL24h".into(), e: 11.5e9, nu: 0.3, rho: 420.0, alpha: 0.0 }],
         sections: vec![FemSection { id: "ipe300".into(), name: "ipe300".into(), area: 0.005381, iy: 8.356e-5 }, FemSection { id: "shs_spare".into(), name: "SHS 100x5".into(), area: 0.00184, iy: 2.79e-6 }],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "n2".into(), fixed: vec![FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "dead".into(), name: "dead".into(), loads: vec![FemLoad::MemberUdl { id: "l1".into(), element_id: "e1".into(), wx: 0.0, wy: -10000.0 }], self_weight: false }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 
@@ -37,12 +38,13 @@ fn rectangle_region_doc() -> Fem2dSnapshotValue {
         nodes: vec![FemNodeValue { id: "c0".into(), x: 0.0, y: 0.0 }, FemNodeValue { id: "c1".into(), x: 4.0, y: 0.0 }, FemNodeValue { id: "c2".into(), x: 4.0, y: 2.0 }, FemNodeValue { id: "c3".into(), x: 0.0, y: 2.0 }],
         elements: vec![],
         regions: vec![FemRegion { id: "r1".into(), name: "slab".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]], holes: vec![], thickness: 0.02, material_id: "steel".into(), mesh_size: 1.0 }],
-        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0 }],
+        materials: vec![FemMaterialValue { id: "steel".into(), name: "steel".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }],
         sections: vec![],
-        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }],
+        supports: vec![FemSupport { id: "s1".into(), node_id: "c0".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, FemSupport { id: "s2".into(), node_id: "c1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }],
         load_cases: vec![FemLoadCase { id: "self".into(), name: "self weight".into(), loads: vec![], self_weight: true }],
         combinations: vec![],
         analysis: FemAnalysisSettings::default(),
+        mesh: None,
     }
 }
 // #endregion 🔖️Fixtures
@@ -81,7 +83,7 @@ async fn element_create_replace_and_delete_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn material_create_replace_and_delete_round_trip() {
     let base = simply_supported_beam_doc();
-    let replaced = FemMaterialValue { id: "steel".into(), name: "Steel Updated".into(), e: 200e9, nu: 0.3, rho: 7900.0 };
+    let replaced = FemMaterialValue { id: "steel".into(), name: "Steel Updated".into(), e: 200e9, nu: 0.3, rho: 7900.0, alpha: 0.0 };
     let after_replace = round_trip(&base, &Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "steel".into(), new_material: replaced }));
     round_trip(&after_replace, &Fem2dMutation::DeleteMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::delete_material::DeleteMaterial { id: "timber_spare".into() }));
 }
@@ -97,7 +99,7 @@ async fn section_create_replace_and_delete_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn support_create_replace_and_delete_round_trip() {
     let base = simply_supported_beam_doc();
-    let replaced = FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Ty] };
+    let replaced = FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Ty], spring: Default::default(), edge: Default::default() };
     round_trip(&base, &Fem2dMutation::ReplaceSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::replace_support::ReplaceSupport { id: "s1".into(), new_support: replaced }));
     round_trip(&base, &Fem2dMutation::DeleteSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::delete_support::DeleteSupport { id: "s2".into() }));
 }
@@ -146,7 +148,7 @@ async fn combination_create_and_delete_round_trip() {
 #[semio_framework_async_macros::async_test]
 async fn analysis_settings_update_round_trips() {
     let base = simply_supported_beam_doc();
-    let settings = FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 25.0 };
+    let settings = FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 25.0, ..Default::default() };
     round_trip(&base, &Fem2dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings { settings }));
 }
 
@@ -189,7 +191,7 @@ async fn combination_replace_round_trips() {
 async fn missing_target_inverse_and_diff_are_no_ops() {
     let base = Fem2dSnapshotValue::default();
     assert!(Fem2dMutation::DeleteNode(semio_s_artifact_fem_2d_mesh_topology::standards::v1::subsets::any::schema::mutations::delete_node::DeleteNode { id: "ghost".into() }).inverse(&base).expect("valid retained mutation inverse fixture").is_empty());
-    assert!(Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "ghost".into(), new_material: FemMaterialValue { id: "ghost".into(), name: "x".into(), e: 1.0, nu: 0.3, rho: 1.0 } }).inverse(&base).expect("valid retained mutation inverse fixture").is_empty());
+    assert!(Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "ghost".into(), new_material: FemMaterialValue { id: "ghost".into(), name: "x".into(), e: 1.0, nu: 0.3, rho: 1.0, alpha: 0.0 } }).inverse(&base).expect("valid retained mutation inverse fixture").is_empty());
     assert!(Fem2dMutation::RemoveLoad(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::remove_load::RemoveLoad { case_id: "ghost".into(), load_id: "ghost".into() }).inverse(&base).expect("valid retained mutation inverse fixture").is_empty());
     assert_eq!(*Fem2dMutation::AddLoad(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::add_load::AddLoad { case_id: "ghost".into(), load: Box::new(FemLoad::Nodal { id: "l1".into(), node_id: "n1".into(), dof: FemDof::Ty, value: 1.0 }), index: None }).diff(&base).diff(), Fem2dDiff::default());
 }
@@ -209,11 +211,11 @@ async fn fem2d_op_text_round_trips_every_variant() {
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::DeleteElement(semio_s_artifact_fem_2d_mesh_topology::standards::v1::subsets::any::schema::mutations::delete_element::DeleteElement { id: "e1".into() }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::CreateMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::create_material::CreateMaterial {
-        material: FemMaterialValue { id: "steel".into(), name: "Steel S235".into(), e: 210e9, nu: 0.3, rho: 7850.0 }, index: None,
+        material: FemMaterialValue { id: "steel".into(), name: "Steel S235".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 }, index: None,
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial {
         id: "steel".into(),
-        new_material: FemMaterialValue { id: "steel".into(), name: "Steel S235".into(), e: 210e9, nu: 0.3, rho: 7850.0 },
+        new_material: FemMaterialValue { id: "steel".into(), name: "Steel S235".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 },
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::DeleteMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::delete_material::DeleteMaterial { id: "steel".into() }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::CreateSection(semio_s_artifact_fem_2d_mesh_sections::standards::v1::subsets::any::schema::mutations::create_section::CreateSection { section: FemSection { id: "ipe300".into(), name: "IPE 300".into(), area: 0.005381, iy: 8.356e-5 }, index: None }));
@@ -222,7 +224,7 @@ async fn fem2d_op_text_round_trips_every_variant() {
         new_section: FemSection { id: "ipe300".into(), name: "IPE 300".into(), area: 0.005381, iy: 8.356e-5 },
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::DeleteSection(semio_s_artifact_fem_2d_mesh_sections::standards::v1::subsets::any::schema::mutations::delete_section::DeleteSection { id: "ipe300".into() }));
-    semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::CreateSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::create_support::CreateSupport { support: FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty] }, index: None }));
+    semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::CreateSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::create_support::CreateSupport { support: FemSupport { id: "s1".into(), node_id: "n1".into(), fixed: vec![FemDof::Tx, FemDof::Ty], spring: Default::default(), edge: Default::default() }, index: None }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::DeleteSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::delete_support::DeleteSupport { id: "s1".into() }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::CreateRegion(semio_s_artifact_fem_2d_mesh_regions::standards::v1::subsets::any::schema::mutations::create_region::CreateRegion {
         region: FemRegion { id: "r1".into(), name: "Slab".into(), outline: vec![[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]], holes: vec![vec![[1.0, 1.0], [2.0, 1.0], [2.0, 1.5]]], thickness: 0.02, material_id: "steel".into(), mesh_size: 0.5 }, index: None,
@@ -252,7 +254,7 @@ async fn fem2d_op_text_round_trips_every_variant() {
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::DeleteCombination(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::delete_combination::DeleteCombination { id: "uls".into() }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings {
-        settings: FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 10.0 },
+        settings: FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 10.0, ..Default::default() },
     }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::ReplaceNode(semio_s_artifact_fem_2d_mesh_topology::standards::v1::subsets::any::schema::mutations::replace_node::ReplaceNode { id: "n1".into(), new_node: FemNodeValue { id: "n1".into(), x: 1.5, y: 2.5 } }));
     semio_os_store_test_support::assert_op_line_round_trip(&Fem2dMutation::ReplaceLoad(semio_s_artifact_fem_2d_load::standards::v1::subsets::any::schema::mutations::replace_load::ReplaceLoad {
@@ -284,7 +286,7 @@ async fn mutation_law_create_node_inverse_and_diff_absorb() {
 #[semio_framework_async_macros::async_test]
 async fn mutation_law_replace_material_inverse() {
     let base = simply_supported_beam_doc();
-    let mutation = Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "steel".into(), new_material: FemMaterialValue { id: "steel".into(), name: "Steel 2".into(), e: 200e9, nu: 0.3, rho: 7900.0 } });
+    let mutation = Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "steel".into(), new_material: FemMaterialValue { id: "steel".into(), name: "Steel 2".into(), e: 200e9, nu: 0.3, rho: 7900.0, alpha: 0.0 } });
     crate::cold_laws::assert_cold_mutation_inverse_law(&base, &mutation).await;
     crate::cold_laws::assert_cold_mutation_inverse_sum_law(&mutation, &base).await;
 }
@@ -328,7 +330,7 @@ async fn create_node_duplicate_id_is_fatal() {
 #[semio_framework_async_macros::async_test]
 async fn create_support_missing_node_is_error() {
     let base = Fem2dSnapshotValue::default();
-    crate::cold_laws::assert_cold_missing_target_is_error(&base, &Fem2dMutation::CreateSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::create_support::CreateSupport { support: FemSupport { id: "s1".into(), node_id: "ghost".into(), fixed: vec![] }, index: None })).await;
+    crate::cold_laws::assert_cold_missing_target_is_error(&base, &Fem2dMutation::CreateSupport(semio_s_artifact_fem_2d_boundary::standards::v1::subsets::any::schema::mutations::create_support::CreateSupport { support: FemSupport { id: "s1".into(), node_id: "ghost".into(), fixed: vec![], spring: Default::default(), edge: Default::default() }, index: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -342,7 +344,7 @@ async fn replace_material_missing_target_is_error() {
     let base = simply_supported_beam_doc();
     crate::cold_laws::assert_cold_missing_target_is_error(
         &base,
-        &Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "ghost".into(), new_material: FemMaterialValue { id: "ghost".into(), name: "x".into(), e: 1.0, nu: 0.3, rho: 1.0 } }),
+        &Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "ghost".into(), new_material: FemMaterialValue { id: "ghost".into(), name: "x".into(), e: 1.0, nu: 0.3, rho: 1.0, alpha: 0.0 } }),
     )
     .await;
 }
@@ -412,7 +414,7 @@ fn refusal(base: &Fem2dSnapshotValue, mutation: &Fem2dMutation) -> (String, semi
 #[semio_framework_async_macros::async_test]
 async fn replace_material_rename_is_target_mismatch() {
     let base = simply_supported_beam_doc();
-    let renamed = FemMaterialValue { id: "steel_v2".into(), name: "Steel S355".into(), e: 210e9, nu: 0.3, rho: 7850.0 };
+    let renamed = FemMaterialValue { id: "steel_v2".into(), name: "Steel S355".into(), e: 210e9, nu: 0.3, rho: 7850.0, alpha: 0.0 };
     let (code, level, target) = refusal(&base, &Fem2dMutation::ReplaceMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::replace_material::ReplaceMaterial { id: "steel".into(), new_material: renamed }));
     assert_eq!(code, "mutation.target-mismatch");
     assert_eq!(level, semio_framework_diagnostic::Severity::Error, "a rename through a replace contradicts the target it selects — the state-dependent Error");
@@ -443,7 +445,7 @@ async fn delete_load_case_still_combined_is_error() {
 #[semio_framework_async_macros::async_test]
 async fn create_material_implausible_poisson_is_fatal() {
     let base = simply_supported_beam_doc();
-    let implausible = FemMaterialValue { id: "rubber".into(), name: "Rubber".into(), e: 1e7, nu: 0.5, rho: 1100.0 };
+    let implausible = FemMaterialValue { id: "rubber".into(), name: "Rubber".into(), e: 1e7, nu: 0.5, rho: 1100.0, alpha: 0.0 };
     let (code, level, target) = refusal(&base, &Fem2dMutation::CreateMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::create_material::CreateMaterial { material: implausible, index: None }));
     assert_eq!(code, "mutation.invariant");
     assert_eq!(level, semio_framework_diagnostic::Severity::Fatal, "an inadmissible property is wrong on every base, so no merge policy may absorb it");
@@ -485,7 +487,7 @@ async fn create_region_degenerate_outline_is_fatal() {
 #[semio_framework_async_macros::async_test]
 async fn update_analysis_settings_zero_modes_is_fatal() {
     let base = simply_supported_beam_doc();
-    let settings = FemAnalysisSettings { modal_count: 0, buckling_count: 3, deformation_scale: 50.0 };
+    let settings = FemAnalysisSettings { modal_count: 0, buckling_count: 3, deformation_scale: 50.0, ..Default::default() };
     let (code, level, target) = refusal(&base, &Fem2dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings { settings }));
     assert_eq!(code, "mutation.invariant");
     assert_eq!(level, semio_framework_diagnostic::Severity::Fatal);

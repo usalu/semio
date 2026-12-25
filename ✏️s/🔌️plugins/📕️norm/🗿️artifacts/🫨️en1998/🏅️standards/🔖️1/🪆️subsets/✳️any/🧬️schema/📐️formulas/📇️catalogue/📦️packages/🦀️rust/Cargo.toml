@@ -17,5 +17,7 @@ name = "semio_s_artifact_norm_en1998_schema_formulas_catalogue"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators = { workspace = true }
 semio-s-artifact-norm-en1998-schema-formulas = { workspace = true }
+semio-s-artifact-norm-en1998-schema-formulas-catalogue-inputs = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }

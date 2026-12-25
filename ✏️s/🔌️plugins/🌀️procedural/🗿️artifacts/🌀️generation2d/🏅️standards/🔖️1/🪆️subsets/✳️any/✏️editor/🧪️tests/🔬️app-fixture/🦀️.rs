@@ -217,3 +217,9 @@ pub fn empty_history_view() -> semio_plugin::HistoryView {
         command_filter: semio_plugin::app::HistoryCommandFilter::default(),
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<Generation2dPlayApp>>(create_generation2d_app).await;
+}

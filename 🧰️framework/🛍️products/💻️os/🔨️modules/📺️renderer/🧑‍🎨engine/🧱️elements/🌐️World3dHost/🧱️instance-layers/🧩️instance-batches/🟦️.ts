@@ -1,7 +1,8 @@
-/** 🧩️ Batched drawing of large world-3d documents, renderer free: which instances share one instanced draw, the buffers' bounded growth, the instance and outline matrices, the frame-sliced fill and the EN/DE progress and outline notices.
+/** 🧩️ Batched drawing of large world-3d documents, renderer free: which instances are merged or share one instanced draw, the buffers' bounded growth, the instance and outline matrices, the frame-sliced fill and the EN/DE progress and outline notices.
  *
  * 🧫️ Pinned by `🧪️tests/🧫️fixtures/🧩️instance-batches.json`.
  */
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 
 /** 📏️ Above this many instances a pane draws them batched; at or below it every instance keeps its own node. */
 export const WORLD_INSTANCE_BATCH_THRESHOLD = 512;
@@ -119,6 +120,49 @@ export function advanceWorldBatchFill(start: number, total: number, write: (inde
   return index;
 }
 
+/** 🧱️ From this many instances of one mesh on they share one instanced draw; fewer are baked into merged chunks. */
+export const WORLD_INSTANCING_MINIMUM = 32;
+
+export type WorldInstanceDrawPlan = {
+  /** 🧩️ Repeated meshes, one instanced draw each. */
+  readonly batches: readonly WorldInstanceBatch[];
+  /** 🧱️ Instance indexes baked into merged chunks, in document order. */
+  readonly merged: readonly number[];
+  /** 🙈️ Merged instances currently drawn by a node of their own; their chunk range stays and is left out of the draw. */
+  readonly suppressed: ReadonlySet<string>;
+  /** 🧊️ Instance indexes drawn as nodes of their own. */
+  readonly detailed: readonly number[];
+};
+
+/** 🗺️ Decides how each instance is drawn. `structural` instances can never share a draw, `transient` ones leave it only for now, and `bakeable` meshes may be merged. */
+export function planWorldInstanceDraws<T extends WorldBatchSource>(instances: readonly T[], { structural, transient, bakeable }: { readonly structural: (instance: T) => boolean; readonly transient: (instance: T) => boolean; readonly bakeable: (meshId: string) => boolean }, threshold: number = WORLD_INSTANCE_BATCH_THRESHOLD, instancing: number = WORLD_INSTANCING_MINIMUM): WorldInstanceDrawPlan {
+  const partition = partitionWorldInstances(instances, structural, threshold);
+  const repeats = new Map<string, number>();
+  for (const batch of partition.batches) repeats.set(batch.meshId, (repeats.get(batch.meshId) ?? 0) + batch.indexes.length);
+  const batches: WorldInstanceBatch[] = [];
+  const merged: number[] = [];
+  const suppressed = new Set<string>();
+  const detailed = [...partition.detailed];
+  if (partition.batches.length === 0) return { batches, merged, suppressed, detailed: instances.map((_instance, index) => index) };
+  for (const batch of partition.batches) {
+    const instanced = repeats.get(batch.meshId)! >= instancing || !bakeable(batch.meshId);
+    const kept: number[] = [];
+    for (const index of batch.indexes) {
+      const instance = instances[index]!;
+      const away = transient(instance);
+      if (away) detailed.push(index);
+      if (!instanced) {
+        merged.push(index);
+        if (away) suppressed.add(instance.id);
+      } else if (!away) kept.push(index);
+    }
+    if (kept.length > 0) batches.push(kept.length === batch.indexes.length ? batch : { ...batch, indexes: kept });
+  }
+  merged.sort((a, b) => a - b);
+  detailed.sort((a, b) => a - b);
+  return { batches, merged, suppressed, detailed };
+}
+
 /** 🧮️ How many of each batch's instances get an outline within the vertex budget, first batch first. */
 export function worldOutlineAllowance(batches: readonly { readonly count: number; readonly verticesPerInstance: number }[], budget: number = WORLD_INSTANCE_OUTLINE_VERTEX_BUDGET): { readonly allowed: readonly number[]; readonly shown: number; readonly total: number } {
   let left = budget, shown = 0, total = 0;
@@ -158,12 +202,16 @@ export function createWorldBatchStatusStore() {
   };
 }
 
-/** 💬️ The line a pane shows while it draws and where graphics memory bounds the outlines; `null` once nothing needs saying. */
+/** 💬️ The line a pane shows while it draws and where graphics memory bounds the outlines; `null` once nothing needs saying. A locale without a row gets every language. */
 export function worldBatchStatusText(status: WorldBatchStatus, locale: string): string | null {
-  const german = locale.toLowerCase().startsWith("de");
-  const number = new Intl.NumberFormat(german ? "de-DE" : "en-US");
-  const lines: string[] = [];
-  if (status.drawn < status.total) lines.push(german ? `${number.format(status.drawn)} von ${number.format(status.total)} Objekten gezeichnet …` : `Drawing ${number.format(status.drawn)} of ${number.format(status.total)} objects …`);
-  if (status.outlined < status.outlinable) lines.push(german ? `Umrisse für ${number.format(status.outlined)} von ${number.format(status.outlinable)} Objekten (Grafikspeichergrenze).` : `Outlines for ${number.format(status.outlined)} of ${number.format(status.outlinable)} objects (graphics memory limit).`);
-  return lines.length > 0 ? lines.join(" ") : null;
+  const drawing = status.drawn < status.total, bounded = status.outlined < status.outlinable;
+  if (!drawing && !bounded) return null;
+  const line = (tag: string, progress: (a: string, b: string) => string, outlines: (a: string, b: string) => string): string => {
+    const number = new Intl.NumberFormat(tag);
+    return [drawing ? progress(number.format(status.drawn), number.format(status.total)) : null, bounded ? outlines(number.format(status.outlined), number.format(status.outlinable)) : null].filter(Boolean).join(" ");
+  };
+  return localizedLabelTextV1({
+    en: line("en-US", (drawn, total) => `Drawing ${drawn} of ${total} objects …`, (shown, total) => `Outlines for ${shown} of ${total} objects (graphics memory limit).`),
+    de: line("de-DE", (drawn, total) => `${drawn} von ${total} Objekten gezeichnet …`, (shown, total) => `Umrisse für ${shown} von ${total} Objekten (Grafikspeichergrenze).`),
+  }, locale);
 }

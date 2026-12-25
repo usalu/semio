@@ -6,7 +6,7 @@ export type DevPrototypeComponentV1 = { readonly version: 1; readonly pluginId: 
 export type PrototypeComponentV1 = DevPrototypeComponentV1;
 
 /** 🧩️ An application's explicit development entry points and service provider. */
-export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly prototypeComponent?: DevPrototypeComponentV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
+export type DevContribution = { readonly ownerRoot: string; readonly viteConfig: string; readonly browserEntry: string; readonly site?: string; readonly prototypeComponent?: DevPrototypeComponentV1; readonly browserSessionFactories?: readonly BrowserSessionFactoryContributionV1[]; readonly localHub?: DevLocalHubProviderV1 };
 
 /** 📍️ Accepts canonical workspace paths without platform-specific escape syntax. */
 export function ownedDevPath(value: unknown): string {
@@ -60,9 +60,10 @@ export function parsePrototypeComponentV1(value: unknown): PrototypeComponentV1 
 export function parseDevContribution(value: unknown): DevContribution {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid development contribution");
   const row = value as Record<string, unknown>;
-  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "browserEntry", "prototypeComponent", "localHub", "browserSessionFactories"].includes(key))) throw new Error("Unknown development contribution field");
+  if (Object.keys(row).some((key) => !["ownerRoot", "viteConfig", "browserEntry", "site", "prototypeComponent", "localHub", "browserSessionFactories"].includes(key))) throw new Error("Unknown development contribution field");
   const ownerRoot = ownedDevPath(row.ownerRoot), viteConfig = ownedDevPath(row.viteConfig), browserEntry = ownedDevPath(row.browserEntry);
-  if (![viteConfig, browserEntry].every((path) => path.startsWith(ownerRoot + "/"))) throw new Error("Development entry escapes its owner");
-  return { ownerRoot, viteConfig, browserEntry, ...(row.prototypeComponent === undefined ? {} : { prototypeComponent: parseDevPrototypeComponentV1(row.prototypeComponent) }), ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
+  const site = row.site === undefined ? undefined : ownedDevPath(row.site);
+  if (![viteConfig, browserEntry, ...(site === undefined ? [] : [site])].every((path) => path.startsWith(ownerRoot + "/"))) throw new Error("Development entry escapes its owner");
+  return { ownerRoot, viteConfig, browserEntry, ...(site === undefined ? {} : { site }), ...(row.prototypeComponent === undefined ? {} : { prototypeComponent: parseDevPrototypeComponentV1(row.prototypeComponent) }), ...(row.browserSessionFactories === undefined ? {} : { browserSessionFactories: parseBrowserSessionFactoriesV1(row.browserSessionFactories) }), ...(row.localHub === undefined ? {} : { localHub: parseDevLocalHubProviderV1(row.localHub) }) };
 }
 

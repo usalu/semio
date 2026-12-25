@@ -60,6 +60,7 @@ import { seededActiveWindowId } from "../🎚️shell-model/🟦️.tsx";
 import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
 import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
 import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+import { guestLayoutReseedsV1 } from "../🚑️guest-recovery/🟦️.ts";
 import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
 import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
 import type { WindowEngagement } from "@semio-tech/framework";
@@ -115,7 +116,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const {
     hostMode, dispatch, session, uiLocale, uiTerminology, forceReloadLiveUiStoresV1, appLabelsOverlay,
     refreshGenerationRef, replaceBodiesGenerationRef, appRegistrationsJsonRef, contributorInstancesRef,
-    contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, extraWindowCounterRef, extraWindowInstancesRef,
+    contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef, extraWindowCounterRef, extraWindowInstancesRef,
     uiRefreshCacheRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, builtNodeStoreCacheRef,
     identityRef, refreshDirectoryHomeRef, captureDialogOrigin, captureEffectOwner, captureProgramEffectOwner,
     browserActorForSessionV1, publishUiRefreshSectionsV1, loadedPluginsRef, registry, extensionLedgerRef, spawnedIdsRef,
@@ -222,7 +223,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   const contributingPrograms = core.loadedPlugins.filter((entry) => entry.manifest.topicContributions?.length).map((entry) => ({ pluginId: programPluginIdV1(entry), manifest: entry.manifest }));
   const contributingKey = contributionsGenerationV1(contributingPrograms, new Set(core.extensionLedger.filter((entry) => !entry.enabled).map((entry) => entry.extensionId)));
   useEffect(() => {
-    for (const text of extensionRefusalTextsV1(extensionDependencyRefusalsV1(contributingPrograms), uiLocale === "de" ? "de" : "en")) core.showTransientNoticeRef.current(text, "error", "extension.refused");
+    for (const text of extensionRefusalTextsV1(extensionDependencyRefusalsV1(contributingPrograms), uiLocale)) core.showTransientNoticeRef.current(text, "error", "extension.refused");
     const live = sessionRef.current;
     if (live) void refreshUiRef.current?.(live, { kind: "full" })?.catch(logUnlessRetiredV1("[os-shell] extension change refresh failed"));
   }, [contributingKey]);
@@ -274,7 +275,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         heldPanelBodiesRef.current.clear();
       }
       const cache = uiRefreshCacheRef.current;
-      const layoutSeed = isSessionSwitch ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
+      const layoutSeed = guestLayoutReseedsV1(layoutSeedKeyRef.current, layoutCarryRef.current, layoutSeedKey) ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
       const extraInstancesForFetch = extraInstancesOverride ?? layoutSeed?.extraInstances ?? extraWindowInstancesRef.current;
       const windowInstances = sessionWindowInstances(nextSession.app, extraInstancesForFetch);
       const mountedIds = layoutSeed ? windowLayoutWindowIdsV1(layoutSeed.modeLayout) : mountedWindowIdsRef.current;
@@ -387,8 +388,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       dispatch({ type: "SET_APP_LABELS_OVERLAY", value: (current) => preserveJsonIdentity(current, freshAppLabelsOverlay) });
       closeApplySpan();
       traceCommitToNextFrame({ instanceId: nextSession.instanceId, scope: scope.kind });
-      if (isSessionSwitch && layoutSeed) {
-        layoutSeedKeyRef.current = layoutSeedKey;
+      if (isSessionSwitch) layoutSeedKeyRef.current = layoutSeedKey;
+      if (layoutSeed) {
+        layoutCarryRef.current = null;
         extraWindowInstancesRef.current = layoutSeed.extraInstances;
         extraWindowCounterRef.current = layoutSeed.extraInstances.length;
         dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: layoutSeed.extraInstances });

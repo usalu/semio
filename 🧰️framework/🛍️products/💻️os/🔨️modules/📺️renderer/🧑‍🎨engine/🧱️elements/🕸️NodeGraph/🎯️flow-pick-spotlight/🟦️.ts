@@ -5,6 +5,7 @@
 
 import { nodeGraphActions } from "@semio-tech/framework";
 import { wireDropRow } from "../🪢️wire-drop/🟦️.ts";
+import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
 import { decodeDagHoverJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
 import {
@@ -243,6 +244,11 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
           const parsed = JSON.parse(flowJsonText(value)) as { readonly x?: number; readonly y?: number };
           world = { x: parsed.x ?? fallback.x, y: parsed.y ?? fallback.y };
         } catch {}
+        const row = paletteInsertRow(editRowOptIn(sceneRef.current.capabilitiesJson, editable), raw, world);
+        if (row) {
+          dispatch(nodeGraphActions.edit, { operations: [row] });
+          return;
+        }
         const catalogueApp = parseCatalogueAppDragPayload(raw);
         if (catalogueApp) {
           dispatch("spawnApp", { pluginId: catalogueApp.pluginId, appId: catalogueApp.appId, x: world.x, y: world.y });

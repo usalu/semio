@@ -850,3 +850,23 @@ Read as: **downloads approved** from crates.io and releases.bazel.build, with ch
 - `repo fleet agents list|send|inbox|read`; test and notes to g1-m21, m07, m16, m22 ordered. Remote start stays out until the user decides on its policy.
 - Watcher checks the seven contract files every minute; placer's limit for new files is 256 per sender; 47 files of g1-m16 placed, root lock `34a7621284` passes `--locked`.
 - Usage 88 % at 05:33.
+
+## 06:03, agent mesh is installed but does not deliver (g1-server-1369)
+- Its receiver sits in `fleet-host`, a held stage that runs old code since 23 December; the installed binary does not know `repo fleet agents`. Four notes wait (m21, m07, m16, m22). My statement that messages work was wrong; I should have seen the held stage when I accepted the design.
+- Ordered: move publishing and receiving into a role that is not held.
+
+## 06:10, the user wants full speed (usage 89 %)
+- g1-m16, m18 and m20 withhold nothing any more, m14 only cargo (one missing manifest); 12 of 12 serving, 16 to 22 running units at 05:53 to 06:03 (night before: 5.2 on average).
+- Running: landing session (free hand for memory stages, narrow re-check, watcher reconnects, one Rust bundle), health (resident-charge, health-rest, mcp-idle, bookings), slots (narrow re-check, Rust checks on workers), recovery (m14, missing machines, cargo proofs), agent mesh (receiver). Resting: disk, status bar, remote access, change groups, native-green (watcher as script).
+- Hub free space rose from 42 to 129 GiB without an order of mine; cause unknown; all save folders present, 2,284 sampled store contents of the saves all there.
+
+## 06:57, all sessions at full speed (the user: do not care about usage)
+- Contract hold ON: seven files the installed `repo` embeds; changed facts are put back within seconds and the author's text saved (`~/.local/share/semio/contract-holds/`, off switch: file OFF there). Landings refuse such changes. Lasting cure: `contract-facts-2026-12-24.md`, first part of the next binary.
+- Next binary: runs on the hub on 27 December (26 if the first compiles are clean), eleven Rust parts, `next-binary-rust-parts-2026-12-24.md`; user proposed for 28 or 29 December.
+- Hub: nesessionmanager 11 GB footprint (13 MB resident, up 7 days), mds_stores 3.9 GB; the user is asked to restart both; workers being checked.
+- crates.io step for `✏️s` and hub running since about 06:51.
+
+## 07:42:01 to 08:00:45, whole fleet cut off from the hub; caused by my advice
+- I had the user restart `nesessionmanager` on the hub (11 GB footprint). From that second nfsd answered nothing (counters frozen); probably the Cisco Secure Client socket filter lost its flows (not proven). All workers lost the store and left the scheduler. Cured by the user with `sudo nfsd restart`; 17 origins write again.
+- Side effect: the cache server answered 401 to the hub, probably because a failed listing of the store became "no keys" (`.catch(()=>[])`). I renewed it at 07:51:43 to 07:52:15.
+- **Rules:** a system service is restarted first on one worker, never first on the hub; never nesessionmanager. Repairs ordered: key registry keeps its last keys and rings; alarm when NFS serves nothing or more than half of the origins are silent for 3 minutes (repaired and tested by native-green).

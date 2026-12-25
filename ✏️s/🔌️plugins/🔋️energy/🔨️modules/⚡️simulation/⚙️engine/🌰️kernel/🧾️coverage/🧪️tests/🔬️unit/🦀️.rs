@@ -97,7 +97,10 @@ fn an_ignored_collection_honours_nothing_and_every_finding_names_a_declared_coll
 #[test]
 fn a_model_without_unhonoured_content_has_no_findings() {
     let mut model = Model { zones: model().zones, ..Model::default() };
-    model.zones.iter_mut().for_each(|zone| zone.multiplier = 1);
+    model.zones.iter_mut().for_each(|zone| {
+        zone.multiplier = 1;
+        zone.part_of_total_floor_area = true;
+    });
     assert_eq!(coverage_findings(&model), Vec::new());
 }
 

@@ -1,10 +1,10 @@
 //! 🚪️ IO s.imperative (1/✳️any) — registration now flows through 🎹️composer::register
 //! (called once from the artifact root's `declaration()`), not per-leaf register().
 pub fn import_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_imperative_procedure_snapshot::PROCEDURE_IMPORT_STDIO_KINDS
 }
 pub fn export_stdio_kinds() -> &'static [&'static str] {
-    &["stdio.json", "stdio.txt"]
+    semio_s_artifact_imperative_procedure_snapshot::PROCEDURE_EXPORT_STDIO_KINDS
 }
 
 //#region 🔖️Bootstrap
@@ -50,11 +50,22 @@ pub fn bootstrap_imperative_runtime() {
 //#region 🎹️DerivedComposition
 pub mod derived_composition {
     use crate::ProcedureSnapshot;
-    use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+    use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect};
 
-    const DIALECT: Dialect = Dialect { artifact_kind: "s.imperative.procedure", standard: StandardId("1"), subset: SubsetId("*") };
-    const DEP_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
-    const DEP_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
+    use super::io_registry::{DIALECT_DOCX, DIALECT_HTML, DIALECT_JSON, DIALECT_MD, DIALECT_TXT, PROCEDURE_DIALECT as DIALECT};
+
+    type Leaf = fn(&[u8]) -> Result<ProcedureSnapshot, semio_framework_diagnostic::TextError>;
+
+    fn leaves() -> [(Dialect, Leaf); 5] {
+        use crate::standards::v1::subsets::any::io::import::deserializers::artifacts as import;
+        [
+            (DIALECT_JSON, import::json::v_rfc8259::any::deserialize_bytes),
+            (DIALECT_MD, import::md::v_commonmark::any::deserialize_bytes),
+            (DIALECT_DOCX, import::docx::v_ecma_376::any::deserialize_bytes),
+            (DIALECT_HTML, import::html::v_5::any::deserialize_bytes),
+            (DIALECT_TXT, import::txt::v_utf_8::any::deserialize_bytes),
+        ]
+    }
 
     pub struct ProcedureComposerComposition;
 
@@ -63,7 +74,7 @@ pub mod derived_composition {
         const WRITES: Dialect = DIALECT;
 
         fn reads() -> &'static [Dialect] {
-            &[DIALECT, DEP_JSON, DEP_TXT]
+            &[DIALECT, DIALECT_JSON, DIALECT_MD, DIALECT_DOCX, DIALECT_HTML, DIALECT_TXT]
         }
 
         fn compose(sources: &[ComposeSource<'_>]) -> Result<Composition<Self::Snapshot>, ComposeError> {
@@ -75,21 +86,12 @@ pub mod derived_composition {
                     };
                     return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::High, diagnostics: Vec::new() });
                 }
-                if source.dialect == DEP_JSON {
+                if let Some((_, leaf)) = leaves().into_iter().find(|(dialect, _)| *dialect == source.dialect) {
                     let bytes: Vec<u8> = match &source.payload {
                         AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
                         AnalyzeSource::Binary(b) => b.to_vec(),
                     };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&bytes) {
-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
-                    }
-                }
-                if source.dialect == DEP_TXT {
-                    let bytes: Vec<u8> = match &source.payload {
-                        AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
-                        AnalyzeSource::Binary(b) => b.to_vec(),
-                    };
-                    if let Ok(snapshot) = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any::deserialize_bytes(&bytes) {
+                    if let Ok(snapshot) = leaf(&bytes) {
                         return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
                     }
                 }
@@ -107,6 +109,7 @@ pub use derived_composition::*;
 /// module's `entries()` (`&'static [ComposerEntry]`, owning storage) — deliberately different return
 /// types; do not conflate them when qualifying paths.
 pub mod io_registry {
+    use crate::standards::v1::subsets::any::io::exchange::{diagnostics, export_snapshot, ProcedureFileFormat};
     use crate::standards::v1::subsets::any::io::ProcedureComposer as ProcedureAnyComposer;
     use {semio_plugin::composer_entry_of,semio_plugin::io::ComposeError,semio_plugin::io::ComposedArtifact,semio_plugin::io::ComposerEntry,semio_framework_artifact_reference::Dialect,semio_plugin::io::ErasedComposeSource,semio_plugin::io::IoPayload,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
     use std::sync::OnceLock;
@@ -114,18 +117,15 @@ pub mod io_registry {
     static ENTRIES: OnceLock<Vec<ComposerEntry>> = OnceLock::new();
 
     //#region 🔖️ExportEntries
-    /// 🗄️ Ticket 26/08/10/STDIO-ARTIFACTS-AND-IO W15: the typed registry (W11-W14) only ever grew
-    /// IMPORT-direction entries (each composer's own `reads()`) -- nothing registers the REVERSE
-    /// ("this domain artifact can be exported AS format Y"), because `ArtifactComposer` only models
-    /// "produce my own snapshot." These entries wrap the artifact's EXISTING `🚪️io/📤️export/🧵️serializers`
-    /// leaves (which already convert this artifact's snapshot straight to target-format bytes/text) as
-    /// their own `ComposerEntry` rows: `writes` = the target format's dialect, `reads` = just this
-    /// artifact's own dialect. `register_composer_entries` already inserts BOTH an Import key (target
-    /// reads from us) and an Export key (we export to target) per entry, so no framework change was
-    /// needed, only populating the missing direction. Generated by generators/w15_add_export_entries.py
-    /// -- hand-validated pattern on note/json first (see that file's own tests), pilot kept as reference.
-    const PROCEDURE_DIALECT: Dialect = Dialect { artifact_kind: "s.imperative.procedure", standard: StandardId("1"), subset: SubsetId("*") };
-    const IMPERATIVE_JSON_BRIDGE_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+    /// 🗄️ One export entry per foreign format: the artifact's `🚪️io/📤️export` leaves as `ComposerEntry` rows that read
+    /// this artifact's dialect and write the target's.
+    pub const PROCEDURE_DIALECT: Dialect = Dialect { artifact_kind: "s.imperative.procedure", standard: StandardId("1"), subset: SubsetId("*") };
+    pub const DIALECT_JSON: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+    pub const DIALECT_MD: Dialect = Dialect { artifact_kind: "s.stdio.md", standard: StandardId("commonmark"), subset: SubsetId("*") };
+    pub const DIALECT_DOCX: Dialect = Dialect { artifact_kind: "s.stdio.docx", standard: StandardId("ecma-376"), subset: SubsetId("*") };
+    pub const DIALECT_HTML: Dialect = Dialect { artifact_kind: "s.stdio.html", standard: StandardId("5"), subset: SubsetId("*") };
+    pub const DIALECT_PDF: Dialect = Dialect { artifact_kind: "s.stdio.pdf", standard: StandardId("1.4"), subset: SubsetId("*") };
+    pub const DIALECT_TXT: Dialect = Dialect { artifact_kind: "s.stdio.txt", standard: StandardId("utf-8"), subset: SubsetId("*") };
 
     fn rebuild_native_snapshot(sources: &[ErasedComposeSource]) -> Result<crate::ProcedureSnapshot, ComposeError> {
         if let Some(source) = sources.iter().find(|s| s.dialect == PROCEDURE_DIALECT) {
@@ -134,7 +134,7 @@ pub mod io_registry {
                 IoPayload::Binary(bytes) => <crate::ProcedureSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() }),
             };
         }
-        if let Some(source) = sources.iter().find(|s| s.dialect == IMPERATIVE_JSON_BRIDGE_DIALECT) {
+        if let Some(source) = sources.iter().find(|s| s.dialect == DIALECT_JSON) {
             let bytes: Vec<u8> = match &source.payload {
                 IoPayload::Text(t) => t.as_bytes().to_vec(),
                 IoPayload::Binary(b) => b.clone(),
@@ -143,13 +143,39 @@ pub mod io_registry {
         }
         Err(ComposeError { message: "ProcedureComposer export: no native or json-bridge source provided".into(), diagnostics: Vec::new() })
     }
-    const EXPORT_JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId("*") };
+
+    fn exported(sources: &[ErasedComposeSource], dialect: Dialect, format: ProcedureFileFormat) -> Result<ComposedArtifact, ComposeError> {
+        let snapshot = rebuild_native_snapshot(sources)?;
+        let file = export_snapshot(&snapshot, format).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() })?;
+        Ok(ComposedArtifact { dialect, payload: IoPayload::Binary(file.bytes), diagnostics: diagnostics(&file.notices), confidence: semio_plugin::io::Confidence::Medium })
+    }
+
     fn compose_export_json(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
         Box::pin(async move {
             let snapshot = rebuild_native_snapshot(sources)?;
             let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&snapshot).map_err(|e| ComposeError { message: e.to_string(), diagnostics: Vec::new() })?;
-            Ok(ComposedArtifact { dialect: EXPORT_JSON_DIALECT, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
+            Ok(ComposedArtifact { dialect: DIALECT_JSON, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: semio_plugin::io::Confidence::Medium })
         })
+    }
+
+    fn compose_export_md(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move { exported(sources, DIALECT_MD, ProcedureFileFormat::Md) })
+    }
+
+    fn compose_export_docx(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move { exported(sources, DIALECT_DOCX, ProcedureFileFormat::Docx) })
+    }
+
+    fn compose_export_html(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move { exported(sources, DIALECT_HTML, ProcedureFileFormat::Html) })
+    }
+
+    fn compose_export_pdf(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move { exported(sources, DIALECT_PDF, ProcedureFileFormat::Pdf) })
+    }
+
+    fn compose_export_txt(sources: &[ErasedComposeSource]) -> semio_plugin::ComposeFuture<'_> {
+        Box::pin(async move { exported(sources, DIALECT_TXT, ProcedureFileFormat::Txt) })
     }
     //#endregion 🔖️ExportEntries
 
@@ -158,7 +184,12 @@ pub mod io_registry {
             .get_or_init(|| {
                 vec![
                     composer_entry_of::<ProcedureAnyComposer>(),
-                    ComposerEntry { writes: EXPORT_JSON_DIALECT, reads: &[PROCEDURE_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: DIALECT_JSON, reads: &[PROCEDURE_DIALECT], compose: compose_export_json },
+                    ComposerEntry { writes: DIALECT_MD, reads: &[PROCEDURE_DIALECT], compose: compose_export_md },
+                    ComposerEntry { writes: DIALECT_DOCX, reads: &[PROCEDURE_DIALECT], compose: compose_export_docx },
+                    ComposerEntry { writes: DIALECT_HTML, reads: &[PROCEDURE_DIALECT], compose: compose_export_html },
+                    ComposerEntry { writes: DIALECT_PDF, reads: &[PROCEDURE_DIALECT], compose: compose_export_pdf },
+                    ComposerEntry { writes: DIALECT_TXT, reads: &[PROCEDURE_DIALECT], compose: compose_export_txt },
                 ]
             })
             .as_slice()

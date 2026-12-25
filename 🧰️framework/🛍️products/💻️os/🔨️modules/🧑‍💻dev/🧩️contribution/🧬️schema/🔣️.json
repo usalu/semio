@@ -100,6 +100,9 @@
     "browserEntry": {
       "$ref": "#/$defs/DevContributionPathV1"
     },
+    "site": {
+      "$ref": "#/$defs/DevContributionPathV1"
+    },
     "prototypeComponent": {
       "$ref": "#/$defs/DevPrototypeComponentV1"
     },

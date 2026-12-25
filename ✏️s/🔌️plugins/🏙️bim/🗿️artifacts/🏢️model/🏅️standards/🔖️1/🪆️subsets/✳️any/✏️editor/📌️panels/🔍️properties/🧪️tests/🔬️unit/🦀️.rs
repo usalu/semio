@@ -250,3 +250,27 @@ async fn a_storey_reference_beyond_the_select_capacity_is_a_picker_reaching_ever
     assert!(reached.contains("") && reached.contains("st-x39") && reached.contains("st-ground"), "{reached:?}");
     assert_eq!(reached.len(), total, "every storey and the empty choice are reachable");
 }
+
+#[test]
+fn choices_show_their_name_and_a_running_number_only_where_names_repeat() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️choice-labels.json")).expect("the fixture is JSON");
+    for case in cases.as_array().expect("cases") {
+        let strings = |key: &str| case[key].as_array().expect("a list").iter().map(|value| value.as_str().expect("a string").to_string()).collect::<Vec<_>>();
+        let choices: Vec<(String, String)> = strings("names").into_iter().enumerate().map(|(index, name)| (format!("id-{index}"), name)).collect();
+        let labelled = choice_labels(&choices);
+        assert_eq!(labelled.iter().map(|(_, label)| label.clone()).collect::<Vec<_>>(), strings("labels"), "{case}");
+        assert!(labelled.iter().zip(&choices).all(|(labelled, choice)| labelled.0 == choice.0), "the values stay the ids");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_choice_over_the_storeys_names_both_without_their_ids() {
+    let (snapshot, inference) = demo();
+    for locale in [Locale::En, Locale::De] {
+        let rendered = text(&snapshot, &inference, &["w-south"], &[], locale);
+        for (id, storey) in &snapshot.storeys {
+            assert!(rendered.contains(&storey.name) && !rendered.contains(&format!("({id})")), "{}: {rendered}", storey.name);
+        }
+        assert!(!rendered.contains("(wt-"), "{rendered}");
+    }
+}

@@ -547,6 +547,11 @@ pub fn kind_for_view(view: &semio_plugin::ViewModel) -> Option<&str> {
     window_kind(view).map(|(_, kind)| kind)
 }
 
+/// 🎯️ A run-window mutation addressed to the preview window `id`, from whichever window it was asked.
+pub fn preview_config(id: &str, mutation: Grid2dWindowConfigMutation) -> semio_plugin::WindowConfigMutation {
+    semio_plugin::WindowConfigMutation::of::<Grid2dPreviewWindowConfigOwner>(id, mutation)
+}
+
 /// 📮️ Addresses a config write at the EXACT window instance the command was dispatched in — a
 /// config write that names the wrong pane silently lands in the other pane's store.
 pub fn addressed_config(view: &semio_plugin::ViewModel, mutation: Grid2dWindowConfigMutation) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {

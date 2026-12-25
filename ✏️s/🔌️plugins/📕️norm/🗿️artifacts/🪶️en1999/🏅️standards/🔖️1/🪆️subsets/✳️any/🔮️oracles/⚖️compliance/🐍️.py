@@ -1177,7 +1177,7 @@ def fire_checks(f, member, s, mat, out, ins=None):
     out.append({"id": f"en1999.1-2.fire.{f['id']}", "utilization": usum(r)})
     out.append({"id": f"en1999.1-2.fire.buckling.{f['id']}", "utilization": ratio(nc, r["nb"])})
     out.append({"id": f"en1999.1-2.fire.ltb.{f['id']}", "utilization": ratio(my, r["mb"])})
-    out.append({"id": f"en1999.1-2.fire.theta-cr.{f['id']}", "utilization": theta / max(th_cr, 1.0)})
+    out.append({"id": f"en1999.1-2.fire.theta-cr.{f['id']}", "utilization": (theta + 273.15) / (max(th_cr, 1.0) + 273.15)})
     start, duration = max(f["thetaA"], 20.0), max(f["durationS"], 0.0)
     at = (lambda sec: protected_temperature(amv, sec, start, ins)) if protected else (lambda sec: member_temperature(amv, sec, start))
     if not protected and not is_tube(s) and make_strips(s, ctx_gross(fo, a)):

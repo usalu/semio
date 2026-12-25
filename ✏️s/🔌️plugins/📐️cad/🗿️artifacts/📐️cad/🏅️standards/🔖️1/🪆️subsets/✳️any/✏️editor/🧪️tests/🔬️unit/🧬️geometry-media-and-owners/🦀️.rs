@@ -229,7 +229,7 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         let mut kernel = cad_brep_kernel();
         let solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(object), pane.geometry(CadPaneId::Shape));
         let export = export_solids_as(&mut kernel, &solids, "obj", "owned-geometry").ok_or("owned topology did not export")?;
-        let exported = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::obj::v3_0::any::deserialize_objects(export.data.as_str().ok_or("OBJ export was not text")?.remove(0)).ok_or("owned OBJ export did not parse")?;
+        let exported = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::obj::v3_0::any::deserialize_objects(export.data.as_str().ok_or("OBJ export was not text")?).ok_or("owned OBJ export did not parse")?.remove(0);
         let exported_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&exported.geometry)?;
         let exported_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| exported_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
         if exported_mesh.positions.len() / 3 != positions.len() || exported_bounds != bounds { return Err("OBJ export substituted geometry outside the exact retained topology child".into()); }
@@ -237,7 +237,7 @@ async fn cad_owned_geometry_media_settles_renders_and_undo_redoes_atomically() {
         moved.origin = serde_json::from_value(witness["translation"].clone()).map_err(|error| format!("invalid OBJ translation witness: {error}"))?;
         let moved_solids = semio_s_artifact_cad_cad_inferences::pane_world_solids(&mut kernel, std::slice::from_ref(&moved), pane.geometry(CadPaneId::Shape));
         let moved_export = export_solids_as(&mut kernel, &moved_solids, "obj", "owned-geometry-moved").ok_or("translated open OBJ did not export")?;
-        let moved_import = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::obj::v3_0::any::deserialize_objects(moved_export.data.as_str().ok_or("translated OBJ export was not text")?.remove(0)).ok_or("translated OBJ export did not parse")?;
+        let moved_import = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::obj::v3_0::any::deserialize_objects(moved_export.data.as_str().ok_or("translated OBJ export was not text")?).ok_or("translated OBJ export did not parse")?.remove(0);
         let moved_mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&moved_import.geometry)?;
         let moved_bounds: Vec<Vec<f32>> = [false, true].into_iter().map(|maximum| (0..3).map(|axis| moved_mesh.positions.chunks_exact(3).map(|point| point[axis]).reduce(|left, right| if maximum { left.max(right) } else { left.min(right) }).unwrap_or(f32::NAN)).collect()).collect();
         let shifted: Vec<Vec<f32>> = serde_json::from_value(witness["translatedBounds"].clone()).map_err(|error| format!("invalid translated OBJ bounds witness: {error}"))?;

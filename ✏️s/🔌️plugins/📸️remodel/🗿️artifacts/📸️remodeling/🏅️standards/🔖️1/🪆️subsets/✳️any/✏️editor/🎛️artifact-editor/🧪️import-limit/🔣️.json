@@ -1,0 +1,13 @@
+{
+ "chunks": 1792,
+ "actions": [
+  "importFramePayload",
+  "importVideoFramePayload",
+  "importVideoBytesPayload"
+ ],
+ "defaultActions": [
+  "importVideoDone",
+  "importAbort"
+ ],
+ "refusalCode": "file-import.size"
+}

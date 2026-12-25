@@ -354,7 +354,7 @@ async fn dispatch_registers_semantic_descriptors() {
     for kind in RemodelingMutation::kinds() {
         assert!(protocol::is_approved_verb(kind.verb), "verb '{}' must be in APPROVED_VERBS", kind.verb);
     }
-    assert_eq!(RemodelingMutation::kinds().len(), 36);
+    assert_eq!(RemodelingMutation::kinds().len(), 40);
 }
 //#endregion 🔖️MutationLaws
 

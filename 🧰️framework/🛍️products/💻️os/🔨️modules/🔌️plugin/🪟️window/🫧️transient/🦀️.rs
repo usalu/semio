@@ -329,6 +329,7 @@ pub trait ErasedWindowTransientStoreOwner: Send {
     fn refresh(&mut self,authority:&mut WindowTransientAuthority,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<semio_plugin_window_config_mutation::WindowAuthorityRefreshStep,Fault>;
     fn begin(&mut self, operation: semio_framework_job::OperationId, expected_generation: u64, document_generation: u64, mutation: WindowTransientMutation) -> Result<Box<dyn ErasedWindowTransientPublication>, RejectedWindowTransientEmission>;
     fn advance(&mut self, publication: &mut dyn ErasedWindowTransientPublication, grant: store::os_store::one_item::ArtifactStoreOneItemGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance, PluginLifecyclePrimary>;
+    fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool;
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
     fn maintenance_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, Fault>;
     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
@@ -443,6 +444,11 @@ impl<O: WindowTransientOwner> ErasedWindowTransientStoreOwner for TypedWindowTra
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.publication-type"), "window transient publication did not match its registered window owner"))?;
         let store=&mut self.partition(&publication.window_id).store;
         if publication.read_requested { store.advance_publish_one_with_read(&mut publication.publication, grant, receiving, &mut publication.committed_read) } else { store.advance_publish_one(&mut publication.publication, grant, receiving) }.map_err(Into::into)
+    }
+
+    fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool {
+        let Some(publication) = publication.as_any_mut().downcast_mut::<TypedWindowTransientPublication<O>>() else { return false };
+        self.partition(&publication.window_id).store.withdraw_overtaken(&mut publication.publication)
     }
 
     fn maintenance_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
@@ -650,6 +656,21 @@ impl WindowTransientOwnerRegistry {
             .and_then(Option::as_mut)
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("window-transient.owner"), "window transient publication lost its registered concrete window owner"))?
             .advance(publication, grant, receiving)
+    }
+
+    /// 🕊️ Withdraws a publication that a newer window write or a replaced document overtook: the lane is per-window ephemeral state, so it retires without a fault.
+    pub fn withdraw_overtaken(&mut self, publication: &mut dyn ErasedWindowTransientPublication) -> bool {
+        if publication.document_generation() != self.document_generation {
+            if publication.accepted_receipt().is_some() || matches!(publication.phase(), store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Closing | store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Complete) { return false; }
+            publication.begin_close();
+            return true;
+        }
+        self.owners.get_mut(publication.window_kind_id()).and_then(Option::as_mut).is_some_and(|owner| owner.withdraw_overtaken(publication))
+    }
+
+    /// 🔁️ Whether this authority was captured on a document that has since been replaced, so its emission is obsolete.
+    pub fn replaced(&self, authority: &WindowTransientAuthority) -> bool {
+        authority.snapshot.document_generation != self.document_generation
     }
 
     #[doc(hidden)]

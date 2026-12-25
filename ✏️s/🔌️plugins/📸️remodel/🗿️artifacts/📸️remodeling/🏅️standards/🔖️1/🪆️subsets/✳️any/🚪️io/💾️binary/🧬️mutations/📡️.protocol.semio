@@ -83,3 +83,11 @@ record remove-content tag=34
 field payload bytes
 record commit-reconstruction tag=35
 field payload bytes
+record set-frame-prior tag=36
+field payload bytes
+record discard-frame-prior tag=37
+field payload bytes
+record update-placement tag=38
+field payload bytes
+record update-region tag=39
+field payload bytes

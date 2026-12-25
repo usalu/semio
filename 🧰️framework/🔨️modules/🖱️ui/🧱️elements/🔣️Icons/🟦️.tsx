@@ -418,6 +418,11 @@ function iconBoxStyle(size: number | IconSizeToken): React.CSSProperties | undef
   return { width: uiSpacingLen(size / (STYLING_COMPACT_ROOT_PX * 0.2)), height: uiSpacingLen(size / (STYLING_COMPACT_ROOT_PX * 0.2)) };
 }
 
+/** 🔠️ Whether a text glyph is longer than the square icon box holds, so its box and its control grow with it instead of clipping it. */
+export function isWideTextIcon(icon: unknown): boolean {
+  return typeof icon === "object" && icon !== null && (icon as { kind?: unknown }).kind === "text" && [...String((icon as { text?: unknown }).text ?? "")].length > 2;
+}
+
 function iconBoxClassName(size: number | IconSizeToken, className?: string): string {
   return cn(typeof size === "string" ? ICON_SIZE_CLASS[size] : undefined, className);
 }
@@ -466,8 +471,9 @@ export function Icon({ icon, size = "base", className, title }: IconProps): Reac
   }
   if (normalized.kind === "text" || normalized.kind === "typst") {
     const label = normalized.kind === "text" ? normalized.text : normalized.src;
+    const wide = isWideTextIcon(icon);
     return (
-      <span data-icon-kind={normalized.kind} className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap font-mono text-xs", boxClass)} style={boxStyle} title={title}>
+      <span data-icon-kind={normalized.kind} className={cn("inline-flex shrink-0 items-center justify-center whitespace-nowrap font-mono text-xs", boxClass, wide && "w-auto min-w-small overflow-visible")} style={wide && boxStyle ? { ...boxStyle, width: "auto", minWidth: boxStyle.width } : boxStyle} title={title}>
         {label}
       </span>
     );

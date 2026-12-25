@@ -1,3 +1,28 @@
+## State and next step (2026-12-23 23:35)
+
+**Nothing of the changes below is compiled or run.** The paths are relative to the repo; `$T` is this ticket folder.
+
+### `.cache/native-mcp/store-combined` (candidate for the second plugin build)
+Source of the night's build plus, in any order, each with `--root <tree>` and `--check`:
+1. `$T/decode-batch/apply.py`: `DecodeParent` steps the history decoder in batches (maintenance ladder, fixture `history-decode-batch.json`, four laws).
+2. `$T/runtime-ledger/apply.py` (runtime agent).
+3. `$T/runtime-batch/apply.py` (runtime agent).
+
+### Check requests (`$T/🗑️generated/editors/check-request/`, run by the integrator in the gaps of the plugin build; results in `wave-status.txt`)
+- `10` check `semio-plugin`; `11` test filter `history_decode_batch`; `12` test `semio-plugin-ownership`; `13` test `semio-framework-job-return-budget` with manifest `<clone>/🧰️framework/Cargo.toml` (that crate belongs to the framework workspace only).
+
+### When they come back
+- **Red:** fix in `store-combined` AND in the script that made the change (`decode-batch/apply.py`, `law.rs`; runtime parts: send the errors to agent a0e1a022340d7aec3), then write the request file again with the same number.
+- **Green:** tell the coordinator. Into the second build: apply the three scripts to the live tree (`--root /Users/ueli/Documents/semio`, the default for decode-batch; `--check` first), then the integrator syncs live to the build source. Then rebuild note and open the documents with 0, 1, 6 and 7 edits: same content, compare load units and seconds.
+- A first compile error to expect: paths used by the law module (`protocol::…`, `serde_json`).
+
+### `.cache/native-mcp/store-b` (design B, not for tonight)
+- `$T/head-v2/apply.py`: head state v2 (revision chain of a 16-edit horizon, fold version 2), law.
+- `$T/sparse-window/apply.py`: history window in the spr history crate: load input, fetch, save from a sparse owner, `history.edit-damaged` / `history.moved`, law.
+
+### Applied to the live tree tonight (parse-checked only, for gateway builds)
+`head-reload-fix.py`, `head-on-load-apply.py`, `head-on-load-laws.py`, `load-line.py`.
+
 # 🏪️ Store failures and the load history
 
 `S/` = `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store`. Every change below is in the live tree and in the build copy.
@@ -215,3 +240,106 @@ The head decode at opening is its own load phase `DecodeHead` (before the docume
 - `members-apply.py` (source: `scratch-members/`): member open reads and verifies the head of the member's saved bytes, decodes its snapshot and offers both to its hydration, which replays only later edits. Law `members_of_a_saved_document_open_by_their_heads` (part-3): 3 and 50 edits, one undone; by head, with one unreadable head, by replay. Red without the change: the unit ordering `headed < damaged < replayed`. The state equalities only guard against breaking.
 - Not asserted: units independent of the edit count (every edit is still decoded at open).
 - Derived inverses: law and design only (`scratch-inverse/`); own build turns from tomorrow.
+
+## Design B: open in constant time (2026-12-23, before any code)
+
+**Idea.** A document with a head is handed to the guest as a *sparse history*: head, the records after it, and the composition,
+conflict and viewer records. Old edit bodies and headers stay with the host, which owns the whole log.
+
+**Head state v2** (replaces v1; no compatibility): `fold version | covered edits | covered transitions | revision |
+revision chain state (the running applied and redo digests, not one value per edit) | horizon: the headers of the last K=16
+applied edits {id, actor, line, verb, times, op count, mutation ids, record digest, byte offset, length, chain before} |
+record chain over all covered edit records | ledgers (checkpoints, changes as position ranges, alternatives) | snapshot`.
+Size independent of the number of edits for a linear history.
+
+**Guest load.** Snapshot, chain and horizon seed the store; the tail records are decoded and replayed. No unit depends on the
+covered edits. Store counts and ids of covered edits exist only for the horizon.
+
+**Fetch on demand** (guest asks, host answers): one record by offset and length (undo/redo inside the horizon); a page of
+headers (history list); the whole history (revert, checkout, alternative switch, supersede, history detail beyond the
+horizon, undo past K): the guest then does today's full load once and the operation runs as today.
+
+1. **First undo:** one record fetched and one edit decoded (forward, inverse). That is today's per-edit decode, about 6,600
+   units; at tonight's 6.5 ms per unit about 40 s. The 3 s target needs about 15 times cheaper units, or fewer of them; the
+   measured split decides between derived inverses (saves the inverse decode) and the decoder itself.
+2. **Integrity:** the host checks the head's binding against the full log before using it. Every fetched record is checked
+   against the digest in its header; a damaged one answers `history.edit-damaged {edit}`; snapshot and document stay usable,
+   nothing is written over the log.
+3. **Save:** append-only as now (records path). The next head is built from snapshot, chain, horizon and ledgers; no old body
+   is needed. A full print is never made from a sparse document; it loads everything first.
+4. **Text form:** the history text and the pair stay the host's print of the full log, byte for byte.
+
+**Where the guest's format changes** (one channel version): (a) head state v2; (b) sparse history as load input; (c) a
+guest-to-host fetch for records and header pages; (d) seeding the revision accumulator from the chain; (e) records saved from
+a sparse document; (f) errors `history.edit-damaged`, `history.moved` for a fetch against a changed log.
+
+**Laws first** (`sparse-open/law.json`): load units at 0, 10, 100, 1,000 edits within 10 %; same state, history list, undo
+and redo across the horizon and beyond it, after a restart; same text byte for byte; a damaged old record; a pair without head.
+
+**Open risk.** Changes and checkpoints name edit ids, so a history with many commits still grows the head; ranges bound that
+only for contiguous commits.
+
+## Full load inside history_get (2026-12-23 22:00)
+
+Cause: the gateway reseeded a guest when the stored pair differed by bytes from the pair it had seeded. An appended save and a written head both change the bytes of the stored log, not its history; every history call re-reads the folder pair. Fixed in live (`head-reload-fix.py`): `FolderEventLogStorage::same_history` / `same_members` decide the reseed. Law `a_stored_head_or_an_appended_save_reloads_nothing`. Parse-checked only; not compiled, not run.
+
+## Gateway laws of the head after a load
+
+`head-on-load-laws.py` (applied): `a_document_without_a_head_gets_one_after_its_first_load`, `a_read_only_folder_gets_no_head` (unix), `an_open_transaction_postpones_the_head_of_a_load`. Parse-checked only.
+
+## One addBlock in stored bytes (read from measured pairs)
+
+About 1,080 bytes added to the log; edit record about 450 (forward about 240, metadata about 100, inverse a DeleteBlock by id). Neither carries the document. About 6 load units per stored byte: step granularity, not data. The split by phase is not measured (no worker took the run).
+
+## Not done
+
+B (load independent of the number of edits): design and `sparse-open/law.json` only; no code in live, so that the night's gateway builds do not meet a half-changed format.
+
+## Design B, addition: a load unit is a whole record
+
+Today a unit is one decoder or hydration step (one field or less), about 6 units per stored byte, and the archive phase `DecodeParent` calls the history decoder once per ladder visit (only the parent hydration batches).
+
+- A record is an edit, a transition, a conflict, a dictionary page or a node with its fields; a page is at most 4 KiB of one larger record.
+- One unit = one record. The owner of a phase takes its steps in a loop while the next step's quoted demand fits what is left of the grant, and reports 1 when the record boundary is passed. Boundaries: decoder back in its frame phase with the record appended; hydration back in `BeginEdit`.
+- A grant too small for the rest of a record stops inside it: the next turn resumes at the same step and reports the unit only at the boundary. No unit is counted twice, so the total is the number of records, whatever the grants are.
+- Yield, cancel and the time slice are checked between steps as today; cancellation is observed at the latest at the next record boundary.
+- Target: one `addBlock` edit of about 450 bytes is 1 to 10 units.
+- Laws: the same pair under the minimum and the production grant reports the same total; total = record count of the log (+ pages); a cancel between records leaves the previous document.
+
+Derived inverses are not part of B.
+
+## DecodeParent in batches (not applied: `decode-batch/apply.py`, `--check`, `--root`)
+
+`history_decode_batch` in the maintenance ladder steps the history decoder until it is ready, a step gets nowhere, the next quote or work no longer fits, the 8 ms slice is spent, or the turn yields or is cancelled; one summed receipt, so unit totals stay. Laws in `decode-batch/law.rs` (batches of 1..64, damaged record, cuts). Parse-checked in a mirror; never compiled or run. Open: how many items the ladder's grant holds per visit; whether several steps per turn pass the work loan and receipt.
+
+## Gateway load line (`load-line.py`, applied, parse-checked)
+
+## Design B, written in clone `store-b` (parse-checked only)
+
+- `head-v2/apply.py`: head state with the revision chain of a 16-edit horizon (fold version 2), writer and decoder, law.
+- `sparse-window/apply.py`: `history_window` (load input), `history_window_edits` (fetch), `history_window_tail` (save from a sparse owner), `history.edit-damaged` / `history.moved`, law. A damaged record fails the whole-log decode, so it is not yet "open succeeds, use fails".
+- Not written: the guest side (hydration from window and head: `through` minus omitted, chain seeding of the revision accumulator), the channel request for the fetch, the gateway wiring.
+
+## Combined state
+
+`.cache/native-mcp/store-combined` = source of the night + decode-batch + runtime-ledger + runtime-batch, budget crate added as workspace member. One fleet request at a time: `combined/run.sh`.
+
+## Design B, guest side: what the code asks for (read 2026-12-23 23:40, not written)
+
+- **Chain seeding.** `CursorRevisionAccumulator` (store ledger) starts the applied chain at `identity_digest` and counts `applied.len()` into `revision()`. A windowed store needs `applied_seed` (= `horizon.before`) and `applied_omitted`: used by `reconcile_stack` for an empty applied stack, by `revision()`, and by the head writer when the horizon starts at position 0.
+- **Places that build a fresh accumulator and would have to carry the two values:** `initialization/runtime` (2), `engine/stage/durable-group`, `engine/close`, `engine/bundle` and `engine/bundle/metadata`, `ledger/publication/metadata`, `derived-replay/history-preview`, the retirement field list, one test. Each silently dropping them would change the content revision, so this needs a compile loop and a law "revision of a windowed store equals the full store's after apply, undo, redo, group commit".
+- **Then:** hydration from window + head (`through` and `except` minus the omitted count; `HydrationHead` carries the horizon); fetch as a channel request answered by the host with `history_window_edits`; gateway load passes window + head to the guest and appends the guest's records with `history_window_tail`. None of the three is written.
+
+## Design B: a damaged old record (decided 2026-12-23, option 1 plus a background check; not written)
+
+- **Binding.** The head is bound to the chain hashes already stored in the log's COMMIT records, not to hashes recomputed over every frame at open. Opening by head does not read old records.
+- **On use.** A fetched record is checked against its commit chain; a mismatch or a record that does not decode refuses with `history.edit-damaged`.
+- **Background check.** After opening, the host (no guest units) verifies the whole chain, gives way to every request, is cancellable, and runs once per file content (keyed by the content stamp).
+- **Damage is a state of the document**, not a failed open: it names the first damaged edit and that everything from there on is affected. The document stays open and editable. Undo, revert and checkout across the damaged place are refused with that reason.
+- **No head over a broken chain:** the head courier and the save path write no head for a content whose check failed; a head is also not written while no check of the covered range has passed in this process if that range was never verified (to be confirmed when written).
+- **Laws.** Open succeeds with a damaged old record; editing and saving work; the state appears after the background check and names the edit; undo across it is refused; a fetch refuses; no head is appended afterwards; a request arriving during the check is not delayed; an unchanged file is checked once.
+
+## 2026-12-24 05:50: take-over and native law
+
+- Native per-phase law green with the decoder admitted: by replay 596 / 1,574 / 6,846 units at 0/1/7 edits (about 875 per edit), by head 272 / 562 / 2,236 (about 280 per edit). Fixture gains a per-edit bound (replay 1,200, head 400); the replacement phase has no native harness in this law.
+- Live split (editors agent): decoder 285 + hydration 30 + store replacement 8,252 per edit: the second replay is the cost. Take-over written by the jobs agent; my list of checks only the second replay makes was sent to them.

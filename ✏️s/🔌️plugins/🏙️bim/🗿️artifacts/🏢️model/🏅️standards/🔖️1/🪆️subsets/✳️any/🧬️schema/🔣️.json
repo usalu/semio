@@ -2589,6 +2589,10 @@
           "type": "number",
           "description": "Outdoor air flow in litres per second per square metre of floor area."
         },
+        "air_change_rate": {
+          "type": "number",
+          "description": "Infiltration under natural operating conditions in air changes per hour of the net air volume of the space; absent means it is not stated."
+        },
         "lighting_power_density": {
           "type": "number",
           "description": "Installed lighting power in watts per square metre of floor area."
@@ -3454,6 +3458,10 @@
         "label": {
           "type": "string",
           "description": "Optional title printed under the viewport; absent prints the name of the view."
+        },
+        "table": {
+          "$ref": "#/$defs/TableFrame",
+          "description": "The table frame of a placed schedule; absent for the drawing of a view."
         }
       }
     },
@@ -3907,6 +3915,10 @@
           "type": "number",
           "description": "Total solar energy transmittance of the glazing, from 0 to 1; absent means the window has no solar data."
         },
+        "visible_transmittance": {
+          "type": "number",
+          "description": "Visible light transmittance of the whole glazing at normal incidence, from 0 to 1; absent means it is not stated."
+        },
         "frame_fraction": {
           "type": "number",
           "description": "Share of the window opening covered by the frame, from 0 to 1; the glazed share is one minus it; absent counts the whole opening as glazing."
@@ -4177,6 +4189,10 @@
         "g_value": {
           "type": "number",
           "description": "Total solar energy transmittance of the glass panels, from 0 to 1; absent means the curtain wall has no solar data."
+        },
+        "visible_transmittance": {
+          "type": "number",
+          "description": "Visible light transmittance of the whole glazing at normal incidence, from 0 to 1; absent means it is not stated."
         },
         "frame_fraction": {
           "type": "number",
@@ -4853,6 +4869,40 @@
         },
         "end": {
           "$ref": "#/$defs/Point2"
+        }
+      }
+    },
+    "TableFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "columns",
+        "text_size"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "description": "The width of one column block in paper millimetres."
+        },
+        "height": {
+          "type": "number",
+          "description": "The greatest height of a block in paper millimetres; 0 lets the table grow with its rows."
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "description": "How many blocks stand side by side."
+        },
+        "text_size": {
+          "type": "number",
+          "description": "The height of the text in paper millimetres."
+        },
+        "continues": {
+          "type": "string",
+          "description": "The viewport whose last row this one follows."
         }
       }
     },

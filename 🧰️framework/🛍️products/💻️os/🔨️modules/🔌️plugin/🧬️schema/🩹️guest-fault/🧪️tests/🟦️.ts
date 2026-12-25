@@ -11,6 +11,7 @@ import diagnostic from "../../../../../../../🔨️modules/⚠️diagnostic/�
 import schema from "../🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
 import { guestFaultError } from "../🟦️.ts";
+import { isGuestTrapV1 } from "../../../🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🟦️.ts";
 import { hostShimSource } from "../../../🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts";
 
 const ajv = new Ajv({ strict: false, allErrors: true });
@@ -32,6 +33,11 @@ describe("guest panic fault", () => {
   test("a fault of another code or a missing export is refused by the schema", () => {
     expect(validate(JSON.parse(new TextDecoder().decode(encoded({ ...vectors.cases[0]!.fault, code: "plugin.internal" }))))).toBe(false);
     expect(validate(JSON.parse(new TextDecoder().decode(encoded({ ...vectors.cases[0]!.fault, params: { event: "timer" } }))))).toBe(false);
+  });
+
+  test("a guest panic counts as a trap, a fault the guest reports otherwise does not", () => {
+    expect(isGuestTrapV1(guestFaultError(encoded(vectors.cases[0]!.fault)))).toBe(true);
+    expect(isGuestTrapV1(guestFaultError(encoded({ ...vectors.cases[0]!.fault, code: "plugin.internal" })))).toBe(false);
   });
 
   test("unreadable bytes still end the call with a typed guest panic", () => {

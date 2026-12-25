@@ -4,7 +4,7 @@
 import { noteShellOperationCauseV1, settleShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
 import { subscribeWorkspaceClipboardWrites } from "../../../../🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../../../../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
-import { isTypedOperationFault, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+import { isTypedOperationFault, quietOperationFaultsV1, typedOperationFaultError } from "../../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
 import { type ShellDialogOriginV1 } from "../../../🗨️dialog-origin/🟦️.ts";
 import { type ActionDispatchLifecycleV1, SemioFaultError, SURFACE_FAULT_CODES, resolveUiDirtyScope, hostArmedViewContext } from "@semio-tech/framework";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../../🪟️spawned-program/🟦️.ts";
@@ -212,6 +212,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const startedOperation = startedTypedOperationV1(response.output);
       releaseSourceWork?.admit(startedOperation?.operation);
       if (startedOperation !== undefined) noteShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, entry.provenance.inputSeq);
+      if (startedOperation !== undefined && !inputOriginNotifiesV1(entry.provenance.origin)) quietOperationFaultsV1(targetSession.instanceId, startedOperation.operation);
       if (startedOperation !== undefined && isCurrentEffectOwner(actionOwner)) {
         const cancel = () => onAction(typedOperationCancellationActionV1(action, startedOperation), actionOrigin!, false, undefined, actionOwner);
         task?.admit(startedOperation.operation, cancel, startedOperation.generationValue);

@@ -3826,5 +3826,517 @@
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧹️normalization/🔮️oracles/📦️package-boundary-classification/📦️packages/🦀️rust/Cargo.toml": "isolated",
     "🧰️framework/Cargo.toml": "framework",
     "Cargo.toml": "repository"
-  }
+  },
+  "trial": [
+    {
+      "package": "semio-framework-actor",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-failure",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-job-publication",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-job-state",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-pack",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-receipt",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-actor-vocabulary",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-capture",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-context-ledger",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-job-context-step",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-job-fault-publication",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-headless",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-native-encoding",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-outcome",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-outcome-borrow",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-owned-text",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-park",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-publication",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-replacement",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-return-book",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-testing-caller",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-work-grant",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-worker",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-job-worker-authority",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-async",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-error",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-format",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-format-catalog",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-format-retained",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-gzip",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-http",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-intrinsic",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-io",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-canonical",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-core",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-float",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-member-index",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-native-input",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-retained-schema",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-source",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-json-source-sink",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record-encode",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record-encode-cursor",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record-preflight",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record-retained",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-record-schema",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-schema-index",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-pack-source",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-trace",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-value",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-call",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-clone-selection",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-clone-source-lease",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-clone-source-testing",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-control-contract",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-value-derive",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-derive-expansion",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-derive-resources",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-edit",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-equality",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-intrinsic",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-array-backing",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-bounded-ordering",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-clone-backing",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-clone-engine",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-cursor-backing",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-decode-handoff",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-decoding-continuation",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-decoding-retirement",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-default",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-dynamic-clone",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-list-receiver",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-ordered-engine",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-outcome",
+      "optLevel": "3",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-value-native-owned",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-receiver-protocol",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-receiving-contract",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-receiving-frame",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-receiving-original",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-record-machine",
+      "optLevel": "3",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-framework-value-native-reservation",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-schema",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-schema-engine",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-shared-engine",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-shared-field",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-shared-slots",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-slice-equality",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-sorted",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-source",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-storage",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-native-tree-engine",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-ordered",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-original-aliases",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-original-slot",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-original-vector",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-paged",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-paged-clone",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-paged-text",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-persistent",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-read",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-registry",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retained-clone",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retained-map",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retained-map-edit",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retained-work",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retirement-owner",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retirement-queue",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-retirement-recipient",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-schema",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-shared-utf8",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-snapshot-projection",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-snapshot-read",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-snapshot-read-registry",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-sort",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-source-hold",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-testing-admission",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-testing-allocator",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-testing-effect-bank",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-framework-value-testing-presence-retirement",
+      "optLevel": "3"
+    },
+    {
+      "package": "semio-os-mcp-plugin-runtime",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-plugin-interpreter",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-plugin-interpreter-instance",
+      "codegenUnits": 1
+    },
+    {
+      "package": "semio-plugin-interpreter-numeric",
+      "codegenUnits": 1
+    }
+  ]
 }

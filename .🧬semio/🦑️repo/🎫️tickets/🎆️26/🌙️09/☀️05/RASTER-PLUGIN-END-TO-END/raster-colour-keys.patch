@@ -1,0 +1,202 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -12,25 +12,25 @@
+ 
+ /// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
+ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
+-    ("selectLayers", ["Select Layers", "Ebenen auswählen"], "mouse-pointer-2", "v"),
+-    ("transformMove", ["Move", "Verschieben"], "move", "q"),
++    ("selectLayers", ["Select Layers", "Ebenen auswählen"], "mouse-pointer-2", "shift+v"),
++    ("transformMove", ["Move", "Verschieben"], "move", "v"),
+     ("transformFree", ["Free Transform", "Frei transformieren"], "scaling", "shift+t"),
+     ("transformCrop", ["Crop", "Zuschneiden"], "frame", "c"),
+     ("selectMarquee", ["Marquee Select", "Rahmenauswahl"], "square-dashed", "m"),
+-    ("selectEllipse", ["Ellipse Select", "Ellipsenauswahl"], "circle", "o"),
++    ("selectEllipse", ["Ellipse Select", "Ellipsenauswahl"], "circle", "shift+m"),
+     ("selectLasso", ["Lasso Select", "Lassoauswahl"], "lasso", "l"),
+     ("selectWand", ["Wand Select", "Zauberstabauswahl"], "magnet", "w"),
+     ("paintBrush", ["Brush", "Pinsel"], "paintbrush", "b"),
+-    ("paintPencil", ["Pencil", "Bleistift"], "pencil", "p"),
++    ("paintPencil", ["Pencil", "Bleistift"], "pencil", "shift+b"),
+     ("paintEraser", ["Eraser", "Radiergummi"], "eraser", "e"),
+     ("paintMagicEraser", ["Magic Eraser", "Magischer Radierer"], "eraser", "shift+e"),
+     ("paintBucket", ["Bucket", "Farbeimer"], "paint-bucket", "g"),
+     ("paintGradient", ["Gradient", "Verlauf"], "combine", "shift+g"),
+     ("retouchClone", ["Clone Stamp", "Kopierstempel"], "copy", "s"),
+     ("retouchHeal", ["Healing Brush", "Reparaturpinsel"], "wand-sparkles", "j"),
+-    ("retouchSmudge", ["Smudge", "Verwischen"], "hand", "r"),
+-    ("retouchDodge", ["Dodge", "Abwedeln"], "sun", "k"),
+-    ("retouchBurn", ["Burn", "Nachbelichten"], "moon", "shift+k"),
++    ("retouchSmudge", ["Smudge", "Verwischen"], "hand", "shift+r"),
++    ("retouchDodge", ["Dodge", "Abwedeln"], "sun", "o"),
++    ("retouchBurn", ["Burn", "Nachbelichten"], "moon", "shift+o"),
+     ("sampleColor", ["Sample Color", "Farbe aufnehmen"], "pipette", "i"),
+     ("addText", ["Text", "Text"], "type", "t"),
+     ("addShape", ["Shape", "Form"], "shapes", "u"),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -401,6 +401,7 @@
+             .utility(UtilityDefinition {
+                 category: Some(UtilityCategory::Utilities),
+                 allows_actions_while_active: true,
++                keys: Some("h".into()),
+                 ..UtilityDefinition::new("panCanvas", LocalizedLabel::native("Pan", "Verschieben"), "hand")
+             })
+             .window_kind_utilities(composite::RASTER_PLAY_WINDOW_COMPOSITE, vec!["panCanvas".into()])
+@@ -423,14 +424,14 @@
+             .keybinding("mod+a", "selectAllPixels")
+             .keybinding("shift+a", "selectOpaquePixels")
+             .keybinding("shift+s", "toggleDropShadow")
+-            .keybinding("shift+o", "toggleOutline")
++            .keybinding("shift+k", "toggleOutline")
+             .keybinding("mod+d", "deselectPixels")
+             .keybinding("mod+shift+i", "invertPixelSelection")
+             .keybinding("]", "increaseBrushSize")
+             .keybinding("[", "decreaseBrushSize")
+             .keybinding("x", "swapColors")
+             .keybinding_with_args("shift+y", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("symmetry".into())), ("value".into(), semio_framework_value::DslValue::String("next".into()))]))
+-            .keybinding_with_args("shift+q", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("quickMask".into())), ("value".into(), semio_framework_value::DslValue::String("toggle".into()))]))
++            .keybinding_with_args("q", "setPaintTool", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("quickMask".into())), ("value".into(), semio_framework_value::DslValue::String("toggle".into()))]))
+             .keybinding_with_args("shift+f", "fillSelection", semio_framework_value::DslValue::Object(vec![("layerId".into(), semio_framework_value::DslValue::String(String::new())), ("source".into(), semio_framework_value::DslValue::String("pattern".into()))]))
+             .keybinding_with_args("escape", "setFilterParameter", semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(String::new())), ("value".into(), semio_framework_value::DslValue::Null)]));
+     let builder = crate::modes::edit::RASTER_TOOL_DEFINITIONS.iter().fold(builder, |builder, (id, name, icon, keys)| {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/🦀️.rs
+@@ -1,4 +1,5 @@
+ //! 🧪️ The declared raster definition binds exactly the shared shortcut table, each command labelled in English and German.
++use semio_framework::manifest::shortcuts::{app_shortcut_rows, shortcut_conflicts};
+ use semio_ui_locale::LocalizedLabel;
+ 
+ #[test]
+@@ -22,3 +23,24 @@
+         assert_eq!(command.label, LocalizedLabel::native(row["en"].as_str().unwrap(), row["de"].as_str().unwrap()), "{}", command.id);
+     }
+ }
++
++#[test]
++fn no_chord_of_the_whole_table_reaches_two_controls() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("shortcuts.json")).unwrap();
++    let rows = app_shortcut_rows(&super::create_raster_app());
++    for apple in [false, true] {
++        assert_eq!(shortcut_conflicts(&rows, apple), [], "apple {apple}");
++    }
++    let text = |row: &serde_json::Value, member: &str| row[member].as_str().unwrap().to_string();
++    let named = fixture["tools"].as_array().unwrap().iter().map(|row| (format!("setActiveTool:toolId={}", text(row, "tool")), row));
++    let named = named.chain(fixture["utilities"].as_array().unwrap().iter().map(|row| (format!("setActiveUtility:utilityId={}", text(row, "utility")), row)));
++    for (control, row) in named {
++        let declared = rows.iter().find(|declared| declared.control_id == control).unwrap_or_else(|| panic!("{control}"));
++        assert_eq!(declared.keys, text(row, "keys"), "{control}");
++        assert_eq!(declared.label, LocalizedLabel::native(&text(row, "en"), &text(row, "de")), "{control}");
++    }
++    for row in fixture["host"].as_array().unwrap() {
++        let chord = text(row, "keys");
++        assert!(rows.iter().all(|declared| declared.keys.split(',').all(|keys| keys != chord)), "{chord} is held by the canvas");
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
+@@ -5,7 +5,7 @@
+     { "keys": "mod+a", "action": "selectAllPixels", "en": "Select All Pixels", "de": "Alle Pixel auswählen" },
+     { "keys": "shift+a", "action": "selectOpaquePixels", "en": "Select Opaque Pixels", "de": "Deckende Pixel auswählen" },
+     { "keys": "shift+s", "action": "toggleDropShadow", "en": "Drop Shadow", "de": "Schlagschatten" },
+-    { "keys": "shift+o", "action": "toggleOutline", "en": "Outline", "de": "Kontur" },
++    { "keys": "shift+k", "action": "toggleOutline", "en": "Outline", "de": "Kontur" },
+     { "keys": "mod+d", "action": "deselectPixels", "en": "Deselect Pixels", "de": "Pixelauswahl aufheben" },
+     { "keys": "mod+shift+i", "action": "invertPixelSelection", "en": "Invert Pixel Selection", "de": "Pixelauswahl umkehren" },
+     { "keys": "]", "action": "increaseBrushSize", "en": "Larger Brush", "de": "Pinsel vergrößern" },
+@@ -32,9 +32,41 @@
+     { "keys": "n", "action": "nextBrushPreset", "en": "Next Brush Preset", "de": "Nächste Pinselvorgabe" },
+     { "keys": "shift+n", "action": "previousBrushPreset", "en": "Previous Brush Preset", "de": "Vorherige Pinselvorgabe" }
+   ],
++  "tools": [
++    { "keys": "shift+v", "tool": "selectLayers", "en": "Select Layers", "de": "Ebenen auswählen" },
++    { "keys": "v", "tool": "transformMove", "en": "Move", "de": "Verschieben" },
++    { "keys": "shift+t", "tool": "transformFree", "en": "Free Transform", "de": "Frei transformieren" },
++    { "keys": "c", "tool": "transformCrop", "en": "Crop", "de": "Zuschneiden" },
++    { "keys": "m", "tool": "selectMarquee", "en": "Marquee Select", "de": "Rahmenauswahl" },
++    { "keys": "shift+m", "tool": "selectEllipse", "en": "Ellipse Select", "de": "Ellipsenauswahl" },
++    { "keys": "l", "tool": "selectLasso", "en": "Lasso Select", "de": "Lassoauswahl" },
++    { "keys": "w", "tool": "selectWand", "en": "Wand Select", "de": "Zauberstabauswahl" },
++    { "keys": "b", "tool": "paintBrush", "en": "Brush", "de": "Pinsel" },
++    { "keys": "shift+b", "tool": "paintPencil", "en": "Pencil", "de": "Bleistift" },
++    { "keys": "e", "tool": "paintEraser", "en": "Eraser", "de": "Radiergummi" },
++    { "keys": "shift+e", "tool": "paintMagicEraser", "en": "Magic Eraser", "de": "Magischer Radierer" },
++    { "keys": "g", "tool": "paintBucket", "en": "Bucket", "de": "Farbeimer" },
++    { "keys": "shift+g", "tool": "paintGradient", "en": "Gradient", "de": "Verlauf" },
++    { "keys": "s", "tool": "retouchClone", "en": "Clone Stamp", "de": "Kopierstempel" },
++    { "keys": "j", "tool": "retouchHeal", "en": "Healing Brush", "de": "Reparaturpinsel" },
++    { "keys": "shift+r", "tool": "retouchSmudge", "en": "Smudge", "de": "Verwischen" },
++    { "keys": "o", "tool": "retouchDodge", "en": "Dodge", "de": "Abwedeln" },
++    { "keys": "shift+o", "tool": "retouchBurn", "en": "Burn", "de": "Nachbelichten" },
++    { "keys": "i", "tool": "sampleColor", "en": "Sample Color", "de": "Farbe aufnehmen" },
++    { "keys": "t", "tool": "addText", "en": "Text", "de": "Text" },
++    { "keys": "u", "tool": "addShape", "en": "Shape", "de": "Form" },
++    { "keys": "z", "tool": "zoomCanvas", "en": "Zoom", "de": "Zoom" }
++  ],
++  "utilities": [
++    { "keys": "h", "utility": "panCanvas", "en": "Pan", "de": "Verschieben" }
++  ],
++  "host": [
++    { "keys": "space", "use": "pan while held" },
++    { "keys": "r", "use": "rotate the view while held" }
++  ],
+   "arguments": [
+     { "keys": "shift+y", "action": "setPaintTool", "name": "symmetry", "value": "next" },
+-    { "keys": "shift+q", "action": "setPaintTool", "name": "quickMask", "value": "toggle" },
++    { "keys": "q", "action": "setPaintTool", "name": "quickMask", "value": "toggle" },
+     { "keys": "shift+f", "action": "fillSelection" }
+   ],
+   "framework": [
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.test.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.test.ts
+@@ -10,14 +10,16 @@
+ const viewCommands = [...table.matchAll(/\("(\w+)", \["([^"]+)", "([^"]+)"\], \[[^\]]+\], "\w+", "([^"]+)"\)/gu)].map(([, action, en, de, keys]) => ({ action: action!, en: en!, de: de!, keys: keys! }));
+ const bindings = [...source.matchAll(/\.keybinding\("([^"]+)", "([^"]+)"\)/gu)].map(([, keys, action]) => ({ keys: keys!, action: action! })).concat(viewCommands.map(({ keys, action }) => ({ keys, action })));
+ const tools = readFileSync(resolve(import.meta.dir, "../../🎭️modes/✏️edit/🦀️.rs"), "utf8");
+-const toolKeys = [...tools.matchAll(/\("\w+", \["[^"]+", "[^"]+"\], "[\w-]+", "([^"]+)"\),/gu)].map(([, keys]) => keys!);
++const toolRows = [...tools.matchAll(/\("(\w+)", \["([^"]+)", "([^"]+)"\], "[\w-]+", "([^"]+)"\),/gu)].map(([, tool, en, de, keys]) => ({ keys: keys!, tool: tool!, en: en!, de: de! }));
++const utilityRows = [...source.matchAll(/keys: Some\("([^"]+)"\.into\(\)\),\s*\.\.UtilityDefinition::new\("(\w+)", LocalizedLabel::native\("([^"]+)", "([^"]+)"\)/gu)].map(([, keys, utility, en, de]) => ({ keys: keys!, utility: utility!, en: en!, de: de! }));
+ const withArguments = [...source.matchAll(/\.keybinding_with_args\("([^"]+)", "([^"]+)"(?:.*?"name"\.into\(\), [^)]*?String\("([^"]*)"\.into\(\)\)\), \("value"\.into\(\), [^)]*?String\("([^"]*)")?/gu)].map(([, keys, action, name, value]) => ({ keys: keys!, action: action!, name, value }));
+ 
+ describe("⌨️ raster keyboard shortcuts", () => {
+   test("every table row is declared once and no chord is bound twice", () => {
+     for (const { keys, action } of fixture.shortcuts) expect(bindings.filter((binding) => binding.keys === keys)).toEqual([{ keys, action }]);
+-    const chords = [...bindings.map((binding) => binding.keys), ...toolKeys, ...withArguments.map((binding) => binding.keys), ...fixture.framework.map((row) => row.keys)].flatMap((keys) => keys.split(","));
+-    expect(toolKeys.length).toBeGreaterThan(20);
++    const chords = [...bindings.map((binding) => binding.keys), ...toolRows.map((row) => row.keys), ...utilityRows.map((row) => row.keys), ...fixture.host.map((row) => row.keys), ...withArguments.map((binding) => binding.keys), ...fixture.framework.map((row) => row.keys)].flatMap((keys) => keys.split(","));
++    expect(toolRows).toEqual(fixture.tools);
++    expect(utilityRows).toEqual(fixture.utilities);
+     expect(chords.filter((chord, at) => chords.indexOf(chord) !== at)).toEqual([]);
+     for (const row of fixture.arguments) expect(withArguments.filter((binding) => binding.keys === row.keys)).toEqual([row]);
+   });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -53,7 +53,7 @@
+     gradientEnd: "Gradient end",
+     gradientDegenerate: "Move the gradient end away from its start",
+     quickMaskOn: "Quick mask: the brush paints the red mask, the eraser removes it, the bucket fills. Undo takes back one mask stroke.",
+-    quickMaskPixels: "This tool edits pixels. Leave the quick mask to use it",
++    quickMaskPixels: "This tool edits pixels. Leave the quick mask with Q to use it",
+   },
+   de: {
+     imageEditor: "Bildeditor",
+@@ -82,7 +82,7 @@
+     gradientEnd: "Verlaufsende",
+     gradientDegenerate: "Das Verlaufsende vom Anfang weg bewegen",
+     quickMaskOn: "Schnellmaske: Der Pinsel malt die rote Maske, der Radierer entfernt sie, der Farbeimer füllt. Rückgängig nimmt einen Maskenstrich zurück.",
+-    quickMaskPixels: "Dieses Werkzeug bearbeitet Pixel. Zum Verwenden die Schnellmaske verlassen",
++    quickMaskPixels: "Dieses Werkzeug bearbeitet Pixel. Zum Verwenden die Schnellmaske mit Q verlassen",
+   },
+ } as const;
+ /** 🌊️ How many new samples a stroke gathers before it streams them as one `paintStroke{phase:"stream"}` tick — the wgpu
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -195,7 +195,7 @@
+         pattern_fill: native_en "Fill with Pattern", native_de "Mit Muster füllen", reuse_en "Fill with Pattern", reuse_de "Mit Muster füllen";
+         pattern_section: native_en "Pattern fill", native_de "Musterfüllung", reuse_en "Pattern fill", reuse_de "Musterfüllung";
+         quick_mask: native_en "Quick mask", native_de "Schnellmaske", reuse_en "Quick mask", reuse_de "Schnellmaske";
+-        quick_mask_edit: native_en "Edit selection as quick mask", native_de "Auswahl als Schnellmaske bearbeiten", reuse_en "Edit selection as quick mask", reuse_de "Auswahl als Schnellmaske bearbeiten";
++        quick_mask_edit: native_en "Edit selection as quick mask (Q)", native_de "Auswahl als Schnellmaske bearbeiten (Q)", reuse_en "Edit selection as quick mask (Q)", reuse_de "Auswahl als Schnellmaske bearbeiten (Q)";
+         quick_mask_paint: native_en "Painting the mask", native_de "Maske malen", reuse_en "Painting the mask", reuse_de "Maske malen";
+         quick_mask_hint: native_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", native_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.", reuse_en "Red is not selected. The brush paints red, the eraser removes it, the bucket fills and Alt-click unfills.", reuse_de "Rot ist nicht ausgewählt. Der Pinsel malt Rot, der Radierer entfernt es, der Farbeimer füllt und Alt-Klick leert.";
+         quick_mask_undo: native_en "Undo mask stroke", native_de "Maskenstrich rückgängig", reuse_en "Undo mask stroke", reuse_de "Maskenstrich rückgängig";

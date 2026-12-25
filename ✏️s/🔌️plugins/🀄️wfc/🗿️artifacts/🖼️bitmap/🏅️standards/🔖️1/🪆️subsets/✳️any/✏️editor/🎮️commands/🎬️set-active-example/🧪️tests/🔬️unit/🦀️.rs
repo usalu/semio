@@ -53,7 +53,7 @@ fn a_switch_keeps_authored_pins_and_pixels_recoverable_through_the_inverse() {
     }
     assert_eq!(state, crate::examples::flowers_24::snapshot());
     for step in inverses.into_iter().rev() {
-        for mutation in step {
+        for mutation in step.into_iter().rev() {
             state = vcs::apply_mutation(&state, &mutation).expect("the inverse applies").0;
         }
     }
@@ -72,7 +72,7 @@ fn loading_over_the_default_document_is_one_batch_whose_inverse_brings_the_defau
             state = vcs::apply_mutation(&state, mutation).expect("the step applies").0;
         }
         assert_eq!(state, example_snapshot(id).expect("a bundled example"), "{id}");
-        for mutation in inverses.into_iter().rev().flatten() {
+        for mutation in inverses.into_iter().rev().flat_map(|steps| steps.into_iter().rev()) {
             state = vcs::apply_mutation(&state, &mutation).expect("the inverse applies").0;
         }
         assert_eq!(state, BitmapSnapshot::default(), "{id}");

@@ -135,3 +135,7 @@ pub fn procedure_child_restore_projection(snapshot: &ProcedureSnapshot) -> Resul
 //#endregion 🧬️ChildRestoreProjection
 }
 //#endregion 🧩️ArtifactItems5
+
+#[cfg(test)]
+#[path = "🧪️tests/🚧️declared-action-law/🦀️.rs"]
+mod declared_action_law;

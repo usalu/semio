@@ -112,6 +112,32 @@ fn keeps_everything(command: &BitmapEditorCommand, snapshot: &BitmapSnapshot, in
     }
 }
 
+/// 👁️ What a live run of this document revision shows as decided, which keep preview then pins and an export writes.
+fn live_assignment(input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>) -> Option<Vec<Option<u32>>> {
+    let (BitmapEditorCommand::KeepPreview { pixels: None, contradiction: false, .. } | BitmapEditorCommand::ExportMedia { .. }) = input.command else { return None };
+    crate::editor::bitmap::modes::edit::tools::fill::BitmapFillFolds::assignment(input.operation.app_instance_id, input.operation.canonical_base_revision)
+}
+
+/// 🙋️ Solve and Collapse Selected address the one fill run: a searching run takes the request and is resumed, else the
+/// next run is planned with it; while a cancelled run is closing they say so.
+fn address_the_fill_run(input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, selection: Option<&protocol::DomainSelection>, mut emit: Emit<BitmapMutation>) -> Result<Emit<BitmapMutation>, Fault> {
+    use crate::editor::bitmap::modes::edit::tools::fill;
+    let run = input.context.and_then(|context| context.original_tool_run()).filter(|run| run.tool_id == fill::TOOL_ID);
+    if run.is_some_and(|run| run.state == semio_framework_tool_run::ToolRunState::Aborting) {
+        return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.bitmap.solve.closing"), "wfc.bitmap.solve.closing"));
+    }
+    let scope: Option<Vec<u32>> = match input.command {
+        BitmapEditorCommand::CollapseSelected { cells } => Some(interaction::addressed_cells(input.snapshot, cells, selection).into_iter().map(|cell| cell.y * input.snapshot.output.width + cell.x).collect()),
+        _ => None,
+    };
+    if fill::BitmapFillAsks::ask(input.operation.app_instance_id, scope.clone()) {
+        emit.effects = vec![fill::resume_effect()];
+    } else {
+        fill::BitmapFillAsks::plan(input.operation.app_instance_id, scope);
+    }
+    Ok(emit)
+}
+
 /// 🧵️ The one retained work every bitmap verb rides. `Solve` is the only arm that answers
 /// `CompleteWithEphemeral`: it runs the artifact's own headless inference adapter and hands the
 /// collapse to the transient lane the output window renders from.
@@ -189,13 +215,13 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
     }
 
     fn work_demands(&self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
-        let mut demand = if keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) { self.pin.as_ref().map_or(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }, pin_solution::BitmapPinCursor::demands) } else { semio_framework_value::RetirementDemand { depth: 1, ..Default::default() } };
+        let mut demand = if self.pin.is_some() || keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) && live_assignment(input).is_none() { self.pin.as_ref().map_or(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }, pin_solution::BitmapPinCursor::demands) } else { semio_framework_value::RetirementDemand { depth: 1, ..Default::default() } };
         if self.pin.as_ref().is_some_and(pin_solution::BitmapPinCursor::ready_to_publish) { demand.capacity_bytes += size_of::<BitmapMutation>(); demand.copy_bytes += size_of::<BitmapMutation>(); }
         Ok(demand)
     }
 
     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<BitmapEditor>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<BitmapEditor>>, semio_framework_job::OriginalTurnFailure> {
-        if keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) { return self.pin_step(input, cx); }
+        if self.pin.is_some() || keeps_everything(input.command, input.snapshot, input.interaction, input.context.map(|context| context.transient.as_ref())) && live_assignment(input).is_none() { return self.pin_step(input, cx); }
         if matches!(input.command, BitmapEditorCommand::ImportMediaFile { .. }) && !self.announced {
             self.announced = true;
             return Ok(ArtifactCommandWorkStep::Progress { stage: "bitmap-import-decode", preview: b"{\"en\":\"Reading the file\",\"de\":\"Datei wird gelesen\"}" });
@@ -219,21 +245,23 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
         if let BitmapEditorCommand::KeepPreview { cells, pixels: None, contradiction: false } = input.command {
-            let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
-            let pixels = pin_solution::preview_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?;
-            let shown = pin_solution::solved_colors(input.snapshot, pixels, context.transient.output_decided.as_deref())?;
+            let shown = match live_assignment(input) {
+                Some(live) => live,
+                None => {
+                    let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
+                    let pixels = pin_solution::preview_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?;
+                    pin_solution::solved_colors(input.snapshot, pixels, context.transient.output_decided.as_deref())?
+                }
+            };
             let addressed = interaction::addressed_cells(input.snapshot, cells, selection);
             return Ok(ArtifactCommandWorkStep::Complete(Emit::mutations(hand::keep(input.snapshot, (!addressed.is_empty()).then_some(addressed.as_slice()), &shown).map_err(pin_solution::excluded_fault)?)));
         }
         if let BitmapEditorCommand::ExportMedia { format } = input.command {
-            let pixels = match format.as_str() {
+            let shown = match format.as_str() {
                 "json" | "txt" => None,
-                _ => {
-                    let context = input.context.ok_or_else(|| pin_solution::preview_fault("unavailable"))?;
-                    Some(media::exportable_pixels(input.snapshot, context.transient.as_ref(), &context.canonical_base_revision)?)
-                }
+                _ => Some(media::shown_pixels(input.snapshot, live_assignment(input), input.context.map(|context| context.transient.as_ref()), &input.context.map_or(input.operation.canonical_base_revision, |context| context.canonical_base_revision))?),
             };
-            return Ok(ArtifactCommandWorkStep::Complete(media::export(format, input.snapshot, pixels, view_state)?));
+            return Ok(ArtifactCommandWorkStep::Complete(media::export(format, input.snapshot, shown.as_deref(), view_state)?));
         }
         let pointer = input.command.brush_pointer();
         if pointer.is_some() || matches!(input.command, BitmapEditorCommand::PaintStroke { .. }) {
@@ -248,7 +276,7 @@ impl ArtifactCommandWork<EditorApp<BitmapEditor>> for BitmapCommandWork {
         }
         let emit = BitmapEditor::dispatch(input.command, &doc, &cfg, view_state, selection)?;
         match input.command {
-            BitmapEditorCommand::Solve => Ok(ArtifactCommandWorkStep::Complete(emit)),
+            BitmapEditorCommand::Solve | BitmapEditorCommand::CollapseSelected { .. } => Ok(ArtifactCommandWorkStep::Complete(address_the_fill_run(input, selection, emit)?)),
             BitmapEditorCommand::CommitFillSolve { pixels, decided, contradiction, width, height, source_revision, part, parts } => {
                 let instance = u64::from(input.operation.app_instance_id);
                 let Some((pixels, decided)) = crate::editor::bitmap::modes::edit::tools::fill::BitmapCommitJoin::take(instance, source_revision, *part, *parts, pixels, decided) else { return Ok(ArtifactCommandWorkStep::Complete(Emit::default())) };

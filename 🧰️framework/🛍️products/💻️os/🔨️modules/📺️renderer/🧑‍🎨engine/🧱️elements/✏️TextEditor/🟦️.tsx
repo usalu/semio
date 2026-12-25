@@ -56,7 +56,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
   }), []);
   const tabTrapRef = useRef<TabTrapStateV1>({ armed: false, leaveMode: false });
   const [tabAnnouncement, setTabAnnouncement] = useState("");
-  const editorLocale = typeof document !== "undefined" && document.documentElement.lang !== "" ? document.documentElement.lang : "en";
+  const editorLocale = typeof document === "undefined" ? "" : document.documentElement.lang;
   const { applyCompletion, cancelRename, caretScreenPosition, commitRename, completionIndex, completions, completionsOpen, contextMenu, contextMenuTitleLabel, descriptionId, dismissContextMenu, dispatch, editorLabel, editorReady, emitSelection, invalid, lastHoverRangeRef, moveExplicitHistory, newlineGates, onSessionReady, openCompletions, presenceFrame, presenceWindowId, projectPeerCaret, publishCaretPresence, readOnly, readOnlyRef, renameDraft, renameInfo, renamePosition, requestContextMenu, scene, sessionEpoch, sessionFactory, sessionRef, setCompletionIndex, setCompletionsOpen, setContextMenu, setPresenceFrame, shellContextMenuFallback, sinkRef, startRename, surfaceRef, textEditorMenuKeysByActionId, updateRenamePreview , presenceRuntimeKey } = core;
   selectWordRef.current = (x, y) => {
     const session = sessionRef.current;

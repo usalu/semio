@@ -25,6 +25,7 @@
  */
 
 import { Suspense, cloneElement, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { CARRIED_EVENT } from "../🤏️drag/📣️carried/🟦️.ts";
 import { type Anchor, type CourseView, type Cursor, type Place, type PresenceState } from "@semio-tech/course";
 import { Icon, Scrollable, SharedBorderRow, SharedBorderRowCell, presenceColor, presencePaint, sharedBorderlessBoxProps, useLevel, useMediaQuery, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 import { type CourseLocale, type CourseText } from "../🌐️i18n/🟦️.ts";
@@ -93,13 +94,13 @@ function anchorOf(target: EventTarget | null): HTMLElement | null {
   return target instanceof Element ? target.closest<HTMLElement>("[data-presence-anchor]") : null;
 }
 
-function draggedItem(target: EventTarget | null): string | undefined {
-  if (!(target instanceof Element) || target.closest("[data-course-grip]") === null) return undefined;
+function draggedItem(target: EventTarget | null, held = false): string | undefined {
+  if (!(target instanceof Element) || (!held && target.closest("[data-course-grip]") === null)) return undefined;
   return target.closest<HTMLElement>("[data-course-item]")?.dataset.courseItem;
 }
 
 /** 📄️ Feeds `presence` from the document: the pointer over its nearest anchor (a card, an item, a category), also while
- * pressed, the item a grip drags until release, nothing once the mouse leaves the page or the window loses focus, and
+ * pressed, the item a grip drags, or a still press has picked up, until release, nothing once the mouse leaves the page or the window loses focus, and
  * the anchor holding keyboard focus while the keyboard moves it. A touch has no hover: it is shared like a pointer while
  * the finger presses and pans (the browser cancels the pointer when a pan starts, so the touch itself carries on), and
  * its last position stays after the finger lifts or the page scrolls — only a mouse leaving, a blur or a hidden tab
@@ -123,6 +124,7 @@ export function usePresencePointer(presence: PresenceChannel, enabled = true): v
       point(event, false);
       presence.drag(draggedItem(event.target));
     };
+    const carried = (event: Event): void => presence.drag(draggedItem(event.target, true));
     const up = (event?: PointerEvent): void => {
       if (event?.type === "pointercancel" && event.pointerType === "touch") panning = true;
       presence.drag(undefined);
@@ -149,6 +151,7 @@ export function usePresencePointer(presence: PresenceChannel, enabled = true): v
     };
     const root = document.documentElement;
     document.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener(CARRIED_EVENT, carried);
     document.addEventListener("pointerdown", down, { capture: true, passive: true });
     window.addEventListener("pointerup", up, { capture: true });
     window.addEventListener("pointercancel", up, { capture: true });
@@ -163,6 +166,7 @@ export function usePresencePointer(presence: PresenceChannel, enabled = true): v
     document.addEventListener("focusout", focusOut);
     return () => {
       document.removeEventListener("pointermove", move);
+      document.removeEventListener(CARRIED_EVENT, carried);
       document.removeEventListener("pointerdown", down, { capture: true });
       window.removeEventListener("pointerup", up, { capture: true });
       window.removeEventListener("pointercancel", up, { capture: true });

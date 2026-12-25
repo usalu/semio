@@ -46,11 +46,61 @@ pub struct Component<'a> {
     pub points: Vec<Point>,
 }
 
+/// 📏️ What a picked component measures: where it is, how long an edge or how large a face is, and the radius of a
+/// circular edge.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ComponentFacts {
+    pub position: Point,
+    pub length: Option<f64>,
+    pub area: Option<f64>,
+    pub radius: Option<f64>,
+}
+
+/// ⭕️ The radius of the circle every point of `line` lies on; `None` for a straight or otherwise shaped line.
+fn circle_radius(line: &[Point]) -> Option<f64> {
+    if line.len() < 4 {
+        return None;
+    }
+    let (first, second, third) = (line[0], line[line.len() / 3], line[line.len() * 2 / 3]);
+    let (a, b) = (sub(second, first), sub(third, first));
+    let normal = cross(a, b);
+    let twice_area = dot(normal, normal);
+    if twice_area <= 1e-12 * dot(a, a) * dot(b, b) {
+        return None;
+    }
+    let (ba, ab) = (cross(b, normal), cross(normal, a));
+    let centre: Point = std::array::from_fn(|axis| first[axis] + (ba[axis] * dot(a, a) + ab[axis] * dot(b, b)) / (2.0 * twice_area));
+    let radius = distance_between(centre, first);
+    let flat = unit(normal)?;
+    line.iter().all(|point| (distance_between(centre, *point) - radius).abs() <= radius * 1e-3 && dot(sub(*point, first), flat).abs() <= radius * 1e-3).then_some(radius)
+}
+
 fn welded(left: Point, right: Point) -> bool {
     distance_between(left, right) <= JOINT
 }
 
 impl Component<'_> {
+    /// 📏️ The measures of the component; an edge or face is placed at its length or area weighted middle.
+    pub fn facts(&self) -> ComponentFacts {
+        let weighted = |parts: Vec<(f64, Point)>| {
+            let total: f64 = parts.iter().map(|(weight, _)| weight).sum();
+            let middle: Point = std::array::from_fn(|axis| parts.iter().map(|(weight, point)| weight * point[axis]).sum::<f64>() / total.max(f64::MIN_POSITIVE));
+            (total, middle)
+        };
+        let mean = |points: &[Point]| -> Point { std::array::from_fn(|axis| points.iter().map(|point| point[axis]).sum::<f64>() / points.len() as f64) };
+        match self.element {
+            Element::Vertex => ComponentFacts { position: self.points[0], length: None, area: None, radius: None },
+            Element::Edge => {
+                let (length, position) = weighted(self.points.chunks_exact(2).map(|side| (distance_between(side[0], side[1]), mean(side))).collect());
+                ComponentFacts { position, length: Some(length), area: None, radius: circle_radius(&self.polyline()) }
+            }
+            Element::Face => {
+                let (area, position) = weighted(self.points.chunks_exact(3).map(|triangle| (norm(cross(sub(triangle[1], triangle[0]), sub(triangle[2], triangle[0]))) * 0.5, mean(triangle))).collect());
+                ComponentFacts { position, length: None, area: Some(area), radius: None }
+            }
+        }
+    }
+
     /// 〰️ The points along an edge, joints once.
     pub fn polyline(&self) -> Vec<Point> {
         let mut line: Vec<Point> = Vec::new();
@@ -67,7 +117,10 @@ impl Component<'_> {
     }
 
     pub fn flat(&self) -> bool {
-        self.normal().is_some_and(|normal| self.points.iter().all(|point| dot(sub(*point, self.points[0]), normal).abs() <= FLAT))
+        let size = self.points.iter().map(|point| distance_between(*point, self.points[0])).fold(0.0, f64::max);
+        let far = self.points.iter().flatten().fold(0.0_f64, |far, side| far.max(side.abs()));
+        let slack = (size * 1e-3).min(FLAT).max(far * 2.5e-7);
+        self.normal().is_some_and(|normal| self.points.iter().all(|point| dot(sub(*point, self.points[0]), normal).abs() <= slack))
     }
 
     pub fn area(&self) -> f64 {

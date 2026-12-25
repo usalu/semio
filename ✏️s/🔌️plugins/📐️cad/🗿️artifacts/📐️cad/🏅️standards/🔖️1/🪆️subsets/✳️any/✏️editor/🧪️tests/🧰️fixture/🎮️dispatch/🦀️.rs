@@ -296,9 +296,13 @@ pub fn drive_in_armed_window(scene: &CadSnapshot, action: &str, args: Option<Val
     command.dispatch(&doc, &cfg, &mut ctx)
 }
 
+/// 🖼️ The body as the app renders it; of a world window, its surface.
 pub fn render_direct(_app: &CadPlayApp, body_key: &str, doc: &ArtifactView<'_, CadSnapshot>, config: &CadConfig, view_state: &ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let cfg = ConfigView { snapshot: config, window: None };
-    CadPlayApp::render(body_key, doc, &cfg, view_state).map(|tree| tree.root)
+    CadPlayApp::render(body_key, doc, &cfg, view_state).map(|tree| {
+        let mut root = tree.root;
+        if root.key.as_str().ends_with(".with-progress") { root.children.pop().expect("a world window holds its surface") } else { root }
+    })
 }
 
 pub fn window_measures_direct(_app: &CadPlayApp, doc: &ArtifactView<'_, CadSnapshot>, config: &CadConfig, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
@@ -471,9 +475,9 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()) }),
         CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None }),
         CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "hexagonal-cut-concrete-forest-left".into() }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None, units_per_pixel: Some(0.02), shift_key: Some(true), ctrl_key: Some(false), alt_key: None, meta_key: None }),
-        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None }),
-        CadCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: Some("shape".into()), surface_id: None, x: Some(1.0), y: Some(2.0), z: Some(0.0), revision: Some(7.0), units_per_pixel: Some(0.02), shift_key: None, ctrl_key: None, alt_key: Some(true), meta_key: None }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None, units_per_pixel: Some(0.02), shift_key: Some(true), ctrl_key: Some(false), alt_key: None, meta_key: None, ray_origin: Some([1.0, 2.0, 9.0]), ray_direction: Some([0.0, 0.0, -1.0]) }),
+        CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None, ray_origin: None, ray_direction: None }),
+        CadCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: Some("shape".into()), surface_id: None, x: Some(1.0), y: Some(2.0), z: Some(0.0), revision: Some(7.0), units_per_pixel: Some(0.02), shift_key: None, ctrl_key: None, alt_key: Some(true), meta_key: None, ray_origin: Some([1.0, 2.0, 9.0]), ray_direction: Some([0.0, 0.0, -1.0]) }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: Some("cad.play.scene3d/building".into()), camera: CadCamera::default() }),
         CadCommand::SetCamera(set_camera::SetCamera { pane: None, camera: CadCamera { position: [1.0, 2.0, 3.0], target: [4.0, 5.0, 6.0], zoom: 2.0, fov: 60.0, ..CadCamera::default() } }),
         CadCommand::SetProjection(set_projection::SetProjection { pane: Some("cad.play.scene3d/shape".into()), field: Some("orthographicView".into()), value_str: Some("top".into()), value_num: Some(12.5), param: Some("fov".into()) }),

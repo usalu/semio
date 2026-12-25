@@ -205,3 +205,6 @@ export async function discoverBuildDependenciesV1(options, context) {
   return invokeCurrentImplementation("dependencies",[options,context]);
 }
 export {flushClosureGraphsV1} from "./🧭️script-inputs/🟨️.mjs";
+export {adoptHalfV1,storeHalfV1} from "../💽️persist/🟨️.mjs";
+export {fetchFleetHalfV1,publishAfterReadV1} from "../💽️persist/📤️publish/🟦️.ts";
+export {fleetFetchContextV1} from "../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";

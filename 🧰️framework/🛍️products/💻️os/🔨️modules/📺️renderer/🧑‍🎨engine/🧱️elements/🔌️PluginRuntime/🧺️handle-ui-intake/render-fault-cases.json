@@ -1,0 +1,50 @@
+{
+  "messages": [
+    {
+      "message": "1:bim-edit-world: Credits { items: 4098 }",
+      "surfaceId": "1:bim-edit-world",
+      "reason": "Credits { items: 4098 }"
+    },
+    {
+      "message": "1:bim-edit-world [reconciler g36]: Credits { usage: SurfaceReconcileUsage { nodes: 59, items: 4098, bytes: 7490191 }, limits: SurfaceReconcileLimits { max_nodes: 128, max_items: 4097, max_bytes: 8388608, max_identifier_bytes: 256 } }",
+      "surfaceId": "1:bim-edit-world",
+      "reason": "Credits { usage: SurfaceReconcileUsage { nodes: 59, items: 4098, bytes: 7490191 }, limits: SurfaceReconcileLimits { max_nodes: 128, max_items: 4097, max_bytes: 8388608, max_identifier_bytes: 256 } }"
+    },
+    {
+      "message": "2:bim-edit-plan [producer]: DuplicateSiblingKey parent=root key=a",
+      "surfaceId": "2:bim-edit-plan",
+      "reason": "DuplicateSiblingKey parent=root key=a"
+    },
+    {
+      "message": "no owner here",
+      "surfaceId": null
+    }
+  ],
+  "refresh": {
+    "instance": 1,
+    "body": "bim-edit-world",
+    "other": "bim-edit-plan",
+    "shown": "demo-house",
+    "locale": "en"
+  },
+  "notices": [
+    {
+      "locale": "en",
+      "title": "This view could not be drawn",
+      "retry": "Try again",
+      "reload": "Reload"
+    },
+    {
+      "locale": "de-CH",
+      "title": "Diese Ansicht konnte nicht gezeichnet werden",
+      "retry": "Erneut versuchen",
+      "reload": "Neu laden"
+    },
+    {
+      "locale": "fr",
+      "title": "This view could not be drawn | Diese Ansicht konnte nicht gezeichnet werden",
+      "retry": "Try again | Erneut versuchen",
+      "reload": "Reload | Neu laden"
+    }
+  ]
+}

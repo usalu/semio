@@ -217,7 +217,7 @@ where
     pub terminal_target: Option<ActiveArtifactStoreReplacementState>,
     pub resume_pending: bool,
     /// ⏱️ Monotonic instant the initializer's worker first answered `Idle` in the current unbroken run (`None` = the worker is producing outcomes).
-    pub worker_idle_since_us: Option<u64>,
+    pub worker_idle: super::StallWait<()>,
     /// 🔭️ Retained mounted and batch admission phases the pending worker admission last reported; a change restarts the idle clock.
     pub worker_admission_phase: Option<(&'static str, &'static str)>,
     pub(super) initializer_step_demand: RetirementDemand,

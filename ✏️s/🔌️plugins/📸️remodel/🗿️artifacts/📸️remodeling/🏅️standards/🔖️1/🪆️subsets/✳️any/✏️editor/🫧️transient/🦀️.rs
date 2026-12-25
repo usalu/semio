@@ -9,7 +9,7 @@ use crate::editor::remodeling::modes::{analyze, capture, model};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️State
-/// 📥️ One streamed import in flight: the stream its first decodable tick minted (`None` before), the ticks seen, the
+/// 📥️ One streamed import in flight: the stream its first decodable tick minted (`None` before), those further cameras got, the frames stored, the ticks seen, the
 /// ticks the host announced (`0`: unknown, a decoded video), the ticks whose frame did not decode and the picked files that gave no frame with the first one's name, the sharpness scores of the last admitted frames, whether a reduced photo was already reported and the blur
 /// gate compares the next one against (at most the engine's `BLUR_GATE_ROLLING_WINDOW`, so a tick never re-decodes a stored frame).
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
@@ -23,6 +23,33 @@ pub struct RemodelingImport {
     pub reduction_reported: bool,
     pub skipped: u32,
     pub first_skipped: Option<String>,
+    pub other_streams: Vec<String>,
+    pub frames: u32,
+    /// 🔑️ The id of the first stream, minted at the first tick: it keys the transaction even while only sidecars arrived.
+    pub reserved_stream_id: Option<String>,
+    pub rasters: Vec<ImportRaster>,
+    pub sidecars: Vec<ImportSidecar>,
+}
+
+/// 🥽️ A depth, confidence or mask raster an import has stored and not yet matched to a frame; `default_scale` marks a
+/// 16-bit depth file whose unit the file itself does not state.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct ImportRaster {
+    pub file_name: String,
+    pub asset_id: String,
+    pub width: u32,
+    pub height: u32,
+    pub metres_per_unit: f64,
+    pub default_scale: bool,
+}
+
+/// 🗒️ A pose file of an import, kept until every file arrived: COLMAP splits one set over two files.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct ImportSidecar {
+    pub file_name: String,
+    pub data: String,
 }
 
 /// 🫧️ A Remodeling window's transient partition: its import in flight, `None` at rest.
@@ -32,7 +59,9 @@ pub struct RemodelingWindowTransient {
     pub import: Option<RemodelingImport>,
 }
 
-semio_framework_value::artifact_retire_struct!(RemodelingImport { stream_id, done, total, undecodable, rolling_scores, reduction_reported, skipped, first_skipped });
+semio_framework_value::artifact_retire_struct!(RemodelingImport { stream_id, done, total, undecodable, rolling_scores, reduction_reported, skipped, first_skipped, other_streams, frames, reserved_stream_id, rasters, sidecars });
+semio_framework_value::artifact_retire_struct!(ImportRaster { file_name, asset_id, width, height, metres_per_unit, default_scale });
+semio_framework_value::artifact_retire_struct!(ImportSidecar { file_name, data });
 semio_framework_value::artifact_retire_struct!(RemodelingWindowTransient { import });
 //#endregion 🔖️State
 

@@ -2,7 +2,7 @@
  * @see ../../🟦️.tsx */
 import { describe, expect, it } from "bun:test";
 import corpus from "./🔣️.json" with { type: "json" };
-import { localFolderAutoPersistenceV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
+import { localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
 import type { LocalFolderBinding } from "@semio-tech/framework/config/mutations";
 
 describe("the autosave decision of a program document", () => {
@@ -34,4 +34,18 @@ describe("the remembered folders a new attachment supersedes", () => {
       expect(localFolderSupersededBindingsV1(bindings, attached, "/data")).toEqual(row.superseded);
     });
   }
+});
+
+describe("a saved document against the boot example", () => {
+  const saved: LocalFolderBinding = { documentId: "01-saved", ...corpus.program, folder: { kind: "path", path: "/data/os/autosave/saved" } };
+  it("wins at every start, whatever identity the freshly booted program has", () => {
+    const bindings = { bindings: [saved] };
+    expect(localFolderBootRestoresV1("/data", bindings, corpus.program)).toBe(true);
+    expect(localFolderAutoPersistenceV1("/data", bindings, { documentId: "boot-live", ...corpus.program }, new Set())).toEqual({ kind: "reconnect", binding: saved });
+  });
+  it("leaves the boot example to a start with nothing saved", () => {
+    expect(localFolderBootRestoresV1("/data", { bindings: [] }, corpus.program)).toBe(false);
+    expect(localFolderBootRestoresV1("/data", { bindings: [saved] }, { ...corpus.program, appId: "another" })).toBe(false);
+    expect(localFolderBootRestoresV1(undefined, { bindings: [saved] }, corpus.program)).toBe(false);
+  });
 });

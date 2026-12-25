@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "solid.booleanUnion",
   "version": "1.0.0",
-  "label": {"native": {"en": "BooleanUnion", "de": "Boolesche Vereinigung"}, "reuse": {"en": "BooleanUnion", "de": "Boolesche Vereinigung"}},
+  "label": {"native": {"en": "Boolean Union", "de": "Boolesche Vereinigung"}, "reuse": {"en": "Boolean Union", "de": "Boolesche Vereinigung"}},
   "key": "v",
   "produces": {"typology": "spatial.shape.solid.boolean-union"},
   "definitions": [

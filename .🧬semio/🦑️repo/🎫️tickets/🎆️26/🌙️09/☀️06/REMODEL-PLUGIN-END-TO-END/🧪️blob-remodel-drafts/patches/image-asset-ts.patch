@@ -1,0 +1,27 @@
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+@@ -57,8 +57,7 @@
+ export type RemodelingMeshChild = ArtifactChild;
+ 
+ export interface ImageAsset {
+-  mime: string;
+-  data: string;
++  blob: BlobReference;
+   width: number;
+   height: number;
+ }
+@@ -404,7 +403,13 @@
+ export const IMAGE_ASSET_SPEC: RecordSpec = {
+   title: "ImageAsset",
+   serdeDefault: false,
+-  fields: [f("mime", text, () => ""), f("data", text, () => ""), f("width", uint, () => 0), f("height", uint, () => 0)],
++  fields: [f("blob", rec(() => BLOB_REFERENCE_SPEC), () => ({ root: "", byteSize: 0, mediaType: "" })), f("width", uint, () => 0), f("height", uint, () => 0)],
++};
++
++export const BLOB_REFERENCE_SPEC: RecordSpec = {
++  title: "BlobReference",
++  serdeDefault: false,
++  fields: [f("root", text, () => ""), f("byteSize", uint, () => 0), f("mediaType", text, () => "")],
+ };
+ 
+ export const DURABLE_ARTIFACT_SPEC: RecordSpec = {

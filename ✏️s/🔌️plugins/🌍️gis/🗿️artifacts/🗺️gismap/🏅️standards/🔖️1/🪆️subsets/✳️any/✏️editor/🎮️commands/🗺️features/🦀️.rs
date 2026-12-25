@@ -39,10 +39,11 @@ fn missing_feature(collection: &str, id: &str) -> Fault {
 }
 
 /// 🔔️ The refusals of the map tools: code, English and German text.
-const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 3] = [
+const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 4] = [
     ("gis.map.geometry-invalid", "The drawn geometry is not valid: a point has exactly one vertex, a line at least two, a polygon at least three distinct ones, all on the globe.", "Die gezeichnete Geometrie ist ungültig: Ein Punkt hat genau einen Stützpunkt, eine Linie mindestens zwei, ein Polygon mindestens drei verschiedene, alle auf dem Globus."),
     ("gis.map.vertex-invalid", "This vertex edit is not possible: the vertex does not exist or too few would remain.", "Diese Stützpunktänderung ist nicht möglich: Der Stützpunkt existiert nicht oder es blieben zu wenige."),
     ("gis.map.style-invalid", "Use a colour as #rrggbb, a width above 0 or an opacity from 0 to 1.", "Verwende eine Farbe als #rrggbb, eine Breite über 0 oder eine Deckkraft von 0 bis 1."),
+    ("gis.map.place-unknown", "No feature or coordinate matches this place.", "Kein Objekt und keine Koordinate passt zu diesem Ort."),
 ];
 
 /// 🔔️ The bilingual notices of [`GIS_MAP_TOOL_REFUSALS`].

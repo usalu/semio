@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "solid.booleanDifference",
   "version": "1.0.0",
-  "label": {"native": {"en": "BooleanDifference", "de": "Boolesche Differenz"}, "reuse": {"en": "BooleanDifference", "de": "Boolesche Differenz"}},
+  "label": {"native": {"en": "Boolean Difference", "de": "Boolesche Differenz"}, "reuse": {"en": "Boolean Difference", "de": "Boolesche Differenz"}},
   "key": "g",
   "produces": {"typology": "spatial.shape.solid.boolean-difference"},
   "definitions": [

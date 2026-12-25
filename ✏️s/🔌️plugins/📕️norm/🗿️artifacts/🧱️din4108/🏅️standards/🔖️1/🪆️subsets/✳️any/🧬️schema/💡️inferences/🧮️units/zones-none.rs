@@ -95,7 +95,7 @@ fn admit_selected(source: RetainedCloneRef<'_, Din4108Snapshot>, generation: u64
     } else if has_pending_ndp_gaps() {
         Admission::PendingNdpGaps
     } else {
-        let limits = JsonReadLimits { maximum_bytes: SOURCE.len(), maximum_allocation_bytes: 1 << 20, maximum_depth: 64, maximum_items: 4096 };
+        let limits = JsonReadLimits { maximum_bytes: SOURCE.len() as u64, maximum_allocation_bytes: 1 << 20, maximum_depth: 64, maximum_items: 4096 };
         let Some((cursor, _)) = Cursor::admit(SOURCE, limits, control, grant)? else { return Err(invalid()); };
         Admission::Decode(ZoneVerdict { cursor, staged: ManuallyDrop::new(None), retirement: Default::default(), closing: false, advance_request: None, ledger: control.ledger_identity(), recipient: control.retirement_recipient_identity(), source: source.reference_identity(), generation, revision, turn })
     };

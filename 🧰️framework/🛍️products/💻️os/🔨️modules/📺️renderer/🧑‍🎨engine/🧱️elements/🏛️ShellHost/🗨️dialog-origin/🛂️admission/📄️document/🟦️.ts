@@ -283,6 +283,14 @@ export async function restoreDocumentArchiveV1<Archive>(archive: Archive, curren
   return current();
 }
 
+export type FolderSaveClockV1 = Readonly<{ now: () => number; wait: (ms: number) => Promise<unknown> }>;
+const SYSTEM_SAVE_CLOCK_V1: FolderSaveClockV1 = { now: () => performance.now(), wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
+
+/** 🐢️ The pause after a save that took `durationMs`: none for a quick one, else four times as long, at most eight seconds, so saving a large document takes at most a fifth of the time. */
+export function folderSavePauseMsV1(durationMs: number): number {
+  return durationMs < 50 ? 0 : Math.min(durationMs * 4, 8_000);
+}
+
 /** 📥️ When a folder-bound document's archive is written (ticket 26/09/30 NON-DESTRUCTIVE-HISTORY-EDITING design §22.22).
  * A local folder is the document's durable copy, so it holds the document whenever this replica's log holds events the
  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
@@ -295,9 +303,20 @@ export class FolderArchivePersistenceV1 {
   #folding = 0;
   #folded = false;
 
-  /** 💾️ `write` saves the program's current archive as the folder's content. */
-  constructor(write: () => Promise<void>) {
-    this.#save = latestWins(write);
+  /** 💾️ `write` saves the program's current archive as the folder's content. A save that took long pushes the next one back ({@link folderSavePauseMsV1}); what arrives meanwhile goes into that one. */
+  constructor(write: () => Promise<void>, clock: FolderSaveClockV1 = SYSTEM_SAVE_CLOCK_V1) {
+    let readyAt = 0;
+    this.#save = latestWins(async () => {
+      const pause = readyAt - clock.now();
+      if (pause > 0) await clock.wait(pause);
+      const started = clock.now();
+      try {
+        await write();
+      } finally {
+        const ended = clock.now();
+        readyAt = ended + folderSavePauseMsV1(ended - started);
+      }
+    });
   }
 
   /** 📤️ The program published a batch. */

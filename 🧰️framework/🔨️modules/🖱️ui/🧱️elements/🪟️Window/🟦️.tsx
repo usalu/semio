@@ -21,7 +21,7 @@ import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interact
 import { type UiStatus, uiSpacingPx } from "@semio-tech/ui-styling";
 import { ExternalLinkIcon, Minimize2Icon, Maximize2Icon, CloseIcon } from "../🔣️Icons/🟦️.tsx";
 import { PaneHost, Pane } from "../📌️WindowPane/🟦️.tsx";
-import { type EngagementSpec, Engagement, isTextControlIcon } from "../🎮️Engagement/🟦️.tsx";
+import { type EngagementSpec, type EngagementOption, Engagement, compactControlName, compactControlText, isTextControlIcon } from "../🎮️Engagement/🟦️.tsx";
 import { type SearchSpec, UI_WINDOW_SEARCH, routeWindowSearchEscape, isUiTypingTarget, routeWindowSearchKeydown, Search, focusActiveSearchInput, routeEngagementKey, routeEngagementContext, adoptSearchDraft, SEARCH_LINE_REVEAL_EVENT_V1 } from "../🔍️WindowSearch/🟦️.tsx";
 import { useUiKeybindingsByControlId } from "../../🔨️modules/🕹️control-keybinding-context/🟦️.tsx";
 import { windowMeasuresDefaultWidthPx, windowMeasuresMinWidthPx, windowMeasuresMaxWidthPx, windowEngagementMaxWidthPx, WINDOW_PANE_MEASURES_ICON, WINDOW_PANE_ACTIONS_ICON, WINDOW_PANE_SEARCH_ICON, WINDOW_PANE_UTILITIES_ICON, windowChromeClearedTopOffset } from "../../🔨️modules/📐️window-measures/🟦️.ts";
@@ -30,7 +30,7 @@ import { windowMeasuresBodyClass, windowEngagementBodyClass, utilityBarBodyClass
 import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦️.tsx";
 import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPanesExclusive, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
-import { WindowFrameHostContext } from "../🗂️WindowChrome/🟦️.tsx";
+import { WindowFrameHostContext, sharedBorderlessBoxProps } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🌊️Window
@@ -134,17 +134,38 @@ const windowBottomChipReserve = "var(--chip-row-height)";
 
 const windowQuickActionsWidthVar = "--window-quick-actions-width";
 
-/** 🪜️ The armed tool's next step across the top of a window. It takes the part of the width no open panel covers, so its beginning (the tool's name) is never under one. */
-const WindowToolStep: React.FC<{ readonly hostRef: React.RefObject<HTMLElement | null>; readonly children: React.ReactNode }> = ({ hostRef, children }) => {
-  const startRef = reactHostPort.useRef<HTMLSpanElement>(null);
-  const endRef = reactHostPort.useRef<HTMLSpanElement>(null);
-  const start = useChromePanelSafeArea({ hostRef, affordanceRef: startRef, anchor: "top-left", yieldAxis: "inline" });
-  const end = useChromePanelSafeArea({ hostRef, affordanceRef: endRef, anchor: "top-right", yieldAxis: "inline" });
+/** ✍️ An option that only writes a value of the running tool, like `Radius: 1.086 m`; an axis pair is a choice, not a value. */
+export function isToolValueOption(option: { readonly icon: EngagementOption["icon"] }): boolean {
+  return isTextControlIcon(option.icon) && !compactControlText(option.icon).name;
+}
+
+/** 🪜️ The running tool's next step, its values and its keys at the bottom centre of its window, whether or not a panel is open. The step is announced by the window's live region, so it is not read twice. */
+export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec }> = ({ engagement }) => {
+  const step = engagement.status?.find((row) => row.id === "engagement-step");
+  if (!engagement.sessionActive || !step) return null;
+  const values = engagement.options?.filter(isToolValueOption) ?? [];
+  const rows = engagement.status?.filter((row) => row.id !== "engagement-step" && row.id !== "engagement-progress" && row.id !== "engagement-result") ?? [];
   return (
-    <div data-slot="window-tool-step" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ top: "var(--chip-row-height)", left: start.inlinePx, right: end.inlinePx }}>
-      <span ref={startRef} className="absolute inset-y-0 w-px" style={{ left: 0 }} />
-      <span ref={endRef} className="absolute inset-y-0 w-px" style={{ right: 0 }} />
-      <span className="max-w-full truncate bg-active-base px-single text-xs text-foreground">{children}</span>
+    <div data-slot="window-tool-step" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height))" }}>
+      <div className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground">
+        <span data-slot="window-tool-step-text" aria-hidden="true" className="font-medium break-words">
+          {step.content}
+        </span>
+        {values.length || rows.length ? (
+          <span className="flex flex-wrap items-center justify-center gap-x-double gap-y-half">
+            {values.map((option) => (
+              <button {...sharedBorderlessBoxProps} key={option.id} type="button" data-slot="window-tool-value" className="pointer-events-auto font-mono underline" disabled={option.disabled || !option.onPress} onClick={option.onPress}>
+                {(option.icon as { readonly text: string }).text}
+              </button>
+            ))}
+            {rows.map((row) => (
+              <span key={row.id} data-slot="window-tool-step-row">
+                {row.content}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 };
@@ -285,6 +306,7 @@ const Window: React.FC<WindowProps> = ({
   const toolStep = engagement?.sessionActive ? engagement.status?.find((row) => row.id === "engagement-step") : undefined;
 
   const checkResult = engagement?.status?.find((row) => row.id === "engagement-result");
+  const quickOptions = engagement?.options?.filter((option) => !(engagement.sessionActive && isToolValueOption(option))) ?? [];
 
   reactHostPort.useLayoutEffect(() => {
     const body = windowBodyRef.current;
@@ -523,7 +545,7 @@ const Window: React.FC<WindowProps> = ({
               {measures}
             </Pane>
           ) : null}
-          {engagementVisible && !engagementExpanded && !quickActionsCovered && engagement?.options?.length ? (
+          {engagementVisible && !engagementExpanded && !quickActionsCovered && quickOptions.length ? (
             <div
               ref={quickActionsRef}
               data-slot="window-engagement-quick-actions"
@@ -533,8 +555,8 @@ const Window: React.FC<WindowProps> = ({
               style={chromePanelSafeAreaStyle("top-left", quickActionsSafeArea, { block: "var(--chip-row-height)", inline: "0px" })}
             >
               <ActionGroup id={childElementId("framework.window", id, "engagement", "quick")} data-shared-border-edges="right bottom left">
-                {engagement.options.map((option) => (
-                  <ActionGroupItem key={option.id} id={option.id} icon={option.icon} text={typeof option.label === "string" && !isTextControlIcon(option.icon) ? option.label : undefined} aria-pressed={option.pressed} data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"} className={cn(option.pressed && interactiveActiveFillClass)} onClick={option.onPress} disabled={option.disabled} />
+                {quickOptions.map((option) => (
+                  <ActionGroupItem key={option.id} id={option.id} icon={compactControlText(option.icon).icon} text={typeof option.label === "string" && !isTextControlIcon(option.icon) ? option.label : undefined} aria-pressed={option.pressed} data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"} className={cn(option.pressed && interactiveActiveFillClass)} onClick={option.onPress} disabled={option.disabled} {...compactControlName(compactControlText(option.icon).name)} />
                 ))}
               </ActionGroup>
             </div>
@@ -606,9 +628,7 @@ const Window: React.FC<WindowProps> = ({
           >
             {utilityBar}
           </Pane>
-          {toolStep && !engagementExpanded && !searchExpanded ? (
-            <WindowToolStep hostRef={windowBodyRef}>{toolStep.content}</WindowToolStep>
-          ) : null}
+          {engagement && !engagementExpanded ? <WindowToolPrompt engagement={engagement} /> : null}
           {checkResult && !engagementExpanded ? (
             <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex px-single", utilityExpanded ? "justify-end" : "justify-center", getLevelZClass("pane"))} style={utilityExpanded ? { top: "calc(var(--chip-row-height) + 1.25rem)" } : { bottom: paneBlockEndReserve }}>
               <span className="max-w-full truncate bg-background px-single text-xs text-foreground">{checkResult.content}</span>

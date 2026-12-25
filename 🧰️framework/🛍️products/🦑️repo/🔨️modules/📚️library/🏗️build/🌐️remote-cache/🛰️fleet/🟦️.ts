@@ -1,5 +1,6 @@
 import {withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {STORE_REACH_POLICY_V1,storeReachableV1} from "../🛜️store-reach/🟦️.ts";
 import {readFileSync} from "node:fs";
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
@@ -61,6 +62,7 @@ export function fleetCacheRootV1(environment:Readonly<Record<string,string|undef
 
 /** 🗂️ The store root that `.cache/f/machine.json` of a worktree names, or `undefined`. */
 export function fleetStoreRootV1(root:string):string|undefined{
+ if(process.env.SEMIO_FLEET_STORE_ROOT===STORE_REACH_POLICY_V1.unreachableRoot)return undefined;
  try{const value=(JSON.parse(readFileSync(machinePathV1(root,".cache","f","machine.json"),"utf8")) as {storeRoot?:unknown}).storeRoot;return typeof value==="string"&&value!==""?value:undefined;}catch{return undefined;}
 }
 
@@ -262,6 +264,7 @@ export function fleetGroupIdV1(root:string):string|undefined{
 
 async function ensureMountedStoreReachable(root:string,storeRoot:string,milliseconds:number):Promise<void>{
  const group=fleetGroupIdV1(root);
+ if(!await storeReachableV1(storeRoot))throw refuseBuildV1("failed","remote-cache.fleet-store-server-server-2049-is-unreachable",{group:String(group)});
  if(group===undefined||!FLEET_STORE_MOUNTS.has(storeRoot)||await readFleetAddressMirrorV1(root,`${group}-server`)===undefined)return;
  if(await resolveFleetEndpointV1({root,origin:`${group}-server`,service:"store",port:2049,probe:fleetTcpProbeV1,timeoutMs:Math.min(milliseconds,500)})===undefined)throw refuseBuildV1("failed","remote-cache.fleet-store-server-server-2049-is-unreachable",{group:String(group)});
 }

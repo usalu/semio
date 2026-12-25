@@ -2,6 +2,9 @@
 #[cfg(test)]
 /// 🧮️ Turns a fixture caller funds: one full encode loop plus one full retirement loop of the law's maximum slices.
 pub(crate) const FIXTURE_TURN_BOUND:usize=2*4096;
+#[cfg(test)]
+/// 📏️ Copy bytes one fixture turn supplies: one page of payload beside the unit's own progress record and birth metadata.
+pub(crate) fn fixture_turn_copy_bytes()->usize{4096+crate::SourceJsonEncoder::minimum_birth_metadata_copy_bytes()+std::mem::size_of::<Option<semio_plugin_host_guest_runtime::OwnedOriginalCallProgress>>()+std::mem::size_of::<Option<semio_framework_job::OriginalSourceBinding>>()+std::mem::size_of::<usize>()}
 use crate::{SourceJsonEncoder,GuestRelayOutputHome,GuestRelayNativeHome};
 #[path="🦀️.rs"]
 mod borrowed;

@@ -98,3 +98,9 @@ fn the_viewer_exports_the_example_it_is_showing_not_the_opened_document() {
     viewed.retire();
     opened.retire_cold();
 }
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<Generation3dViewer>>(create_generation3d_viewer).await;
+}

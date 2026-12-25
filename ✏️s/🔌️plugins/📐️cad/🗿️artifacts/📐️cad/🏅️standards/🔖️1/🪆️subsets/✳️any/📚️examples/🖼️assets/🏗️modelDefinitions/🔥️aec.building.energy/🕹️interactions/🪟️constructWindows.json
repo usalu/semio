@@ -2138,12 +2138,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Set format, count and glazing, then press Enter",
-                "de": "Format, Anzahl und Verglasung festlegen, dann Enter drücken"
+                "en": "Set format, count and glazing, then click or press Enter",
+                "de": "Format, Anzahl und Verglasung festlegen, dann klicken oder Enter drücken"
               },
               "reuse": {
-                "en": "Set format, count and glazing, then press Enter",
-                "de": "Format, Anzahl und Verglasung festlegen, dann Enter drücken"
+                "en": "Set format, count and glazing, then click or press Enter",
+                "de": "Format, Anzahl und Verglasung festlegen, dann klicken oder Enter drücken"
               }
             },
             "position": {"kind": "definition", "name": "promptAnchor"}

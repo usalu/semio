@@ -1,0 +1,420 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts	2026-12-24 15:15:05
+@@ -1,6 +1,6 @@
+ /** 🚑️ Restarting a program instance whose guest can take no further turn, and giving up when it keeps dying.
+  * The shell keeps the session, its layout and its view; the documents come back from their own journals.
+- * The input that killed the guest is never repeated.
++ * The input that killed the guest is never repeated. A program that stopped can be started without its documents, which stay where they are stored.
+  * @see ./🪝️hook/🟦️.tsx
+  * @see ./🧪️tests/🟦️.test.ts */
+ 
+@@ -23,11 +23,11 @@
+   readonly reopen: (document: D, instanceId: number) => Promise<boolean>;
+ }
+ 
+-export type GuestRecoveryStatusV1 = Readonly<{ key: string; phase: "restarting" | "restarted" | "stopped"; unsaved: boolean; archive?: Uint8Array | undefined }>;
++export type GuestRecoveryStatusV1 = Readonly<{ key: string; phase: "restarting" | "restarted" | "stopped"; unsaved: boolean; unkept: boolean; archive?: Uint8Array | undefined }>;
+ 
+-type GuestSubjectV1<D extends GuestRecoveryDocumentV1> = { port: GuestRecoveryPortV1<D>; instanceId: number; documents: readonly D[]; crashes: number[]; attempt: number };
++type GuestSubjectV1<D extends GuestRecoveryDocumentV1> = { port: GuestRecoveryPortV1<D>; instanceId: number; documents: readonly D[]; crashes: number[]; attempt: number; readyAt?: number | undefined; abandoned?: boolean };
+ 
+-/** 🔁️ One crash history per program of the shell: it restarts after a crash and stops after {@link GUEST_CRASH_LIMIT_V1} crashes within {@link GUEST_CRASH_WINDOW_MS_V1}. */
++/** 🔁️ One crash history per program of the shell: it restarts after a crash and stops after {@link GUEST_CRASH_LIMIT_V1} crashes of which none followed {@link GUEST_CRASH_WINDOW_MS_V1} of work. A restart is work only once every document is back, however long that takes. */
+ export class GuestRecoveryV1<D extends GuestRecoveryDocumentV1> {
+   private readonly subjects = new Map<string, GuestSubjectV1<D>>();
+ 
+@@ -39,13 +39,17 @@
+     this.now = now;
+   }
+ 
+-  lost(key: string, instanceId: number, port: GuestRecoveryPortV1<D>): Promise<void> {
++  /** `leave` is the person's wish for a new document instead of the ones the lost instance showed. */
++  lost(key: string, instanceId: number, port: GuestRecoveryPortV1<D>, leave = false): Promise<void> {
+     const subject = this.subjects.get(key) ?? { port, instanceId, documents: [], crashes: [], attempt: 0 };
+     this.subjects.set(key, subject);
+-    const documents = port.documents(instanceId).map((document) => (document.archive ? document : { ...document, archive: subject.documents.find((earlier) => earlier.key === document.key)?.archive }));
+-    Object.assign(subject, { port, instanceId, documents: documents.length ? documents : subject.documents });
+-    for (const document of documents) port.close(document);
+-    return this.crashed(key, subject);
++    const held = port.documents(instanceId).map((document) => (document.archive ? document : { ...document, archive: subject.documents.find((earlier) => earlier.key === document.key)?.archive }));
++    const owed = subject.readyAt === undefined ? subject.documents.filter((earlier) => !held.some((document) => document.key === earlier.key)) : [];
++    Object.assign(subject, { port, instanceId, documents: [...held, ...owed], abandoned: false });
++    for (const document of held) port.close(document);
++    if (!leave) return this.crashed(key, subject);
++    for (const document of subject.documents) guestEditReplaysV1.drop(document.key);
++    return this.startNew(key);
+   }
+ 
+   retry(key: string): Promise<void> {
+@@ -55,6 +59,14 @@
+     return this.restart(key, subject);
+   }
+ 
++  /** 🆕️ Starts a program that stopped without its documents: what is stored of them stays, so one that kills its program no longer holds the person up. */
++  startNew(key: string): Promise<void> {
++    const subject = this.subjects.get(key);
++    if (!subject) return Promise.resolve();
++    Object.assign(subject, { documents: [], crashes: [], abandoned: true });
++    return this.restart(key, subject);
++  }
++
+   /** 🗂️ The documents of a program that waits for another try. */
+   documents(key: string): readonly D[] {
+     return this.subjects.get(key)?.documents ?? [];
+@@ -62,7 +74,9 @@
+ 
+   private crashed(key: string, subject: GuestSubjectV1<D>): Promise<void> {
+     const at = this.now();
+-    subject.crashes = [...subject.crashes.filter((crash) => at - crash < GUEST_CRASH_WINDOW_MS_V1), at];
++    if (subject.readyAt !== undefined && at - subject.readyAt >= GUEST_CRASH_WINDOW_MS_V1) subject.crashes = [];
++    subject.readyAt = undefined;
++    subject.crashes = [...subject.crashes, at];
+     if (subject.crashes.length < GUEST_CRASH_LIMIT_V1) return this.restart(key, subject);
+     subject.attempt += 1;
+     this.announce(key, subject, "stopped");
+@@ -72,6 +86,7 @@
+   private async restart(key: string, subject: GuestSubjectV1<D>): Promise<void> {
+     const attempt = (subject.attempt += 1);
+     const superseded = (): boolean => subject.attempt !== attempt;
++    subject.readyAt = undefined;
+     this.announce(key, subject, "restarting");
+     try {
+       const instanceId = await subject.port.create();
+@@ -83,6 +98,7 @@
+         if (superseded()) return;
+         if (!reopened) throw new Error("guest-recovery.document-not-reopened");
+       }
++      subject.readyAt = this.now();
+       this.announce(key, subject, "restarted");
+     } catch (error) {
+       if (superseded()) return;
+@@ -92,7 +108,7 @@
+   }
+ 
+   private announce(key: string, subject: GuestSubjectV1<D>, phase: GuestRecoveryStatusV1["phase"]): void {
+-    this.publish({ key, phase, unsaved: subject.documents.some((document) => document.unsaved), archive: subject.documents.find((document) => document.archive)?.archive });
++    this.publish({ key, phase, unsaved: subject.documents.some((document) => document.unsaved), unkept: !subject.abandoned && subject.documents.length === 0, archive: subject.documents.find((document) => document.archive)?.archive });
+   }
+ }
+ 
+@@ -101,6 +117,7 @@
+     restarting: "The editor stopped working and is being restarted.",
+     restarted: "The editor was restarted. Your last action was not repeated.",
+     unsaved: "The last change may be missing.",
++    startNew: "Start a new document",
+     stopped: "The editor keeps stopping and was not restarted again.",
+     unwritable: "Changes cannot be saved. Editing is paused until they can.",
+     retry: "Try again",
+@@ -112,6 +129,7 @@
+     restarting: "Der Editor ist abgestürzt und wird neu gestartet.",
+     restarted: "Der Editor wurde neu gestartet. Die letzte Aktion wurde nicht wiederholt.",
+     unsaved: "Die letzte Änderung fehlt möglicherweise.",
++    startNew: "Neues Dokument beginnen",
+     stopped: "Der Editor stürzt wiederholt ab und wurde nicht erneut gestartet.",
+     unwritable: "Änderungen können nicht gespeichert werden. Die Bearbeitung ruht, bis das wieder geht.",
+     retry: "Erneut versuchen",
+@@ -177,6 +195,11 @@
+     if (!replay || replay.delivered) return;
+     replay.delivered = true;
+     for (const edit of replay.edits) receive(edit);
++  }
++
++  /** 🗑️ Gives up the edits of a document the person left: one of them may be what kills the program. */
++  drop(runtimeKey: string): void {
++    this.replays.delete(runtimeKey);
+   }
+ 
+   written(runtimeKey: string): void {
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx	2026-12-24 15:15:05
+@@ -18,6 +18,8 @@
+   setPluginRecoveringV1: () => {},
+ }));
+ 
++import { pluginActorTraps } from "../../../../🔌️PluginRuntime/🟦️.tsx";
++import { shellLabel } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { overlayReducer, pluginRuntimeReducer, shellLayoutReducer } from "../../../../🐚️Shell/♻️slice-reducers/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { createDocumentLoadGateV1 } from "../../../⏳️document-load-gate/🟦️.ts";
+@@ -41,7 +43,7 @@
+     overlays: { searchOpen: false, findOpen: false },
+     layout: { shellLayout: null as never, activeWindowId: "world" as string | null, extraWindowInstances: [] as never[] },
+   };
+-  const listeners = new Set<() => void>(), captured = new Map<Element, Set<number>>(), events: string[] = [], notices: string[] = [];
++  const listeners = new Set<() => void>(), captured = new Map<Element, Set<number>>(), events: string[] = [], notices: string[] = [], holds: (string | null)[] = [];
+   let history: Record<string, never> = {};
+   const sessionRef = { current: state.plugin.session as { instanceId: number } | null };
+   const dispatch = (action: never) => {
+@@ -80,7 +82,7 @@
+     admitted = new Promise((resolve) => (admit = resolve));
+     return admit;
+   };
+-  return { liveDialogRef, menu, layoutSeedKeyRef, layoutCarryRef, loaded, holdCreation, entry, core, dispatch, events, notices, sessions, captured, operationDocumentLoads, documentLoadGateRef, historyStore, openDocument, read: () => state, subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)) };
++  return { holds, liveDialogRef, menu, layoutSeedKeyRef, layoutCarryRef, loaded, holdCreation, entry, core, dispatch, events, notices, sessions, captured, operationDocumentLoads, documentLoadGateRef, historyStore, openDocument, read: () => state, subscribe: (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener)) };
+ }
+ 
+ const mounted = new Set<() => Promise<void>>();
+@@ -89,7 +91,7 @@
+   const scope = createShellScope({ shellId: "restart", storage: window.localStorage as never, initialLocale: "en" });
+   function Shell() {
+     const state = React.useSyncExternalStore(world.subscribe, world.read);
+-    const recovery = useGuestRecovery(world.core as never, world.openDocument as never, (key) => void world.sessions.delete(key), () => {});
++    const recovery = useGuestRecovery(world.core as never, world.openDocument as never, (key) => void world.sessions.delete(key), (program) => void world.holds.push(program));
+     const shown = state.layout.shellLayout === null ? windowKinds.map((kind) => kind.id) : [...windowLayoutWindowIdsV1(state.layout.shellLayout)];
+     return (
+       <div ref={scope.rootRef as never}>
+@@ -342,6 +344,51 @@
+     expect(guestEditReplaysV1.edits("house")).toEqual([new Uint8Array([9])]);
+     expect(world.notices).toEqual([guestRecoveryTextV1("en").restarted]);
+     expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
++    await view.unmount();
++  });
++
++  it("says that a program without a saved document lost its changes", async () => {
++    const world = shell("en");
++    world.sessions.delete("house");
++    const view = await mount(world);
++
++    await view.lose();
++
++    expect(world.notices).toEqual([shellLabel("ui.plugins.recovery.unsavedDocument")]);
++    await view.unmount();
++  });
++
++  it("offers a new document when the old one cannot be opened again, and ends the wait for it", async () => {
++    const world = shell("en");
++    world.openDocument = (async () => null) as never;
++    vi.spyOn(console, "error").mockImplementation(() => {});
++    const view = await mount(world);
++    await view.lose();
++    expect(view.container.querySelector("[data-semio-edit-guard]")?.getAttribute("data-semio-edit-guard")).toBe("stopped");
++
++    await act(async () => {
++      view.container.querySelector<HTMLElement>("#s-guest-recovery-start-new")!.click();
++      await vi.advanceTimersByTimeAsync(0);
++    });
++
++    expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
++    expect(world.holds.at(-1)).toBeNull();
++    expect(world.notices).toEqual([guestRecoveryTextV1("en").restarted]);
++    await view.unmount();
++  });
++
++  it("opens no old document when the person asked for a new one", async () => {
++    const world = shell("en");
++    const opened = vi.fn(async () => null);
++    world.openDocument = opened as never;
++    vi.spyOn(pluginActorTraps, "takeFresh").mockReturnValueOnce(true);
++    const view = await mount(world);
++
++    await view.lose();
++
++    expect(opened).not.toHaveBeenCalled();
++    expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
++    expect(world.notices).toEqual([guestRecoveryTextV1("en").restarted]);
+     await view.unmount();
+   });
+ 
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🟦️.test.ts	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🟦️.test.ts	2026-12-24 15:15:05
+@@ -2,7 +2,7 @@
+ import { DatabaseSync } from "node:sqlite";
+ import Ajv from "ajv";
+ import { describe, expect, it } from "vitest";
+-import { GUEST_CRASH_LIMIT_V1, GUEST_CRASH_WINDOW_MS_V1, GuestEditReplaysV1, GuestRecoveryV1, GuestUnwrittenEditsV1, guestEditGuardV1, guestRecoveryTextV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
++import { guestEditReplaysV1, GUEST_CRASH_LIMIT_V1, GUEST_CRASH_WINDOW_MS_V1, GuestEditReplaysV1, GuestRecoveryV1, GuestUnwrittenEditsV1, guestEditGuardV1, guestRecoveryTextV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json";
+ import fixture from "../🧫️fixtures/⏱️crash-timelines/🔣️.json";
+ 
+@@ -47,17 +47,21 @@
+     expect(new Ajv({ strict: true }).compile(schema)(fixture)).toBe(true);
+     const database = new DatabaseSync(":memory:");
+     for (const timeline of fixture.cases) {
+-      database.exec("DROP TABLE IF EXISTS crash; CREATE TABLE crash(at INTEGER)");
++      database.exec("DROP TABLE IF EXISTS crash; CREATE TABLE crash(at INTEGER, worked INTEGER)");
+       const { clock, statuses, port, recovery } = harness();
++      const restartMs = "restartMs" in timeline ? (timeline.restartMs as number) : 0;
++      const slow = { ...port, create: async () => { clock.ms += restartMs; return port.create(); } };
++      let ready: number | null = null;
+       let instance = 1;
+       const phases: string[] = [], oracle: string[] = [];
+       for (const at of timeline.crashesMs) {
+         clock.ms = at;
+-        await recovery.lost("bim#editor", instance, port);
++        await recovery.lost("bim#editor", instance, slow);
+         instance += 1;
+         phases.push(statuses.at(-1)!.phase);
+-        database.prepare("INSERT INTO crash VALUES (?)").run(at);
+-        const row = database.prepare("SELECT count(*) AS n FROM crash WHERE ? - at < ?").get(at, GUEST_CRASH_WINDOW_MS_V1) as { n: number };
++        database.prepare("INSERT INTO crash VALUES (?, ?)").run(at, ready === null ? null : at - ready);
++        ready = statuses.at(-1)!.phase === "restarted" ? at + restartMs : null;
++        const row = database.prepare("SELECT count(*) AS n FROM crash WHERE at >= (SELECT coalesce(max(at), 0) FROM crash WHERE worked >= ?)").get(GUEST_CRASH_WINDOW_MS_V1) as { n: number };
+         oracle.push(row.n < GUEST_CRASH_LIMIT_V1 ? "restarted" : "stopped");
+       }
+       expect(phases, timeline.name).toEqual(timeline.phases);
+@@ -120,6 +124,51 @@
+     await first;
+     expect(log).toEqual(["destroy 2"]);
+     expect(phases()).toEqual(["restarting", "stopped"]);
++  });
++
++  it("reopens every document, also the ones a crash in the middle of reopening had not reached", async () => {
++    const two = harness([named({ id: "house", unsaved: false }), named({ id: "plan", unsaved: true })]);
++    let died = false;
++    const port: GuestRecoveryPortV1<Document> = {
++      ...two.port,
++      reopen: async (document, id) => {
++        if (document.id === "plan" && !died) {
++          died = true;
++          void two.recovery.lost("bim#editor", id, port);
++          return false;
++        }
++        return two.port.reopen(document, id);
++      },
++    };
++    await two.recovery.lost("bim#editor", 1, port);
++    expect(two.statuses.at(-1)).toMatchObject({ phase: "stopped", unsaved: true });
++    await two.recovery.retry("bim#editor");
++    expect(two.log.filter((line) => line.startsWith("reopen")).slice(-2).map((line) => line.split(" ")[1]).sort()).toEqual(["house", "plan"]);
++    expect(two.statuses.at(-1)?.phase).toBe("restarted");
++  });
++
++  it("starts a stopped program without the document that keeps killing it", async () => {
++    const poisoned = harness([named({ id: "house", unsaved: false })], { reopen: async () => false });
++    await poisoned.recovery.lost("bim#editor", 1, poisoned.port);
++    expect(poisoned.phases().at(-1)).toBe("stopped");
++    await poisoned.recovery.startNew("bim#editor");
++    expect(poisoned.statuses.at(-1)).toMatchObject({ phase: "restarted", unkept: false });
++    expect(poisoned.recovery.documents("bim#editor")).toEqual([]);
++  });
++
++  it("leaves the documents and their unwritten edits when the person asks for a new one", async () => {
++    const { log, statuses, port, recovery } = harness();
++    guestEditReplaysV1.keep("house", [Uint8Array.of(3)]);
++    await recovery.lost("bim#editor", 1, port, true);
++    expect(log).toEqual(["close house", "create 2", "adopt 1>2"]);
++    expect(statuses.at(-1)).toMatchObject({ phase: "restarted", unkept: false });
++    expect(guestEditReplaysV1.edits("house")).toEqual([]);
++  });
++
++  it("says that nothing could be carried over when the program had no document with a place", async () => {
++    const { statuses, port, recovery } = harness([]);
++    await recovery.lost("bim#editor", 1, port);
++    expect(statuses.at(-1)).toMatchObject({ phase: "restarted", unkept: true });
+   });
+ 
+   it("keeps an edit until the journal wrote it", () => {
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧫️fixtures/⏱️crash-timelines/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧫️fixtures/⏱️crash-timelines/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧫️fixtures/⏱️crash-timelines/🔣️.json	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧫️fixtures/⏱️crash-timelines/🔣️.json	2026-12-24 15:15:05
+@@ -3,6 +3,8 @@
+     { "name": "one crash restarts", "crashesMs": [0], "phases": ["restarted"] },
+     { "name": "twice within thirty seconds stops", "crashesMs": [0, 29999], "phases": ["restarted", "stopped"] },
+     { "name": "thirty seconds apart restarts again", "crashesMs": [0, 30000, 60000], "phases": ["restarted", "restarted", "restarted"] },
+-    { "name": "a stopped program stays stopped within the window", "crashesMs": [0, 1000, 2000], "phases": ["restarted", "stopped", "stopped"] }
++    { "name": "a stopped program stays stopped within the window", "crashesMs": [0, 1000, 2000], "phases": ["restarted", "stopped", "stopped"] },
++    { "name": "a crash soon after a slow restart stops, however long ago the last crash was", "restartMs": 40000, "crashesMs": [0, 41000], "phases": ["restarted", "stopped"] },
++    { "name": "thirty seconds of work after a slow restart restarts again", "restartMs": 40000, "crashesMs": [0, 70000], "phases": ["restarted", "restarted"] }
+   ]
+ }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧬️schema/🔣️.json	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧬️schema/🔣️.json	2026-12-24 15:15:05
+@@ -13,6 +13,7 @@
+         "required": ["name", "crashesMs", "phases"],
+         "properties": {
+           "name": { "type": "string" },
++          "restartMs": { "type": "integer", "minimum": 0 },
+           "crashesMs": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+           "phases": { "type": "array", "items": { "enum": ["restarted", "stopped"] } }
+         }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx	2026-12-24 15:15:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx	2026-12-24 15:15:05
+@@ -1,7 +1,7 @@
+ /** 🪝️ The shell's side of guest recovery: it hears lost instances, restarts them in place and shows what happened. */
+ import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../../⚛️react-port/🟦️.ts";
+ import { Button, useShellScope } from "@semio-tech/ui-react";
+-import { onPluginInstancesLost, setPluginRecoveringV1, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
++import { onPluginInstancesLost, pluginActorTraps, setPluginRecoveringV1, type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { panelJsonFromState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+@@ -15,6 +15,7 @@
+ import { createInstanceUnderActorV1, hubActorOfInstanceV1, hubActorSpawnedEntryV1, rebindSpawnedInstanceV1 } from "../../🪪️hub-actor/🟦️.ts";
+ import { NoticeCell, NoticeStack } from "../../🧱️notice-bands/🟦️.tsx";
+ import { documentsOfInstanceV1, releasedDocumentsV1 } from "../../🗂️local-documents/🟦️.ts";
++import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
+ import type { useOpenDocument } from "../../🗄️shell-uri-documents/🔸️open-document/🟦️.ts";
+@@ -25,7 +26,7 @@
+ type GuestDocumentV1 = GuestRecoveryDocumentV1 & Readonly<{ documentId: string; entry: OpenDocumentSession; edits: readonly Uint8Array[] }>;
+ 
+ /** 🪟️ What the shell shows: why editing is paused or that a restart just ended, the program it names, and the ways out. */
+-export type GuestRecoveryViewV1 = Readonly<{ phase: GuestEditGuardV1 | "restarted"; unsaved: boolean; appId: string; retry: () => void; copy?: () => Promise<Uint8Array> }>;
++export type GuestRecoveryViewV1 = Readonly<{ phase: GuestEditGuardV1 | "restarted"; unsaved: boolean; appId: string; retry: () => void; startNew?: () => void; copy?: () => Promise<Uint8Array> }>;
+ 
+ /** 🚑️ Restarts the session's and the spawned programs' instances when their guest dies or their shard is lost. `holdAutosave` names the program whose own autosave waits, `null` ends the wait: between the start of an instance and the
+  * return of its document the shell would take it for a new, unsaved program and attach the start document's folder to it. */
+@@ -99,6 +100,7 @@
+       destroy: (instanceId) => handle.destroyApp(instanceId),
+       adopt: (previous, instanceId, reopens) => {
+         guestSuccessorsV1.adopted(handle, previous, instanceId);
++        hold(`${handle.pluginId}:${previous}`, false);
+         const session = sessionRef.current;
+         const sessionKey = (id: number) => `${handle.pluginId}:${appId}:${id}`;
+         if (core.layoutSeedKeyRef.current === sessionKey(previous) || core.layoutCarryRef.current === sessionKey(previous)) core.layoutCarryRef.current = sessionKey(instanceId);
+@@ -150,6 +152,7 @@
+         const session = core.sessionRef.current;
+         if (!session) return;
+         const programs = [session, ...(parsePanelState(session.viewState)?.spawnedApps ?? []).map((entry) => ({ pluginId: entry.pluginId, instanceId: entry.instanceId, app: { id: entry.appId } }))];
++        const left = new Set([...new Set(lost.map((gone) => gone.pluginId))].filter((pluginId) => pluginActorTraps.takeFresh(pluginId)));
+         for (const gone of lost) {
+           const shown = programs.find((candidate) => candidate.pluginId === gone.pluginId && candidate.instanceId === gone.instanceId);
+           const handle = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === gone.pluginId)?.handle;
+@@ -164,7 +167,7 @@
+           core.documentLoadGateRef.current.retire(gone.pluginId, gone.instanceId);
+           core.historyStore.update((projections) => programHistoryProjectionsWithLoadV1(projections, programHistoryKeyV1(gone), null));
+           core.dispatch({ type: "SET_ERROR", value: null });
+-          void recovery.current?.lost(key, gone.instanceId, portOf(handle, shown.app.id, gone.instanceId));
++          void recovery.current?.lost(key, gone.instanceId, portOf(handle, shown.app.id, gone.instanceId), left.has(gone.pluginId));
+         }
+       }),
+     [portOf],
+@@ -193,7 +196,8 @@
+     if (done.length === 0) return;
+     const text = guestRecoveryTextV1(core.uiLocaleRef.current);
+     const unsaved = done.some((status) => status.unsaved);
+-    core.showTransientNoticeRef.current(unsaved ? `${text.restarted} ${text.unsaved}` : text.restarted, unsaved ? "warning" : "info");
++    if (done.some((status) => status.unkept)) core.showTransientNoticeRef.current(shellLabel("ui.plugins.recovery.unsavedDocument"), "warning");
++    else core.showTransientNoticeRef.current(unsaved ? `${text.restarted} ${text.unsaved}` : text.restarted, unsaved ? "warning" : "info");
+     setStatuses((current) => new Map([...current].filter(([, status]) => status.phase !== "restarted")));
+     clearTimeout(windowsCheck.current);
+     windowsCheck.current = setTimeout(restoreLostWindows, GUEST_WINDOWS_CHECK_MS_V1);
+@@ -211,6 +215,10 @@
+     unsaved: status?.unsaved ?? guard === "unwritable",
+     appId: status ? (appIds.current.get(status.key) ?? status.key) : (unwritable?.session.app.id ?? ""),
+     retry: () => void (status && recovery.current?.retry(status.key)),
++    ...(guard === "stopped" && status && recovery.current?.documents(status.key).length ? { startNew: () => {
++      for (const document of recovery.current?.documents(status.key) ?? []) guestEditReplaysV1.drop(document.key);
++      void recovery.current?.startNew(status.key);
++    } } : {}),
+     ...(guard === "unwritable" && unwritable && read ? { copy: async () => encodeDocumentArchiveBytes(await read(unwritable.session.instanceId)) } : archive ? { copy: async () => archive } : {}),
+   };
+ }
+@@ -243,6 +251,11 @@
+         {recovery.phase === "stopped" ? (
+           <Button icon="rotate-ccw" type="button" variant="outline" id="s-guest-recovery-retry" onClick={recovery.retry}>
+             {text.retry}
++          </Button>
++        ) : null}
++        {recovery.phase === "stopped" && recovery.startNew ? (
++          <Button icon="plus" type="button" variant="outline" id="s-guest-recovery-start-new" onClick={recovery.startNew}>
++            {text.startNew}
+           </Button>
+         ) : null}
+         {recovery.phase !== "restarting" && copy ? (

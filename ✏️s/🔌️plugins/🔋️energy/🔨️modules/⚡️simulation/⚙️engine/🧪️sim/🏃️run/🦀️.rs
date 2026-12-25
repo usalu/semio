@@ -16,7 +16,16 @@ impl EnergyJobAuthority {
         if let Some(outcome) = self.drive_wire_publication(context) {
             return outcome;
         }
-        context.consume_fuel(1);
+        let fuel = context.fuel_remaining();
+        let run = self.run_stage(context);
+        if context.fuel_remaining() == fuel {
+            context.consume_fuel(1);
+        }
+        run
+    }
+
+    /// 🎬️ Advances the mounted stage; a funded stage operation pays the turn's work unit itself.
+    fn run_stage(&mut self, context: &mut StepContext<'_>) -> EnergyRun {
         match self.stage {
             EnergyJobStage::Validate => {
                 if self.input_identity.digest().is_none() { return match self.step_input_identity(context) { Ok(_) => EnergyRun::Yield, Err(_) => self.begin_fault() }; }

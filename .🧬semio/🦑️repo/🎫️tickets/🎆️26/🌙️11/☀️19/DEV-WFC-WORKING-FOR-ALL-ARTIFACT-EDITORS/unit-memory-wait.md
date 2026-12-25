@@ -2,6 +2,18 @@
 
 State 2026-12-23: source changed, TypeScript partly tested, Rust partly tested, nothing installed.
 
+## Installed, 24 December 07:22: generation `95ef8ee3…`
+
+This section is current; everything below is history.
+
+- Binary `34a0db80f894c253…`, release mode, built from the live tree and activated with `unit-memory-activate/📜️script.ts activate` (every installer check; no daemon staging, no fleet publication by an installer, no graph service start). `.cache/b/r/m` stayed 92649592.
+- **Way back:** generation `81fa7587…` is still in `~/.local/share/semio/repo/g/`; the command under "Way back" below.
+- **Checked:** `capacity status` readable by the new and the old binary; `metadata` call through `wfc-frozen.sh` exit 0; `repo test-file` 1 pass; decision crate 52 of 52; cold-ceiling vector in Rust and TypeScript 1 of 1.
+- **Do not** run `repo replica run` with this binary (blocker `g1-m20-475`).
+- **Build command:** `SEMIO_BUILD_MODE=release` is required, without it a prototype binary is built.
+- **Bug found by the case of 06:17:** Rust `lend_lane` counted the growing grant as another run holding memory and never lent the light lane to its own growth; TypeScript excludes it. Fixed, shared vector `🧪️tests/🧮️growth-from-measure` (7,480 MB available, growth 3,540 MB; admitted from 6,816 MB).
+- **Limit, unchanged:** the decision does not count the part of the parent grant that is not resident yet, so available memory can fall below the floor while such a unit compiles.
+
 ## For the next installer (state 23 December, evening)
 
 This section is current; the older "Install" sections below are history. Do not use `repo run repo-mcp:install` (it moves the build store, blocker `g1-m20-541`).
@@ -333,3 +345,60 @@ The tree was consistent at 15:57. The build queued at 15:59, was put first at 16
 - From now on the coordinator gives the gap for the next build; no priority is set. `unit-build-when-room.sh` is not to be started unasked: it queues first in line by itself.
 - Nothing is activated; generation `81fa7587…` is active, `.cache/b/r/m` is 92649592.
 - 18:37 to 18:46, in the gap after the grid2d run (tree complete, put first): `Original Cargo fetched registry changed during consumption`, after 5 snapshot retries. The root `Cargo.lock` was rewritten at 18:46:46; who wrote it is not known. No rustc error. Stopped after this one attempt as agreed.
+
+## A never measured check asked for 5,569 MiB (24 December)
+
+**Cause.** `semio_s_artifact_stdio_pdf` (host, metadata) had no history row and no sibling row, so the broker sized it by its source: `coldBaseBytes` 614.4 MiB + `coldBytesPerKloc` 40 MiB x 123.9 kloc (the lines of the modules its root reaches) = 5,569 MiB (broker `🦀️.rs`, `estimate` and `predict_peak_bytes`). Peak hint files play no part. The largest metadata unit ever measured is 1,105 MB.
+
+**Decision (coordinator).** The unit runs the regular way: it waits for its growth (3,521 MB) and the broker admits it once grid3d's small test frees memory, which leaves a real history row. `unit-run-unbrokered.py` is not used and was not run.
+
+**Fix, not installed.** The cold forecast of a metadata unit is held to `headroom` (1.15) x the largest measured metadata peak, once 3 are measured (`class_ceiling_bytes`, `classCeilingBytesV1`). For this case: 1,270 MiB. Linking units are unchanged.
+
+**Tests.** `🧪️tests/🧊️cold-ceiling` (vector, Python oracle, TypeScript): 1 pass. The Rust vector test in the broker tests is written and NOT compiled or run; the Rust change itself is not compiled either. That `estimate` and the TypeScript admission call the function is not tested.
+
+Changed: `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/{🟦️.ts,🧪️tests/🧊️cold-ceiling/{🔣️.json,🐍️.py,🟦️.ts}}`, `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/{🦀️.rs,🧪️tests/🦀️.rs}`.
+
+## Direct install on 24 December: stopped, only needed if the contract changes again
+
+From 05:17 the installed `81fa7587…` refused every `repo cargo` call (`[stale-binary-contract]`, `🧰️tools/🔣️.json`). No fleet way: none of the newest darwin green receipts matched any of the five contract digests. The author took the change back at 05:31:31, so the install was stopped. Nothing was activated; `.cache/b/r/m` stayed 92649592.
+
+**How it is run now** (from the checkout root, `SEMIO_LANGUAGE=en SEMIO_REPO_SELF_REINSTALL=off`): the four steps under "For the next installer"; check `unit-resolve.py` first; step 2 is `repo capacity run --memory=2457 --jobs=2 -- repo <ticket>/unit-memory-activate/📜️script.ts build`.
+
+**How far it got.** Attempt 1 (05:23 to 05:43) compiled most crates and failed in the build script of `semio-framework-repo-mcp` (`catalogue rows neither exposed nor excluded: stage quickcheck`, no machine could build repo since 00:14), with `🧰️tools/🔣️.json` also drifting. One `excluded` entry for `stage quickcheck` was added to `🔌️mcp/🖼️assets/🏗️build-surface.json` and stays. Attempt 2 was stopped. The compiled units stay in the compiler image `~/.l/3f08/x/p-16c1dec9`.
+
+**Untested.** The Rust part of the class ceiling (`class_ceiling_bytes` and its vector test), whether the build passes after the `excluded` entry, and `activate`.
+
+## What a `repo` build publishes (24 December, read in the code)
+
+Every build of the native `repo` (prototype and release) ends in `shareBuiltArtifactsV1` (`💻️client/🔌️mcp/🟦️.ts`): the output is stored in the fleet under its inputs (mode, source closure, toolchain). Another machine gets it only when it builds exactly the same sources in the same mode, instead of compiling them. It is not an installable generation: that needs a signed green receipt in `v1/fleet/green/<host class>`, which only the installer of a release origin writes (`requireGreenPublicationV1`). `activate` of `unit-memory-activate` does not call it. Nothing was switched off.
+
+## Changed since the list of 23 December (add to the ticket summary)
+
+Also changed again: the admission `🟦️.ts` and the broker `🦀️.rs` and `🧪️tests/🦀️.rs` (class ceiling). New or newly changed:
+
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧊️cold-ceiling/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧊️cold-ceiling/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧊️cold-ceiling/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧮️growth-from-measure/🧫️fixtures/🔣️.json`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧮️growth-from-measure/🐍️.py`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧮️growth-from-measure/🟦️.ts`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧮️growth-from-measure/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🛤️light-lane/🦀️.rs`
+- `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/📦️packages/🦀️rust/Cargo.toml`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🗜️runtime/🔣️.json (regenerated)`
+
+`🔌️mcp/🖼️assets/🏗️build-surface.json` is g1-m15's version, taken unchanged. The ticket list of all files is the section "All files changed in the shared tree" plus this one.
+
+## A dead network store hung every non-local command (24 December, about 09:13 to 10:01)
+
+**Cause.** `mesh.ensure`, run before every command that is not a local native query, calls `is_file` on `<storeRoot>/…/<origin>.json`. With the NFS server gone and the volume still mounted that call never returns. `capacity status` skips the step. Reported as blocker `g1-m20-713`.
+
+**Fallback that works with the installed binary.** `repo --repo=<a copy without .cache/f/machine.json>`; in `wfc-frozen.sh` the switch `WFC_ROOT=copy`. Its build store is the copy's own and cold.
+
+**Fix, written, not installed.** `📚️library/🏗️build/🌐️remote-cache/🛜️store-reach`: the server is read from the mount table (never from the store) and probed on TCP (NFS 2049, SMB 445, 500 ms). The CLI entry probes before `mesh.ensure`, prints one line in EN/DE and gives the process and its children `SEMIO_FLEET_STORE_ROOT=/dev/null/semio-store-unreachable`. TypeScript: the fleet cache refresh probes too and `fleetStoreRootV1` returns nothing under that root. The replica module is not touched.
+
+**Tests.** Vectors and Python oracle: TypeScript 2 pass, Rust module (compiled alone) 2 pass, fleet cache tests 24 pass.
+
+**Unproven.** The CLI entry (`⌨️cli/🚪️entrypoint/🦀️.rs`) with the new lines is not compiled. Not exercised against a dead server. That `/sbin/mount` returns while a server is dead is expected (it reads cached mount data), not shown. Native readers that take `storeRoot` from `machine.json` without the environment variable (`blockers` origin, doctor probes) are not guarded; the mesh sidecar itself is unchanged.
+
+Changed: `⌨️cli/🚪️entrypoint/🦀️.rs`, `📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts`, `🛜️store-reach/{🦀️.rs,🟦️.ts,🧬️schema/🔣️.json,🧪️tests/{🟦️.ts,🐍️.py,🧫️fixtures/mounts.tsv}}`; in the ticket folder `wfc-frozen.sh` and `wfc-cargo.sh`.

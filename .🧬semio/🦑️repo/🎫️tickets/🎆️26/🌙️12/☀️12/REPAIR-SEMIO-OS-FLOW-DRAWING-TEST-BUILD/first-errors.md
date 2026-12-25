@@ -1,52 +1,45 @@
 # 🩹 First Errors of `semio-os-flow-drawing` (tests)
 
-Workspace `Cargo.toml`, revision `tree-20261212T1200`, checked on g1-server at 2026-12-12T19:11:15Z.
+Workspace `Cargo.toml`, revision `tree-20261224T1200`, checked on g1-m07 at 2026-12-24T14:09:14Z.
 
-Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-os-mcp-consent -p semio-os-mcp-capabilities -p semio-os-mcp-foundation -p semio-os-mcp-routing -p semio-os-mcp-tools-gateway -p semio-os-mcp-bridge-codec -p semio-os-mcp-dispatch -p semio-os-mcp-workspace -p semio-os-mcp-bridge -p semio-os-flow-geometry -p semio-os-flow-vcs-laws -p semio-os-flow-vcs -p semio-os-flow-mesh -p semio-os-flow-contract -p semio-os-flow -p semio-os-flow-wasm-actions-b -p semio-os-flow-wasm-actions-a -p semio-os-flow-wasm -p semio-os-flow-wasm-domain -p semio-os-flow-drawing -p semio-os-flow-host-laws -p semio-os-flow-host-session -p semio-os-flow-host-source -p semio-os-flow-host-read-authoring`
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 3 -p semio-os-flow-vcs -p semio-os-flow-mesh -p semio-os-flow-contract -p semio-os-flow -p semio-os-flow-artifact-nodes -p semio-os-flow-wasm-actions-b -p semio-os-flow-wasm-actions-a -p semio-os-flow-wasm -p semio-os-flow-wasm-domain -p semio-os-flow-drawing -p semio-os-flow-host-laws -p semio-os-flow-host-edits -p semio-os-flow-host-session -p semio-os-flow-host-invocation -p semio-os-flow-host-source -p semio-os-flow-host-read-authoring -p semio-os-flow-host-read -p semio-os-flow-host-receiving -p semio-os-flow-host -p semio-os-flow-host-preview-status -p semio-os-flow-host-core -p semio-os-flow-host-node-facts -p semio-os-flow-preview -p semio-os-flow-operators`
 
-## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:411)
+## Error 1 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️geometry/🦀️.rs:252)
 
 ```text
-error[E0433]: cannot find module or crate `usvg` in this scope
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:411:52
+error[E0382]: use of moved value: `start`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️geometry/🦀️.rs:252:26
     |
-411 |         let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
-    |                                                    ^^^^ use of unresolved module or unlinked crate `usvg`
+241 |     let start = PathSegment::Move { to: [0.0, 0.0] };
+    |         ----- move occurs because `start` has type `semio_framework_2d::PathSegment`, which does not implement the `Copy` trait
+242 |     let path = store.path(&[start, PathSegment::Line { to: [10.0, 0.0] }]).unwrap();
+    |                             ----- value moved here
+...
+252 |     refused(store.path(&[start]), DrawingRefusal::PathStart);
+    |                          ^^^^^ value used here after move
     |
-    = help: if you wanted to use a crate named `usvg`, use `cargo add usvg` to add it to your `Cargo.toml`
+help: consider cloning the value if the performance cost is acceptable
+    |
+242 |     let path = store.path(&[start.clone(), PathSegment::Line { to: [10.0, 0.0] }]).unwrap();
+    |                                  ++++++++
 ```
 
-## Error 2 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:411)
+## Error 2 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️geometry/🦀️.rs:253)
 
 ```text
-error[E0433]: cannot find module or crate `usvg` in this scope
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:411:20
+error[E0382]: use of moved value: `start`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️geometry/🦀️.rs:253:26
     |
-411 |         let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
-    |                    ^^^^ use of unresolved module or unlinked crate `usvg`
+241 |     let start = PathSegment::Move { to: [0.0, 0.0] };
+    |         ----- move occurs because `start` has type `semio_framework_2d::PathSegment`, which does not implement the `Copy` trait
+...
+252 |     refused(store.path(&[start]), DrawingRefusal::PathStart);
+    |                          ----- value moved here
+253 |     refused(store.path(&[start, PathSegment::Line { to: [f64::NAN, 0.0] }]), DrawingRefusal::NonFinite("x"));
+    |                          ^^^^^ value used here after move
     |
-    = help: if you wanted to use a crate named `usvg`, use `cargo add usvg` to add it to your `Cargo.toml`
-help: consider importing one of these structs
+help: consider cloning the value if the performance cost is acceptable
     |
-  2 + use crate::neural::Tree;
-    |
-  2 + use neural_engine::Tree;
-    |
-help: if you import `Tree`, refer to it directly
-    |
-411 -         let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
-411 +         let tree = Tree::from_str(&visible, &usvg::Options::default()).unwrap();
-    |
-```
-
-## Error 3 (🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:412)
-
-```text
-error[E0433]: cannot find module or crate `usvg` in this scope
-   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📦️packages/🦀️rust/../../🧪️tests/🔬️drawing-kernel/🦀️.rs:412:63
-    |
-412 | ...   tree.root().children().iter().map(|node| match node { usvg::Node::Path(path) => path.data().segments().count(), _ => 0 }).sum()
-    |                                                             ^^^^ use of unresolved module or unlinked crate `usvg`
-    |
-    = help: if you wanted to use a crate named `usvg`, use `cargo add usvg` to add it to your `Cargo.toml`
+252 |     refused(store.path(&[start.clone()]), DrawingRefusal::PathStart);
+    |                               ++++++++
 ```

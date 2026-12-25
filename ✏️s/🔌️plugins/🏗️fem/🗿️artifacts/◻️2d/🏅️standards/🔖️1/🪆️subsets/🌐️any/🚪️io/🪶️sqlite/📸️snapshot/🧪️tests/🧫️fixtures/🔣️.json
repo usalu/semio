@@ -164,7 +164,15 @@
     "fem2d_member_udl": 1,
     "fem2d_area_load": 1,
     "fem2d_combination": 1,
-    "fem2d_combination_term": 2
+    "fem2d_combination_term": 2,
+    "fem2d_edge_load": 0,
+    "fem2d_point_load": 0,
+    "fem2d_thermal_load": 0,
+    "fem2d_member_thermal_load": 0,
+    "fem2d_prescribed_displacement": 0,
+    "fem2d_solver": 1,
+    "fem2d_mesh": 0,
+    "fem2d_mesh_size": 0
   },
   "ieee754Words": [
     "0000000000000000",

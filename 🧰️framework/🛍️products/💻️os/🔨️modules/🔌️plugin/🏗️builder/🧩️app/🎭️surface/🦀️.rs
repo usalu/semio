@@ -190,6 +190,7 @@ surface_builder_forward!(
     command_args(command_id: impl AsRef<str>, args: Vec<ActionArgDef>),
     utility(utility: UtilityDefinition),
     interaction(interaction: InteractionDefinition),
+    window_catalogue(),
     ambient_tool(tool: ToolDefinition),
     interaction_owner(interaction_id: impl Into<String>, owner: InteractionOwner),
     panel_slot(panel_tab_id: impl Into<String>, slot: PanelSlot),

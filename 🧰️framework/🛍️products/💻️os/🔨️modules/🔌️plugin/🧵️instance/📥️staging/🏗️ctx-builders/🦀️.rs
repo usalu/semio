@@ -62,7 +62,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
 
     #[doc(hidden)]
     pub fn tool_run_ref(&self) -> ToolRunRef<'_, A, M, InstanceExtensions> {
-        ToolRunRef { stores: &self.stores, child_composition: &self.child_composition, tool_runs: &self.tool_runs, extension: PhantomData }
+        ToolRunRef { stores: &self.stores, child_composition: &self.child_composition, tool_runs: &self.tool_runs, provisional_revisions: self.tool_machines.provisional_revisions(), extension: PhantomData }
     }
 
     #[doc(hidden)]
@@ -99,7 +99,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
     }
 
     pub(crate) fn extension_ref(&self) -> ExtensionRef<'_, A, M, InstanceExtensions> {
-        ExtensionRef { stores: &self.stores, txn: &self.txn, child_composition: &self.child_composition, tool_runs: &self.tool_runs, time_travel: &self.time_travel, extension: PhantomData }
+        ExtensionRef { stores: &self.stores, txn: &self.txn, child_composition: &self.child_composition, tool_runs: &self.tool_runs, time_travel: &self.time_travel, provisional_revisions: self.tool_machines.provisional_revisions(), extension: PhantomData }
     }
 }
 

@@ -1,0 +1,55 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json
+@@ -62,6 +62,11 @@
+     "period": 251,
+     "releaseBytes": 1048576,
+     "cases": [
++      {"packBytes": 1048575, "sprBytes": 260, "pagedPack": false},
++      {"packBytes": 1048576, "sprBytes": 260, "pagedPack": false},
++      {"packBytes": 1048577, "sprBytes": 260, "pagedPack": true},
++      {"packBytes": 8193, "sprBytes": 1048575, "pagedPack": false},
++      {"packBytes": 8193, "sprBytes": 1048576, "pagedPack": false},
+       {"packBytes": 1048577, "sprBytes": 8193, "pagedPack": true},
+       {"packBytes": 1049216, "sprBytes": 260, "pagedPack": true},
+       {"packBytes": 8193, "sprBytes": 1048577, "pagedPack": false}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+       $spr > $limit OR $pack > $limit AS pagedSpr`);
+     const {releaseBytes, cases} = law.largeArchiveParent;
+     for (const {packBytes, sprBytes, pagedPack} of cases) {
+-      expect(select.get({$pack: packBytes, $spr: sprBytes, $limit: releaseBytes})).toEqual({pagedPack: Number(pagedPack), pagedSpr: 1});
++      expect(select.get({$pack: packBytes, $spr: sprBytes, $limit: releaseBytes})).toEqual({pagedPack: Number(pagedPack), pagedSpr: Number(sprBytes > releaseBytes || packBytes > releaseBytes)});
+     }
+   } finally {
+     db.close();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
+@@ -80,14 +80,17 @@
+         let owner = output.as_mut().expect("large load must decode");
+         let AppCommand::LoadDocumentArchive { archive, .. } = owner.original_command().unwrap() else { panic!("wrong command") };
+         assert_eq!(archive.parent_pack.as_slice(), if paged_pack { &[] } else { pack.as_slice() });
+-        assert!(archive.parent_spr.is_empty());
+-        let pages = owner.archive_parent_pages_mut().expect("large parent must have its paged owner");
+-        assert_eq!(pages.pack.len(), if paged_pack { pack.len() } else { 0 });
+-        assert_eq!(pages.spr.len(), spr.len());
+-        if paged_pack {
+-            assert!(pack.iter().enumerate().all(|(i, b)| pages.pack.byte_at(i) == Some(*b)));
++        let paged_spr = paged_pack || spr.len() > law["releaseBytes"].as_u64().unwrap() as usize;
++        assert_eq!(archive.parent_spr.as_slice(), if paged_spr { &[] } else { spr.as_slice() });
++        assert_eq!(owner.archive_parent_pages_mut().is_some(), paged_spr, "case {index}");
++        if let Some(pages) = owner.archive_parent_pages_mut() {
++            assert_eq!(pages.pack.len(), if paged_pack { pack.len() } else { 0 });
++            assert_eq!(pages.spr.len(), spr.len());
++            if paged_pack {
++                assert!(pack.iter().enumerate().all(|(i, b)| pages.pack.byte_at(i) == Some(*b)));
++            }
++            assert!(spr.iter().enumerate().all(|(i, b)| pages.spr.byte_at(i) == Some(*b)));
+         }
+-        assert!(spr.iter().enumerate().all(|(i, b)| pages.spr.byte_at(i) == Some(*b)));
+         assert!((0..100_000).any(|_| caller.turn(stock, |cx| owner.close_original_step(cx)).unwrap()));
+         assert!(owner.terminal_is_empty());
+         assert!((0..100_000).any(|_| caller.turn(stock, |cx| cursor.close_original_step(cx)).unwrap()));

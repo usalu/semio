@@ -3,7 +3,7 @@
 //! The typed fields serve scripts and the DSL; the `{field, value}` pair serves a persistent panel control, because the host merges a control's own scalar under the single key `value`. `field` names a setting as the schema does, with a dot for the nested records (`singularities.mode`).
 
 use semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::change_mesh_settings::{ChangeMeshSettings, Fem3dMeshSettingsPatch, Fem3dMeshSingularityPatch, Fem3dMeshAdaptivePatch};
-use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemElementOrder, FemMeshSettings, FemSingularityMode};
+use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemElementOrder, FemMeshSettings, FemMeshSize, FemSingularityMode};
 use semio_s_artifact_fem_3d_mutations::standards::v1::subsets::any::schema::mutations::Fem3dMutation;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
@@ -52,11 +52,11 @@ pub fn refuse(code: &'static str, message: String, params: &[(&str, &str)]) -> F
     params.iter().fold(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message), |fault, (name, value)| fault.with_param(*name, *value))
 }
 
-/// 🛡️ The settings, or the refusal that names the range they leave.
-pub fn admitted(mesh: FemMeshSettings) -> Result<FemMeshSettings, Fault> {
-    match mesh.violation() {
+/// 🛡️ The mesh size row, or the refusal that names why it is inadmissible.
+pub fn admitted_size(size: FemMeshSize) -> Result<FemMeshSize, Fault> {
+    match size.violation() {
         Some(message) => Err(refuse("fem3d.mesh.invalid", message.clone(), &[("reason", message.as_str())])),
-        None => Ok(mesh),
+        None => Ok(size),
     }
 }
 

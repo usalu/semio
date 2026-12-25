@@ -45,7 +45,12 @@ results {
   tracks [id:TEXT length:UINT class:ENUM mean-speed:NUM] {
   }
 }
+placement {
+  scale=1 rotation-wxyz=1,0,0,0 translation=@0,0,0
+}
 streams [id:TEXT name:TEXT kind:ENUM camera-id:TEXT sync-offset-ms:NUM fps-hint:NUM frames:TABLE source:BLOCK] {
 }
 gcps [id:TEXT name:TEXT world-position:CRD observations:TABLE] {
+}
+frame-priors [asset-id:TEXT file-name:TEXT captured-at-ms:NUM pose:BLOCK geo:BLOCK depth:BLOCK mask:BLOCK] {
 }

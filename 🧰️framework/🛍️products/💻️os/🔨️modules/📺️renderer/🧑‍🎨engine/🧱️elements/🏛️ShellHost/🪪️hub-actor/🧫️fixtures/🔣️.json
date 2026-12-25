@@ -1,0 +1,132 @@
+{
+  "cases": [
+    {
+      "case": "a shell instance reopens under the hub actor and replaces itself once the document is bound",
+      "heldActor": null,
+      "assignedActor": "hub.v1.a",
+      "superseded": false,
+      "outcome": "commit",
+      "steps": [
+        "create:hub.v1.a",
+        "adopt:2",
+        "publish:2",
+        "destroy:1"
+      ]
+    },
+    {
+      "case": "a failed binding keeps the shown instance",
+      "heldActor": null,
+      "assignedActor": "hub.v1.a",
+      "superseded": false,
+      "outcome": "rollback",
+      "steps": [
+        "create:hub.v1.a",
+        "adopt:2",
+        "adopt:1",
+        "destroy:2"
+      ]
+    },
+    {
+      "case": "an instance already under the assigned actor stays",
+      "heldActor": "hub.v1.a",
+      "assignedActor": "hub.v1.a",
+      "superseded": false,
+      "outcome": "commit",
+      "steps": []
+    },
+    {
+      "case": "an instance of another space reopens",
+      "heldActor": "hub.v1.b",
+      "assignedActor": "hub.v1.a",
+      "superseded": false,
+      "outcome": "commit",
+      "steps": [
+        "create:hub.v1.a",
+        "adopt:2",
+        "publish:2",
+        "destroy:1"
+      ]
+    },
+    {
+      "case": "a superseded opening drops the new instance",
+      "heldActor": null,
+      "assignedActor": "hub.v1.a",
+      "superseded": true,
+      "outcome": "refused",
+      "steps": [
+        "create:hub.v1.a",
+        "destroy:2"
+      ]
+    }
+  ],
+  "spawned": [
+    {
+      "case": "the window that shows the document takes the new instance",
+      "entries": [
+        {
+          "id": "one",
+          "pluginId": "note",
+          "appId": "editor",
+          "instanceId": 4
+        },
+        {
+          "id": "two",
+          "pluginId": "note",
+          "appId": "viewer",
+          "instanceId": 4
+        },
+        {
+          "id": "three",
+          "pluginId": "draw",
+          "appId": "editor",
+          "instanceId": 4
+        }
+      ],
+      "shown": {
+        "pluginId": "note",
+        "appId": "editor",
+        "instanceId": 4
+      },
+      "instanceId": 9,
+      "instanceIds": [
+        9,
+        4,
+        4
+      ]
+    },
+    {
+      "case": "a closed window changes nothing",
+      "entries": [
+        {
+          "id": "one",
+          "pluginId": "note",
+          "appId": "editor",
+          "instanceId": 4
+        },
+        {
+          "id": "two",
+          "pluginId": "note",
+          "appId": "viewer",
+          "instanceId": 4
+        },
+        {
+          "id": "three",
+          "pluginId": "draw",
+          "appId": "editor",
+          "instanceId": 4
+        }
+      ],
+      "shown": {
+        "pluginId": "note",
+        "appId": "editor",
+        "instanceId": 5
+      },
+      "instanceId": 9,
+      "instanceIds": [
+        4,
+        4,
+        4
+      ]
+    }
+  ]
+}

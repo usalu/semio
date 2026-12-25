@@ -7,8 +7,8 @@ use semio_framework_artifact_reference::Dialect;
 use semio_framework_diagnostic::Diagnostic;
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 use semio_os_kernel::io::io_mechanism::{Deserializer, IoRunControl};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint3, FamilyCategory, Point2, Point3, PropertyValue, SolidShape, SpaceBoundary};
-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Component, Family, FamilySolid, ModelSnapshot, Phase, PropertySet, Site, Space, Storey};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{ExprPoint3, FamilyCategory, Phase, Point2, Point3, PropertySet, PropertyValue, SolidShape, SpaceBoundary};
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Component, Family, FamilySolid, ModelSnapshot, Site, Space, Storey};
 use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint3, SemioTransform};
 use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::body::body_from_snapshot;
 use semio_s_artifact_stdio_semio_brep_snapshot::schema::snapshot::SemioBrepSnapshot;
@@ -298,7 +298,7 @@ pub fn from_model(source: &SemioModelSnapshot, control: &mut IoRunControl<'_, '_
         };
         let Some(building) = model.buildings.get(&storey.1) else { continue };
         let seed = into_building(building, 0.0, node.placement.translation);
-        model.spaces.cold_insert(node.id.clone(), Space { storey: storey.0, number: String::new(), name: node.name.clone(), boundary: SpaceBoundary::Bounded { point: Point2 { x: seed[0], y: seed[1] } }, usage: String::new(), phase: Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
+        model.spaces.cold_insert(node.id.clone(), Space { storey: storey.0, number: String::new(), name: node.name.clone(), boundary: SpaceBoundary::Bounded { seed: Point2 { x: seed[0], y: seed[1] } }, usage: String::new(), phase: Phase::New, zone: None, floor_finish: None, wall_finish: None, ceiling_finish: None });
     }
     let mut referenced = 0usize;
     for element in &source.elements {

@@ -149,7 +149,8 @@ self.addEventListener("message", async (event) => {
         const driveExpectedSteps = shardTurnDriveSteps(grantWallMs, GUEST_TURN_COST_MS);
         const driveDeadline = originalDriveSource.deadlineUs;
         let drivePolls = 0;
-        let driveStopped = shardTurnStatusTag(result) === "more-work" ? (shardTurnCarriesNothing(result) ? (msg.batched === true ? "batched" : "") : "carried") : "idle";
+        const heldCommand = !msg.commandPage;
+        let driveStopped = shardTurnStatusTag(result) === "more-work" ? (shardTurnCarriesNothing(result, heldCommand) ? (msg.batched === true ? "batched" : "") : "carried") : "idle";
         while (driveStopped === "") {
           if (hostInputMoved(inputMark, actorId)) { driveStopped = "input"; break; }
           if (actors.get(actorId) !== actor || actor.activationGeneration !== msg.activationGeneration) { driveStopped = "closed"; break; }
@@ -164,7 +165,7 @@ self.addEventListener("message", async (event) => {
           if (actors.get(actorId) !== actor || actor.activationGeneration !== msg.activationGeneration) { driveStopped = "closed"; break; }
           result = await actor.api.poll([], undefined, undefined, msg.budget);
           drivePolls += 1;
-          driveStopped = shardTurnStatusTag(result) === "more-work" ? (shardTurnCarriesNothing(result) ? "" : "carried") : "idle";
+          driveStopped = shardTurnStatusTag(result) === "more-work" ? (shardTurnCarriesNothing(result, heldCommand) ? "" : "carried") : "idle";
         }
         timings.guestLeftAtEpochMs = hopEpochNow();
         timings.drivePolls = drivePolls;
@@ -268,7 +269,7 @@ self.addEventListener("message", async (event) => {
       : undefined;
     if (terminalActor) requestActor.terminalPoll = true;
     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
-    if ((terminalActor || isGuestTrap(error)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
+    if ((terminalActor || isGuestTrap(error) || (!requestActor?.disposeRequested && requestActor?.api.originalSource?.nativeRefusal !== undefined)) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
       requestActor.trapped = true;
       self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });
     }

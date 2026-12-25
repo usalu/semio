@@ -1,4 +1,4 @@
-//! 🚪️ Energy model import: the epJSON, JSON, TXT and ZIP deserializers.
+//! 🚪️ Energy model import: the epJSON, gbXML, IDF, JSON, TXT, ZIP, semio and EPW deserializers.
 
 #![allow(async_fn_in_trait)]
 #![allow(clippy::too_many_arguments)]
@@ -21,6 +21,10 @@ pub mod json;
 pub mod txt;
 #[path = "🧩️deserializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
 pub mod zip;
+#[path = "🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs"]
+pub mod gbxml;
+#[path = "🗂️any/🦀️.rs"]
+pub mod any;
 
 #[path = "🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/🦀️.rs"]
 pub mod semio;

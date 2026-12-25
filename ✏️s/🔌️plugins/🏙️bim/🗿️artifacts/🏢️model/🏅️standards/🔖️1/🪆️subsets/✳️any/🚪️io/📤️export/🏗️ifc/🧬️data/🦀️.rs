@@ -169,6 +169,7 @@ pub fn emit_types(x: &mut Export<'_>) {
         let mut rows = vec![("Width", number(kind.width)), ("Height", number(kind.height)), ("Sill", number(kind.sill)), ("FrameWidth", number(kind.frame_width)), ("FrameDepth", number(kind.frame_depth)), ("Panes", typed("IFCINTEGER", int(i64::from(kind.panes)))), ("Material", label(&kind.material)), ("MaterialName", label(&material))];
         rows.extend(kind.u_value.map(|value| ("UValue", number(value))));
         rows.extend(kind.g_value.map(|value| ("GValue", number(value))));
+        rows.extend(kind.visible_transmittance.map(|value| ("VisibleTransmittance", number(value))));
         rows.extend(kind.frame_fraction.map(|value| ("FrameFraction", number(value))));
         let authoring = property_set(x, &format!("window:{id}:authoring"), "Semio_Authoring", rows);
         let sets = type_sets(x, id, authoring);
@@ -266,7 +267,7 @@ pub fn emit_links(x: &mut Export<'_>) {
     for (element, sets) in &model.properties {
         let Some(entity) = x.links.elements.get(element).copied() else {
             if !x.links.types.keys().any(|(_, id)| id == element) {
-                x.skip("properties", element, "the element is not part of the export");
+                x.skip("properties", element, "element-not-exported");
             }
             continue;
         };
@@ -332,18 +333,18 @@ pub fn emit_classifications(x: &mut Export<'_>) {
     let mut attached: BTreeMap<u64, (String, Vec<u64>)> = BTreeMap::new();
     for (holder, set) in &model.classifications {
         let Some(entity) = holders.get(holder).copied() else {
-            x.skip("classification", holder, "the holder is not part of the export");
+            x.skip("classification", holder, "holder-not-exported");
             continue;
         };
         for (system_id, code) in set {
             let Some(system) = model.classification_systems.get(system_id) else {
-                x.skip("classification", holder, &format!("the system {system_id} is not in the library"));
+                x.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped("classification", holder, "system-not-in-library").arg(system_id.as_str()));
                 continue;
             };
             let reference = match references.get(&(system_id.clone(), code.clone())).copied() {
                 Some(reference) => reference,
                 None => {
-                    x.skip("classification", holder, &format!("the code {code} is no entry of {}", system.name));
+                    x.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped("classification", holder, "code-not-in-system").arg(code.as_str()).arg(system.name.as_str()));
                     let mut args = vec![unset(), opt_text(code), unset(), rf(sources[system_id])];
                     args.extend(x.by(Vec::new(), vec![unset(), unset()]));
                     let reference = x.ifc.add("IFCCLASSIFICATIONREFERENCE", args);

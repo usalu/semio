@@ -1,0 +1,27 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -16,8 +16,6 @@
+ pub fn raster_refusal_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+         vec![
+-            ("raster.outline.settings-invalid", LocalizedLabel::native("The outline settings are not valid. Choose a width, position and opacity the controls offer.", "Die Kontureinstellungen sind ungültig. Breite, Position und Deckkraft wählen, die die Regler anbieten.")),
+-            ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no edge to outline. Select an area of the layer or choose a shape, then try again.", "Es gibt keine Kante zum Nachziehen. Einen Bereich der Ebene auswählen oder eine Form wählen und erneut versuchen.")),
+             ("raster.style.no-silhouette", LocalizedLabel::native("An adjustment layer has no shape of its own, so it cannot carry a style. Choose a pixel, text, shape or group layer.", "Eine Einstellungsebene hat keine eigene Form und kann keinen Stil tragen. Eine Pixel-, Text-, Form- oder Gruppenebene wählen.")),
+             ("raster.merge.clipping-split", LocalizedLabel::native("Merging would separate a clipping layer from the layer it is clipped to. Merge both together, or release the clipping first.", "Das Zusammenführen würde eine Schnittmaskenebene von ihrer Basisebene trennen. Beide gemeinsam zusammenführen oder zuerst die Schnittmaske lösen.")),
+             ("raster.tiles.invalid-image", LocalizedLabel::native("An image of the document cannot be split into tiles. Your document is unchanged. Remove or replace that image and try again.", "Ein Bild des Dokuments lässt sich nicht in Kacheln teilen. Das Dokument bleibt unverändert. Das Bild entfernen oder ersetzen und erneut versuchen.")),
+@@ -171,7 +169,6 @@
+             ("raster.mask.cancelled", LocalizedLabel::native("Creating the mask was cancelled. Start it again when you are ready.", "Das Erzeugen der Maske wurde abgebrochen. Bei Bedarf erneut starten.")),
+             ("raster.merge.backdrop-dependent", LocalizedLabel::native("Only visible layers with normal blending and no adjustment layer can be merged. Show them and set them to normal.", "Vereinen lassen sich nur sichtbare Ebenen mit normaler Mischung und ohne Einstellungsebene. Einblenden und auf Normal stellen.")),
+             ("raster.merge.needs-two", LocalizedLabel::native("Select at least two layers, or one group, to merge.", "Zum Vereinen mindestens zwei Ebenen oder eine Gruppe auswählen.")),
+-            ("raster.merge.clipping-split", LocalizedLabel::native("A clipping group can only be merged as a whole. Select its base layer and every layer clipped to it.", "Eine Schnittmaskengruppe lässt sich nur ganz vereinen. Die Basisebene und alle darauf begrenzten Ebenen auswählen.")),
+             ("raster.merge.no-lower-layer", LocalizedLabel::native("There is no layer below to merge into. Select a higher layer.", "Darunter liegt keine Ebene zum Zusammenführen. Eine höhere Ebene wählen.")),
+             ("raster.merge.target-invalid", LocalizedLabel::native("No valid layer is chosen to merge. Select a layer and try again.", "Zum Zusammenführen ist keine gültige Ebene gewählt. Eine Ebene wählen und erneut versuchen.")),
+             ("raster.merge.target-missing", LocalizedLabel::native("The layer to merge no longer exists. Select another layer.", "Die zusammenzuführende Ebene ist nicht mehr vorhanden. Eine andere Ebene wählen.")),
+@@ -256,7 +253,6 @@
+             ("raster.style.width", LocalizedLabel::native("The outline width goes from 0.5 to 250 pixels.", "Die Konturbreite reicht von 0,5 bis 250 Pixel.")),
+             ("raster.style.value", LocalizedLabel::native("This value is not valid for this setting.", "Dieser Wert ist für diese Einstellung ungültig.")),
+             ("raster.style.member", LocalizedLabel::native("This layer style setting does not exist.", "Diese Einstellung des Ebenenstils gibt es nicht.")),
+-            ("raster.style.no-silhouette", LocalizedLabel::native("Adjustment layers have no shape, so they cannot have a shadow or outline.", "Einstellungsebenen haben keine Form und daher weder Schatten noch Kontur.")),
+             ("raster.style.render-failed", LocalizedLabel::native("The layer style could not be drawn. Make the layer or the effect smaller.", "Der Ebenenstil konnte nicht gezeichnet werden. Ebene oder Effekt verkleinern.")),
+             ("raster.internal.invariant", LocalizedLabel::native("Something went wrong inside the raster editor, so the action was not carried out. Try again; if it keeps happening, reload the document and report it.", "Im Rastereditor ist intern etwas schiefgelaufen, die Aktion wurde nicht ausgeführt. Erneut versuchen; tritt es wieder auf, das Dokument neu laden und den Fehler melden.")),
+         ]

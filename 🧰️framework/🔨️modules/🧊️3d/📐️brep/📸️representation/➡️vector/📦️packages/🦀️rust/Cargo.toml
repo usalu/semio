@@ -25,3 +25,4 @@ semio-framework-value-derive.workspace = true
 semio-framework-async-macros.workspace = true
 semio-framework-geometry.workspace = true
 num-rational = "0.4"
+serde_json = { workspace = true, features = ["float_roundtrip"] }

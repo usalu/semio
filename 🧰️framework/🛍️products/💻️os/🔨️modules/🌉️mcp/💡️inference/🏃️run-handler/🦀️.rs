@@ -382,11 +382,11 @@ fn run_hub_inference(context: &InferenceToolContext<'_>, workspace: &Arc<Headles
         let handle = submitted.get("jobHandle").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
         let payload = context.job(workspace, &handle)?;
         let hub = hub_scope_route(&payload)?;
-        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(arguments.get("lifetimeMs").and_then(serde_json::Value::as_u64).unwrap_or(INFERENCE_JOB_MAX_LIFETIME_MS));
+        let deadline = semio_framework_async::awake_instant() + std::time::Duration::from_millis(arguments.get("lifetimeMs").and_then(serde_json::Value::as_u64).unwrap_or(INFERENCE_JOB_MAX_LIFETIME_MS));
         loop {
             let page = hub_events_page(&service, document_id, &workspace.read_hub_inference_job_events(document_id, &hub.route, &payload.job_id, 0)?);
             let settled = !matches!(page.state, InferenceJobStateV1::Accepted | InferenceJobStateV1::Running);
-            if settled || std::time::Instant::now() >= deadline {
+            if settled || semio_framework_async::awake_instant() >= deadline {
                 let status = match page.state {
                     InferenceJobStateV1::Succeeded => "SUCCEEDED",
                     InferenceJobStateV1::Cancelled => "CANCELLED",

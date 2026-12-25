@@ -1,0 +1,333 @@
+{
+ "name": "observed-x-in-condition",
+ "hand": "Reading x makes it count; only x and name differ between the nodes.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "N",
+    "name": "a",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "t": true
+    }
+   },
+   {
+    "id": "b",
+    "kind": "N",
+    "name": "b",
+    "x": 100,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "t": false
+    }
+   },
+   {
+    "id": "c",
+    "kind": "N",
+    "name": "c",
+    "x": 200,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "t": false
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "kind": "E",
+    "source": {
+     "node": "a"
+    },
+    "target": {
+     "node": "b"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e2",
+    "kind": "E",
+    "source": {
+     "node": "b"
+    },
+    "target": {
+     "node": "c"
+    },
+    "properties": {}
+   },
+   {
+    "id": "e3",
+    "kind": "E",
+    "source": {
+     "node": "c"
+    },
+    "target": {
+     "node": "a"
+    },
+    "properties": {}
+   }
+  ]
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "forbidden": [],
+  "condition": {
+   "binary": {
+    "operator": "and",
+    "left": {
+     "property": {
+      "var": "x",
+      "property": "t"
+     }
+    },
+    "right": {
+     "binary": {
+      "operator": "greaterEqual",
+      "left": {
+       "property": {
+        "var": "x",
+        "property": "x"
+       }
+      },
+      "right": {
+       "literal": 0.0
+      }
+     }
+    }
+   }
+  },
+  "conditionText": "x.t and x.x >= 0",
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "y",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": [
+    {
+     "var": "f",
+     "kind": "E",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "y"
+     },
+     "directed": true,
+     "ensure": false
+    }
+   ]
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "t",
+    "value": {
+     "literal": false
+    },
+    "text": "false"
+   },
+   {
+    "var": "y",
+    "property": "t",
+    "value": {
+     "literal": true
+    },
+    "text": "true"
+   }
+  ],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a",
+     "y": "b"
+    },
+    "edges": {
+     "f": "e1"
+    }
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "cycle",
+    "start": 0,
+    "period": 3
+   },
+   "steps": 3,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a",
+       "y": "b"
+      },
+      "edges": {
+       "f": "e1"
+      }
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "b",
+       "y": "c"
+      },
+      "edges": {
+       "f": "e2"
+      }
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "c",
+       "y": "a"
+      },
+      "edges": {
+       "f": "e3"
+      }
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "N",
+      "name": "a",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "t": true
+      }
+     },
+     {
+      "id": "b",
+      "kind": "N",
+      "name": "b",
+      "x": 100,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "t": false
+      }
+     },
+     {
+      "id": "c",
+      "kind": "N",
+      "name": "c",
+      "x": 200,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "t": false
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "kind": "E",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "b"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e2",
+      "kind": "E",
+      "source": {
+       "node": "b"
+      },
+      "target": {
+       "node": "c"
+      },
+      "properties": {}
+     },
+     {
+      "id": "e3",
+      "kind": "E",
+      "source": {
+       "node": "c"
+      },
+      "target": {
+       "node": "a"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

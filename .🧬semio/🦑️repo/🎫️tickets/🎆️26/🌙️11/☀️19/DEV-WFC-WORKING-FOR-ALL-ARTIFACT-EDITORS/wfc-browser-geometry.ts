@@ -33,6 +33,16 @@ export function fittedPoints(rects: readonly Rect[], extent: number, zoom: numbe
   return new Map(rects.map(rect => [rect.id, canvasScreen([(rect.low[0]! + rect.size[0]! / 2 - centre[0]!) * scale, (rect.low[1]! + rect.size[1]! / 2 - centre[1]!) * scale], { x: 0, y: 0, zoom }, box)]));
 }
 
+/** 🔲️ The two slots whose centres span a rectangle touching exactly `count` slots, and those slots; null where no two do. */
+export function spanningDrag(rects: readonly Rect[], count: number): Readonly<{ from: string; to: string; ids: readonly string[] }> | null {
+  const centre = (rect: Rect, axis: number) => rect.low[axis]! + rect.size[axis]! / 2;
+  for (const from of rects) for (const to of rects) {
+    const ids = rects.filter(rect => [0, 1].every(axis => rect.low[axis]! <= Math.max(centre(from, axis), centre(to, axis)) && rect.low[axis]! + rect.size[axis]! >= Math.min(centre(from, axis), centre(to, axis)))).map(rect => rect.id);
+    if (from !== to && ids.length === count) return { from: from.id, to: to.id, ids };
+  }
+  return null;
+}
+
 const minus = (a: Vector, b: Vector): Vector => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

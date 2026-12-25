@@ -78,3 +78,10 @@ Needs: each layer needs the layers above it in the table (1 needs only live). Ev
 - Layer 1 merge stays in `~/.local/share/semio/g1m03-layer1-merge/` (`decisions.json`), not buildable as is.
 - Boot drift on live: an old grant does not survive a reboot. A grant is current if its boot instant is within 120 s of the anchor, or the process at its pid has the recorded start time; in both cases the holder must be alive with that start. `🧪️tests/⚓️boot-anchor` passes (9/9). The bootAtMs check live dropped is in the receipt, where the holder compares its own row and is alive in this boot; no gap seen from reading, no reboot was tried.
 - Questions for the authors, when mesh messages work: to m03 and to m22: "Boot-time drift is solved twice (startSeen on live, identityProven/provenAcrossBootsV1 on m03). Which one stays?" To m22: "Why did the receipt drop the bootAtMs check in holder_drift?"
+
+## Round 1: `repo dashboard web|tui` from an overlay (2026-12-24)
+
+- Stage `~/.local/share/semio/g1m03-web-tui-stage` (not for landing yet): 13 new crates (commands, outcome, console kernel/terminal/web/fleet/host/projects/gateway/view, tree-index, cache-gc removal-door, shared-worktree walk), `🎛️console/🦀️.rs`, 4 dependencies on the dashboard package, 13 workspace members, the web/tui/cli verbs in the dashboard library (the voice pass-through to repo-domain and plugin-registry is left out). One m03 test file changed after 14:00 left out.
+- Static closure: 102 crates of the console closure differ from live; whether any is needed only the compiler shows. 143 are equal.
+- Proof: remote compile (`offload-saturation-stage-cargo-remote.ts`) found no worker with 3.5 GB in 33 min; retry with 2 GB, hub slot asked from the landing session.
+- Still missing for a landable layer: usage text and README verb table, Cargo.lock entries, tests run.

@@ -8,6 +8,7 @@ import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/
 import {readPartitionReceiptBytesV1} from "./📌️receipt/🟦️.ts";
 import {hostFreeForSizingV1,ImageDegradedErrorV1,partitionDegradedV1,partitionMinimumV1,partitionNeedBytesV1,pinnedCapacityV1,readImageReceiptBytesV1,requireImageFitsHostV1,volumeForSizingV1} from "./📐️elastic/🟦️.ts";
 import {repositoryStrictStorageV1} from "../🟦️.ts";
+import type {NativeImageShardRuleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
 import {rustPartitionPlacementV1} from "./📂️paths/📍️placement.ts";
@@ -18,7 +19,7 @@ type CoreRepositoryCachePartitionIdV1="rust"|"tools"|"graph"|"dependencies"|"pro
 export type RepositoryCachePartitionIdV1=CoreRepositoryCachePartitionIdV1|"darwinCompilerParent";
 type RepositoryCachePartitionsV1=Readonly<Record<CoreRepositoryCachePartitionIdV1,RepositoryCachePartitionV1>&Partial<Record<"darwinCompilerParent",RepositoryCachePartitionV1>>>;
 /** 🗜️ Declares the partition capacity, the payload bytes left after filesystem overhead, and independent logical publication observation limits. */
-export interface RepositoryCachePartitionV1 {readonly directory:string;readonly capacityBytes:number;readonly filesystemBytes:number;readonly maximumArtifactBytes:number;readonly maximumArtifactBytesAuthored:boolean;readonly maximumLogicalBytes:number}
+export interface RepositoryCachePartitionV1 {readonly directory:string;readonly capacityBytes:number;readonly filesystemBytes:number;readonly maximumArtifactBytes:number;readonly maximumArtifactBytesAuthored:boolean;readonly maximumLogicalBytes:number;readonly imageShards?:NativeImageShardRuleV1}
 /** 📏️ Accounts all partition capacities plus their finite bootstrap-control allowance. */
 export interface RepositoryCacheBudgetV1 {readonly version:1;readonly maximumBytes:number;readonly maximumControlBytes:number;readonly partitionBytes:number;readonly headroomBytes:number;readonly partitions:RepositoryCachePartitionsV1}
 /** 🔒️ The partitions the authored policy marks `essential`: every read needs their published receipt, and any other partition keeps its authored capacity when it is missing. */
@@ -26,7 +27,7 @@ export function essentialRepositoryCachePartitionsV1(policy:{readonly partitions
 /** 📋️ Validates the entire partition ledger before any provisioning or cache write. */
 export function readRepositoryCacheBudgetV1(value:unknown,platform=process.platform):RepositoryCacheBudgetV1{
  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed repository cache partition declaration required");
- const declaration=value as {version:1;maximumBytes:number;maximumControlBytes:number;partitions:Record<RepositoryCachePartitionIdV1,{directory:string;placement?:"checkout"|"short-root";capacityBytes:number;maximumArtifactBytes?:number;maximumLogicalBytes:number}>},partitions={} as Record<CoreRepositoryCachePartitionIdV1,RepositoryCachePartitionV1>&Partial<Record<"darwinCompilerParent",RepositoryCachePartitionV1>>,overhead=schema.$defs.filesystemOverhead.const,paths:Record<string,string[]>={};let partitionBytes=0;
+ const declaration=value as {version:1;maximumBytes:number;maximumControlBytes:number;partitions:Record<RepositoryCachePartitionIdV1,{directory:string;placement?:"checkout"|"short-root";capacityBytes:number;maximumArtifactBytes?:number;maximumLogicalBytes:number;imageShards?:NativeImageShardRuleV1}>},partitions={} as Record<CoreRepositoryCachePartitionIdV1,RepositoryCachePartitionV1>&Partial<Record<"darwinCompilerParent",RepositoryCachePartitionV1>>,overhead=schema.$defs.filesystemOverhead.const,paths:Record<string,string[]>={};let partitionBytes=0;
  for(const[id,partition]of Object.entries(declaration.partitions)){
   if(id==="darwinCompilerParent"&&platform!=="darwin")continue;
   const directory=partition.directory,path=directory.toLowerCase(),filesystemBytes=partition.capacityBytes-1048576,placement=partition.placement??"checkout",previousPaths=paths[placement]??=[];

@@ -1,0 +1,382 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs	2026-12-24 15:56:08
+@@ -100,7 +100,7 @@
+   let bytes=std::mem::size_of::<Option<SemioImageSnapshot>>()+std::mem::size_of::<ImageStoreJob>();
+   let candidate=self.candidate.as_mut().ok_or_else(import_invalid)?;let png=&mut self.png;
+   admit_original_construction_settled(cx,&mut self.construction,&mut self.store,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+-   let result=candidate.1.take().ok_or_else(import_invalid).and_then(|image|{let(width,height)=(image.width,image.height);let line=png.described(&image);let pixels=image.frames.into_iter().next().map_or_else(Vec::new,|frame|frame.rgba8);ImageStoreJob::new(width,height,pixels).map(|job|job.describe(line)).map_err(|code|ValueError::literal(ValueRefusalKind::InvalidValue,code))});
++   let result=candidate.1.take().ok_or_else(import_invalid).and_then(|image|{let(width,height)=(image.width,image.height);let line=png.described(&image);let pixels=image.frames.into_iter().next().map_or_else(Vec::new,|frame|frame.rgba8);match png.take_rows(){Some(rows)=>ImageStoreJob::rows(rows),None=>ImageStoreJob::new(width,height,pixels)}.map(|job|job.describe(line)).map_err(|code|ValueError::literal(ValueRefusalKind::InvalidValue,code))});
+    RetainedWorkOutcome{result:result.map(|job|(job,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})),work:1}
+   })?;Ok(())
+  }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🎨️colour/🦀️.rs	2026-12-24 15:56:08
+@@ -10,6 +10,8 @@
+ pub(super) struct ColourStage{inspected:bool,transform:Option<Box<ColourTransform>>,notes:ImportNotes,done:usize}
+ impl ColourStage{
+  pub(super) fn pending(&self)->bool{self.transform.is_some()}
++ /// 🤲️ Hands the conversion to a path that applies it to rows itself; the notes stay here.
++ pub(super) fn take_transform(&mut self)->Option<Box<ColourTransform>>{self.transform.take()}
+ }
+ 
+ impl PngIngress{
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 15:56:08
+@@ -54,6 +54,22 @@
+   return rotated ? [decode, [pixels, pixels, band]] : [[...decode, band]];
+ }
+ 
++/** 🧱️ The blocks held at once on the row path: one MCU band per component, the encoded tiles and one tile row. */
++export function rowBlocks(header: PictureHeader): number[] {
++  const pixels = header.width * header.height * 4;
++  const band = Math.ceil(header.width / 32) * 32 * 32;
++  return [...header.componentBlocks.map(() => band), pixels, Math.floor(pixels / 8), header.width * TILE_SIDE * 4];
++}
++
++/** 🚰️ Admits a JPEG that is handed on as rows. */
++export function admitRows(header: PictureHeader, hold: (blocks: number[]) => boolean): Refusal | null {
++  const { width, height } = header;
++  if (width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || width * height > MAXIMUM_PIXELS) return { kind: "format", width, height };
++  const blocks = rowBlocks(header);
++  const needed = blocks.reduce((sum, bytes) => sum + bytes, 0);
++  return hold([...blocks, MARGIN_BYTES]) ? null : { kind: "memory", width, height, needed };
++}
++
+ /** ⚖️ Admits a picture inside the tile format's size whose every part, with the margin, `hold` can reserve at once. */
+ export function admit(header: PictureHeader, rotated: boolean, hold: (blocks: number[]) => boolean): Refusal | null {
+   const { width, height } = header;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 15:56:08
+@@ -110,6 +110,28 @@
+     Ok(())
+ }
+ 
++/// 🚰️ Admits a JPEG that is handed on as rows: one MCU band per component, the encoded tiles of the whole picture,
++/// which the tile import keeps until everything decoded, and one tile row.
++pub fn admit_rows(header: &PictureHeader, mut hold: impl FnMut(&[u64]) -> bool) -> Result<(), Refusal> {
++    let (width, height) = (header.width, header.height);
++    if width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
++        return Err(Refusal::Format { width, height });
++    }
++    let mut blocks = row_blocks(header);
++    let needed = blocks.iter().sum::<u64>();
++    blocks.push(MARGIN_BYTES);
++    if hold(&blocks) { Ok(()) } else { Err(Refusal::Memory { width, height, needed }) }
++}
++
++/// 🧱️ The blocks held at once on the row path.
++pub fn row_blocks(header: &PictureHeader) -> Vec<u64> {
++    let pixels = u64::from(header.width) * u64::from(header.height) * 4;
++    let band = u64::from(header.width.next_multiple_of(32)) * 32;
++    let mut blocks = vec![band; header.component_blocks.len()];
++    blocks.extend([pixels, pixels / 8, u64::from(header.width) * u64::from(TILE_SIDE) * 4]);
++    blocks
++}
++
+ /// 🤲️ Reserves every block at once and gives all of them back.
+ pub fn hold(blocks: &[u64]) -> bool {
+     let mut held = Vec::with_capacity(blocks.len());
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	2026-12-24 15:56:08
+@@ -1,6 +1,6 @@
+ import { describe, expect, test } from "bun:test";
+ import sharp from "sharp";
+-import { MARGIN_BYTES, admit, pictureHeader, type PictureHeader } from "../🟦️.ts";
++import { MARGIN_BYTES, admit, admitRows, pictureHeader, type PictureHeader } from "../🟦️.ts";
+ import law from "./fixture.json";
+ 
+ const within = (free: number) => (blocks: number[]) => blocks.reduce((sum, bytes) => sum + bytes, 0) <= free;
+@@ -24,6 +24,14 @@
+       expect(admit(header(row), row.rotated, within(row.neededBytes + MARGIN_BYTES)), row.name).toBeNull();
+       expect(admit(header(row), row.rotated, within(row.neededBytes + MARGIN_BYTES - 1)), row.name).toEqual({ kind: "memory", width: row.width, height: row.height, needed: row.neededBytes });
+       expect(admit(header(row), row.rotated, within(law.freeBytes)) === null, row.name).toBe(row.admittedInFreeBytes);
++    }
++  });
++  test("the row path just fits and just does not", () => {
++    for (const row of law.pictures) {
++      if (row.neededRowsBytes === undefined) continue;
++      expect(admitRows(header(row), within(row.neededRowsBytes + MARGIN_BYTES)), row.name).toBeNull();
++      expect(admitRows(header(row), within(row.neededRowsBytes + MARGIN_BYTES - 1)), row.name).not.toBeNull();
++      expect(admitRows(header(row), within(law.freeBytes)) === null, row.name).toBe(row.admittedAsRows!);
+     }
+   });
+   test("the format limit is told before memory is asked", () => {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 15:56:08
+@@ -53,7 +53,9 @@
+    ],
+    "rotated": false,
+    "neededBytes": 279072000,
+-   "admittedInFreeBytes": true
++   "admittedInFreeBytes": true,
++   "neededRowsBytes": 111649536,
++   "admittedAsRows": true
+   },
+   {
+    "name": "24 MP 4:2:0 rotated",
+@@ -79,7 +81,9 @@
+    ],
+    "rotated": false,
+    "neededBytes": 459072000,
+-   "admittedInFreeBytes": false
++   "admittedInFreeBytes": false,
++   "neededRowsBytes": 111649536,
++   "admittedAsRows": true
+   },
+   {
+    "name": "24 MP 4:4:4 rotated",
+@@ -105,7 +109,9 @@
+    ],
+    "rotated": false,
+    "neededBytes": 583138560,
+-   "admittedInFreeBytes": false
++   "admittedInFreeBytes": false,
++   "neededRowsBytes": 231727872,
++   "admittedAsRows": true
+   },
+   {
+    "name": "50 MP png",
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	2026-12-24 15:56:08
+@@ -35,6 +35,19 @@
+ }
+ 
+ #[test]
++fn the_row_path_just_fits_and_just_does_not() {
++    let law = law();
++    for row in law["pictures"].as_array().unwrap() {
++        let Some(needed) = row["neededRowsBytes"].as_u64() else { continue };
++        let header = header(row);
++        let within = |free: u64| move |blocks: &[u64]| blocks.iter().sum::<u64>() <= free;
++        assert_eq!(admit_rows(&header, within(needed + MARGIN_BYTES)), Ok(()), "{}", row["name"]);
++        assert!(admit_rows(&header, within(needed + MARGIN_BYTES - 1)).is_err(), "{}", row["name"]);
++        assert_eq!(admit_rows(&header, within(law["freeBytes"].as_u64().unwrap())).is_ok(), row["admittedAsRows"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
++
++#[test]
+ fn the_format_limit_is_told_before_memory_is_asked() {
+     for row in law()["format"].as_array().unwrap() {
+         let header = PictureHeader { width: row["width"].as_u64().unwrap() as u32, height: row["height"].as_u64().unwrap() as u32, component_blocks: Vec::new() };
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml	2026-12-24 15:56:08
+@@ -16,6 +16,8 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-pixels-jpeg-rows = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/🚰️rows/📦️packages/🦀️rust" }
++semio-s-artifact-raster-raster-io-tile-import = { path = "../../../../../🚪️io/🧱️tile-import/📦️packages/🦀️rust" }
+ semio-framework-pixels-tiles = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust" }
+ semio-framework-pixels-colour = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/fixture.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/fixture.json	2026-12-24 15:57:52
+@@ -0,0 +1 @@
++{"jpeg": "ffd8ffdb00430006040506050406060506070706080a100a0a09090a140e0f0c1017141818171416161a1d251f1a1b231c1616202c20232627292a29191f2d302d283025282928ffdb0043010707070a080a130a0a13281a161a2828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828282828ffc0001108000b001303012200021101031101ffc4001800000203000000000000000000000000000006030405ffc400281000010303030206030000000000000000010203040005110621311271132441425391b1c1d2ffc400160101010100000000000000000000000000020305ffc4002111000201030305000000000000000000000102110003044172a114326271e2ffda000c03010002110311003f00a36fb300121cd0e001be52efec46a6045b5b660bceb3a5d2c2c2494a9d782900fa6416139df1ee1dc734990ee3326c631e6ca7a4475e3a9a756569560e4641d8ee01ada8763b5cc2d97e0b04a78284f47e319a696972c8331ec198dcaea78a38d7105b3121b4ee2397e22a37edda95e754e220594215c0e85a703b25f03e8514c0d690b1f869f2478f9dcfea8ad0e8f2f46006e6a83611725998127c7eabffd9"}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs	2026-12-24 15:57:52
+@@ -0,0 +1,58 @@
++//! 🚰️ A baseline JPEG handed to the tile store row by row, converted to sRGB on the way, so neither its coefficients
++//! nor the whole picture are ever held.
++
++use semio_framework_pixels_colour::ColourTransform;
++use semio_framework_pixels_jpeg_rows::{JpegRow, JpegRows};
++use semio_framework_pixels_tiles::MAXIMUM_PIXELS;
++use semio_s_artifact_raster_raster_io_tile_import::{TileRow, TileRows};
++
++/// 📦️ MCUs one call decodes before it gives the turn back.
++const UNITS: usize = 64;
++
++/// ❔️ Whether the row decoder takes this file; progressive files and files of several scans go to the whole decoder.
++pub(super) fn readable(bytes: &[u8]) -> bool {
++    JpegRows::new(bytes, MAXIMUM_PIXELS).is_ok()
++}
++
++/// 🚰️ One picture on its way to the store.
++pub struct JpegSource {
++    rows: JpegRows,
++    colour: Option<Box<ColourTransform>>,
++}
++
++impl JpegSource {
++    pub(super) fn new(data: Vec<u8>, colour: Option<Box<ColourTransform>>) -> Result<Self, &'static str> {
++        match JpegRows::new(data, MAXIMUM_PIXELS) {
++            Ok(rows) => Ok(Self { rows, colour }),
++            Err(_) => Err("Invalid JPEG"),
++        }
++    }
++
++    /// 🤲️ Gives the file back, for a source the store never took.
++    pub(super) fn into_file(self) -> Vec<u8> {
++        self.rows.into_data()
++    }
++
++    pub(super) fn size(&self) -> (u32, u32) {
++        self.rows.extent()
++    }
++}
++
++impl TileRows for JpegSource {
++    fn extent(&self) -> (u32, u32) {
++        self.rows.extent()
++    }
++
++    fn next_row(&mut self) -> Result<TileRow, String> {
++        Ok(match self.rows.step(UNITS).map_err(|error| format!("{error:?}"))? {
++            JpegRow::Pending => TileRow::Pending,
++            JpegRow::Done => TileRow::Done,
++            JpegRow::Row(mut rgba) => {
++                if let Some(colour) = self.colour.as_ref() {
++                    colour.apply(&mut rgba);
++                }
++                TileRow::Row(rgba)
++            }
++        })
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:56:08
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 15:57:52
+@@ -9,6 +9,8 @@
+ pub mod image_storage;
+ #[path = "📏️admission/🦀️.rs"]
+ pub mod admission;
++#[path = "🚰️rows/🦀️.rs"]
++pub mod rows;
+ #[path = "🎨️colour/🦀️.rs"]
+ mod colour;
+ 
+@@ -222,6 +224,32 @@
+   assert_eq!((decoded.width,decoded.height,decoded.pixels),(width,height,pixels));
+  }
+  #[test]
++ fn a_row_import_closes_to_empty_whether_or_not_the_store_took_the_rows(){
++  let law:serde_json::Value=serde_json::from_str(include_str!("🚰️rows/fixture.json")).unwrap();
++  let hex=law["jpeg"].as_str().unwrap();
++  for taken in [false,true]{
++   let mut source=Some((0..hex.len()/2).map(|at|u8::from_str_radix(&hex[2*at..2*at+2],16).unwrap()).collect::<Vec<u8>>());
++   let grant=OriginalWorkFixture::stock();
++   let mut caller=OriginalWorkFixture::new();
++   let mut png=PngIngress::default();
++   png.admit_header(source.as_deref()).unwrap();
++   for _ in 0..1000{if png.ready(){break}caller.work_turn(grant,4096,|cx|png.step(&mut source,cx).map(|_|())).unwrap();}
++   assert!(png.ready());
++   if taken{assert!(png.take_rows().is_some());}
++   for _ in 0..128{
++    if png.empty(){break}
++    caller.work_turn(grant,4096,|cx|{
++     if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}
++     let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;
++     semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;
++     Ok(())
++    }).unwrap();
++   }
++   assert!(png.empty());
++   caller.finish();
++  }
++ }
++ #[test]
+  fn original_png_constructor_refusal_preserves_source_and_transfer_receipt(){
+   let cases:serde_json::Value=serde_json::from_str(include_str!("../🧪️structured-wire/png-constructor-cases.json")).unwrap();
+   for row in cases["cases"].as_array().unwrap(){
+@@ -292,10 +320,12 @@
+ pub struct PngIngress{
+  pub construction:OriginalConstructionAdmission,
+  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
+- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,admitted:bool,pub header:AssetMetadata,
++ jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,admitted:bool,row_source:Option<Box<rows::JpegSource>>,row_file:Option<Vec<u8>>,by_rows:Option<u64>,pub header:AssetMetadata,
+ }
+ impl PngIngress{
+  pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
++ /// 🚰️ The picture as rows, taken once by the store when it was not decoded whole.
++ pub fn take_rows(&mut self)->Option<Box<rows::JpegSource>>{self.row_source.take()}
+  /// 🏷️ The stored form of what the file of `image` stated, taken once.
+  pub fn described(&mut self,image:&SemioImageSnapshot)->Option<String>{let mut header=std::mem::take(&mut self.header);header.add_text(image.metadata.iter().map(|entry|(entry.key.clone(),entry.value.clone())));header.line()}
+  /// 📏️ Judges a PNG or JPEG from its header before a decoder exists; an admitted picture may reach the tile format's size.
+@@ -303,15 +333,22 @@
+   if self.admitted||self.started(){return Ok(())}
+   let Some(bytes)=bytes else{return Ok(())};
+   let Some(header)=admission::picture_header(bytes) else{return image_storage::admit_header(bytes)};
+-  admission::admit(&header,!header.component_blocks.is_empty()&&encoded_orientation(bytes)!=Orientation::NoTransforms,admission::hold).map_err(admission::Refusal::fault)?;
++  let jpeg=!header.component_blocks.is_empty();
++  let rotated=jpeg&&encoded_orientation(bytes)!=Orientation::NoTransforms;
++  if jpeg&&!rotated&&rows::readable(bytes){
++   admission::admit_rows(&header,admission::hold).map_err(admission::Refusal::fault)?;
++   self.by_rows=Some(u64::from(header.width)*u64::from(header.height)*4);
++  }else{
++   admission::admit(&header,rotated,admission::hold).map_err(admission::Refusal::fault)?;
++  }
+   self.admitted=true;
+   Ok(())
+  }
+  fn pixel_limit(&self)->usize{if self.admitted{semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize}else{MAX_IMAGE_PIXELS}}
+- fn foreign(&self)->bool{self.stored.is_some()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
++ fn foreign(&self)->bool{(self.by_rows.is_some()&&self.phase==5)||self.stored.is_some()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
+  pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
+  /// 📏️ RGBA8 bytes of the picture being decoded; `0` until its header is read.
+- pub fn decoded_bytes(&self)->u64{let pixels=if let Some(job)=self.job.as_ref(){job.progress().total_pixels}else if let Some(job)=self.jpeg.as_ref(){job.progress().total_pixels}else if let Some(job)=self.gif.as_ref(){job.progress().total_pixels}else{still_machine(&self.bmp,&self.tiff,&self.webp).map_or(0,|job|job.progress().total_pixels)};pixels as u64*4}
++ pub fn decoded_bytes(&self)->u64{if let Some(bytes)=self.by_rows{return bytes}let pixels=if let Some(job)=self.job.as_ref(){job.progress().total_pixels}else if let Some(job)=self.jpeg.as_ref(){job.progress().total_pixels}else if let Some(job)=self.gif.as_ref(){job.progress().total_pixels}else{still_machine(&self.bmp,&self.tiff,&self.webp).map_or(0,|job|job.progress().total_pixels)};pixels as u64*4}
+  pub fn diagnostic(&self)->String{match self.job.as_ref(){Some(job)=>{let p=job.progress();format!("phase={} decode={}:{} /{} pixels={} /{} work={} last_work={} last_progress={:?} done={} crc={} demand=({:?},{:?},{:?}) metadata_demand={:?} metadata_work={} metadata_progress={:?} properties={} metadata={} image={}",self.phase,p.phase,p.bytes,p.total_bytes,p.pixels,p.total_pixels,p.work,job.last_turn_work(),job.last_turn_progress(),p.done,job.crc_bytes_remaining(),job.next_copy_byte_demand(),job.next_capacity_byte_demand(),job.next_depth_demand(),job.text_metadata_demands(),job.text_metadata_last_work(),job.text_metadata_last_progress(),self.properties.is_some(),self.metadata.is_some(),self.image.is_some())},None=>format!("phase={} job=none",self.phase)}}
+  pub fn step(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
+@@ -382,16 +419,17 @@
+   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
+   Ok(self.ready())
+  }
+- pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.row_file.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}if self.row_source.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()})}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
+  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
++  if let Some(source)=self.row_source.take(){self.row_file=Some(source.into_file());}
+   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
+    macro_rules! retire{($field:ident)=>{if self.$field.is_some(){return Ok(self.retirement.begin_granted(&mut self.$field,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}};}
+-   retire!(job);retire!(metadata);retire!(image);retire!(jpeg);retire!(gif);retire!(bmp);retire!(tiff);retire!(webp);retire!(stored);retire!(upright);Ok(RetainedCloneStep::Complete(Default::default()))
++   retire!(row_file);retire!(job);retire!(metadata);retire!(image);retire!(jpeg);retire!(gif);retire!(bmp);retire!(tiff);retire!(webp);retire!(stored);retire!(upright);Ok(RetainedCloneStep::Complete(Default::default()))
+   })();
+   RetirementPollExit::settle(effect,result)
+  }
+- pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&!self.foreign()&&self.stored.is_none()&&self.upright.is_none()&&self.retirement.is_empty()}
++ pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&self.jpeg.is_none()&&self.gif.is_none()&&self.bmp.is_none()&&self.tiff.is_none()&&self.webp.is_none()&&self.stored.is_none()&&self.upright.is_none()&&self.row_source.is_none()&&self.row_file.is_none()&&self.retirement.is_empty()}
+  fn refuse(&mut self,error:PngDecodeError)->OriginalTurnFailure{let primary=png_refusal(&error);self.failure=Some(error);primary.into()}
+  fn step_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if !self.foreign(){self.begin_foreign(bytes,cx)?;return Ok(false)}
+@@ -400,6 +438,7 @@
+  }
+  fn begin_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+   let source=bytes.as_deref().ok_or_else(||ValueError::invariant("Raster image bytes are absent"))?;
++  if self.by_rows.is_some(){return self.begin_rows(bytes,cx)}
+   if source.starts_with(&[255,216,255]){
+    let copy=size_of::<JpegDecodeJob>()+size_of::<JpegDecodeInput>();
+    let max_pixels=self.pixel_limit();
+@@ -437,6 +476,21 @@
+    let result=match GifDecodeJob::new(GifDecodeInput{data:bytes.take().unwrap(),max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES,max_chunks:65536}){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=gif_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<GifDecodeInput>(),..Default::default()}))}};
+    RetainedWorkOutcome{result,work:1}
+   })?;Ok(())
++ }
++ /// 🚰️ Reads the headers and offers the picture as rows; no sample is decoded before the store asks for one.
++ fn begin_rows(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let copy=size_of::<rows::JpegSource>();
++  admit_original_construction_settled(cx,&mut self.construction,&mut self.row_source,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
++   let data=bytes.take().unwrap();
++   let result=match rows::JpegSource::new(data,self.colour.take_transform()){Ok(source)=>Ok((Box::new(source),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err(message)=>{let error=PngDecodeError::Invalid(message);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))}};
++   RetainedWorkOutcome{result,work:1}
++  })?;
++  let Some((width,height))=self.row_source.as_ref().map(|source|source.size())else{return Ok(())};
++  self.properties=Some(PngDecodedProperties{width,height,color_type:2,bit_depth:8});
++  self.metadata=Some(Vec::new());
++  self.image=Some(RasterImage{width,height,pixels:Vec::new()});
++  self.phase=5;
++  Ok(())
+  }
+  fn decode_foreign(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let still=still_machine(&self.bmp,&self.tiff,&self.webp);

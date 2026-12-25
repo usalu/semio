@@ -35,7 +35,7 @@ pub use header_and_decode_entry::*;
 
 #[path = "📈️progressive/🦀️.rs"]
 mod progressive;
-pub(crate) use progressive::*;
+use progressive::*;
 
 #[path = "🪜️step-decoder/🦀️.rs"]
 mod step_decoder;

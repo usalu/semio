@@ -64,7 +64,7 @@ impl<'a> Reader<'a> {
             let (tag,dimensions,base)=match entity.args.get(3).and_then(IfcValue::as_enum) {
                 Some("METRE")=>("LENGTHUNIT",[1,0,0,0,0,0,0],1.),Some("SQUARE_METRE")=>("AREAUNIT",[2,0,0,0,0,0,0],1.),
                 Some("GRAM")=>("MASSUNIT",[0,1,0,0,0,0,0],1e-3),Some("PASCAL")=>("PRESSUREUNIT",[-1,1,-2,0,0,0,0],1.),
-                Some("NEWTON")=>("FORCEUNIT",[1,1,-2,0,0,0,0],1.),_=>return Err(error("exchange.unit","SI engineering unit is outside native admission")),
+                Some("NEWTON")=>("FORCEUNIT",[1,1,-2,0,0,0,0],1.),Some("KELVIN")=>("THERMODYNAMICTEMPERATUREUNIT",[0,0,0,0,1,0,0],1.),_=>return Err(error("exchange.unit","SI engineering unit is outside native admission")),
             };
             if entity.args.get(1).and_then(IfcValue::as_enum)!=Some(tag) {return Err(error("exchange.unit","SI name/type mismatch"));}
             let prefix=match entity.args.get(2) {Some(IfcValue::Unset)=>1.,Some(IfcValue::Enum(p))=>match p.as_str(){"KILO"=>1e3,"MILLI"=>1e-3,"CENTI"=>1e-2,_=>return Err(error("exchange.unit","Unsupported engineering prefix"))},_=>return Err(error("exchange.unit","Invalid engineering prefix"))};
@@ -81,7 +81,7 @@ impl<'a> Reader<'a> {
                 for axis in 0..7 {dimensions[axis]+=component[axis]*(*power as i32);}
                 scale*=factor.powi(*power as i32);
             }
-            let expected=match entity.args.get(1).and_then(IfcValue::as_enum) {Some("MASSDENSITYUNIT")=>[-3,1,0,0,0,0,0],Some("MOMENTOFINERTIAUNIT")=>[4,0,0,0,0,0,0],Some("LINEARFORCEUNIT")=>[0,1,-2,0,0,0,0],Some("TORQUEUNIT")=>[2,1,-2,0,0,0,0],_=>return Err(error("exchange.unit","Derived engineering tag outside admission"))};
+            let expected=match entity.args.get(1).and_then(IfcValue::as_enum) {Some("MASSDENSITYUNIT")=>[-3,1,0,0,0,0,0],Some("MOMENTOFINERTIAUNIT")=>[4,0,0,0,0,0,0],Some("LINEARFORCEUNIT")=>[0,1,-2,0,0,0,0],Some("TORQUEUNIT")=>[2,1,-2,0,0,0,0],Some("THERMALEXPANSIONCOEFFICIENTUNIT")=>[0,0,0,0,-1,0,0],_=>return Err(error("exchange.unit","Derived engineering tag outside admission"))};
             if dimensions!=expected||!scale.is_finite()||scale<=0. {return Err(error("exchange.unit","Derived engineering dimensions contradict declaration"));}
             (dimensions,scale)
         } else {return Err(error("exchange.unit","Only explicit SI and supported derived engineering units are admitted"));};

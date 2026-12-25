@@ -8,6 +8,18 @@
   ],
   "cases": [
     {
+      "documentId": "",
+      "stepId": "a",
+      "targetId": "c",
+      "dropPosition": "after",
+      "order": [
+        "b",
+        "c",
+        "a",
+        "d"
+      ]
+    },
+    {
       "stepId": "a",
       "targetId": "c",
       "dropPosition": "after",

@@ -87,11 +87,10 @@ where
         self.pump().await?;
         let projection_cause = command.projection_cause().await;
         let before = self.log.applied_edit_ids.len();
-        self.flush_outbound().await?;
-        self.replace_pending_report_retained(PendingCommandReport::default())?;
+        self.begin_command_report().await?;
         self.dispatch_inner(command, identity).await?;
         self.cursor.last_projection_cause = projection_cause;
-        self.flush_outbound().await?;
+        let _queued = self.flush_outbound().await;
         let (edit_ids, messages, worst) = self.replay.pending_report.take_receipt(|| if self.log.applied_edit_ids.len() >= before { self.log.applied_edit_ids.cloned_from(before) } else { Vec::new() });
         Ok(CommandReceipt { edit_ids, generation: self.generation(), messages, worst })
     }
@@ -104,11 +103,10 @@ where
         self.ensure_durable_group_idle()?;
         self.pump().await?;
         let before = self.log.applied_edit_ids.len();
-        self.flush_outbound().await?;
-        self.replace_pending_report_retained(PendingCommandReport::default())?;
+        self.begin_command_report().await?;
         self.apply_command(mutations, HistoryLane::Document, None, identity).await?;
         self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Apply);
-        self.flush_outbound().await?;
+        let _queued = self.flush_outbound().await;
         let (edit_ids, messages, worst) = self.replay.pending_report.take_receipt(|| self.log.applied_edit_ids.cloned_from(before));
         Ok(CommandReceipt { edit_ids, generation: self.generation(), messages, worst })
     }
@@ -136,15 +134,64 @@ where
             return Err(VcsError::ValidationFailed("one-item publication generation is stale".to_string()));
         }
         let generation_before = self.cursor.generation;
-        self.flush_outbound().await?;
-        self.replace_pending_report_retained(PendingCommandReport::default())?;
+        self.begin_command_report().await?;
         let before = self.log.applied_edit_ids.len();
         self.apply_command(vec![mutation], lane, None, identity).await?;
         self.cursor.last_projection_cause = Some(ArtifactProjectionCause::Apply);
-        self.flush_outbound().await?;
+        let _queued = self.flush_outbound().await;
         let (edit_ids, messages, worst) = self.replay.pending_report.take_receipt(|| self.log.applied_edit_ids.cloned_from(before));
         let receipt = CommandReceipt { edit_ids, generation: self.cursor.generation, messages, worst };
         Ok((receipt, LaneItemReceipt { generation_before, generation_after: self.cursor.generation }))
+    }
+
+    /// 🧾️ Opens a command's report. Events an attached backbone has not taken yet move into it, so a connection shortage
+    /// delays them without losing them.
+    async fn begin_command_report(&mut self) -> Result<(), VcsError> {
+        let _queued = self.flush_outbound().await;
+        let unsent = if self.wire.backbone.is_some() { self.replay.pending_report.take_outbound() } else { Vec::new() };
+        self.replace_pending_report_retained(PendingCommandReport::default())?;
+        self.replay.pending_report.author_outbound(unsent);
+        Ok(())
+    }
+
+    /// ⏸️ Takes the backbone away, so the events authored until [`Self::release_announcements`] leave in one batch.
+    pub fn hold_announcements(&mut self) -> Option<Backbones> {
+        self.wire.backbone.take()
+    }
+
+    /// ▶️ Returns the backbone [`Self::hold_announcements`] took.
+    pub fn release_announcements(&mut self, held: Option<Backbones>) -> Result<(), VcsError> {
+        match held {
+            Some(backbone) => self.replace_backbone_retained(Some(backbone)),
+            None => Ok(()),
+        }
+    }
+
+    /// 🪆️ Records what the composed members gained in one gesture as one transition of this log and queues it for the
+    /// next announcement. The fold ignores it, so the projection, its revision and the tail steps stay as they are.
+    pub fn record_member_events(&mut self, members: Vec<semio_os_spr::MemberEvent>) -> Result<Option<MutationId>, VcsError> {
+        if members.is_empty() {
+            return Ok(None);
+        }
+        let mut timestamp = self.log.clock;
+        timestamp.tick(now_ms());
+        let envelope = self.transition_envelope(&semio_os_spr::HistoryTransition::Members { members }, Vec::new(), Vec::new(), timestamp);
+        self.log.admit_history_shape(std::slice::from_ref(&envelope))?;
+        let identity = envelope.mutation_id.clone();
+        let frontier = self.live.fold_frontier.map(|frontier| frontier.max(envelope.timestamp.cmp_key()));
+        self.insert_transition(envelope.clone());
+        self.live.fold_frontier = frontier;
+        self.log.dag.seed_applied(identity.clone()).map_err(|error| VcsError::ValidationFailed(error.to_string()))?;
+        self.log.clock = timestamp;
+        self.replay.pending_report.author_outbound([envelope]);
+        Ok(Some(identity))
+    }
+
+    /// 📤️ Hands the events this store authored and has not announced to a caller that owns the transport: the composed
+    /// member half of [`Self::flush_outbound`], for undo and redo of a member.
+    pub fn take_unsent_events(&mut self) -> Vec<u8> {
+        let unsent = self.replay.pending_report.take_outbound();
+        if unsent.is_empty() { Vec::new() } else { semio_os_spr::encode_envelopes(&unsent) }
     }
 
     /// 🖋️ Authors one local history transition: stamps it on this replica's clock, records it

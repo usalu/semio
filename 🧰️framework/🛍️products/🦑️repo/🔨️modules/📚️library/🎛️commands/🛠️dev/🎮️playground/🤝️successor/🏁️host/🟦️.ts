@@ -3,7 +3,7 @@ import {lstat} from "node:fs/promises";
 import sourcePolicy from "../../../../../🏗️build/📥️source/🔏️closure/🧬️schema/🔣️.json" with {type:"json"};
 import {captureCompilerBuildSourceInventoryV1} from "../../../../../🏗️build/📥️source/🔏️closure/🏗️compiler/🟦️.ts";
 import {nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1} from "../../../../../🏗️build/📥️source/🔏️closure/🧱️materialization/🟦️.ts";
-import {buildSourceClosureStreamLoaderV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureStreamLoaderV1,leaseBuildSourceContentsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🟦️.ts";
 import {capturedLoaderArgumentsV1,capturedCommandLineFitsV1} from "../../../../../🏗️build/📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import {readOwnedBuildInvocationV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
 import {hostGuestContractRowsIdentityV1,hostGuestContractRowsV1,readHostGuestContractIdentityV1} from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
@@ -11,6 +11,9 @@ import {requireRetainedBrowserSourceV1,type RetainedBrowserSourceV1} from "../..
 import {withRetainedBrowserModelV1,requireRetainedBrowserModelV1} from "../../../../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {collectCatalogueDataV1} from "../../../../../🏗️build/🕸️graph/📥️inference/♻️revision/📋️roster/📌️capture/📥️source/🟨️.mjs";
+import {contentStoreDirectoryV1} from "../../../../../🏗️build/🏛️sealed/🌳️state/🟦️.ts";
+import contentStoreSchema from "../../../../../🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json" with {type:"json"};
 
 declare const hostLaunchBrand:unique symbol;
 export type RetainedBrowserHostLaunchV1=Readonly<{readonly [hostLaunchBrand]:true}>;
@@ -36,7 +39,7 @@ export function requireRetainedBrowserHostLaunchV1(value:RetainedBrowserHostLaun
 export async function withRetainedBrowserHostLaunchV1<T>(workspace:string,argv:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,source:RetainedBrowserSourceV1,rows:readonly Readonly<{pluginId:string;cratePath:string}>[],environment:NodeJS.ProcessEnv,body:(value:RetainedBrowserHostLaunchV1)=>Promise<T>):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,invocation);const original=readOwnedBuildInvocationV1(workspace,invocation,argv),cut=requireRetainedBrowserSourceV1(source,invocation,control);
  if(!rows.length||new Set(rows.map(row=>row.pluginId)).size!==rows.length||typeof body!=="function")throw Error("Distinct exact boot models required");
- const inventory=await captureCompilerBuildSourceInventoryV1(original.codeRoot,entry,invocation,control,environment,true);
+ const inventory=await captureCompilerBuildSourceInventoryV1(original.codeRoot,entry,invocation,control,environment,collectCatalogueDataV1);
  if(resolve(inventory.root)!==resolve(original.codeRoot)||inventory.entry!==entry)throw Error("Exact admitted successor host entry required");
  const [contractRows,cutRows]=await Promise.all([hostGuestContractRowsV1(inventory.root,control.signal),hostGuestContractRowsV1(cut.sourceRoot,control.signal)]),hostContract=hostGuestContractRowsIdentityV1(contractRows),cutContract=hostGuestContractRowsIdentityV1(cutRows);
  if(hostContract.schema!==cutContract.schema||hostContract.digest!==cutContract.digest)throw Error("Complete matching admitted host contract required");
@@ -54,13 +57,16 @@ export async function withRetainedBrowserHostLaunchV1<T>(workspace:string,argv:r
  });
  const executable=nativeSourceMaterializerV1(workspace,environment);if(!executable)throw Error("Admitted native host snapshot materializer required");
  let result:T|undefined,called=false;
- const used=await withNativeSourceSnapshotV1(executable,completeInventory,invocation,control,async file=>{
+ const contents=contentStoreDirectoryV1(workspace),release=leaseBuildSourceContentsV1(contents,completeInventory.files.map(row=>row.sha256));
+ try{
+ const used=await withNativeSourceSnapshotV1(executable,completeInventory,invocation,control,contents,async file=>{
   const [hostRows,retainedRows]=await Promise.all([hostGuestContractRowsV1(inventory.root,control.signal),hostGuestContractRowsV1(cut.sourceRoot,control.signal)]);
   if(JSON.stringify(hostRows)!==JSON.stringify(contractRows)||JSON.stringify(retainedRows)!==JSON.stringify(contractRows))throw Error("Admitted host contract changed during capture");
   const args=Object.freeze(capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[file.sha256]));if(!capturedCommandLineFitsV1(process.execPath,[...args,...argv]))throw Error("Bounded successor host command required");
-  const token=Object.freeze({}) as RetainedBrowserHostLaunchV1;scopes.set(token,{invocation,control,command:process.execPath,args,environment:Object.freeze({[sourceSnapshotFileVariableV1]:file.file,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"})});called=true;
+  const token=Object.freeze({}) as RetainedBrowserHostLaunchV1;scopes.set(token,{invocation,control,command:process.execPath,args,environment:Object.freeze({[sourceSnapshotFileVariableV1]:file.file,[contentStoreSchema.definitions.Policy.const.contentsEnvironment]:contents,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"})});called=true;
   try{result=await body(token);requireRetainedBrowserHostLaunchV1(token,invocation,control);}finally{scopes.delete(token);}
  });
  if(!used||!called)throw Error("Native host source snapshot was not admitted");return result as T;
+ }finally{release();}
 }
 

@@ -30,9 +30,10 @@ use semio_ui_locale::LocalizedLabel;
 //#region 🔖️Constants
 pub const WFC_2D_BODY_ARTIFACT: &str = "wfc.wfc2d.artifact";
 pub const WFC_2D_CONTROLLER_ID: &str = "s.wfc.wfc2d@1/*#editor";
-/// 🕹️ The ONE selection domain every window, the tree and the inspector share: slot ids are bare, edges, tiles and rules carry their `kind:` prefix.
+/// 🕹️ The ONE selection domain every window, the tree and the inspector share: every target carries its `kind:` prefix, which the graph scene's interaction domain names too.
 pub const WFC_2D_SLOT_DOMAIN: &str = "slot";
 pub const WFC_2D_ENTITY_PREFIXES: [&str; 3] = ["edge:", "tile:", "rule:"];
+pub const WFC_2D_SLOT_PREFIX: &str = "slot:";
 pub const WFC_2D_TREE_NAMESPACE: &str = "wfc-wfc2d-artifact";
 pub const WFC_2D_GRANULARITY_SLOT: &str = "node";
 pub const WFC_2D_TREE_SLOTS: &str = "wfc-wfc2d-artifact.slots";
@@ -68,7 +69,7 @@ pub fn interaction() -> InteractionDefinition {
         ],
         hierarchy: HierarchyProvider::Flat,
         hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: false },
+        selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick, SelectionMethod::Rectangle], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive], transitive: false, broadcast: false },
     }
 }
 //#endregion 🔖️Definition
@@ -92,7 +93,20 @@ pub fn media_text(locale: Locale, media: &Wfc2dTileMedia) -> &'static str {
 }
 
 pub fn slot_target_id(e: &Wfc2dSlot) -> String {
-    e.id.clone()
+    format!("{WFC_2D_SLOT_PREFIX}{}", e.id)
+}
+
+/// 🎯️ Selection targets as the editor reads them: a slot id is bare, every other entity keeps its `kind:` prefix.
+pub fn editor_ids(targets: &[String]) -> Vec<String> {
+    targets.iter().map(|target| target.strip_prefix(WFC_2D_SLOT_PREFIX).unwrap_or(target).to_string()).collect()
+}
+
+/// 🎯️ The selection target of one editor id, the inverse of [`editor_ids`].
+pub fn target_of(id: &str) -> String {
+    match WFC_2D_ENTITY_PREFIXES.iter().any(|prefix| id.starts_with(prefix)) {
+        true => id.to_string(),
+        false => format!("{WFC_2D_SLOT_PREFIX}{id}"),
+    }
 }
 
 pub fn edge_target_id(e: &Wfc2dSlotEdge) -> String {

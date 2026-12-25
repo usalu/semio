@@ -20,7 +20,11 @@ mod artifact_media_export_credit_tests {
         let result = ArtifactMediaExportResult::structured(MediaType { class: MediaClass::TwoD, form: MediaForm::Vector }, "", "application/octet-stream", foreign.clone()).expect("sealed foreign result");
         assert!(validate_media_export_structure(&result, &chunks, 4, 4).is_err());
         let download = ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", Some("base64".into()), foreign).expect("bounded sealed download");
+        assert!(download.notices.is_empty());
+        let download = download.with_notices(vec!["exact.bin\nwall w1: no layer".into()]).expect("bounded notices");
+        assert_eq!(download.notices, ["exact.bin\nwall w1: no layer"]);
         assert_eq!(download.handle_encoding(), "semio-segmented-handle-v1:base64");
+        assert!(download.with_notices(vec!["x".repeat(ARTIFACT_OUTPUT_METADATA_BYTES + 1)]).is_err());
 
         assert_eq!(chunks.take_chunk().expect("sealed output"), Some(vec![1, 2, 3, 4]));
         assert_eq!(chunks.take_chunk().expect("drained output"), None);

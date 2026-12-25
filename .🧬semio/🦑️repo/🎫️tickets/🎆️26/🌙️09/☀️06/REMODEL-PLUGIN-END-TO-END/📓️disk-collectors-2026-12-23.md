@@ -44,3 +44,18 @@ SEMIO_DISK_RECOVERY_BUN_CACHE=1 repo cache gc --area=dependencies
 repo cache gc --area=remote-execution-worker --reclaim=2GiB --dry-run  # then without --dry-run
 repo cache gc --dry-run                                                # then without --dry-run
 ```
+
+## Second pass, 19:44–19:47
+
+Free space by `df` on the shared container: 11.3 GiB at 19:44:48 (it had already risen from below 6 GB by itself), about 15 GiB afterwards. Other processes were writing meanwhile.
+
+| Step | Owner | `df` around the step |
+| --- | --- | --- |
+| lane p6e09d1 (remodel build 15:40–16:30, superseded) | exact-lane operator | 11.17 → 14.13 GiB |
+| 2104 worker blobs, one dead worker | `remote-execution-worker` | 14.01 → 16.01 GiB (14.99 GiB 15 s later) |
+| up to 2439 further worker blobs (0.58 GiB in the preview) | `remote-execution-worker` | 14.94 → 15.49 GiB |
+
+- The old raw unit store (`~/.cache/semio/cas`) gave nothing: the host's own guard emptied it at 19:27 (521 MB); 6 MB of records remain. No process had a file in it open at 19:47.
+- Kept: pa82a1d and q3bf74c (component build that ended 19:04), pdb484d (`space`, held) and pdca444 (`space` from 17:18), qb319bc and q143b8d (`semio-hub`), q8ece27 (0.2 GB), `cas-components`.
+- Next candidate: pdca444, 2.3 GB, `eligible`. It belongs to the failed `space` build of 17:18; the current run has its own lane pdb484d.
+- Update: the Hub session released pdca444; the exact-lane operator removed it.

@@ -249,3 +249,9 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_node() {
     assert!(matches!(renamed.artifact_mutations.as_slice(), [XmlMutation::RemoveElement(_), XmlMutation::InsertElement(_)]));
     assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<XmlAnyEditor>>(create_xml_editor).await;
+}

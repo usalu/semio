@@ -70,7 +70,7 @@ function Guessed(props: { readonly guess: number | undefined; readonly truth: nu
   return (
     <>
       {formatQuantity(guess, quantity, locale)}{" "}
-      <span className={miss ? "course-miss" : undefined} data-miss={miss ? "" : undefined}>
+      <span className={miss ? "course-nowrap course-miss" : "course-nowrap"} data-miss={miss ? "" : undefined}>
         <Mark symbol={miss ? "≉" : "≈"} />
         {text(miss ? "course.results.miss" : "course.results.near")}
       </span>

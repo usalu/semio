@@ -94,6 +94,76 @@ pub struct TransitionSupersede {
     pub inputs: Vec<SupersededInput>,
 }
 
+/// 🪆️ What one composed member gained in a gesture of its owner: its step under `owner` (the owner-path text of the member
+/// holding it, empty for the document itself), the content it was born from when the gesture created it, and the encoded
+/// envelopes of its own event log. A share above [`MEMBER_PART_BYTES`] travels as `parts` consecutive slices of its genesis
+/// and events, all naming the same `digest`; a whole share has `parts` below 2 and no digest.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MemberEvent {
+    pub owner: String,
+    pub slot: String,
+    pub child_id: String,
+    pub genesis: Option<Vec<u8>>,
+    pub events: Vec<u8>,
+    pub part: u32,
+    pub parts: u32,
+    pub digest: Vec<u8>,
+}
+
+/// ✂️ The most genesis and event bytes one member transition carries, leaving room for its address inside the per-operation
+/// ceiling of the document backbone.
+pub const MEMBER_PART_BYTES: usize = 196_608;
+/// 🚫️ The most parts one member share is assembled from, which bounds what a receiver holds for it (192 MiB).
+pub const MEMBER_PARTS_MAXIMUM: u32 = 1_024;
+
+fn member_digest(genesis: Option<&[u8]>, events: &[u8]) -> Vec<u8> {
+    let mut material = Vec::with_capacity(genesis.map_or(0, <[u8]>::len) + events.len() + 16);
+    semio_framework_replication_wire_core::write_varint_u64(&mut material, genesis.map_or(0, |genesis| genesis.len() as u64 + 1));
+    material.extend_from_slice(genesis.unwrap_or_default());
+    semio_framework_replication_wire_core::write_bytes(&mut material, events);
+    semio_framework_replication_crypto::RecordHasher::hash(&semio_framework_replication_wire_core::Blake3Hasher, &material).to_vec()
+}
+
+/// ✂️ The ordered parts `member` travels as: itself when it fits one transition.
+pub fn split_member_event(member: MemberEvent) -> Vec<MemberEvent> {
+    let genesis_length = member.genesis.as_ref().map_or(0, Vec::len);
+    let total = genesis_length + member.events.len();
+    if total <= MEMBER_PART_BYTES {
+        return vec![member];
+    }
+    let parts = total.div_ceil(MEMBER_PART_BYTES);
+    let digest = member_digest(member.genesis.as_deref(), &member.events);
+    (0..parts)
+        .map(|part| {
+            let (start, end) = (part * MEMBER_PART_BYTES, ((part + 1) * MEMBER_PART_BYTES).min(total));
+            let genesis = member.genesis.as_ref().map(|genesis| genesis[start.min(genesis_length)..end.min(genesis_length)].to_vec());
+            let events = member.events[start.saturating_sub(genesis_length)..end.saturating_sub(genesis_length)].to_vec();
+            MemberEvent { owner: member.owner.clone(), slot: member.slot.clone(), child_id: member.child_id.clone(), genesis, events, part: part as u32, parts: parts as u32, digest: digest.clone() }
+        })
+        .collect()
+}
+
+/// 🧩️ The whole share `parts` make, in any order; `None` while one is missing or when they do not add up to their digest.
+pub fn join_member_event(parts: &[&MemberEvent]) -> Option<MemberEvent> {
+    let first = parts.first()?;
+    if first.parts > MEMBER_PARTS_MAXIMUM {
+        return None;
+    }
+    let mut genesis = first.genesis.as_ref().map(|_| Vec::new());
+    let mut events = Vec::new();
+    for index in 0..first.parts {
+        let part = parts.iter().find(|part| part.part == index && part.digest == first.digest)?;
+        if let (Some(genesis), Some(slice)) = (genesis.as_mut(), part.genesis.as_ref()) {
+            genesis.extend_from_slice(slice);
+        }
+        events.extend_from_slice(&part.events);
+    }
+    (member_digest(genesis.as_deref(), &events) == first.digest).then(|| MemberEvent { owner: first.owner.clone(), slot: first.slot.clone(), child_id: first.child_id.clone(), genesis, events, ..Default::default() })
+}
+
+/// 🏷️ The transition tag composed members travel under.
+pub const HISTORY_MEMBERS_TAG: u64 = 8;
+
 /// 📏️ Codec ceiling of [`TransitionSupersede::scope`] in UTF-8 bytes.
 pub const SUPERSEDE_SCOPE_MAX_BYTES: usize = 256;
 /// 🎒️ Codec ceiling of one [`InputReplacement::Input`] payload in bytes.
@@ -148,6 +218,9 @@ pub enum HistoryTransition {
     Supersede(TransitionSupersede),
     /// 📥️ A whole-document load, carrying the document on its other side.
     Load(HistoryLoad),
+    /// 🪆️ The composed members' share of one gesture, travelling in their owner's log so that every replica, a late one
+    /// included, receives it with the owner's own step. The fold of the owner ignores it.
+    Members { members: Vec<MemberEvent> },
 }
 
 /// 🧭️ The supersession a fold resolved for one operation: which transition installed it, who
@@ -254,11 +327,12 @@ pub enum HistoryTransitionKind {
     Repin,
     Supersede,
     Load,
+    Members,
 }
 
 impl HistoryTransitionKind {
     /// 📚️ Every kind, in wire-tag order.
-    pub const ALL: [HistoryTransitionKind; 8] = [Self::Revert, Self::Reinstate, Self::Commit, Self::Branch, Self::Checkout, Self::Repin, Self::Supersede, Self::Load];
+    pub const ALL: [HistoryTransitionKind; 9] = [Self::Revert, Self::Reinstate, Self::Commit, Self::Branch, Self::Checkout, Self::Repin, Self::Supersede, Self::Load, Self::Members];
 
     /// 🔤️ The kind's name, as the transition corpus and every twin spell it.
     pub fn name(self) -> &'static str {
@@ -271,6 +345,7 @@ impl HistoryTransitionKind {
             Self::Repin => "repin",
             Self::Supersede => "supersede",
             Self::Load => "load",
+            Self::Members => "members",
         }
     }
 }
@@ -287,6 +362,7 @@ impl HistoryTransition {
             Self::Repin { .. } => HistoryTransitionKind::Repin,
             Self::Supersede(_) => HistoryTransitionKind::Supersede,
             Self::Load(_) => HistoryTransitionKind::Load,
+            Self::Members { .. } => HistoryTransitionKind::Members,
         }
     }
 }
@@ -353,7 +429,8 @@ fn write_ids(out: &mut Vec<u8>, ids: &[MutationId]) {
 /// `Supersede` (tag 6) writes `scope option | input count varint | (target str | replacement u8
 /// (0 = input: schema str, payload bytes; 1 = withdrawn))*` and must satisfy
 /// [`TransitionSupersede::validate`], which [`decode_history_transition`] enforces. A `Load` (tag 7) writes `redo u8 |
-/// head option | edits varint | archive_bytes varint | archive bytes`.
+/// head option | edits varint | archive_bytes varint | archive bytes`. `Members` (tag 8) writes `count varint |
+/// (owner str | slot str | child_id str | genesis option bytes | events bytes | part varint | parts varint | digest bytes)*`.
 pub fn encode_history_transition(transition: &HistoryTransition) -> Vec<u8> {
     let mut out = Vec::new();
     match transition {
@@ -427,6 +504,26 @@ pub fn encode_history_transition(transition: &HistoryTransition) -> Vec<u8> {
             semio_framework_replication_wire_core::write_varint_u64(&mut out, load.edits);
             semio_framework_replication_wire_core::write_varint_u64(&mut out, load.archive_bytes);
             semio_framework_replication_wire_core::write_bytes(&mut out, &load.archive);
+        }
+        HistoryTransition::Members { members } => {
+            semio_framework_replication_wire_core::write_varint_u64(&mut out, HISTORY_MEMBERS_TAG);
+            semio_framework_replication_wire_core::write_varint_u64(&mut out, members.len() as u64);
+            for member in members {
+                semio_framework_replication_wire_core::write_str(&mut out, &member.owner);
+                semio_framework_replication_wire_core::write_str(&mut out, &member.slot);
+                semio_framework_replication_wire_core::write_str(&mut out, &member.child_id);
+                match &member.genesis {
+                    Some(genesis) => {
+                        out.push(1);
+                        semio_framework_replication_wire_core::write_bytes(&mut out, genesis);
+                    }
+                    None => out.push(0),
+                }
+                semio_framework_replication_wire_core::write_bytes(&mut out, &member.events);
+                semio_framework_replication_wire_core::write_varint_u64(&mut out, u64::from(member.part));
+                semio_framework_replication_wire_core::write_varint_u64(&mut out, u64::from(member.parts));
+                semio_framework_replication_wire_core::write_bytes(&mut out, &member.digest);
+            }
         }
     }
     out
@@ -649,4 +746,5 @@ mod owned_retirement {
     semio_framework_value::artifact_retire_struct!(TransitionSupersede { scope, inputs });
     semio_framework_value::artifact_retire_struct!(SupersededInput { target, replacement });
     semio_framework_value::artifact_retire_struct!(ViewerHead { line_id, checkpoint_id });
+    semio_framework_value::artifact_retire_struct!(MemberEvent { owner, slot, child_id, genesis, events, part, parts, digest });
 }

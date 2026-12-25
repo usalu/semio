@@ -5,10 +5,11 @@ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import labels from "./🔣️.json" with { type: "json" };
 
 export type OpenWithOptionV1 = Readonly<{ id: string; label: string }>;
-export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal }>;
-export type OpenWithViewV1 = Readonly<{ id: number; name: string; options: readonly OpenWithOptionV1[] }>;
+export type OpenWithTextV1 = Readonly<Partial<Record<"title" | "body" | "submit" | "cancel", string>>>;
+export type OpenWithRequestV1 = Readonly<{ name: string; options: readonly OpenWithOptionV1[]; signal: AbortSignal; text?: OpenWithTextV1 }>;
+export type OpenWithViewV1 = Readonly<{ id: number; name: string; options: readonly OpenWithOptionV1[]; text?: OpenWithTextV1 }>;
 
-/** 🧭️ The shell-owned "open with" question of the Open file flow: one open question at a time, settled with the chosen option or `null`; a newer question, the request's own abort or `dispose` settles it with `null`. */
+/** 🧭️ The shell-owned "open with" question of the Open file flow: one open question at a time, settled with the chosen option or `null` (without options and with its own `text` it is a yes-or-no question, settled with `""`); a newer question, the request's own abort or `dispose` settles it with `null`. */
 export class OpenWithPromptHostV1 {
   private view: OpenWithViewV1 | null = null;
   private settle: ((option: string | null) => void) | null = null;
@@ -19,7 +20,7 @@ export class OpenWithPromptHostV1 {
     return () => { this.listeners.delete(listener); };
   };
   readonly snapshot = (): OpenWithViewV1 | null => this.view;
-  readonly request = ({ name, options, signal }: OpenWithRequestV1): Promise<string | null> => {
+  readonly request = ({ name, options, signal, text }: OpenWithRequestV1): Promise<string | null> => {
     this.finish(null);
     if (signal.aborted) return Promise.resolve(null);
     const id = this.nextId++;
@@ -30,11 +31,11 @@ export class OpenWithPromptHostV1 {
         resolve(option);
       };
       signal.addEventListener("abort", onAbort, { once: true });
-      this.view = { id, name, options };
+      this.view = { id, name, options, ...(text === undefined ? {} : { text }) };
       this.publish();
     });
   };
-  readonly choose = (id: number, option: string): void => { if (this.view?.id === id && this.view.options.some((entry) => entry.id === option)) this.finish(option); };
+  readonly choose = (id: number, option: string): void => { if (this.view?.id === id && (this.view.options.length === 0 ? option === "" : this.view.options.some((entry) => entry.id === option))) this.finish(option); };
   readonly cancel = (id: number): void => { if (this.view?.id === id) this.finish(null); };
   readonly dispose = (): void => this.finish(null);
   private finish(option: string | null): void {
@@ -61,13 +62,13 @@ const APP_ARG_V1: ActionArgDef = { id: "app", label: "", schema: { kind: "string
 export function OpenWithPrompt({ host, locale }: Readonly<{ host: OpenWithPromptHostV1; locale: string }>): React.ReactElement | null {
   const view = React.useSyncExternalStore(host.subscribe, host.snapshot, () => null);
   if (view === null) return null;
-  const text = (part: keyof typeof labels): string => openWithTextV1(part, view.name, locale);
+  const text = (part: keyof typeof labels): string => (part === "field" ? undefined : view.text?.[part]) ?? openWithTextV1(part, view.name, locale);
   const fallback = view.options[0]?.id ?? "";
   const dialog = {
     id: "openWith",
     title: text("title"),
     body: text("body"),
-    args: [{ ...APP_ARG_V1, label: text("field"), default: fallback }],
+    args: view.options.length === 0 ? [] : [{ ...APP_ARG_V1, label: text("field"), default: fallback }],
     submitAction: "openWith",
     submitLabel: text("submit"),
     cancelLabel: text("cancel"),

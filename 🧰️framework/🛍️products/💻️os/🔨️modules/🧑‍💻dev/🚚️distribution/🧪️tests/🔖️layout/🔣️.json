@@ -1,0 +1,125 @@
+{
+  "cases": [
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx",
+        "moduleIds": [
+          "🧰️framework/🔨️modules/⏳️async/🪃️continuation/🟦️.ts",
+          "🧰️framework/🔨️modules/⏳️async/🥇️latest-wins/🟦️.ts"
+        ]
+      },
+      "output": "🧶️bundles/⚛️renderer-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🟦️.ts",
+        "moduleIds": [
+          "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/🔣️.json",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/🧬️schema/🔣️.json"
+        ]
+      },
+      "output": "🧶️bundles/🪝️host-ports-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": null,
+        "moduleIds": [
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🟦️.ts",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧬️schema/🔣️.json",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧬️schema/🔣️.json"
+        ]
+      },
+      "output": "🧶️bundles/📇️plugin-registry-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": null,
+        "moduleIds": [
+          "virtual/vite/preload-helper.js",
+          "🧰️framework/🔨️modules/🖼️assets/🌐️published-page/🟦️.ts",
+          "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🟦️.ts"
+        ]
+      },
+      "output": "🧶️bundles/🧱️foundation-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": null,
+        "moduleIds": [
+          "🧰️framework/🔨️modules/🎠️kernel/🎮️playground-boot/🟦️.ts",
+          "🧰️framework/🔨️modules/🎠️kernel/🕸️plugin-graph/🟦️.ts"
+        ]
+      },
+      "output": "🧶️bundles/🥾️playground-boot-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs?url",
+        "moduleIds": []
+      },
+      "output": "🧶️bundles/📑️pdf/🔗️worker-address-[hash].js"
+    },
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": null,
+        "moduleIds": [
+          "🧰️framework/🔨️modules/🎠️kernel/🔌️plugin-source/🟦️.ts",
+          "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🔣️.json",
+          "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🟦️.ts"
+        ]
+      },
+      "output": "🧶️bundles/🔌️plugin-source-[hash].js"
+    },
+    {
+      "type": "asset",
+      "facts": {
+        "originalFileNames": [
+          "🧰️framework/🔨️modules/🖼️canvas/🖼️assets/🔤️MapLabelSans.ttf"
+        ],
+        "names": [
+          "🔤️MapLabelSans.ttf"
+        ]
+      },
+      "output": "🧶️bundles/🔤️fonts/🗺️map-labels/🔤️outline-[hash].ttf"
+    },
+    {
+      "type": "asset",
+      "facts": {
+        "originalFileNames": [
+          "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx"
+        ],
+        "names": [
+          "🟦️.css"
+        ]
+      },
+      "output": "🧶️bundles/💅️renderer-styles-[hash].css"
+    }
+  ],
+  "rejected": [
+    {
+      "type": "chunk",
+      "facts": {
+        "facadeModuleId": null,
+        "moduleIds": [
+          "🧰️framework/unowned.ts"
+        ]
+      }
+    },
+    {
+      "type": "asset",
+      "facts": {
+        "originalFileNames": [],
+        "names": [
+          "unowned.ttf"
+        ]
+      }
+    }
+  ]
+}

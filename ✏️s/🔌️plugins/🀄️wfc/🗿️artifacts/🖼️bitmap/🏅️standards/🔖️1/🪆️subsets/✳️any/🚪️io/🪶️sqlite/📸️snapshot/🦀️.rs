@@ -1,6 +1,6 @@
 //! 🖼️ Authored overlapping-model bitmap fields and ordered problem entities.
 use pack::snapshot::ArtifactSqliteSnapshot as _;
-use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapRestrictedPixel,BitmapSolver,BitmapHeuristic,BitmapRestart,BitmapRestartKind};
+use crate::standards::v1::subsets::any::schema::snapshot::{BitmapSnapshot,BitmapInput,BitmapOutputSpec,BitmapOverlappingModel,BitmapColor,BitmapPinnedPixel,BitmapRestrictedPixel,BitmapSolver,BitmapHeuristic,BitmapRestart,BitmapRestartKind,ordered_pins,ordered_restrictions};
 use semio_os_kernel::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SqliteRow,SqliteSnapshotControl,SqliteSnapshotPhase,SqliteValue,SnapshotEncoding,validate_sqlite_database_schema,artifact::{Cell,RowWriter,Reconstruction,NativeEncodingBound}}};
 use std::collections::BTreeSet;
 use semio_framework_value::{ValueError,ValueRefusalKind};
@@ -56,7 +56,7 @@ fn from_sqlite_database(d:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Res
  ids.clear();let mut pinned=Vec::new();for row in d.table("wfc_bitmap_pin")?.ordered_rows(2)?{identity(row)?;if row.integer(1)?!=1||!ids.insert(row.rowid){return Err(invalid("bitmap pin ownership differs / Die Zugehörigkeit einer Bitmap-Anheftung weicht ab"))}for _ in 0..3{owned.scalar()?;}pinned.push(BitmapPinnedPixel{x:unsigned(row,3)?,y:unsigned(row,4)?,color:unsigned(row,5)?});}
  ids.clear();let mut restricted=Vec::new();for row in d.table("wfc_bitmap_restriction")?.ordered_rows(2)?{identity(row)?;if row.integer(1)?!=1||!ids.insert(row.rowid){return Err(invalid("bitmap restriction ownership differs / Die Zugehörigkeit einer Bitmap-Einschränkung weicht ab"))}for _ in 0..3{owned.scalar()?;}restricted.push(BitmapRestrictedPixel{x:unsigned(row,3)?,y:unsigned(row,4)?,color:unsigned(row,5)?});}
  for _ in 0..14{owned.scalar()?;}owned.checkpoint()?;
- Ok(Self{schema,seed,solver,input:BitmapInput{width:unsigned(input,1)?,height:unsigned(input,2)?,palette,pixels},output:BitmapOutputSpec{width:unsigned(output,1)?,height:unsigned(output,2)?,periodic:boolean(output,3)?},model:BitmapOverlappingModel{pattern_size:unsigned(model,1)?,symmetry:unsigned(model,2)?,periodic_input:boolean(model,3)?,ground},pinned,restricted})
+ Ok(Self{schema,seed,solver,input:BitmapInput{width:unsigned(input,1)?,height:unsigned(input,2)?,palette,pixels},output:BitmapOutputSpec{width:unsigned(output,1)?,height:unsigned(output,2)?,periodic:boolean(output,3)?},model:BitmapOverlappingModel{pattern_size:unsigned(model,1)?,symmetry:unsigned(model,2)?,periodic_input:boolean(model,3)?,ground},pinned:ordered_pins(pinned),restricted:ordered_restrictions(restricted)})
  }
 }
 

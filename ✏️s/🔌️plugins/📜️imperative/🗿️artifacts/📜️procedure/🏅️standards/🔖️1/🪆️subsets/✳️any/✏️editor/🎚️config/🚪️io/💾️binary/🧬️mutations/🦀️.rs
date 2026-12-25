@@ -17,4 +17,5 @@ impl protocol::OpBinary for ImperativeConfigMutation {
         dsl::variants_binary::decode_op(bytes)
     }
 }
+semio_os_kernel::original_decoded_operation_receiving!(ImperativeConfigMutation);
 }

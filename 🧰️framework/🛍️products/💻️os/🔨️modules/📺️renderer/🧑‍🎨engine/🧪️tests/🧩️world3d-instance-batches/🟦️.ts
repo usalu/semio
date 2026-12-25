@@ -82,6 +82,7 @@ describe("🧩️ world-3d instance batches", () => {
     for (const { en, de, ...status } of fixture.status) {
       expect(worldBatchStatusText(status, "en")).toBe(en);
       expect(worldBatchStatusText(status, "de-CH")).toBe(de);
+      expect(worldBatchStatusText(status, "")).toBe(en === null ? null : `${en} | ${de}`);
     }
   });
 });

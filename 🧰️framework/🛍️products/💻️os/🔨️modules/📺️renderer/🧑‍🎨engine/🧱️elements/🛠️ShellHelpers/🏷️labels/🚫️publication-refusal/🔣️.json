@@ -1,0 +1,6 @@
+{
+  "plugin.publication.refused": {
+    "en": "Your change could not be saved, so nothing was changed. Try again.",
+    "de": "Deine Änderung konnte nicht gespeichert werden, deshalb wurde nichts geändert. Versuche es erneut."
+  }
+}

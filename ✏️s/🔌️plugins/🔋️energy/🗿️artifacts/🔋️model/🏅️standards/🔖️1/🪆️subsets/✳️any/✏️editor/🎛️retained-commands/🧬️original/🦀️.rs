@@ -52,7 +52,7 @@ fn gesture_step(input:&ArtifactCommandInputs<'_,App>)->Result<ArtifactCommandWor
  let selection=input.interaction.selection.get(ENERGY_MODEL_INTERACTION_DOMAIN).map_or(&[][..],|selection|selection.ids.as_slice());
  let(emit,state)=gesture_reduce::gesture_emit(input.command,&ArtifactView::with_operation(input.snapshot,input.history,input.operation.clone()),selection,view,&transient)?;
  let Some(state)=state else{return Ok(ArtifactCommandWorkStep::Complete(emit))};
- let view=view.ok_or_else(||Fault::new(FaultOrigin::App,FaultCode::new("energy.model.3d.window-required"),"a window gesture requires a concrete 3d model window / eine Geste braucht ein konkretes 3D-Modellfenster"))?;
+ let view=view.ok_or_else(||crate::editor_commands::refusal("energy.model.3d.window-required","a window gesture requires a concrete 3d model window","eine Geste braucht ein konkretes 3D-Modellfenster"))?;
  Ok(ArtifactCommandWorkStep::CompleteWithEphemeral{emit,ephemeral:semio_plugin::EphemeralEmit{presence:Vec::new(),transient:Vec::new(),window_transient:vec![model_window::transient::addressed(view,state)?]}})
 }
 impl Drop for EnergyModelCommandWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Energy command work requires funded closure")}}

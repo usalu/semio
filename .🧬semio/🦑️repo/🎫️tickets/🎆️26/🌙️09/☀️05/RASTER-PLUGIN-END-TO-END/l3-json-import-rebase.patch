@@ -1,0 +1,279 @@
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-24 14:55:54
+@@ -85,6 +85,15 @@
+     semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RasterCommand::command_id, RAW_BYTES, JSON_WORK_ITEMS, false, |_| RasterPngFileWork::default())
+ }
+ 
++/// ⬇️ Imported layers go to the end of whatever document publishes them.
++fn append_at_end(rows: &mut [RasterMutation]) {
++    for row in rows {
++        if let RasterMutation::CreateLayer(created) = row {
++            created.index = u32::MAX as usize;
++        }
++    }
++}
++
+ /// 🎯️ The layer an import creates, which its emission selects.
+ fn imported_layer_id(mutations: Option<&[RasterMutation]>) -> Option<&str> {
+     mutations?.iter().find_map(|mutation| match mutation {
+@@ -115,11 +124,12 @@
+                     DocumentStoreStep::Done(document) => document,
+                 };
+                 self.opened = None;
+-                let rows = formats::raster_document_append_mutations(input.snapshot, document).map_err(|_| refused())?;
++                let mut rows = formats::raster_document_append_mutations(input.snapshot, document).map_err(|_| refused())?;
+                 if rows.len() > JSON_ITEMS {
+                     rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
+                     return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.json-too-many-layers").into());
+                 }
++                append_at_end(&mut rows);
+                 self.import.mutations = Some(rows);
+                 self.import.decoded = true;
+                 return Ok(ArtifactCommandWorkStep::Progress { stage: "raster-import-decode", preview: b"" });
+@@ -148,7 +158,7 @@
+                 return Ok(ArtifactCommandWorkStep::Pending { stage: "raster-import-wait", preview: decode_place::WAIT });
+             }
+         }
+-        let (rows, notice) = match job.step(self.import.instance, input.snapshot, &mut self.import.ingress.bytes, german, cx)? {
++        let (mut rows, notice) = match job.step(self.import.instance, input.snapshot, &mut self.import.ingress.bytes, german, cx)? {
+             LayeredStep::Bytes => {
+                 if self.import.ingress.failure.is_some() {
+                     return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "raster.import.layered").into());
+@@ -161,6 +171,7 @@
+             LayeredStep::Done(rows, notice) => (rows, notice),
+         };
+         self.import.turn.release();
++        append_at_end(&mut rows);
+         self.import.mutations = Some(rows);
+         self.import.decoded = true;
+         self.publish(notice.map(str::to_owned), cx)
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 14:55:54
+@@ -574,19 +574,22 @@
+     }
+ 
+     /// 🎯️ See `args_bridge` — without this override the trait default refuses every shell action.
+-    fn admit_rebased_publication(_snapshot: &RasterSnapshot, mutations: &[RasterMutation], _locale: &str) -> Result<bool, Fault> {
++    fn admit_rebased_publication(snapshot: &RasterSnapshot, mutations: &[RasterMutation], _locale: &str) -> Result<bool, Fault> {
+         let appends = !mutations.is_empty() && mutations.iter().all(|mutation| match mutation {
+-            RasterMutation::AddLayerAsset(_) => true,
++            RasterMutation::AddLayerAsset(_) | RasterMutation::ChangeCanvas(_) | RasterMutation::ChangeGuides(_) => true,
+             RasterMutation::CreateLayer(created) => created.index == u32::MAX as usize,
+             _ => false,
+         });
+         if !appends || !mutations.iter().any(|mutation| matches!(mutation, RasterMutation::CreateLayer(_))) {
+             return Ok(false);
+         }
+-        Ok(true)
++        Ok(semio_s_artifact_raster_raster_io_formats::raster_document_rows_rebase(snapshot, mutations))
+     }
+ 
+     fn place_publication(snapshot: &RasterSnapshot, mutations: &mut [RasterMutation]) -> Option<String> {
++        if mutations.iter().any(|mutation| matches!(mutation, RasterMutation::CreateLayer(created) if created.index == u32::MAX as usize)) {
++            semio_s_artifact_raster_raster_io_formats::raster_document_rebase_mutations(snapshot, mutations);
++        }
+         mutations.iter_mut().find_map(|mutation| match mutation {
+             RasterMutation::CreateLayer(created) if created.index == u32::MAX as usize && created.parent_id.as_deref().is_some_and(|parent| parent.contains('\u{1f}')) => {
+                 let place = created.parent_id.take()?;
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 14:55:54
+@@ -191,16 +191,8 @@
+     assert_eq!(rebase_layers(&app), 1, "the photo is the only layer");
+ }
+ 
+-/// 📄️ A raster JSON import was prepared against the document it read: an edit meanwhile discards it instead of rebasing its ids and expected values.
+-#[semio_framework_async_macros::async_test]
+-async fn a_json_import_stays_strict_when_the_document_moves() {
+-    use semio_plugin::PluginApp;
+-    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
+-    let mut identity = rebase_identity();
+-    let mut app = context::app().await;
+-    for _ in 0..8 {
+-        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
+-    }
++/// 📚️ Admits the live document, exported as JSON, as an import into itself.
++async fn rebase_admit_json(app: &mut context::RasterAppFixture, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
+     let source = app.snapshot().expect("the source document");
+     let json = semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&source).expect("raster json export");
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(source);
+@@ -209,11 +201,47 @@
+     let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
+     for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
+         let args = semio_framework::kernel::import_chunk_arguments("example.json", &chunk, None);
+-        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, identity, app.1.cx(), raster_mounted_owner_policy().close).await.expect("staged JSON command dispatch");
+     }
+     assert!(app.has_pending_typed_operations(), "the import is admitted");
++}
++
++fn rebase_distinct_layers(app: &context::RasterAppFixture) -> usize {
++    let snapshot = app.snapshot().expect("the live document");
++    let ids: std::collections::BTreeSet<String> = snapshot.layers.iter().map(|layer| semio_s_artifact_raster_raster_model::layer_node_id(layer).to_owned()).collect();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++    ids.len()
++}
++
++/// 📄️ An edit while a JSON import prepares keeps both: its rows are fitted to the document that publishes them.
++#[semio_framework_async_macros::async_test]
++async fn an_edit_during_a_json_import_keeps_both() {
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    for _ in 0..2 {
++        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    }
++    rebase_admit_json(&mut app, &mut identity).await;
++    rebase_drive(&mut app, "local", &mut identity, 2).await;
+     rebase_edit(&mut app, &mut identity, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
+     rebase_drive(&mut app, "local", &mut identity, 100_000).await;
+-    assert!(!app.has_pending_typed_operations(), "the outdated import retires");
+-    assert_eq!(rebase_layers(&app), 9, "the edit holds and no layer of the outdated document arrives");
++    assert!(!app.has_pending_typed_operations(), "the import retires");
++    assert_eq!((rebase_layers(&app), rebase_distinct_layers(&app)), (5, 5));
++}
++
++/// 👯️ Two JSON imports of the same file claim the same ids; the second is given free ones when it publishes.
++#[semio_framework_async_macros::async_test]
++async fn two_json_imports_at_once_both_arrive() {
++    use semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer;
++    let mut identity = rebase_identity();
++    let mut app = context::app().await;
++    for _ in 0..2 {
++        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++    }
++    rebase_admit_json(&mut app, &mut identity).await;
++    rebase_admit_json(&mut app, &mut identity).await;
++    rebase_drive(&mut app, "local", &mut identity, 200_000).await;
++    assert!(!app.has_pending_typed_operations(), "both imports retire");
++    assert_eq!((rebase_layers(&app), rebase_distinct_layers(&app)), (6, 6));
+ }
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs	2026-12-24 14:55:54
+@@ -37,7 +37,7 @@
+ 
+ #[path = "🧩️append/🦀️.rs"]
+ mod append;
+-pub use append::raster_document_append_mutations;
++pub use append::{raster_document_append_mutations, raster_document_rebase_mutations, raster_document_rows_rebase};
+ 
+ //#region 🧪️Tests
+ #[cfg(test)]
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧩️append/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧩️append/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧩️append/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧩️append/🦀️.rs	2026-12-24 14:55:54
+@@ -97,3 +97,73 @@
+     retire_raster_snapshot(imported);
+     Ok(rows)
+ }
++
++fn shown(layer: &RasterLayerNode, keys: &mut BTreeSet<String>) {
++    match layer {
++        RasterLayerNode::Pixel { image_key, mask, .. } => keys.extend(image_key.iter().chain(mask.iter().filter_map(|mask| mask.image_key.as_ref())).cloned()),
++        RasterLayerNode::Group { mask, children, .. } => {
++            keys.extend(mask.iter().filter_map(|mask| mask.image_key.clone()));
++            for child in children {
++                shown(child, keys);
++            }
++        }
++        RasterLayerNode::Adjustment { .. } => {}
++    }
++}
++
++/// 🔁️ Whether rows prepared against an earlier document can still be appended to `current`: every image a new layer shows comes with them or is still there.
++pub fn raster_document_rows_rebase(current: &RasterSnapshot, rows: &[RasterMutation]) -> bool {
++    let mut held: BTreeSet<String> = current.assets.keys().cloned().collect();
++    let mut wanted = BTreeSet::new();
++    for row in rows {
++        match row {
++            RasterMutation::AddLayerAsset(added) => {
++                held.insert(added.asset_id.clone());
++            }
++            RasterMutation::CreateLayer(created) => shown(&created.layer, &mut wanted),
++            _ => {}
++        }
++    }
++    wanted.is_subset(&held)
++}
++
++/// 📌️ Fits appended rows to the document that publishes them: a taken id gets a free one, a document that holds layers keeps its canvas and new guides join its own. A second call changes nothing.
++pub fn raster_document_rebase_mutations(current: &RasterSnapshot, rows: &mut [RasterMutation]) {
++    let mut taken_assets: BTreeSet<String> = current.assets.keys().cloned().collect();
++    let mut renamed = BTreeMap::new();
++    for row in rows.iter_mut() {
++        if let RasterMutation::AddLayerAsset(added) = row {
++            let free = claim(&mut taken_assets, &added.asset_id);
++            if free != added.asset_id {
++                renamed.insert(std::mem::replace(&mut added.asset_id, free.clone()), free);
++            }
++        }
++    }
++    let mut taken = BTreeSet::new();
++    layer_ids(&current.layers, &mut taken);
++    for row in rows {
++        match row {
++            RasterMutation::CreateLayer(created) => rename(&mut created.layer, &mut taken, &renamed),
++            RasterMutation::ChangeCanvas(change) => {
++                if !current.layers.is_empty() {
++                    change.canvas = current.canvas.clone();
++                }
++                change.expected = current.canvas.clone();
++            }
++            RasterMutation::ChangeGuides(change) => {
++                let mut guides = current.guides.clone();
++                for guide in &change.guides {
++                    if !change.expected.contains(guide) && !guides.contains(guide) {
++                        guides.push(guide.clone());
++                    }
++                }
++                if validate_raster_guides(&guides).is_err() {
++                    guides = current.guides.clone();
++                }
++                change.guides = guides;
++                change.expected = current.guides.clone();
++            }
++            _ => {}
++        }
++    }
++}
+diff -ru a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs	2026-12-24 14:55:54
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🔀️mesh/🦀️.rs	2026-12-24 14:55:54
+@@ -204,3 +204,34 @@
+     retire_raster_snapshot(current);
+     assert_eq!(pixels(opened), (case.width, case.height, case.translucent.clone()));
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn rows_prepared_for_an_earlier_document_fit_the_live_one() {
++    use semio_s_artifact_raster_raster_mutations::{retire_raster_mutation, RasterMutation};
++    let case = case();
++    let current = document(case.width, case.height, case.opaque.clone());
++    let source = document(case.width, case.height, case.translucent.clone());
++    let bytes = out::json::v_rfc8259::any::serialize_bytes(&source);
++    retire_raster_snapshot(source);
++    let mut imported = inn::json::v_rfc8259::any::deserialize_bytes(&bytes.unwrap()).unwrap();
++    let _kept = store(&mut imported);
++    let empty = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
++    let mut rows = raster_document_append_mutations(&empty, imported).unwrap();
++    retire_raster_snapshot(empty);
++    assert!(raster_document_rows_rebase(&current, &rows));
++    raster_document_rebase_mutations(&current, &mut rows);
++    let assets: Vec<&String> = rows.iter().filter_map(|row| match row { RasterMutation::AddLayerAsset(added) => Some(&added.asset_id), _ => None }).collect();
++    assert!(assets.iter().all(|id| current.assets.get(id.as_str()).is_none()), "asset ids are free in the live document");
++    for row in &rows {
++        match row {
++            RasterMutation::CreateLayer(created) => {
++                assert!(current.layers.iter().all(|layer| semio_s_artifact_raster_raster_model::layer_node_id(layer) != semio_s_artifact_raster_raster_model::layer_node_id(&created.layer)), "layer ids are free in the live document");
++                assert!(matches!(&*created.layer, semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { image_key: Some(key), .. } if assets.contains(&key)), "the layer shows the renamed asset");
++            }
++            RasterMutation::ChangeCanvas(change) => assert!(change.expected == current.canvas && change.canvas == current.canvas, "a document with layers keeps its canvas"),
++            _ => {}
++        }
++    }
++    rows.into_iter().for_each(retire_raster_mutation);
++    retire_raster_snapshot(current);
++}

@@ -1,0 +1,101 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
+@@ -53,6 +53,14 @@
+ 
+     #[track_caller]
+     pub fn checked_add(self, other: Self) -> Result<Self, ValueError> {
++        #[cfg(not(target_arch = "wasm32"))]
++        for ((axis, held), (_, added)) in self.wire_fields().into_iter().zip(other.wire_fields()) {
++            if (held as u64).saturating_add(added as u64) > u64::from(u32::MAX) && std::env::var_os("SEMIO_WASM32_SUM_PROBE").is_some() {
++                let report = format!("[wasm32-sum] {axis}: {held} + {added} at {}\nleft {self:?}\nright {other:?}\n{}", std::panic::Location::caller(), std::backtrace::Backtrace::force_capture());
++                eprintln!("{report}");
++                panic!("{report}");
++            }
++        }
+         let at = std::panic::Location::caller();
+         Ok(Self {
+             copied_items: self.copied_items.checked_add(other.copied_items).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone item progress overflow"))?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json
+@@ -10,10 +10,10 @@
+   "maximumCloseTurns": 4194304,
+   "maximumIdleTurns": 4096,
+   "grant": {
+-    "maximumItems": 16777216,
+-    "maximumCopyBytes": 528482304,
+-    "maximumCapacityBytes": 268435456,
+-    "maximumReleaseBytes": 536870912,
++    "maximumItems": 2147483648,
++    "maximumCopyBytes": 2147483648,
++    "maximumCapacityBytes": 2147483648,
++    "maximumReleaseBytes": 2147483648,
+     "maximumDepth": 4096
+   },
+   "retirementLoan": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs
+@@ -4,3 +4,4 @@
+ include!("../🔬️unit/🏔️mounted-boot-laws/🦀️.rs");
+ include!("../🔬️unit/📥️archive-selection/🦀️.rs");
+ include!("../🔬️unit/🤝️two-client-collaboration/🦀️.rs");
++include!("../🔬️unit/🪫️photo-import-probe/🦀️.rs");
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+@@ -0,0 +1,57 @@
++/// 🔎️ Probe: a photo is imported through the staged file command and then painted on, with the browser's stock of
++/// 2^31 per axis, and the first retained sum a 32-bit guest could not hold stops the run with its operands and caller.
++async fn probe_photo_import(side: u32, noise: bool) {
++    #[allow(unused_unsafe)]
++    unsafe {
++        std::env::set_var("SEMIO_WASM32_SUM_PROBE", "1");
++    }
++    let mut seed = 12345_u32;
++    let pixels: Vec<u8> = (0..side * side)
++        .flat_map(|index| {
++            if !noise {
++                return [51, 119, 204, 255];
++            }
++            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345) & 0x7fff_ffff;
++            let grain = ((seed >> 16) & 15) as u8;
++            let (x, y) = (index % side, index / side);
++            [((x * 240 / side) as u8).wrapping_add(grain), ((y * 240 / side) as u8).wrapping_add(grain), 128 + grain * 4, 255]
++        })
++        .collect();
++    let png = semio_framework_pixels::encode_png_rgba8(side, side, &pixels).expect("png");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&png));
++    let mut app = context::app().await;
++    let meta = semio_plugin::artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    let chunks = semio_framework::kernel::import_payload_chunks(&payload);
++    let copied = |app: &mut context::RasterAppFixture| app.1.cx().retained_progress().copied_bytes;
++    eprintln!("[probe {side} noise={noise}] png={} payload={} chunks={} copied_at_start={}", png.len(), payload.len(), chunks.len(), copied(&mut app));
++    for chunk in chunks {
++        let args = semio_framework::kernel::import_chunk_arguments("probe.png", &chunk, None);
++        semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++        eprintln!("[probe {side}] chunk {} copied={}", chunk.chunk, copied(&mut app));
++    }
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("retained PNG publication");
++    eprintln!("[probe {side}] imported copied={}", copied(&mut app));
++    let current = app.snapshot().expect("the imported document");
++    assert_eq!(current.layers.len(), 1, "the photo is a layer");
++    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&current.layers[0]).to_owned();
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
++    context::dispatch(&mut app, RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None })).await;
++    eprintln!("[probe {side}] stroked copied={}", copied(&mut app));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_flat_512() {
++    probe_photo_import(512, false).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_500() {
++    probe_photo_import(500, true).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn photo_import_probe_noise_1000() {
++    probe_photo_import(1000, true).await;
++}

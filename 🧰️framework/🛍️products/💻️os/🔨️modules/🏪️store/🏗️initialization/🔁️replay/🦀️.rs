@@ -89,6 +89,12 @@ const ITEM: RetainedCloneProgress = RetainedCloneProgress { copied_items: 1, cop
 
 
 
+/// 🎡️ The most replay turns one job step takes before it lends its outcome, so a stale step clock cannot hold a turn open.
+pub const ARTIFACT_STORE_REPLAY_TURNS_PER_STEP: usize = 256;
+/// ⏱️ The longest a job step goes on taking turns: half the interactive step ceiling, whose sustained breach quarantines
+/// the worker session, so a batch ends by itself long before and cancellation and progress are answered between steps.
+pub const ARTIFACT_STORE_REPLAY_STEP_SLICE_US: u64 = semio_framework_job::INTERACTIVE_STEP_CEILING_US / 2;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
     AwaitEnvelope,
@@ -174,6 +180,7 @@ where
     pub edit_index: ArtifactStoreInitializationEditIndex,
     pub index_open: bool,
     pub publication: RetainedJobPublication,
+    pub turns_per_step: usize,
     pub phase: Phase,
     pub cancel_requested: bool,
     pub fault: Option<String>,
@@ -230,6 +237,7 @@ where
             edit_index: ArtifactStoreInitializationEditIndex::default(),
             index_open: false,
             publication: RetainedJobPublication::new(),
+            turns_per_step: ARTIFACT_STORE_REPLAY_TURNS_PER_STEP,
             phase: Phase::AwaitEnvelope,
             cancel_requested: false,
             fault: None,
@@ -332,6 +340,25 @@ where
             }
             Ok(None) => true,
         }
+    }
+
+    /// 🎡️ Takes replay turns while each moves something and the step's own cancellation, deadline, fuel and grant still admit
+    /// one more, and no longer than [`ARTIFACT_STORE_REPLAY_STEP_SLICE_US`] of the step clock, read fresh after every turn
+    /// because the strided reading can lag by thousands of calls; every turn charges the same context, so the step's receipt
+    /// is the sum of its turns. Laws: `a_job_step_takes_many_turns_and_replays_the_same_store`,
+    /// `a_job_step_ends_at_its_time_slice_and_every_step_shows_progress`.
+    fn turns(&mut self, cx: &mut StepContext<'_>) -> Turn {
+        let clock = cx.clock_source();
+        let started = clock();
+        for _ in 1..self.turns_per_step {
+            let before = (cx.retained_progress(), cx.original_work_units_spent());
+            let turn = self.turn(cx);
+            let grant = cx.retained_grant();
+            if !matches!(turn, Turn::Yield) || self.original_failure.is_some() || cx.is_cancelled() || cx.should_yield() || grant.maximum_items < 2 || grant.maximum_depth == 0 || (cx.retained_progress(), cx.original_work_units_spent()) == before || !started.zip(clock()).is_some_and(|(from, now)| now.saturating_sub(from) < ARTIFACT_STORE_REPLAY_STEP_SLICE_US) {
+                return turn;
+            }
+        }
+        self.turn(cx)
     }
 
     pub fn turn(&mut self, cx: &mut StepContext<'_>) -> Turn {
@@ -861,7 +888,7 @@ where
         format!("phase={:?} folded={folded}/{total}", self.phase)
     }
     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure> {
-        let turn=self.turn(cx);if let Some(failure)=self.original_failure.take(){return Err(failure)}
+        let turn=self.turns(cx);if let Some(failure)=self.original_failure.take(){return Err(failure)}
         (match turn {
             Turn::Yield => JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from),
             Turn::Complete => JobOutcomeBorrow::admit_complete(cx, None, None).map_err(semio_framework_job::OriginalTurnFailure::from),

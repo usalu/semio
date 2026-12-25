@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 FIXTURE = json.loads((Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
-ACCESS = {"ok", "missing", "denied", "waiting-for-consent", "stalled"}
+ACCESS = {"ok", "missing", "denied", "slow", "stalled"}
 
 
 def file_name(store):

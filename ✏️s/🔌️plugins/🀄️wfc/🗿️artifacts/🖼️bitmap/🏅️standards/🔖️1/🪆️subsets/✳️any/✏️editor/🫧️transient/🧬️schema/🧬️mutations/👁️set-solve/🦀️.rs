@@ -44,7 +44,7 @@ where
             source_revision: (base.source_revision != self.source_revision).then(|| self.source_revision.clone()),
         };
         if protocol::DiffAlgebra::<BitmapTransient>::is_empty(&diff) {
-            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solve already holds that result.");
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The solve already holds that result. / Die Lösung enthält dieses Ergebnis bereits.");
         }
         protocol::MutationOutcome::new(diff)
     }

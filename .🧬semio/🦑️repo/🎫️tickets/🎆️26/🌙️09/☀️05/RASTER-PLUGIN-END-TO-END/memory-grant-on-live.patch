@@ -1,0 +1,42 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs
+@@ -52,6 +52,7 @@
+                     Err(reason) => return Err(reactor_close_fault(reason).into()),
+                 };
+                 if fresh {
++                    semio_framework_trace::grant_guest_linear_memory(quotas.memory_bytes);
+                     semio_plugin_reactor_core::admit_package_assets(assets);
+                     if let Err(error) = INSTANCE_METADATA.with(|metadata| metadata.borrow_mut().insert(instance, app_id.0.clone(), quotas)) {
+                         runtime.guest_lifetimes.borrow_mut().remove_uncreated(instance).map_err(reactor_close_fault)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs
+@@ -64,6 +64,29 @@
+     host.retire_host().expect("paid native host retirement");
+ }
+ 
++/// 🎚️ The `memoryBytes` quota of `instance-open` becomes the guest's recorded memory grant. @see 🎚️grant/🧬️schema/🔣️.json
++#[semio_framework_async_macros::async_test]
++async fn reactor_native_lifecycle_open_records_the_guest_memory_grant() {
++    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
++    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
++    let wire: Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json")).unwrap();
++    let granted = wire["grantedBytes"].as_u64().unwrap();
++    let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
++    let turn_state = std::pin::pin!(semio_plugin_reactor_turn::ReactorTurnState::new());
++    semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
++    let mut open = reactor_native_lifecycle_open(1, 8, "native-fixture".into());
++    let semio_framework::kernel::Event::InstanceOpen { quotas, .. } = &mut open else { panic!("an open event") };
++    quotas.memory_bytes = Some(granted);
++    semio_framework_trace::grant_guest_linear_memory(Some(semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64));
++    let captured = reactor_native_lifecycle_open_poll(&runtime, turn_state.as_ref(), vec![open], &mut host).await.lifecycle_receipt.expect("Captured receipt");
++    assert_eq!(semio_framework_trace::guest_linear_memory_grant_bytes() as u64, granted);
++    let semio_framework::kernel::ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("open must emit Captured") };
++    reactor_native_lifecycle_ack(&runtime, turn_state.as_ref(), captured, &mut host).await;
++    reactor_native_lifecycle_finish(&runtime, turn_state.as_ref(), lifetime, 9, &mut host).await;
++    host.retire_host().expect("paid native host retirement");
++    semio_framework_trace::grant_guest_linear_memory(Some(semio_framework_trace::GUEST_LINEAR_MEMORY_MAXIMUM_BYTES as u64));
++}
++
+ /// 🧯️ The close-cleanup worker admission completes within a bounded number of host turns under the documented interactive grant: one admission step per turn, never an idle grant.
+ #[semio_framework_async_macros::async_test]
+ async fn reactor_native_close_cleanup_admits_its_worker_under_the_documented_close_grant() {

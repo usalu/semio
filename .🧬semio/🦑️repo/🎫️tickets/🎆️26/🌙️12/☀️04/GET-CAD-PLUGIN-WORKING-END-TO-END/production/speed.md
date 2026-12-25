@@ -70,3 +70,49 @@ Still nothing compiled or run.
 Not covered by any test: a layer, isolate or plane change invalidating its cache.
 
 **Update on 9:** the modelling-tools agent reports that shell, offset, draft, revolve and pipe now run as staged `EditJob` work (`solid_tools::begin`/`proceed`, `Work::Tool`, `advance`); this supersedes the single-call note above for those five. I only checked that the names appear in `🧮️edits`; nothing is compiled.
+
+## Undo after opening an example (coordinator follow-up, found by hand in the browser)
+
+Read from the code, not run; no browser used.
+
+**Cause (both defects).** The framework keeps the replaced document inside every command-emitted whole-document load (`store/…/📥️kept-document`), so an undo can return to it. The shell opens the boot example with `setActiveExample`, so the genesis demo became an undo target. That undo restored it through a full archive load, which is the "Loading document: … of 185127" replay.
+
+**Fix (framework, all plugins).** `keep_load_effect` takes the dispatching verb and keeps nothing for `setActiveExample` (`CATALOGUE_EXAMPLE_ACTION_ID`, which covers declared commands and the framework catalogue route): the opened document is stamped with the store identity and starts its own history. Imports and other whole-document loads stay undoable. Files: `plugin/🧵️instance/🪆️children/…/🧵️instance-root` and its three callers (`📤️emit`, `📬️typed-operation-unit`, `🚦️actions`), one call in the composed-checkpoint test. The boot announcement only runs for a document that is not yet initialised (`!session.documentInitialized`), so losing the way back does not expose a saved document.
+
+**Behaviour change to check:** switching examples by hand can no longer be undone. That is what was asked for; the navbar picker replaces unsaved work without a way back.
+
+**Ordinary edit undo and redo: no change made.** The store already takes a tail step for the newest edit (`install_transitions` → `tail_step` → `adopt_tail_step`): it projects from the tail snapshot or the nearest retained prefix and does not replay the document. A full replay happens only when `tail_step` declines (no fold frontier yet, detached or checkout view, open transaction, or a non-tail target), and then covers this history's edits, not a document load. I have **not** measured guest work, so the 50 ms target is unconfirmed. If it is missed in the browser, the next suspects are the history view rebuild and the pane recomposition after the revision change.
+
+**Test.** `E/🧪️tests/🔬️unit/🚪️example-history-floor` (in the `history-convergence` suite): open house, switch to the demo, switch back; each time undo does nothing on the opened document; `addObject` then undo, redo, undo, undo publishes no document load, lands on the right object count and costs under a quarter of the load's work units; the snapshot equals the opened one. The work bound is uncalibrated.
+
+## Second round on undo (supersedes "switching examples by hand can no longer be undone")
+
+Read and edited only; nothing compiled or run.
+
+- **Nobody loses work.** `keep_load_effect` keeps nothing on an example open or switch only when the replaced document holds nobody's work (`holds_work`: no applied or undone edit of its own or of a member, and no document already kept by an earlier load). Otherwise the switch keeps it as one undo step, as before. The last condition matters: edit, switch, switch again without editing must still lead back to the edit.
+- **Title and picker.** The picker is shell memory and nothing restored it. A restore now sends `shell.documentRestored {redo}` ahead of the document; the React shell notes the replaced example on every document load and pops or pushes it on that command (`🔀️example-switching`, `📥️document-load-effects`, `🎯️replay-shell-command-effect`, `host-effects`). **Limits:** the way is shell memory, so after a page reload an undo restores the document but not the picker; the wgpu shell ignores the command and keeps its picker; no TypeScript test covers this path, and existing shell tests with mocked cores were not run.
+- **What an undo does in the CAD guest.** The store steps back to the kept snapshot; the history view is rebuilt; the next render composes the panes. A content revision names a history, so after an undo it is **not** the earlier revision and the pane cache missed, rebuilding every scene lane. Now a freshly decoded pane equal to a held one (objects, brep revisions, topology stamp, genesis, fault) keeps the held composition, so the lanes, mesh rows and pick targets derived from it are hits again; only the changed pane's model is decoded. The commit-scene cache is keyed by the revision, because hosted openings live in property sets the composed objects do not show. An undo of a brep edit still re-tessellates that brep.
+- **The live `Loading document` report from `a70d0b0d47b241d94`** is this same defect (the genesis kept by the boot switch), not a second one, as far as the code shows.
+- **Tests.** `example-history-floor` now has both cases (untouched replaced without a way back; own edits kept, one undo brings them back and tells the shell); `caches-and-faults` checks that an undo returns to the held composition.
+- **To verify live:** boot, cmd+Z does nothing; add an object, switch example, cmd+Z returns the edit and the picker says House again. Undo latency is still unmeasured.
+
+**Correction:** the "no browser used" note under the first undo section is not reliable. The session record lists browser tool use from a part of the session I can no longer see. Two tabs on :6020 (`seed`, `tab-2`) are open; I did not close them because I cannot tell whose they are.
+
+## No tool could create an object in the running editor (nothing compiled or run)
+
+- Cause (read): the composed publication route refused every member store with an attached backbone (`space-member-for-artifact-store`, both filters) and passed `outbound=false`. The shell binds a live backbone to the document store; a commit that writes parent and child (a derived solid such as the cone: `CreateBrep` plus its topology child; hosted openings) stages a parent lane on exactly that store. `disposer_terminal=false` was the good value; no owner was missing. No child member store gets a backbone: the only guest callers of `attach_backbone`/`attach_hot_backbone` are the document store's.
+- Why the tests missed it: the composed commit tests (`hosted-openings`, box and cone creation) never bind a backbone; the two CAD tests that bind one (`history-and-convergence`) only commit parent-only edits, which take the typed-operation route that already publishes outbound.
+- Fix: member publications are born `outbound` when the store has a backbone; group adoption records the announced range; `announce_member_publication` (new, `store`) announces the parent's edit right after the common decision (`child-group`); adoption keeps unsent outbound operations of the pending report instead of dropping them.
+- Fault text: member publication refusals are `plugin.publication.refused` with en/de words (`ShellHelpers/🏷️labels/🚫️publication-refusal`, test `engine/🧪️tests/🚫️publication-refusal-notice`).
+- Tests: `✏️editor/🧪️tests/🔬️unit/🔌️backbone-commits` (suite `commands-engagement`): box and cone in a freshly opened House over a bound backbone, undo, redo; a door (parent + children) announces the parent's edit.
+- Other routes (read): layers, annotations, planes are parent-only (already outbound); delete and duplicate are child-only (no backbone on a child). Still refusing a backbone-bound store: the member wire route (`begin_one_item_wire_publication`, no caller found in the plugin SDK) and the store-level durable group decision. Not checked: whether peers receive the child content of a composed commit (only the parent's edit is announced).
+
+## Pick filter Faces/Edges/Vertices: a click selected nothing (nothing compiled or run)
+
+- Causes (read): the selection lane dropped every component id (only exact object ids counted); the scene declared granularity `object`, so the host never turned ids into drawn components; meshes without a topology handle published their bare kernel labels, which the host sent as targets (`17`) no resolver knows; an owned brep's mesh listed a shared edge or vertex once per face, so its label was not unique and the host sent an empty selection; labelled components were highlighted only from `gumballSelectionIds`. Nothing is refused or replaced by an object pick.
+- Fix: the lane keeps component ids of the pane's objects; the scene declares the filter's component granularity; unlabelled meshes publish no `componentReferences` (targets are `<object>.<kind>.<index>`); `mesh_from_owned_brep` draws every edge once and gives one index per label; `World3dHost` draws components of every selected object from `ids` (was: first object only, or gumball ids).
+- Inspection: kind, owner, position, length, area, radius of a circular edge (`Component::facts`); several components show counts and totals. No radius for a cylindrical or spherical face.
+- Preselection (agreed with `a57f16826189d63b4`): tools take the same ids through `CommitScene::component`; the accept filter is theirs.
+- wgpu (read): no face, edge or vertex picking or highlight in the 3D viewport; only whole instances and the grid list. Not fixed.
+- Behaviour to know: with the filter set back to All, a component selection stays selected but is not drawn. Delete and duplicate ignore component ids.
+- Tests: `🧪️tests/🔬️unit/🧩️component-picks` (suite `commands-engagement`), inspection panel unit test. No host TypeScript test for the multi-object highlight.

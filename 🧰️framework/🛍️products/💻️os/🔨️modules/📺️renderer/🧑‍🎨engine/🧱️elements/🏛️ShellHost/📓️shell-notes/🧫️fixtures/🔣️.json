@@ -1,0 +1,70 @@
+{
+  "notes": [
+    {
+      "commandId": "shell.panelToggle",
+      "label": {
+        "en": "Toggle Panel",
+        "de": "Panel umschalten"
+      },
+      "detail": {
+        "side": "left"
+      }
+    },
+    {
+      "commandId": "shell.dockMove",
+      "label": {
+        "en": "Move Tab",
+        "de": "Reiter verschieben"
+      },
+      "detail": {
+        "tab": "history"
+      },
+      "inverseCommandId": "shell.dockMove",
+      "inverseArgs": {
+        "tab": "history",
+        "side": "right"
+      }
+    },
+    {
+      "commandId": "shell.windowResize",
+      "label": {
+        "en": "Resize Windows",
+        "de": "Fenster skalieren"
+      }
+    }
+  ],
+  "batched": {
+    "commandId": "shell.panelToggle",
+    "label": {
+      "en": "Toggle Panel",
+      "de": "Panel umschalten"
+    },
+    "detail": {
+      "side": "left"
+    },
+    "followedBy": [
+      {
+        "commandId": "shell.dockMove",
+        "label": {
+          "en": "Move Tab",
+          "de": "Reiter verschieben"
+        },
+        "detail": {
+          "tab": "history"
+        },
+        "inverseCommandId": "shell.dockMove",
+        "inverseArgs": {
+          "tab": "history",
+          "side": "right"
+        }
+      },
+      {
+        "commandId": "shell.windowResize",
+        "label": {
+          "en": "Resize Windows",
+          "de": "Fenster skalieren"
+        }
+      }
+    ]
+  }
+}

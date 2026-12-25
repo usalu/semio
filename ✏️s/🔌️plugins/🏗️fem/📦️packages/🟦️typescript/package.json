@@ -7,6 +7,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./engine/app-surface/schema/contour-scalar": "./⚙️engine/🖥️app-surface/🧬️schema/🎨️contour-scalar/🟦️.ts",
     "./engine/app-surface/schema/result-mode": "./⚙️engine/🖥️app-surface/🧬️schema/👁️result-mode/🟦️.ts",
     "./engine/app-surface/schema/results-animation": "./⚙️engine/🖥️app-surface/🧬️schema/🔣️results-animation/🟦️.ts",
     "./engine/material/table/testing": "./⚙️engine/🧱️material/📋️table/🧪️testing/🟦️.ts",

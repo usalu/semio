@@ -53,7 +53,7 @@ import { createWorldBatchStatusStore } from "./🧱️instance-layers/🧩️ins
 import { WorldBatchStatusLine } from "./🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx";
 import { WorldPointCloudLayer } from "./🧱️instance-layers/☁️point-cloud-layer/🟦️.tsx";
 import { WorldVortexMarkers } from "./🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
-import { CameraRefBridge, EngagementPreviewLayer, IntroductionWorldResolverBridge, RaycasterPickTuning, WorldAttractionLines, WorldComputeStatusPane, WorldConnectRubberBand, WorldGumballHitStamp, WorldSurfaceStatusPane, WorldVortexHitStamp, WorldVoxelPreviewBox } from "./🎯️marquee-and-bridges/🟦️.tsx";
+import { CameraRefBridge, EngagementPreviewLayer, World3dNavigationHint, IntroductionWorldResolverBridge, RaycasterPickTuning, WorldAttractionLines, WorldComputeStatusPane, WorldConnectRubberBand, WorldGumballHitStamp, WorldSurfaceStatusPane, WorldVortexHitStamp, WorldVoxelPreviewBox } from "./🎯️marquee-and-bridges/🟦️.tsx";
 import { CatalogueDropGhost } from "./🗂️catalogue-drop/🟦️.tsx";
 import { WorldOrbitProjectionSwitchPane } from "./🪟️window-view-store/🟦️.tsx";
 import { openSurfaceContextMenu } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -329,10 +329,14 @@ export function World3dHost(props: ComponentSceneHostProps) {
               className="pointer-events-none absolute z-40 flex flex-col items-end gap-single"
               style={chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset })}
             >
-              {world3dEngagedEverywhere(selection) ? <p role="note" data-slot="world-navigation-hint" className={`${glassClass} max-w-xs px-single py-1 text-right text-xs`}>{world3dArmedNavigationHint(shellScope?.i18n.language)}</p> : null}
               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
             </div>
+            {world3dEngagedEverywhere(selection) ? (
+              <div className="pointer-events-none absolute left-single z-40" style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + 4 * var(--chip-row-height))" }}>
+                <World3dNavigationHint text={world3dArmedNavigationHint(shellScope?.i18n.language)} camera={cameraState} className={`${glassClass} max-w-xs px-single py-1 text-left text-xs`} />
+              </div>
+            ) : null}
             <CanvasPresenceOverlayV1
               runtimeKey={presenceRuntimeKey}
               windowId={presenceWindowId}

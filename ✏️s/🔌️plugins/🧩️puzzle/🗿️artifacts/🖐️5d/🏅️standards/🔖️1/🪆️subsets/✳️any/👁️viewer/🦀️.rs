@@ -196,3 +196,12 @@ pub const PUZZLE5D_DIALECT: semio_plugin::app::Dialect =
     semio_plugin::app::Dialect { artifact_kind: "s.puzzle.puzzle5d", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 }
 //#endregion 🧩️ArtifactItems3
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::Puzzle5dViewer>>(super::create_puzzle5d_viewer).await;
+    }
+}

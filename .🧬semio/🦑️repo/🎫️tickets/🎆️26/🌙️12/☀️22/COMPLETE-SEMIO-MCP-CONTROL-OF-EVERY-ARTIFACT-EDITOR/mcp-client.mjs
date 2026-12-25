@@ -1,5 +1,4 @@
-import {Client} from '@modelcontextprotocol/sdk/client/index.js'
-import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
+import {Client, StdioClientTransport} from './mcp-stdio.mjs'
 import {readFileSync, createWriteStream} from 'node:fs'
 import {join, resolve} from 'node:path'
 
@@ -13,17 +12,17 @@ function launch(folder, gateway, catalog) {
   const policy = resolve(repoRoot, value('--operation-policy'))
   return {
     command: resolve(repoRoot, gateway),
-    args: ['stdio', '--folder', folder, '--scopes', value('--scopes'), '--operation-policy', policy, '--host-driver-policy', join(policy, '..', '🏛️host-driver-policy.json')],
+    args: ['stdio', '--folder', folder, '--scopes', value('--scopes'), '--operation-policy', policy, '--host-driver-policy', process.env.SEMIO_HOST_DRIVER_POLICY ?? join(policy, '..', '🏛️host-driver-policy.json')],
     env: {SEMIO_PLUGIN_CATALOG: resolve(repoRoot, catalog ?? value('--catalog'))},
   }
 }
 
-export async function openSemio(folder, logPath, {startupMs = 900000, gateway, catalog} = {}) {
+export async function openSemio(folder, logPath, {startupMs = 900000, gateway, catalog, client: features} = {}) {
   const {command, args, env} = launch(folder, gateway, catalog)
   const transport = new StdioClientTransport({command, args, cwd: repoRoot, stderr: 'pipe', env: {...process.env, ...env, S_AGENT_BRIDGE_DIR: join(folder, 'bridge')}})
   const log = createWriteStream(logPath, {flags: 'a'})
   transport.stderr.pipe(log)
-  const client = new Client({name: 'semio-all-editors', version: '1.0.0'})
+  const client = new Client({name: 'semio-all-editors', version: '1.0.0'}, features)
   await client.connect(transport, {timeout: startupMs})
   const deadline = Date.now() + startupMs
   let tools = []

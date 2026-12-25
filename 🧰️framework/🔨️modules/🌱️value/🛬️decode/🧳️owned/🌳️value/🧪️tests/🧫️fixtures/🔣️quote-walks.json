@@ -1,0 +1,9 @@
+{
+  "quotesPerTurnPerLevel": 8,
+  "quotesPerTurnBase": 8,
+  "cases": [
+    { "levels": 2, "value": {"inner": {"name": "a"}} },
+    { "levels": 4, "value": {"inner": {"inner": {"inner": {"name": "a"}}}} },
+    { "levels": 8, "value": {"inner": {"inner": {"inner": {"inner": {"inner": {"inner": {"inner": {"name": "a"}}}}}}}} }
+  ]
+}

@@ -17,5 +17,12 @@
     "sampledWidth": 300,
     "sampledHeight": 4
   },
-  "drawingRuns": 7
+  "drawingRuns": 7,
+  "refused": [
+    { "name": "drawing.dxf", "text": "0", "code": "wfc.bitmap.import.extension", "params": { "file": "drawing.dxf" } },
+    { "name": "a.txt", "bytes": [255, 254, 0], "code": "wfc.bitmap.import.encoding", "params": {} },
+    { "name": "a.json", "text": "not json", "code": "wfc.bitmap.import.json", "params": {} },
+    { "name": "a.txt", "text": "not a bitmap", "code": "wfc.bitmap.import.text", "params": {} },
+    { "name": "a.png", "text": "not a picture", "code": "wfc.bitmap.import.picture", "params": {} }
+  ]
 }

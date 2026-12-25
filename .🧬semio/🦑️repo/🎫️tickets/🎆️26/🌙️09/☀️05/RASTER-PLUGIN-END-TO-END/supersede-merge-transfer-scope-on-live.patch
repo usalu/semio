@@ -1,0 +1,101 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx	2026-12-24 15:51:21
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx	2026-12-24 15:51:21
+@@ -13,6 +13,8 @@
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
++import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
++import { supersedeGateV1, type SupersedeSaveV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
+ import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+ import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+@@ -139,9 +141,12 @@
+     return handle === undefined ? null : { target, handle };
+   };
+   /** 📤️ Export Document: the focused program's archive, written as one `.semio-archive` file. */
+-  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
++  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<SupersedeSaveV1> => {
+     const owned = retried ?? documentTransferTarget();
+-    if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
++    if (owned === null) {
++      notifyDocumentTransfer("no-document", "", "info");
++      return "failed";
++    }
+     const file = documentArchiveFileNameV1(owned.target.app.id, new Date());
+     const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
+     const again: DocumentTransferDetailV1 = {
+@@ -158,7 +163,10 @@
+         if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+         const archive = await owned.handle.readAppDocumentArchive(owned.target.instanceId, task.signal, task.progress);
+         const excess = archiveExcessV1(archive);
+-        if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
++        if (excess !== null) {
++          tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
++          return "too-large";
++        }
+         bytes = encodeDocumentArchiveBytes(archive);
+       } else {
+         const { entry, current } = actor;
+@@ -168,17 +176,35 @@
+       }
+       task.signal.throwIfAborted();
+       const excess = encodedArchiveExcessV1(bytes);
+-      if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
++      if (excess !== null) {
++        tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
++        return "too-large";
++      }
+       downloadMediaExportBytes(file, DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes);
+       notifyDocumentTransfer("exported", file, "info");
++      return "saved";
+     } catch (error) {
+-      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", again);
++      if (task.signal.aborted) {
++        notifyDocumentTransfer("export-cancelled", file, "info", again);
++        return "failed";
++      }
+       console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+       notifyDocumentTransfer(documentExportFailureNoticeV1(error), file, "error", again);
++      return "failed";
+     } finally {
+       task.finish();
+     }
+   };
++  supersedeGateV1(core.sessionRef).connect({
++    document: async () => {
++      const owned = staticSiteV1() ? documentTransferTarget() : null;
++      if (owned === null) return null;
++      const shown = programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(owned.target), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
++      if (shown === 0 && (await owned.handle.readHistory(owned.target.instanceId)).editCount === 0) return null;
++      return { name: spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id)?.label ?? null };
++    },
++    save: () => exportDocumentArchive(),
++  });
+   /** 📥️ Import Document: a picked archive opens as a NEW document of the focused program, loaded with progress and
+    * cancellation from the Tasks window; the focused document stays untouched. */
+   const importDocumentArchive = async (): Promise<void> => {
+@@ -191,7 +217,7 @@
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} file selection`, error);
+       return notifyDocumentTransfer("import-failed", "", "error");
+     }
+-    if (picked === undefined) return;
++    if (picked === undefined || !(await supersedeGateV1(core.sessionRef).allow())) return;
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
+     try {
+       await importDocumentArchiveOnce(owned, session, picked);
+@@ -544,6 +570,7 @@
+   const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);
+   /** 📂️ Reopens the kept archive and exact selected surface under its persisted document identity. */
+   const openKeptFile = async (document: LocalDocument, signal: AbortSignal): Promise<void> => {
++    if (!(await supersedeGateV1(core.sessionRef).allow())) return;
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", document.name, "info");
+     const task = trackDocumentTransfer(document.name, document.surface?.pluginId ?? "open-file");
+     const cancel = (): void => task.cancel();
+@@ -714,6 +741,7 @@
+     return openPickedFileV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File>({
+       select: async () => {
+         const picked = dropped ?? (await requestFileSelectionV1(acceptedExtensions))[0];
++        if (picked !== undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
+         await settleProgramRetirements();
+         return picked;
+       },

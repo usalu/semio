@@ -203,6 +203,12 @@ impl AppBuilder {
         self
     }
 
+    /// 🗂️ Opts the windows' Actions panels into the grouped catalogue the app publishes with its engagements.
+    pub async fn window_catalogue(mut self) -> Self {
+        self.scopes.window_catalogue = true;
+        self
+    }
+
     /// 🛠️ Declares an always-on app-wide tool that no mode lists, so it never appears in a toolbar.
     pub async fn ambient_tool(mut self, tool: ToolDefinition) -> Self {
         self.scopes.ambient_tools.push(tool);

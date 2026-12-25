@@ -2,21 +2,21 @@
   "admission": {
     "maximumItems": 128,
     "maximumCopyBytes": 1048576,
-    "maximumCapacityBytes": 134217728,
+    "maximumCapacityBytes": 536870912,
     "maximumReleaseBytes": 536870912,
     "maximumDepth": 64
   },
   "drive": {
     "maximumItems": 16384,
     "maximumCopyBytes": 1048576,
-    "maximumCapacityBytes": 134217728,
+    "maximumCapacityBytes": 536870912,
     "maximumReleaseBytes": 536870912,
     "maximumDepth": 64
   },
   "wake": {
     "maximumItems": 128,
     "maximumCopyBytes": 1048576,
-    "maximumCapacityBytes": 134217728,
+    "maximumCapacityBytes": 536870912,
     "maximumReleaseBytes": 536870912,
     "maximumDepth": 64
   },

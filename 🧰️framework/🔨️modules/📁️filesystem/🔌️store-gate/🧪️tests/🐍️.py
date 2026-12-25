@@ -14,7 +14,7 @@ failures = []
 
 
 def classify(root, listing_blocks, stat_blocks, deadline):
-    """The access of a root: missing without a directory, ok when the listing returns, waiting-for-consent when the stat answered and the listing did not, stalled when not even the stat did."""
+    """The access of a root: missing without a directory, ok when the listing returns, slow when the stat answered and the listing did not, stalled when not even the stat did."""
     state = {"statted": False, "done": None}
 
     def work():
@@ -39,7 +39,7 @@ def classify(root, listing_blocks, stat_blocks, deadline):
     thread.join(deadline / 1000.0)
     if state["done"] is not None:
         return state["done"]
-    return "waiting-for-consent" if state["statted"] else "stalled"
+    return "slow" if state["statted"] else "stalled"
 
 
 def expect(name, got, want):

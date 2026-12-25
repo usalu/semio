@@ -39,3 +39,10 @@ Only while nothing builds from `xlsx-next`. It carries what arrived in `features
 - Names live uses and defines nowhere, judged by reading: none in plugin, store or reactor crates; some in the wgpu terrain and map renderer and in hub composition tests.
 - The four jpg io files no longer need holding back, by reading only.
 - Import walk: the candidate reports what live reports. Lock files: both workspaces read offline.
+
+## Generated files outside version control (24 Dec, 06:45)
+
+The snapshot of 02:58 held outdated generated files; the shared version regenerated them at 03:51/03:52. Taken over: styling tokens, palette theme, ui-contract. Still to do:
+
+- Before the next wasm build: take over the 8 files under `🖼️assets/🔣️icons/🤖️generated` together. `merged-6-slim.wasm` contains the old `ICON_PACK_SHA256`, so the pack must not change without a new wasm build.
+- At landing: regenerate `🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts` from the merged sources; ours lacks the shared version's new types (staging, component scene).

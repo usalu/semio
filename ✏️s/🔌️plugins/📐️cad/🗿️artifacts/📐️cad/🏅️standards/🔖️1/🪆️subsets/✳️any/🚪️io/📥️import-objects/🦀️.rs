@@ -23,9 +23,10 @@ pub(crate) fn describe(object: &mut CadImportedObject, name: Option<&str>, ordin
     object.element.psets = vec![PropertySet { name: CAD_OBJECT_PSET.into(), properties }];
 }
 
-/// 🈳️ A mesh id a reader made up because the file names nothing there.
+/// 🈳️ A name a reader or writer made up because the file names nothing there: a numbered mesh or object id, or the
+/// translator's own name Open CASCADE writes as the product name.
 pub(crate) fn is_placeholder(name: &str) -> bool {
-    name.is_empty() || ["mesh-", "object-"].iter().any(|prefix| name.strip_prefix(prefix).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit())))
+    name.is_empty() || name.starts_with("Open CASCADE STEP translator") || ["mesh-", "object-"].iter().any(|prefix| name.strip_prefix(prefix).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit())))
 }
 
 pub(crate) fn hex_color(channels: [f64; 3]) -> String {
@@ -309,7 +310,7 @@ pub(crate) fn step_solid_labels(text: &str) -> Vec<StepSolidLabel> {
             _ => {}
         }
     }
-    let products: Vec<String> = entities.values().filter(|body| head(body) == "PRODUCT").filter_map(|body| step_string(body)).collect();
+    let products: Vec<String> = entities.values().filter(|body| head(body) == "PRODUCT").filter_map(|body| step_string(body)).filter(|name| !is_placeholder(name)).collect();
     let solids: Vec<(&u64, &&str)> = entities.iter().filter(|(_, body)| matches!(head(body).as_str(), "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS")).collect();
     let only_product = (solids.len() == 1 && products.len() == 1).then(|| products[0].clone());
     solids

@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.replica.history-retry.v1",
+  "definitions": {
+    "HistoryRetryPolicy": {
+      "description": "EN: when a put without a base that is held because the committed history could not decide about it asks git again: `firstMilliseconds` after the first failure, each further failure multiplies the pause by `factor`, never longer than `maximumMilliseconds`; from `reportAttempts` failures on the held files are a finding (`history-unreadable`) and stay one until the history answers. The file is never given up: the objects that are missing may arrive at any time. DE: Wann ein Put ohne Basis, der zurückgehalten wird, weil die festgeschriebene Geschichte nicht über ihn entscheiden konnte, git erneut fragt: `firstMilliseconds` nach dem ersten Fehlschlag, jeder weitere vervielfacht die Pause um `factor`, nie länger als `maximumMilliseconds`; ab `reportAttempts` Fehlschlägen sind die zurückgehaltenen Dateien ein Befund (`history-unreadable`), bis die Geschichte antwortet. Die Datei wird nie aufgegeben: die fehlenden Objekte können jederzeit eintreffen.",
+      "const": {
+        "firstMilliseconds": 10000,
+        "factor": 2,
+        "maximumMilliseconds": 600000,
+        "reportAttempts": 3
+      }
+    },
+    "HistoryRetry": {
+      "description": "EN: the failed questions about one path: their count, the time of the first and the time of the next question. DE: Die fehlgeschlagenen Fragen zu einem Pfad: ihre Zahl, die Zeit der ersten und die Zeit der nächsten Frage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "attempts",
+        "nextMs",
+        "sinceMs"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sinceMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nextMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "HistoryRetryCase": {
+      "description": "EN: one path over time: at `atMs` it is looked at, `due` is whether git is asked, `answered` whether git would decide, `row` what is remembered afterwards (null once it answered) and `reported` whether the path belongs to the finding. DE: Ein Pfad über die Zeit: bei `atMs` wird er angesehen, `due` ob git gefragt wird, `answered` ob git entscheiden würde, `row` was danach gemerkt ist (null nach einer Antwort) und `reported` ob der Pfad zum Befund gehört.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "steps"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "answered",
+              "atMs",
+              "due",
+              "reported",
+              "row"
+            ],
+            "properties": {
+              "atMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "due": {
+                "type": "boolean"
+              },
+              "answered": {
+                "type": "boolean"
+              },
+              "reported": {
+                "type": "boolean"
+              },
+              "row": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/definitions/HistoryRetry"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

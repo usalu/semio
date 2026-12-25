@@ -1,0 +1,13 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts	2026-12-24 12:56:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts	2026-12-24 12:56:15
+@@ -42,8 +42,8 @@
+       return fresh.delete(pluginId);
+     },
+     restart(pluginId: string, openNew = false): boolean {
+-      if (openNew) fresh.add(pluginId);
+       const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId);
++      if (openNew && actors.some((plugin) => plugin.live)) fresh.add(pluginId);
+       for (const { actorId, message, automatic } of actors) {
+         trapped.delete(actorId);
+         const client = ports.client(), index = client.shardIndexFor(actorId);

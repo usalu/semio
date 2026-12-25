@@ -120,6 +120,7 @@ CREATE TABLE din18599_pv_monthly (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   renewables_id INTEGER NOT NULL REFERENCES din18599_renewables(id),
   mean_peak_power_kw REAL, performance_factor REAL,
+  operating_mode TEXT NOT NULL CHECK (operating_mode IN ('siteUse','fullGridExport')),
   mean_peak_power_kw_ieee754_bits INTEGER NOT NULL, mean_peak_power_kw_ieee754_class TEXT NOT NULL,
   performance_factor_ieee754_bits INTEGER NOT NULL, performance_factor_ieee754_class TEXT NOT NULL
 );

@@ -102,6 +102,23 @@
           "Ry",
           "Rz"
         ]
+      },
+      {
+        "id": "face support",
+        "nodeId": "",
+        "fixed": [],
+        "springBits": [
+          "41cdcd6500000000",
+          "0000000000000000",
+          "41ddcd6500000000",
+          "0000000000000000",
+          "0000000000000000",
+          "0000000000000000"
+        ],
+        "face": {
+          "solidId": "solid 日本🧬",
+          "index": "2"
+        }
       }
     ],
     "loadCases": [
@@ -130,6 +147,45 @@
             "id": "load area",
             "solidId": "solid 日本🧬",
             "pressureBits": "4008000000000000"
+          },
+          {
+            "kind": "face",
+            "id": "load face",
+            "solidId": "solid 日本🧬",
+            "face": "2",
+            "fxBits": "3ff0000000000000",
+            "fyBits": "8000000000000000",
+            "fzBits": "c014000000000000"
+          },
+          {
+            "kind": "point",
+            "id": "load point",
+            "solidId": "solid 日本🧬",
+            "xBits": "3fe0000000000000",
+            "yBits": "3fd0000000000000",
+            "zBits": "3ff0000000000000",
+            "fxBits": "0000000000000000",
+            "fyBits": "4000000000000000",
+            "fzBits": "c008000000000000"
+          },
+          {
+            "kind": "thermal",
+            "id": "load thermal",
+            "solidId": "solid 日本🧬",
+            "deltaTBits": "4034000000000000"
+          },
+          {
+            "kind": "memberThermal",
+            "id": "load member thermal",
+            "elementId": "member!@/\u0000",
+            "deltaTBits": "c02e000000000000"
+          },
+          {
+            "kind": "prescribed",
+            "id": "load prescribed",
+            "nodeId": "node a",
+            "dof": "Tz",
+            "valueBits": "bf50624dd2f1a9fc"
           }
         ]
       }
@@ -167,15 +223,23 @@
     "fem3d_outline_vertex": 2,
     "fem3d_hole": 2,
     "fem3d_hole_vertex": 1,
-    "fem3d_support": 1,
+    "fem3d_support": 2,
     "fem3d_support_dof": 7,
     "fem3d_load_case": 1,
-    "fem3d_load": 3,
+    "fem3d_load": 8,
     "fem3d_nodal_load": 1,
     "fem3d_member_udl": 1,
     "fem3d_area_load": 1,
     "fem3d_combination": 1,
-    "fem3d_combination_term": 2
+    "fem3d_combination_term": 2,
+    "fem3d_face_load": 1,
+    "fem3d_point_load": 1,
+    "fem3d_thermal_load": 1,
+    "fem3d_member_thermal_load": 1,
+    "fem3d_prescribed_displacement": 1,
+    "fem3d_solver": 1,
+    "fem3d_mesh": 0,
+    "fem3d_mesh_size": 0
   },
   "ieee754Words": [
     "0000000000000000",
@@ -218,7 +282,12 @@
     "loads": [
       "nodal-a",
       "member-udl-a",
-      "area-a"
+      "area-a",
+      "load-face",
+      "load-point",
+      "load-thermal",
+      "load-member-thermal",
+      "load-prescribed"
     ]
   }
 }

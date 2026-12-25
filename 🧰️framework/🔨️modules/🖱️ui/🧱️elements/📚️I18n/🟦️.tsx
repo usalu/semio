@@ -365,7 +365,7 @@ export type UiTranslationSchema = {
         readonly title: UiLabelValue;
         readonly crashed: UiLabelValue;
         readonly quarantined: UiLabelValue;
-        readonly restartApp: UiLabelValue;
+        readonly restartPlugin: UiLabelValue;
         readonly disablePlugin: UiLabelValue;
       };
     };
@@ -673,6 +673,10 @@ export type UiTranslationSchema = {
       readonly targetNode: UiLabelValue;
       readonly targetPort: UiLabelValue;
       readonly choosePort: UiLabelValue;
+      readonly previousEntries: UiLabelValue;
+      readonly nextEntries: UiLabelValue;
+      readonly entriesOf: UiLabelValue;
+      readonly allConnections: UiLabelValue;
       readonly connect: UiLabelValue;
       readonly cancelConnection: UiLabelValue;
       readonly connections: UiLabelValue;
@@ -777,6 +781,12 @@ export type UiTranslationSchema = {
       readonly browse: UiLabelValue;
       readonly statusLabel: UiLabelValue;
       readonly live: UiLabelValue;
+      readonly payloadUploading: UiLabelValue;
+      readonly payloadFetching: UiLabelValue;
+      readonly payloadUploadStopped: UiLabelValue;
+      readonly payloadFetchStopped: UiLabelValue;
+      readonly payloadCancel: UiLabelValue;
+      readonly payloadRetry: UiLabelValue;
       readonly connecting: UiLabelValue;
       readonly reconnecting: UiLabelValue;
       readonly offline: UiLabelValue;

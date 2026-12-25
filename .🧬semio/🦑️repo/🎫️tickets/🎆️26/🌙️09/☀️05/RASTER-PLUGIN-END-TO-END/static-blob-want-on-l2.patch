@@ -1,0 +1,17 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🙋️ How a page asks for a blob it lacks: the dev server's route first (folder documents), then the store worker's hub
+  * documents over a channel. Only verified bytes are answered. */
+ import { blake3Hex } from "../../../../../../../🔨️modules/🔏️hash/🟦️.ts";
++import { staticSiteV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+ 
+ export const BLOB_WANT_CHANNEL = "semio-blob-want";
+ /** ⏳️ How long a hub document may take before the blob counts as not here. */
+@@ -40,5 +41,5 @@
+ 
+ /** 🔎️ The bytes of `hash` from somewhere this page can reach; `stored` reads the browser blob store. */
+ export async function fetchWantedBlobBytes(hash: string, stored: () => Promise<Uint8Array | undefined>): Promise<Uint8Array | undefined> {
+-  return (await fromRoute(hash)) ?? (await fromHub(hash, stored));
++  return (await fromRoute(hash)) ?? (staticSiteV1() ? undefined : await fromHub(hash, stored));
+ }

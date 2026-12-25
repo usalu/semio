@@ -49,7 +49,7 @@ fn every_hand_verb_writes_the_listed_mutations_and_undoes_in_one_step() {
         assert_eq!(after.pinned.iter().map(|pin| (pin.x, pin.y, pin.color)).collect::<Vec<_>>(), rows(&case["after"]["pinned"]), "{}", case["id"]);
         assert_eq!(after.restricted.iter().map(|row| (row.x, row.y, row.color)).collect::<Vec<_>>(), rows(&case["after"]["restricted"]), "{}", case["id"]);
         for inverses in undo.into_iter().rev() {
-            for mutation in inverses {
+            for mutation in inverses.into_iter().rev() {
                 after = vcs::apply_mutation(&after, &mutation).expect("the inverse applies").0;
             }
         }
@@ -71,7 +71,7 @@ fn undoing_a_restriction_that_released_a_pin_keeps_the_pin_another_user_set_in_b
     for mutation in pin(&after, &[BitmapPixel { x: 2, y: 2 }], 0).expect("an unrestricted pixel takes any colour") {
         after = vcs::apply_mutation(&after, &mutation).expect("the other user's pin applies").0;
     }
-    for mutation in undo.into_iter().rev().flatten() {
+    for mutation in undo.into_iter().rev().flat_map(|steps| steps.into_iter().rev()) {
         after = vcs::apply_mutation(&after, &mutation).expect("the inverse applies").0;
     }
     let pins = |snapshot: &BitmapSnapshot| snapshot.pinned.iter().map(|pin| (pin.x, pin.y, pin.color)).collect::<Vec<_>>();
@@ -89,7 +89,7 @@ fn run(snapshot: &mut BitmapSnapshot, mutations: &[BitmapMutation]) -> Vec<Bitma
         undo.push(mutation.inverse(snapshot).expect("an applicable mutation has an inverse"));
         *snapshot = vcs::apply_mutation(snapshot, mutation).expect("the mutation applies").0;
     }
-    undo.into_iter().rev().flatten().collect()
+    undo.into_iter().rev().flat_map(|steps| steps.into_iter().rev()).collect()
 }
 
 fn cells(rows: &[(u32, u32)]) -> Vec<BitmapPixel> {

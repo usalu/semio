@@ -206,3 +206,12 @@ pub fn equation_child_restore_projection(snapshot: &EquationSnapshot) -> Result<
 //#endregion 🧬️ChildRestoreProjection
 }
 //#endregion 🧩️ArtifactItems7
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::EquationViewer>>(super::create_equation_viewer).await;
+    }
+}

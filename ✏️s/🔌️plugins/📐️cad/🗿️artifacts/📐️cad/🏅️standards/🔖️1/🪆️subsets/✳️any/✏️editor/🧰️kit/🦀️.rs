@@ -467,7 +467,13 @@ pub fn snapshot_of(runtime: &CadPlayRuntime, base: &CadConfig) -> Result<CadConf
 /// 🫧️ Hands the runtime's engagement state to the addressed window's transient when it changed (design §17.4): an
 /// action line, a REPL step, a pointer move or a possible-select is per-frame window state — never config, never history.
 pub fn publish_engagement(runtime: &CadPlayRuntime, ctx: &mut CadDispatchCtx) {
-    let next = cad_transient_from_runtime(runtime);
+    let next = match runtime.engagement_session.as_ref().filter(|session| interaction::is_dormant(session)) {
+        Some(_) => {
+            let step = CadStep::parse(&runtime.engagement_step).unwrap_or(CadStep::Idle).key();
+            cad_transient_from_runtime(&CadPlayRuntime { engagement_session: None, engagement_step: step, ..runtime.clone() })
+        }
+        None => cad_transient_from_runtime(runtime),
+    };
     if next != ctx.window_transient {
         ctx.next_window_transient = Some(next);
     }
@@ -828,6 +834,39 @@ pub fn axis4_index(field: &str, base: &str) -> Option<usize> {
         _ => None,
     }
 }
+/// 🔢️ A number as the inspection panel shows it: `decimals` places, the decimal mark of the language, then the unit.
+pub fn entry_text(value: f64, decimals: usize, unit: &str, locale: Locale) -> String {
+    let written = format!("{value:.decimals$}");
+    let written = if written.starts_with('-') && written.chars().all(|digit| matches!(digit, '-' | '0' | '.')) { written[1..].to_string() } else { written };
+    let written = if locale == Locale::De { written.replace('.', ",") } else { written };
+    match unit {
+        "" => written,
+        "°" => format!("{written}{unit}"),
+        _ => format!("{written} {unit}"),
+    }
+}
+/// 🔢️ The number an entry names: with a decimal point or comma, the shown unit allowed behind it.
+pub fn entry_number(text: &str) -> Option<f64> {
+    let bare = ["m³", "m²", "m", "°"].iter().find_map(|unit| text.trim().strip_suffix(unit)).unwrap_or_else(|| text.trim());
+    bare.trim().replace(',', ".").parse::<f64>().ok().filter(|value| value.is_finite())
+}
+/// ⚖️ Whether `entered` shows as `held` at `decimals` places: the entry then leaves the exact stored value alone.
+pub fn entry_unchanged(held: f64, entered: f64, decimals: usize) -> bool {
+    (held - entered).abs() <= 0.5 * 10f64.powi(-i32::try_from(decimals).unwrap_or(3))
+}
+/// 🧭️ The angles in degrees about the fixed X, then Y, then Z axis that turn like the unit quaternion `[x, y, z, w]`.
+pub fn euler_degrees([x, y, z, w]: [f64; 4]) -> [f64; 3] {
+    let about_y = (2.0 * (w * y - z * x)).clamp(-1.0, 1.0);
+    if about_y.abs() > 1.0 - 1e-9 {
+        return [0.0, about_y.signum() * 90.0, (-about_y.signum() * 2.0 * x.atan2(w)).to_degrees()];
+    }
+    [(2.0 * (w * x + y * z)).atan2(1.0 - 2.0 * (x * x + y * y)).to_degrees(), about_y.asin().to_degrees(), (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z)).to_degrees()]
+}
+/// 🧭️ The unit quaternion of [`euler_degrees`] angles.
+pub fn quat_of_euler(degrees: [f64; 3]) -> [f64; 4] {
+    let [(sx, cx), (sy, cy), (sz, cz)] = degrees.map(|angle| (angle.to_radians() * 0.5).sin_cos());
+    [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz]
+}
 pub fn quat_normalize(q: [f64; 4]) -> [f64; 4] {
     let len = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt();
     if len < 1e-9 {
@@ -856,6 +895,8 @@ pub(crate) fn cad_set_element_leaf(element: &SemioModelElement, next: &CadObject
     let leaf = SetElement { id: element.id.clone(), class: (next.typology != current.typology).then_some(target.class), placement: placed.then_some(target.placement), geometry: None, spatial_id: None, psets: psets.filter(|psets| *psets != element.psets) };
     (leaf.class.is_some() || leaf.placement.is_some() || leaf.psets.is_some()).then_some(SemioModelMutation::SetElement(leaf))
 }
+/// 🔀️ The value a picker of a mixed selection shows; choosing it changes nothing.
+pub const CAD_MIXED: &str = "mixed";
 /// 🚫️ The value a picker sends to clear a layer, node, colour or material of an object or layer.
 pub const CAD_UNASSIGNED: &str = "none";
 /// 🏷️ `value` as an assignment, `None` when it clears.
@@ -876,6 +917,10 @@ pub fn patch_objects_leaves(models: &CadPaneModels, object_ids: &[String], field
             let mut scale = object.scale.unwrap_or([1.0, 1.0, 1.0]);
             scale[axis] = resolve_number_edit(scale[axis], value, delta)?;
             next.scale = Some(scale);
+        } else if let Some(axis) = axis3_index(field, "rotation") {
+            let mut angles = euler_degrees(object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]));
+            angles[axis] = resolve_number_edit(angles[axis], value, delta)?;
+            next.orientation = Some(quat_of_euler(angles));
         } else if let Some(axis) = axis4_index(field, "orientation") {
             let mut orientation = object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
             orientation[axis] = resolve_number_edit(orientation[axis], value, delta)?;
@@ -938,17 +983,18 @@ pub fn make_object_for_typology(typology: &str, label_count: usize, pane: CadPan
 const COMMIT_SCENE_CACHE_CAPACITY: usize = 8;
 
 thread_local! {
-    static COMMIT_SCENES: std::cell::RefCell<Vec<(std::sync::Arc<CadComposedPane>, std::sync::Arc<interaction::CommitScene>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static COMMIT_SCENES: std::cell::RefCell<Vec<(u64, std::sync::Arc<interaction::CommitScene>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// 🧭️ The pane's objects and the owned topology their breps name, as the commit runner reads them: built once per composed
 /// pane and shared by every reader of one click.
 pub fn cad_commit_scene(snapshot: &CadSnapshot, children: &ChildContentView, pane: CadPaneId) -> std::sync::Arc<interaction::CommitScene> {
-    let composed = CadComposedPane::compose_cached(snapshot, children, pane);
-    let hit = COMMIT_SCENES.with_borrow(|cache| cache.iter().find(|(held, _)| std::sync::Arc::ptr_eq(held, &composed)).map(|(_, scene)| scene.clone()));
+    let revision = semio_s_artifact_cad_cad_play::cad_pane_revision_key(snapshot, children, pane);
+    let hit = COMMIT_SCENES.with_borrow(|cache| cache.iter().find(|(held, _)| *held == revision).map(|(_, scene)| scene.clone()));
     if let Some(scene) = hit {
         return scene;
     }
+    let composed = CadComposedPane::compose_cached(snapshot, children, pane);
     let models = semio_s_artifact_cad_cad_transform::cad_pane_models(snapshot, children);
     let openings = models.model(pane).map(|model| model.elements.iter().filter_map(|element| Some((element.id.clone(), element_openings(element)?))).collect()).unwrap_or_default();
     let scene = std::sync::Arc::new(interaction::CommitScene::new(composed.objects.clone(), composed.geometry(pane).cloned()).with_openings(openings));
@@ -956,7 +1002,7 @@ pub fn cad_commit_scene(snapshot: &CadSnapshot, children: &ChildContentView, pan
         if cache.len() >= COMMIT_SCENE_CACHE_CAPACITY {
             cache.remove(0);
         }
-        cache.push((composed, scene.clone()));
+        cache.push((revision, scene.clone()));
     });
     scene
 }
@@ -1063,6 +1109,9 @@ pub fn replacement_entries(models: &CadPaneModels, pane: CadPaneId, replacement:
             element.psets.retain(|existing| existing.name != set.name);
             element.psets.push(set);
         }
+        if let Some(copy) = replacement.copies.iter().find(|copy| copy.id == created.object.id) {
+            carry_attributes(models, copy, &mut element);
+        }
         let geometry = created.geometry.clone();
         if replacement.consumed.contains(&created.object.id) {
             let pane = models.pane_of(&element.id).unwrap_or(pane);
@@ -1076,10 +1125,31 @@ pub fn replacement_entries(models: &CadPaneModels, pane: CadPaneId, replacement:
     });
     removals.chain(creations).collect()
 }
+/// 🧬️ Gives the copy `element` the domain attributes of the element it repeats, those it writes itself first.
+fn carry_attributes(models: &CadPaneModels, copy: &interaction::Copied, element: &mut SemioModelElement) {
+    let source = models.0.iter().flat_map(|(_, _, model)| model.elements.iter()).find(|known| known.id == copy.source);
+    let Some(mut set) = source.and_then(|known| known.psets.iter().find(|set| set.name == CAD_ATTRIBUTE_PSET)).cloned() else { return };
+    if copy.reflected {
+        set.properties.retain(|property| property.key != interaction::SHAPE_ATTRIBUTE);
+    }
+    if let Some(at) = element.psets.iter().position(|own| own.name == CAD_ATTRIBUTE_PSET) {
+        let own = element.psets.remove(at);
+        set.properties.retain(|property| own.properties.iter().all(|written| written.key != property.key));
+        set.properties.extend(own.properties);
+    }
+    if !set.properties.is_empty() {
+        element.psets.push(set);
+    }
+}
 /// 🪪️ Adds to `element` the property sets its standing element in `pane` holds and `element` does not rewrite.
 fn keep_foreign_property_sets(models: &CadPaneModels, pane: CadPaneId, element: &mut SemioModelElement) {
     let Some(previous) = models.model(pane).and_then(|model| model.elements.iter().find(|previous| previous.id == element.id)) else { return };
-    let foreign: Vec<PropertySet> = previous.psets.iter().filter(|set| set.name != CAD_OBJECT_PSET && set.name != CAD_PRIMITIVE_PSET && element.psets.iter().all(|own| own.name != set.name)).cloned().collect();
+    let foreign: Vec<PropertySet> = previous.psets.iter().filter(|set| set.name != CAD_OBJECT_PSET && set.name != CAD_PRIMITIVE_PSET && element.psets.iter().all(|own| own.name != set.name)).cloned().map(|mut set| {
+        if set.name == CAD_ATTRIBUTE_PSET {
+            set.properties.retain(|property| property.key != interaction::SHAPE_ATTRIBUTE);
+        }
+        set
+    }).filter(|set| set.name != CAD_ATTRIBUTE_PSET || !set.properties.is_empty()).collect();
     element.psets.extend(foreign);
     if let Some(known) = previous.psets.iter().find(|set| set.name == CAD_ATTRIBUTE_PSET) {
         if let Some(own) = element.psets.iter_mut().find(|set| set.name == CAD_ATTRIBUTE_PSET) {
@@ -1288,6 +1358,10 @@ pub fn engagement_submit_entries(models: &CadPaneModels, scene: &dyn Fn() -> std
         return Vec::new();
     }
     if let Some((event_kind, payload)) = interaction::parse_repl_line_for(&input, runtime.engagement_session.as_ref()) {
+        if event_kind == CANCEL_EVENT {
+            cancel_tool(runtime);
+            return Vec::new();
+        }
         if let Some(session) = runtime.engagement_session.as_mut() {
             if apply_event(session, &event_kind, payload.as_ref()) {
                 if event_kind.starts_with("set.") {
@@ -1307,9 +1381,22 @@ pub fn engagement_submit_entries(models: &CadPaneModels, scene: &dyn Fn() -> std
     runtime.engagement_step = CadStep::Unknown(input).key();
     Vec::new()
 }
+/// 🚪️ The event that leaves a tool, whatever step it is in.
+const CANCEL_EVENT: &str = "cancel";
+/// 🚪️ Ends the running tool completely: no session, no prompt, nothing held.
+pub fn cancel_tool(runtime: &mut CadPlayRuntime) {
+    runtime.engagement_session = None;
+    runtime.engagement_input.clear();
+    runtime.engagement_step = CadStep::Idle.key();
+}
 /// 🔑️ Runs the session's keyed transition `event_kind`, or `None` without a session or when it does not apply.
-/// A `set.*` key and `value.*` move the mark to the value a typed number sets; a cancel that changes nothing ends the tool.
+/// A `set.*` key and `value.*` move the mark to the value a typed number sets; a cancel ends the tool.
 pub fn apply_engagement_transition(models: &CadPaneModels, scene: &dyn Fn() -> std::sync::Arc<interaction::CommitScene>, runtime: &mut CadPlayRuntime, pane: CadPaneId, event_kind: &str) -> Option<Vec<CadToolEntry>> {
+    if event_kind == CANCEL_EVENT {
+        runtime.engagement_session.as_ref()?;
+        cancel_tool(runtime);
+        return Some(Vec::new());
+    }
     let session = runtime.engagement_session.as_mut()?;
     if let Some(step) = match event_kind {
         "value.previous" => Some(-1),
@@ -1333,11 +1420,6 @@ pub fn apply_engagement_transition(models: &CadPaneModels, scene: &dyn Fn() -> s
         return None;
     }
     runtime.engagement_input.clear();
-    if event_kind == "cancel" && before.0 == session.state && before.1 == session.context {
-        runtime.engagement_session = None;
-        runtime.engagement_step = "Idle".into();
-        return Some(Vec::new());
-    }
     runtime.engagement_step = session.state.clone();
     let session_snapshot = session.clone();
     Some(try_commit_session_entries(models, scene, runtime, pane, &session_snapshot))
@@ -1394,7 +1476,7 @@ pub fn ids_or_selection(ids: &[String], fallback: &[String]) -> Vec<String> {
 pub fn command_value_json(field: &str, value: &str) -> semio_framework_value::DslValue {
     match field {
         "hidden" | "locked" => value.parse::<bool>().map_or(semio_framework_value::DslValue::Null, semio_framework_value::DslValue::Bool),
-        "layer" | "node" | "color" | "material" => semio_framework_value::DslValue::String(value.into()),
+        "label" | "layer" | "node" | "color" | "material" => semio_framework_value::DslValue::String(value.into()),
         _ => value.parse::<f64>().map_or_else(|_| semio_framework_value::DslValue::String(value.into()), semio_framework_value::DslValue::float),
     }
 }

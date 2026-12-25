@@ -92,3 +92,9 @@ fn the_independent_part_21_reader_accepts_the_saved_edit_and_returns_the_edited_
     assert_eq!(reopened.entities.len(), edited.entities.len());
     assert_eq!(reopened.header.file_name.name, edited.header.file_name.name);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<StepAnyEditor>>(create_step_any_editor).await;
+}

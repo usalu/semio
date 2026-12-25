@@ -71,7 +71,7 @@ function chunksOf(body:ReadableStream<Uint8Array>,signal:AbortSignal,release:()=
  else signal.addEventListener("abort",finish,{once:true});
  const chunks=(async function*(){
   try{
-   for(;;){check();let part:ReadableStreamReadResult<Uint8Array>;try{part=await reader.read();}catch(error){check();throw new RemoteExecutionContentErrorV1(14,`Content stream interrupted: ${error instanceof Error?error.message:String(error)}`);}check();if(part.done)return;yield part.value;}
+   for(;;){check();let part:Awaited<ReturnType<typeof reader.read>>;try{part=await reader.read();}catch(error){check();throw new RemoteExecutionContentErrorV1(14,`Content stream interrupted: ${error instanceof Error?error.message:String(error)}`);}check();if(part.done)return;yield part.value;}
   }finally{finish();}
  })();
  const close=chunks.return.bind(chunks);

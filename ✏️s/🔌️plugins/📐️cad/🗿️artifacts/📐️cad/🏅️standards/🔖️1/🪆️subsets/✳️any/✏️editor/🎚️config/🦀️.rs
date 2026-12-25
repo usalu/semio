@@ -83,6 +83,11 @@ impl CadWindowView {
         }
     }
 
+    /// 🧩️ The component granularity the filter picks at; `None` when whole objects are picked.
+    pub fn pick_component(&self) -> Option<&str> {
+        matches!(self.pick_filter.as_str(), "face" | "edge" | "vertex").then_some(self.pick_filter.as_str())
+    }
+
     /// ✂️ The capped section plane: geometry beyond `section_offset` along the axis (before it when flipped) is removed.
     pub fn section(&self) -> Option<semio_plugin::World3dSection> {
         let axis = ["x", "y", "z"].iter().position(|axis| *axis == self.section_axis)?;

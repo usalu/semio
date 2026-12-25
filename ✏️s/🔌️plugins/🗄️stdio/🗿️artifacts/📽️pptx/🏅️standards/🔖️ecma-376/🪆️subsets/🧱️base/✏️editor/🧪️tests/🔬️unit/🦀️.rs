@@ -118,3 +118,9 @@ async fn registered_shape_draft_publishes_once_refuses_stale_and_undoes_redoes()
 }
 
 semio_plugin::history_edit_acceptance_law!("stdio", PptxEditor, || semio_plugin::App { definition: create_pptx_editor(), examples: Vec::new() }, "../..");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<PptxEditor>>(create_pptx_editor).await;
+}

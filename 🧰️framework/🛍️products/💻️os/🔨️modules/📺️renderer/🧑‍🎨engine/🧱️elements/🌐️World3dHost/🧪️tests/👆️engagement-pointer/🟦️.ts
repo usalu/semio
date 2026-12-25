@@ -1,9 +1,10 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { OrthographicCamera } from "three";
+import { OrthographicCamera, PerspectiveCamera, Raycaster, Vector2 } from "three";
 import Ajv from "ajv";
 import { afterEach, expect, it, vi } from "vitest";
 import schema from "../../🧬️schema/🧭️engagement/🔣️.json";
 import { useActiveUtilityState } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
+import { world3dPointerRay } from "../../📐️working-plane/🟦️.ts";
 import gestures from "../🧫️fixtures/engagement-gesture.json";
 import fixture from "../🧫️fixtures/engagement-pointer-order.json";
 
@@ -195,4 +196,17 @@ it("a press a tool pick claims reaches no gesture", async () => {
   const hook = renderHook(() => useActiveUtilityState({ core: core as unknown as Parameters<typeof useActiveUtilityState>[0]["core"] }));
   await act(async () => hook.result.current.handlePointerDown({ pointerId: 1, currentTarget: {}, clientX: 50, clientY: 50, button: 0 } as unknown as Parameters<typeof hook.result.current.handlePointerDown>[0], () => true));
   expect(events).toEqual([]);
+});
+
+it("names the pointer ray as three.js casts it", () => {
+  const camera = new PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(3, -4, 5);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const ray = world3dPointerRay(70, 20, new DOMRect(10, 0, 100, 100), camera)!;
+  const caster = new Raycaster();
+  caster.setFromCamera(new Vector2(0.2, 0.6), camera);
+  ray.rayOrigin.forEach((value, axis) => expect(value).toBeCloseTo(caster.ray.origin.getComponent(axis), 9));
+  ray.rayDirection.forEach((value, axis) => expect(value).toBeCloseTo(caster.ray.direction.getComponent(axis), 9));
+  expect(world3dPointerRay(70, 20, new DOMRect(0, 0, 0, 0), camera)).toBeNull();
 });

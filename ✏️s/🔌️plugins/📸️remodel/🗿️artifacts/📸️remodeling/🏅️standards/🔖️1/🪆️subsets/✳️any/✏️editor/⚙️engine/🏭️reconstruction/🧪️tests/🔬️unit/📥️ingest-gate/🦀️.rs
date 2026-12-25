@@ -55,6 +55,30 @@ fn textured_frame(w: u32, h: u32, shift: u32, contrast: f64) -> remodeling_image
 // #endregion 🔖️TestFixtures
 
 // #region 🔖️InputTests
+/// 🌓️ A photo two stops darker stays, a blurred one goes, whatever their order. Scores: `🧫️fixtures/🌓️exposure-sharpness.json`.
+#[test]
+fn the_blur_gate_tells_dark_photos_from_blurred_ones() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🌓️exposure-sharpness.json")).expect("fixture");
+    let side = fixture["side"].as_u64().expect("side") as u32;
+    let mut source = FrameSource::new(IngestParams { skip_still_frames: false, ..IngestParams::default() });
+    for (index, photo) in fixture["photos"].as_array().expect("photos").iter().enumerate() {
+        let (gain, blur) = (photo["gain"].as_f64().expect("gain"), photo["blur"].as_u64().expect("blur") as i64);
+        let value = |x: i64, y: i64| (40 + (x.rem_euclid(i64::from(side)) * 7 + y.rem_euclid(i64::from(side)) * 13) % 11 * 16) as f64;
+        let mut image = remodeling_image::ImageRgba8::new(side, side);
+        for (pixel, rgba) in image.data.chunks_exact_mut(4).enumerate() {
+            let (x, y) = ((pixel as u32 % side) as i64, (pixel as u32 / side) as i64);
+            let sum: f64 = (-blur..=blur).flat_map(|dy| (-blur..=blur).map(move |dx| (dx, dy))).map(|(dx, dy)| value(x + dx, y + dy)).sum();
+            let level = (gain * sum / ((2 * blur + 1) * (2 * blur + 1)) as f64).round() as u8;
+            rgba.copy_from_slice(&[level, level, level, 255]);
+        }
+        let score = f64::from(sharpness_score(&image));
+        let expected = photo["sharpness"].as_f64().expect("sharpness");
+        assert!((score - expected).abs() <= 1e-3 * expected.max(1e-3), "photo {index}: {score} against {expected}");
+        let accepted = source.push_frame(index as u32, image, index as f64) == FrameAcceptance::Accepted;
+        assert_eq!(accepted, photo["accepted"].as_bool().expect("accepted"), "photo {index}");
+    }
+}
+
 #[test]
 fn push_frame_blur_gate_rejects_planted_blurred_frame() {
     let mut source = FrameSource::new(IngestParams::default());

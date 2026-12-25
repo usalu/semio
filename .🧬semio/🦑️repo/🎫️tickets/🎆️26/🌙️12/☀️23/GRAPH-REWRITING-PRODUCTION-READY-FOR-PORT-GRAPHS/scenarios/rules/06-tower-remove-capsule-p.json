@@ -1,0 +1,24 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "kind": "Capsule P",
+   "role": "delete",
+   "ensure": false,
+   "ports": []
+  }
+ ],
+ "edges": [],
+ "assignments": [],
+ "parameters": [],
+ "strategy": {
+  "mode": "all",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

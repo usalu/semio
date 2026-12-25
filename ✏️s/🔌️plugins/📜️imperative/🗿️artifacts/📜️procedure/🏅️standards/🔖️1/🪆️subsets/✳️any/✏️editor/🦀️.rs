@@ -123,12 +123,17 @@ semio_plugin::app_commands! {
         "run" as "run" => run::Run,
         "setContributions" as "contributions" => set_contributions::SetContributions,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+        "exportDocument" as "export-document" => export_document::ExportDocument,
+        "loadDocumentRequest" as "load-document-request" => load_document_request::LoadDocumentRequest,
+        "importDocumentFile" as "import-document-file" => import_document_file::ImportDocumentFile,
     }
 }
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
 // payload module is imported here under its own flat name.
+use crate::editor::procedure::commands::media;
 use crate::editor::procedure::commands::run;
+use media::{export_document, import_document_file, load_document_request};
 use crate::editor::procedure::commands::set_active_example;
 use crate::editor::procedure::commands::set_contributions;
 use crate::editor::procedure::commands::{add_step, add_step_at, move_step, move_step_at, remove_step, remove_step_at, set_step_params, set_step_params_at};
@@ -147,6 +152,15 @@ const IMPERATIVE_RETAINED_PAYLOAD_SCHEMA: &str = "imperative.procedure.tool-comm
 const IMPERATIVE_RETAINED_RAW_BYTES: usize = 8_192;
 const IMPERATIVE_RETAINED_WORK_ITEMS: usize = 64;
 
+/// 📁️ The file verbs, served by their own factory because a file is larger than a step command.
+pub const IMPERATIVE_FILE_TOOL_IDS: &[&str] = &["exportDocument", "loadDocumentRequest", "importDocumentFile"];
+const IMPERATIVE_FILE_RAW_BYTES: usize = media::PROCEDURE_FILE_BYTES + IMPERATIVE_RETAINED_RAW_BYTES;
+const IMPERATIVE_FILE_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
+
+fn imperative_file_contract() -> semio_framework::ToolExecutionContract {
+    semio_framework::ToolExecutionContract::resumable(IMPERATIVE_FILE_RAW_BYTES, 64, 1, IMPERATIVE_FILE_OUTPUT_BYTES, 7_500, 1, 1)
+}
+
 /// 🚦️ Per-tool publication lanes, read straight off the command bodies: the eight structural step
 /// verbs emit `artifact_mutations` only, while `run` and `setContributions` write the config store.
 pub const IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
@@ -163,6 +177,12 @@ pub const IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToo
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
 ];
 
+const IMPERATIVE_FILE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "loadDocumentRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "importDocumentFile", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
+];
+
 fn imperative_retained_contract() -> semio_framework::ToolExecutionContract {
     semio_framework::ToolExecutionContract::bounded_first_step(IMPERATIVE_RETAINED_RAW_BYTES, 64, IMPERATIVE_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
 }
@@ -172,9 +192,12 @@ fn imperative_retained_extent(command: &ImperativeCommand, _snapshot: &Procedure
     let bytes = match command {
         ImperativeCommand::SetContributions(payload) => payload.json.len(),
         ImperativeCommand::SetActiveExample(payload) => payload.example_id.len(),
+        ImperativeCommand::ExportDocument(payload) => payload.format.len(),
+        ImperativeCommand::ImportDocumentFile(payload) => payload.name.len() + payload.payload.len(),
         _ => 0,
     };
-    (bytes <= IMPERATIVE_RETAINED_RAW_BYTES && IMPERATIVE_RETAINED_TOOL_IDS.contains(&command.command_id())).then_some(1)
+    let admitted = if IMPERATIVE_FILE_TOOL_IDS.contains(&command.command_id()) { bytes <= IMPERATIVE_FILE_RAW_BYTES } else { bytes <= IMPERATIVE_RETAINED_RAW_BYTES && IMPERATIVE_RETAINED_TOOL_IDS.contains(&command.command_id()) };
+    admitted.then_some(1)
 }
 
 /// 🧮️ One shell-supplied argument as this app's own `ValueDsl` scalar — `SetStepParams::params` is a
@@ -258,6 +281,9 @@ fn imperative_command_from_action(action: &str, args: Option<&semio_framework_va
         "run" => Ok(ImperativeCommand::Run(run::Run {})),
         "setContributions" => Ok(ImperativeCommand::SetContributions(set_contributions::SetContributions { json: text(&["json", "value"], "{}") })),
         "setActiveExample" => Ok(ImperativeCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: text(&["exampleId", "example_id", "id", "value"], crate::examples::demo::ID) })),
+        "exportDocument" => Ok(ImperativeCommand::ExportDocument(export_document::ExportDocument { format: text(&["format", "value"], "md") })),
+        "loadDocumentRequest" => Ok(ImperativeCommand::LoadDocumentRequest(load_document_request::LoadDocumentRequest {})),
+        "importDocumentFile" => Ok(ImperativeCommand::ImportDocumentFile(import_document_file::ImportDocumentFile { name: text(&["name", "filename"], ""), payload: text(&["payload", "contents"], "") })),
         other => Err(Fault::new(
             semio_plugin::FaultOrigin::App,
             semio_plugin::FaultCode::new("imperative.unhandled-action"),
@@ -279,7 +305,12 @@ fn imperative_retained_reduce(
 ) -> Result<Emit<ProcedureMutation, ImperativeConfigMutation, NoDraftMutation>, Fault> {
     let context = context.ok_or_else(|| Fault::from("imperative-retained-children-required"))?;
     let doc = ArtifactView::with_children(snapshot, history, (*context.children).clone()).bound_to_operation(operation.clone());
-    command.dispatch(&doc, &ConfigView { snapshot: config, window: None })
+    let locale = context.view_state.as_deref().map(|view| view.locale);
+    match command {
+        ImperativeCommand::ExportDocument(payload) => media::export_emit(payload, &doc, locale),
+        ImperativeCommand::ImportDocumentFile(payload) => media::import_emit(payload, &doc, locale),
+        _ => command.dispatch(&doc, &ConfigView { snapshot: config, window: None }),
+    }
 }
 
 /// 🏭️ The ONE registered factory serving every retained id — `bounded_first_step_tool_proofs!` binds
@@ -324,6 +355,45 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ImperativeRetainedCommandJobF
     const TOOL_IDS: &'static [&'static str] = IMPERATIVE_RETAINED_TOOL_IDS;
     const DOCUMENT_SCHEMA: &'static str = PROCEDURE_DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = IMPERATIVE_RETAINED_PUBLICATION_CONTRACTS;
+}
+struct ImperativeFileJobFactory {
+    keys: Vec<semio_framework::ToolFactoryKey>,
+}
+
+impl ImperativeFileJobFactory {
+    fn new(controller: &str) -> Self {
+        Self { keys: IMPERATIVE_FILE_TOOL_IDS.iter().map(|tool| semio_framework::ToolFactoryKey::new(controller, *tool)).collect() }
+    }
+}
+
+impl semio_framework::ToolJobFactory for ImperativeFileJobFactory {
+    type Payload = semio_plugin::retained_command::ArtifactRetainedCommandPayload<semio_plugin::EditorApp<ImperativePlayApp>>;
+    type Job = semio_plugin::retained_command::ArtifactRetainedCommandJob<semio_plugin::EditorApp<ImperativePlayApp>>;
+
+    fn keys(&self) -> &[semio_framework::ToolFactoryKey] {
+        &self.keys
+    }
+
+    fn payload_schema_id(&self) -> &str {
+        IMPERATIVE_RETAINED_PAYLOAD_SCHEMA
+    }
+
+    fn classification(&self) -> InteractiveJobClassification {
+        InteractiveJobClassification::Migrated
+    }
+
+    fn execution_contract(&self) -> semio_framework::ToolExecutionContract {
+        imperative_file_contract()
+    }
+
+    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: IMPERATIVE_FILE_RAW_BYTES, checkpoint_resume: true);
+}
+
+impl semio_plugin::ArtifactOwnedToolJobFactory for ImperativeFileJobFactory {
+    type Owner = semio_plugin::EditorApp<ImperativePlayApp>;
+    const TOOL_IDS: &'static [&'static str] = IMPERATIVE_FILE_TOOL_IDS;
+    const DOCUMENT_SCHEMA: &'static str = PROCEDURE_DOCUMENT_SCHEMA;
+    const PUBLICATION_CONTRACTS: &'static [semio_plugin::ArtifactToolPublicationContract] = IMPERATIVE_FILE_PUBLICATION_CONTRACTS;
 }
 //#endregion 🧵️RetainedCommands
 
@@ -419,20 +489,31 @@ impl ArtifactEditor for ImperativePlayApp {
         Some(semio_plugin::no_transient_store_disposer())
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: semio_plugin::EditorApp<ImperativePlayApp>,
-        owner_file: "✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.imperative.procedure@1/*#editor",
-        artifact_schema: "procedure.document/v1",
-        factory: "ImperativeRetainedCommandJobFactory",
-        factory_type: ImperativeRetainedCommandJobFactory,
-        contract: semio_framework::ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
-        tools: ["addStep", "addStepAt", "removeStep", "removeStepAt", "moveStep", "moveStepAt", "setStepParams", "setStepParamsAt", "run", "setContributions", "setActiveExample"]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof> {
+        let proof = |factory, tool, contract| {
+            semio_plugin::plugin_app_close_prelude::ArtifactBoundedFirstStepProof::new::<semio_plugin::EditorApp<ImperativePlayApp>>(
+                "✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+                IMPERATIVE_PLAY_APP_ID,
+                factory,
+                tool,
+                PROCEDURE_DOCUMENT_SCHEMA,
+                contract,
+            )
+        };
+        let mut proofs: Vec<_> = IMPERATIVE_RETAINED_TOOL_IDS.iter().map(|tool| proof("ImperativeRetainedCommandJobFactory", *tool, imperative_retained_contract()).with_factory_type::<semio_plugin::EditorApp<ImperativePlayApp>, ImperativeRetainedCommandJobFactory>()).collect();
+        proofs.extend(IMPERATIVE_FILE_TOOL_IDS.iter().map(|tool| proof("ImperativeFileJobFactory", *tool, imperative_file_contract()).with_factory_type::<semio_plugin::EditorApp<ImperativePlayApp>, ImperativeFileJobFactory>()));
+        proofs
+    }
+
+    /// 📏️ A procedure file arrives as one base64 payload, larger than the framework's default import extent.
+    fn import_maximum_bytes(action: &str) -> usize {
+        if action == "importDocumentFile" { media::PROCEDURE_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
     }
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, semio_plugin::EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(ImperativeRetainedCommandJobFactory::new(&controller))
+        registry.register(ImperativeRetainedCommandJobFactory::new(&controller))?;
+        registry.register(ImperativeFileJobFactory::new(&controller))
     }
 
     /// 🌉️ The `{action, args}` bridge every shell dispatch arrives as.
@@ -444,7 +525,8 @@ impl ArtifactEditor for ImperativePlayApp {
 
     fn build_tool_job(request: &mut Option<semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
-        if !IMPERATIVE_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
+        let file_tool = IMPERATIVE_FILE_TOOL_IDS.contains(&original.tool_id.as_str());
+        if !file_tool && !IMPERATIVE_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
         if original.command.command_id() != original.tool_id {
@@ -454,7 +536,7 @@ impl ArtifactEditor for ImperativePlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "procedure command payload exceeds its bounded retained extent").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ImperativeCommand::command_id, IMPERATIVE_RETAINED_RAW_BYTES, IMPERATIVE_RETAINED_WORK_ITEMS, false, |request| semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, imperative_retained_reduce, imperative_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, ImperativeCommand::command_id, if file_tool { IMPERATIVE_FILE_RAW_BYTES } else { IMPERATIVE_RETAINED_RAW_BYTES }, IMPERATIVE_RETAINED_WORK_ITEMS, false, |request| semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, imperative_retained_reduce, imperative_retained_extent))
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -603,6 +685,25 @@ pub fn create_imperative_app() -> semio_plugin::AppDefinition {
                     ActionArgOption::new("math.add", LocalizedLabel::native("Add", "Addieren")),
                 ]).default_value(&"log.print"),
             ])
+            .app_command("exportDocument", LocalizedLabel::native("Export Procedure…", "Prozedur exportieren…"), "transfer", ActionKind::Shell)
+            .app_command("loadDocumentRequest", LocalizedLabel::native("Import Procedure…", "Prozedur importieren…"), "transfer", ActionKind::Shell)
+            .command(CommandDefinition::bounded_catalog("importDocumentFile", LocalizedLabel::native("Import Procedure File", "Prozedurdatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+            .action_interactive_job("exportDocument", InteractiveJobClassification::Migrated)
+            .action_interactive_job("loadDocumentRequest", InteractiveJobClassification::Migrated)
+            .action_interactive_job("importDocumentFile", InteractiveJobClassification::Migrated)
+            .action_describe("exportDocument", LocalizedLabel::native("Downloads the steps and variables as Markdown, Word, PDF, HTML, plain text or JSON, and reports what the format cannot hold.", "Lädt die Schritte und Variablen als Markdown, Word, PDF, HTML, reinen Text oder JSON herunter und meldet, was das Format nicht aufnehmen kann."))
+            .action_describe("loadDocumentRequest", LocalizedLabel::native("Opens the host's file picker for a procedure file, whose steps and variables then replace the current ones.", "Öffnet die Dateiauswahl des Hosts für eine Prozedurdatei, deren Schritte und Variablen dann die aktuellen ersetzen."))
+            .action_describe("importDocumentFile", LocalizedLabel::native("Loads a Markdown, Word, HTML, text or JSON file into the procedure as one undoable edit.", "Lädt eine Markdown-, Word-, HTML-, Text- oder JSON-Datei als eine rückgängig machbare Änderung in die Prozedur."))
+            .action_destructive("importDocumentFile")
+            .command_args("exportDocument", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![
+                ActionArgOption::new("md", LocalizedLabel::native("Markdown", "Markdown")),
+                ActionArgOption::new("docx", LocalizedLabel::native("Word document (DOCX)", "Word-Dokument (DOCX)")),
+                ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
+                ActionArgOption::new("html", LocalizedLabel::native("Web page (HTML)", "Webseite (HTML)")),
+                ActionArgOption::new("txt", LocalizedLabel::native("Plain text (TXT)", "Reiner Text (TXT)")),
+                ActionArgOption::new("json", LocalizedLabel::native("Procedure data (JSON)", "Prozedurdaten (JSON)")),
+            ]).default_value(&"md")])
+            .command_args("importDocumentFile", ActionArgDef::file_drop(&media::PROCEDURE_FILE_EXTENSIONS, media::PROCEDURE_FILE_RAW_BYTES))
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .interaction(InteractionDefinition {
@@ -683,6 +784,11 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.imperative.procedure.inference.run", "inference", "s.imperative.procedure.run", &[("schema", "s.imperative.procedure.run")], None),
         ("s.imperative.procedure.composer.native", "composer", "s.imperative.procedure@1/*", &[("dialect", "s.imperative.procedure@1/*")], None),
         ("s.imperative.procedure.composer.json", "composer", "s.stdio.json@rfc8259/*", &[("composition-route", "26:s.imperative.procedure@1/*22:s.stdio.json@rfc8259/*")], None),
+        ("s.imperative.procedure.composer.md", "composer", "s.stdio.md@commonmark/*", &[("composition-route", "26:s.imperative.procedure@1/*23:s.stdio.md@commonmark/*")], None),
+        ("s.imperative.procedure.composer.docx", "composer", "s.stdio.docx@ecma-376/*", &[("composition-route", "26:s.imperative.procedure@1/*23:s.stdio.docx@ecma-376/*")], None),
+        ("s.imperative.procedure.composer.html", "composer", "s.stdio.html@5/*", &[("composition-route", "26:s.imperative.procedure@1/*16:s.stdio.html@5/*")], None),
+        ("s.imperative.procedure.composer.pdf", "composer", "s.stdio.pdf@1.4/*", &[("composition-route", "26:s.imperative.procedure@1/*17:s.stdio.pdf@1.4/*")], None),
+        ("s.imperative.procedure.composer.txt", "composer", "s.stdio.txt@utf-8/*", &[("composition-route", "26:s.imperative.procedure@1/*19:s.stdio.txt@utf-8/*")], None),
         ("s.imperative.procedure.grammar.document", "grammar", "procedure.document", &[("grammar", "procedure.document")], None),
         ("s.imperative.procedure.grammar.diff", "grammar", "imperative.procedure.diff", &[("grammar", "imperative.procedure.diff")], None),
         ("s.imperative.procedure.grammar.pack", "grammar", "procedure.pack", &[("grammar", "procedure.pack")], None),

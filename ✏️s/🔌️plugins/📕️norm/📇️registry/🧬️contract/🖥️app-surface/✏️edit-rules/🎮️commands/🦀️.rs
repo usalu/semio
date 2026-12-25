@@ -1,6 +1,7 @@
 //! 🎮️ Norm edit commands, remedies and atomic typed mutation staging.
 
 use super::*;
+use semio_s_plugin_norm_compliance::UnitId;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
@@ -15,7 +16,8 @@ fn unresolved(error: String) -> Fault {
 ///
 /// 📐️ **SI convention:** snapshot scalar quantity fields MUST store SI (m, N, Pa, …). `applyRemedy` writes
 /// `Remedy.required.value` (already SI) straight into `remedy.target.path`. Family agents must not store mm/kN/MPa
-/// in snapshot fields — display units are UI-only via [`format_quantity`] / [`FieldSpec::unit`].
+/// in snapshot fields — display units are UI-only via [`format_quantity`] / [`FieldSpec::unit`]. Temperature fields stored in °C are the
+/// one exception: the report still carries K and the write converts back ([`remedy_value`]).
 pub fn handle_set_field<D, M, F>(document: &D, path: &str, value: semio_framework_value::DslValue, resolve: F) -> Result<Emit<M, NoConfigMutation>, Fault>
 where
     F: FnOnce(&D, &NormEdit) -> Result<Vec<M>, String>,
@@ -79,6 +81,13 @@ fn remedy_row(remedy: &Remedy, rows: &[semio_framework_value::DslValue]) -> Resu
     }
 }
 
+/// 🌡️ The number a numeric remedy writes into the field that now holds `field`: a temperature `Quantity` is absolute (K) and `current` reads that field, so a field holding the same temperature in °C takes `required` in °C; every other field takes `required` unchanged.
+fn remedy_value(remedy: &Remedy, field: &semio_framework_value::DslValue) -> f64 {
+    let offset = UnitId::Celsius.to_si(0.0);
+    let celsius = remedy.required.kind == QuantityKind::Temperature && matches!(field, semio_framework_value::DslValue::Number(number) if (remedy.current.value - number.as_f64() - offset).abs() < 1e-9);
+    if celsius { remedy.required.value - offset } else { remedy.required.value }
+}
+
 /// 🩹 Resolves a remedy into its [`RemedyEdit`]: [`RemedyBound::Remove`] selects the row of the target path (it must exist), [`RemedyBound::Insert`] appends its typed row to the list of the target path, every other bound writes a value like [`remedy_edit`].
 pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usize, option_index: usize, tree: &semio_framework_value::DslValue) -> Result<RemedyEdit, Fault> {
     let check = report.checks.iter().find(|check| check.id == check_id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-missing-check"), format!("check '{check_id}' not in report")))?;
@@ -125,23 +134,26 @@ pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usi
                 _ => semio_framework_value::DslValue::String(option.clone()),
             }
         }
-        RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => match current {
-            semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(remedy.required.value >= 0.5),
-            semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
-                if !remedy.required.value.is_finite() || remedy.required.value < 0.0 {
-                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", remedy.required.value)));
+        RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => {
+            let required = remedy_value(remedy, current);
+            match current {
+                semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(required >= 0.5),
+                semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
+                    if !required.is_finite() || required < 0.0 {
+                        return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", required)));
+                    }
+                    semio_framework_value::DslValue::uint(required.round() as u64)
                 }
-                semio_framework_value::DslValue::uint(remedy.required.value.round() as u64)
-            }
-            semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
-                if !remedy.required.value.is_finite() {
-                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", remedy.required.value)));
+                semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
+                    if !required.is_finite() {
+                        return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", required)));
+                    }
+                    semio_framework_value::DslValue::int(required.round() as i64)
                 }
-                semio_framework_value::DslValue::int(remedy.required.value.round() as i64)
+                semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", required)),
+                _ => semio_framework_value::DslValue::float(required),
             }
-            semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", remedy.required.value)),
-            _ => semio_framework_value::DslValue::float(remedy.required.value),
-        },
+        }
     };
     Ok(RemedyEdit::Set { path, value })
 }

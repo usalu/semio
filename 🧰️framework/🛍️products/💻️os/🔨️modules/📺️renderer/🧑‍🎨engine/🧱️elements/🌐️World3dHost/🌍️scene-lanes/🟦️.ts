@@ -1,7 +1,8 @@
 /** 🌍️ World3dHost scene lanes: the `node.world3d` scene and interaction domain, the shell selection mode, the window context, the parsed camera, instance, reference, annotation, scalar field and modelling lanes, the mesh residency and the interaction, lod, environment and frame lanes. */
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
+import { resolveColorHex } from "@semio-tech/ui-styling";
 import { registerTutorialCameraDriver, useLabel, useShellScopeOptional, type TutorialCameraDriver } from "@semio-tech/ui-react";
-import { createWorld3dAnnotationStore, resolveWorld3dHighlightPaint, useStableWorld3dLane, useWorld3dScalarFieldMeshes, resolveWorld3dToneHex, world3dSelectionWithPickFilter, world3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
+import { createWorld3dAnnotationStore, resolveWorld3dHighlightPaint, useStableWorld3dLane, useWorld3dScalarFieldMeshes, resolveWorld3dToneHex, world3dSectionCapExpression, world3dSelectionWithPickFilter, world3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
 import { parseWorld3dAnnotationLayer, parseWorld3dModellingOptions, parseWorld3dScalarField, type ComponentSceneHostProps, type MergeMode } from "@semio-tech/framework";
 import { worldSceneContentBounds, type WorldCameraState, type WorldProjectionSpec } from "@semio-tech/framework/infinite/world/r3f";
 import { SetWindowIconContext, SetWindowTitleContext } from "../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
@@ -174,7 +175,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const annotationStore = useMemo(createWorld3dAnnotationStore, []);
   const highlightPaint = useMemo(() => resolveWorld3dHighlightPaint(modellingOptions?.highlight), [modellingOptions?.highlight, meshStylePalette]);
   const subElementPaint = useMemo(() => world3dSubElementPaint(colors, highlightPaint, { edgeWidth: 3, vertexMarkPx: WORLD_VERTEX_MARK_PX }), [colors, highlightPaint]);
-  const sectionCapHex = useMemo(() => (modellingOptions?.section?.cap ? resolveWorld3dToneHex(modellingOptions.section.cap.tone) : undefined), [modellingOptions?.section?.cap, meshStylePalette]);
+  const sectionCapHex = useMemo(() => (modellingOptions?.section?.cap ? resolveColorHex(world3dSectionCapExpression(modellingOptions.section.cap.tone)) : undefined), [modellingOptions?.section?.cap, meshStylePalette]);
   const geometryRevisionRef = useRef({source: scene?.meshesJson, instances: scene?.instancesJson, revision: 1});
   if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.instances !== scene?.instancesJson) geometryRevisionRef.current = {source: scene?.meshesJson, instances: scene?.instancesJson, revision: geometryRevisionRef.current.revision + 1};
   const meshResidencyRef = useRef<WorldMeshResidencyV1 | null>(null);

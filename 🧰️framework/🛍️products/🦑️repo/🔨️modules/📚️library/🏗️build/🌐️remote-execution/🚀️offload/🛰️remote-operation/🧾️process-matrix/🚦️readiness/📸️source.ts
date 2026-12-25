@@ -3,7 +3,7 @@ import {lstat,open} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
-import {captureBuildSourceClosureV1,requireAdmittedBuildSourceBytesV1} from "../../../../../📥️source/🔏️closure/🟦️.ts";
+import {buildSourceClosureContentsV1,captureBuildSourceClosureV1,requireAdmittedBuildSourceBytesV1} from "../../../../../📥️source/🔏️closure/🟦️.ts";
 import {physicalSourceOriginV1} from "../../../../../📥️inputs/🔏️revision/🟨️.mjs";
 import {requireIssuedResourceControlInvocationV1,withScriptInvocationSignalV1,type ScriptInvocation} from "@semio-tech/process/routing";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
@@ -31,6 +31,7 @@ export async function requireProcessReadinessSourceV1(root:string,source:Process
 /** 📸️ Binds the publisher closure to the bytes actually admitted by the evaluated build loader. */
 export async function captureProcessReadinessSourceV1(root:string,invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<ProcessReadinessSourceV1>{
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);const entry=entryOf(root),snapshot=await withScriptInvocationSignalV1(invocation,control.signal,issued=>captureBuildSourceClosureV1(root,entry,issued));
- for(const row of snapshot.files){checkResourceLeaseControl(control);if(Object.values(row.imports).some(target=>target.startsWith("installed:")))throw Error("Readiness source external binding unavailable");requireAdmittedBuildSourceBytesV1(root,join(root,...row.path.split("/")),Buffer.from(row.base64,"base64"),invocation);}
+ const contents=buildSourceClosureContentsV1(snapshot);
+ for(const row of snapshot.files){checkResourceLeaseControl(control);const bytes=contents?.get(row.sha256);if(!bytes)throw Error("Captured readiness source bytes required");if(Object.values(row.imports).some(target=>target.startsWith("installed:")))throw Error("Readiness source external binding unavailable");requireAdmittedBuildSourceBytesV1(root,join(root,...row.path.split("/")),Buffer.from(bytes),invocation);}
  const source=Object.freeze({entry,files:Object.freeze(snapshot.files.map(row=>Object.freeze({path:row.path,sha256:row.sha256})))});await requireProcessReadinessSourceV1(root,source,control.signal);checkResourceLeaseControl(control);return source;
 }

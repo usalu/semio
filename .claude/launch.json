@@ -200,6 +200,19 @@
       "port": 6302
     },
     {
+      "name": "energy-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "./📜️script.ts",
+        "dev",
+        "playground",
+        "energy",
+        "react",
+        "prototype"
+      ],
+      "port": 6106
+    },
+    {
       "name": "layout-react",
       "runtimeExecutable": "sh",
       "runtimeArgs": [
@@ -348,6 +361,33 @@
         "cd /Users/ueli/Documents/semio && SEMIO_LANGUAGE=en exec repo ./📜️script.ts dev playground gis3d wgpu prototype"
       ],
       "port": 6183
+    },
+    {
+      "name": "nest-nest2d-react",
+      "runtimeExecutable": "repo",
+      "runtimeArgs": [
+        "run",
+        "@semio-tech/framework-os-dev:dev-nest2d-react-prototype",
+        "--parallel=1",
+        "--language=en"
+      ],
+      "port": 6046
+    },
+    {
+      "name": "nest2d-copy",
+      "runtimeExecutable": "/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun",
+      "runtimeArgs": [
+        "/Users/ueli/.rb/nest/nest-serve.mjs"
+      ],
+      "port": 6046
+    },
+    {
+      "name": "nest-site",
+      "runtimeExecutable": "/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun",
+      "runtimeArgs": [
+        "/Users/ueli/.rb/nest/site-serve.mjs"
+      ],
+      "port": 6048
     }
   ]
 }

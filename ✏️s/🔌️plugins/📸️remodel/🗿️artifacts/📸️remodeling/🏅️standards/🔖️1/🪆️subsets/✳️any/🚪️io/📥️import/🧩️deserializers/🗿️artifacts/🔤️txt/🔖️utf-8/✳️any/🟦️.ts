@@ -250,7 +250,7 @@ const bindScalar = (token: Token, spec: ValueSpec, key: string): unknown => {
       if (!spec.of.includes(token.text)) throw new RemodelingDslError(token.line, `expected one of ${spec.of.join(" | ")} for "${key}", got ${JSON.stringify(token.text)}`);
       return token.text;
     case "tuple": {
-      const parts=token.text.split(",");if(parts.length!==spec.len)throw new RemodelingDslError(token.line,`expected ${spec.len} comma-separated numbers for "${key}"`);return parts.map(text=>scalarFloat({...token,text},spec.w));
+      const parts=(token.text.startsWith("@")?token.text.slice(1):token.text).split(",");if(parts.length!==spec.len)throw new RemodelingDslError(token.line,`expected ${spec.len} comma-separated numbers for "${key}"`);return parts.map(text=>scalarFloat({...token,text},spec.w));
     }
     case "opt":
       return bindScalar(token, spec.of, key);

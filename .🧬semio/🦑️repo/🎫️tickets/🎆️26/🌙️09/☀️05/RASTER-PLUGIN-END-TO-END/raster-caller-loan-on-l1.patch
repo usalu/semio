@@ -1,0 +1,28 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs
+@@ -430,7 +430,11 @@
+                 Ok(files) => frames.push(protocol::AppFrame::Document { in_reply_to: *seq, pack: files.pack, spr: files.spr, ops: files.ops }),
+                 Err(fault) => push_app_fault(&mut frames, Some(*seq), fault).await,
+             },
+-            protocol::AppCommand::LoadChildren { .. } => arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
++            protocol::AppCommand::LoadChildren { .. } => if identity.needs_forwarded_work_lender() {
++                semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |identity| arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await).await??
++            } else {
++                arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?
++            },
+             protocol::AppCommand::ReadChildren { .. } => arm_read_children(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::LoadDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, owner.archive_parent_pages_mut(), &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+@@ -442,7 +446,11 @@
+             protocol::AppCommand::PollProjectionCapture { .. } => if let Some(output) = arm_poll_projection_capture(runtime, instance_id, identity, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-poll-pending", None); return Ok(output); },
+             protocol::AppCommand::ReadProjectionCapturePage { .. } => if let Some(output) = arm_read_projection_capture_page(runtime, instance_id, &mut state.projection_page, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-page-pending", None); return Ok(output); },
+             protocol::AppCommand::CancelProjectionCapture { .. } | protocol::AppCommand::AcknowledgeProjectionCapture { .. } => if let Some(output) = arm_close_projection_capture(runtime, instance_id, identity, cx, &mut frames, command).await? { cx.note_silent_gate("exchange#projection-close-pending", None); return Ok(output); },
+-            protocol::AppCommand::ReadDocumentIdentity { .. } => arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await?,
++            protocol::AppCommand::ReadDocumentIdentity { .. } => if identity.needs_forwarded_work_lender() {
++                semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |identity| arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await).await??
++            } else {
++                arm_read_document_identity(runtime, instance_id, identity, &mut frames, command).await?
++            },
+             protocol::AppCommand::ReadDocumentArchive { .. } => arm_read_document_archive(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::ReadHistory { .. } => arm_read_history(runtime, instance_id, &mut frames, command).await?,
+             protocol::AppCommand::LoadConfig { .. } => arm_load_config(runtime, instance_id, &mut frames, command).await?,

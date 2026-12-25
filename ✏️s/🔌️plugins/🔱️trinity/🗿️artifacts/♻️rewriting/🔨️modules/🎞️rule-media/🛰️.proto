@@ -1,0 +1,5 @@
+syntax = "proto3";
+package semio.s.trinity.rewriting.invocation;
+import "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto";
+import "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🛰️.proto";
+message RewriteInvocation { semio.s.trinity.rewriting.artifact.Rule rule = 1; map<string, semio.framework.graph.manifest.PropertyValue> bindings = 2; }

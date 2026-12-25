@@ -1,52 +1,96 @@
 /** 🤏️ Pointer drag and drop for task interactions — mouse, pen and touch through one Pointer Events path.
  *
- * Drop zones are plain elements carrying `data-course-drop="<zone>"`; a drag starts on a grip and detaches its source: the source leaves its place
- * (only its room stays, so nothing jumps under the pointer) and travels with the pointer as an inert glass copy one layer above the page. While it travels every
- * zone of its task is shown as a place to drop it (`data-course-dragging` on the task), the zone under the pointer more strongly, and the zone it is released over is reported.
- * Escape or a cancelled pointer abandons the drag. Every interaction also has a keyboard path in its task component;
- * dragging is the additional pointer path, so the ghost and highlights are hidden from assistive technology.
-
- * A finger on a grip controls the drag. Holding it at the top or bottom of the scroller brings distant drop zones
- * within reach while keeping the ghost at the finger.
+ * Drop zones are plain elements carrying `data-course-drop="<zone>"`. A drag starts at once on a grip (and anywhere on
+ * the item under a mouse) and, under a finger or a pen, after a short still press anywhere else on the item, so that the
+ * page still scrolls over items; moving before the press is over leaves the gesture to the browser. The dragged item is
+ * detached: its source keeps its room and an inert glass copy travels one layer above the page, placed by one transform
+ * per frame and, under a finger, lifted above it. The zone meant is the one nearest to the carried copy (to the pointer
+ * of a mouse) among the zones that accept it and can be seen, with hysteresis; it is marked before release, and among
+ * sibling rows the edge on which the item lands is marked too. Holding the pointer at the top or bottom of the visible
+ * page scrolls it. Escape, a second finger, a cancelled pointer, rotation and leaving the page abandon the drag and the
+ * item returns. Every interaction also has a tap path and a keyboard path in its task component; dragging is one more
+ * way, so the copy and the marks are hidden from assistive technology. The decisions are pure functions in
+ * `🧮️decisions`.
+ *
+ * `touch-action` is settled when a finger touches, so a press that turns into a drag keeps the page still by refusing
+ * the `touchmove`s that follow through a listener that is not passive.
+ *
  * @see https://w3c.github.io/pointerevents/#determining-supported-direct-manipulation-behavior
  * @see https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#passive
  */
 
-/** 📏️ Pointer travel in CSS pixels before a press becomes a drag. */
-export const DRAG_THRESHOLD_PX = 4;
+import { CARRIED_EVENT } from "./📣️carried/🟦️.ts";
+import { PRESS_DELAY_MS, aimPoint, chooseZone, distanceToBox, edgeSpeed, insertionEdge, liftedTop, movedEnough, pressOutcome, usableBand, type ZoneBox } from "./🧮️decisions/🟦️.ts";
 
-const SCROLL_EDGE_PX = 72;
-const SCROLL_SPEED_PX_PER_MS = 0.9;
+export * from "./🧮️decisions/🟦️.ts";
 
-function dropElementAt(x: number, y: number): HTMLElement | null {
-  const element = typeof document.elementFromPoint === "function" ? document.elementFromPoint(x, y) : null;
-  return element?.closest<HTMLElement>("[data-course-drop]") ?? null;
-}
+const BUZZ_PICKED_MS = 15;
+const BUZZ_DROPPED_MS = 8;
+const CLICK_AFTER_DRAG_MS = 400;
+
 
 /** 🎯️ The drop zone under a viewport point, if any. */
 export function dropZoneAt(x: number, y: number): string | undefined {
-  return dropElementAt(x, y)?.dataset.courseDrop;
+  const element = typeof document.elementFromPoint === "function" ? document.elementFromPoint(x, y) : null;
+  return element?.closest<HTMLElement>("[data-course-drop]")?.dataset.courseDrop;
 }
 
-function dragScrollports(source: HTMLElement, host: HTMLElement): HTMLElement[] {
+/** 📳️ A short tap of the vibration motor, where the device has one. */
+function buzz(milliseconds: number): void {
+  try {
+    navigator.vibrate?.(milliseconds);
+  } catch {
+    return;
+  }
+}
+
+/** 🙊️ Swallows the click a browser sends after the release that ended a drag. */
+function swallowClick(): void {
+  const swallow = (click: Event): void => {
+    click.preventDefault();
+    click.stopPropagation();
+    done();
+  };
+  const done = (): void => {
+    window.clearTimeout(timer);
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerdown", done, true);
+  };
+  const timer = window.setTimeout(done, CLICK_AFTER_DRAG_MS);
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerdown", done, true);
+}
+
+/** 🙊️ For a drag abandoned while its pointer is still down: swallows the click of that pointer's release, and nothing
+ * later — a cancelled pointer or the next press withdraws it. */
+function swallowAfterRelease(owns: (pointer: PointerEvent) => boolean): void {
+  const released = (pointer: PointerEvent): void => {
+    if (!owns(pointer)) return;
+    done();
+    swallowClick();
+  };
+  const cancelled = (pointer: PointerEvent): void => {
+    if (owns(pointer)) done();
+  };
+  const done = (): void => {
+    window.removeEventListener("pointerup", released, true);
+    window.removeEventListener("pointercancel", cancelled, true);
+    window.removeEventListener("pointerdown", done, true);
+  };
+  window.addEventListener("pointerup", released, true);
+  window.addEventListener("pointercancel", cancelled, true);
+  window.addEventListener("pointerdown", done, true);
+}
+
+/** 🛗️ What may be scrolled under a held pointer: the ancestors that scroll themselves and the page — never a shell that
+ * only clips. */
+function dragScrollports(source: HTMLElement): HTMLElement[] {
+  const page = document.scrollingElement as HTMLElement | null;
   const ports: HTMLElement[] = [];
-  for (let element = source.parentElement; element !== null && element !== host; element = element.parentElement) {
+  for (let element = source.parentElement; element !== null && element !== page && element !== document.body; element = element.parentElement) {
     if (/^(auto|scroll)$/u.test(window.getComputedStyle(element).overflowY)) ports.push(element);
   }
-  return [...ports, host];
-}
-
-function edgeScrollSpeed(host: HTMLElement, y: number): number {
-  const remaining = host.scrollHeight - host.clientHeight;
-  if (remaining <= 0) return 0;
-  const bounds = host.getBoundingClientRect();
-  const top = Math.max(0, bounds.top);
-  const bottom = Math.min(window.innerHeight, bounds.bottom);
-  const edge = Math.min(SCROLL_EDGE_PX, (bottom - top) / 4);
-  if (edge <= 0) return 0;
-  if (y < top + edge && host.scrollTop > 0) return -SCROLL_SPEED_PX_PER_MS * Math.min(1, (top + edge - y) / edge);
-  if (y > bottom - edge && host.scrollTop < remaining) return SCROLL_SPEED_PX_PER_MS * Math.min(1, (y - bottom + edge) / edge);
-  return 0;
+  return page ? [...ports, page] : ports;
 }
 
 /** 👻️ An inert copy of `source` that looks like it, in an empty copy of the list it lies in: the list is the room its
@@ -104,114 +148,337 @@ function releasePointer(target: Element, id: number | undefined): void {
   }
 }
 
-/** 🖱️ Starts a pointer drag of the element around `event.currentTarget` (its nearest `[data-course-drag]` ancestor);
- * `onDrop` receives the zone the pointer is released over. The grip refuses native panning during its touch drag.
- * Returns the function that abandons the drag
- * — its listeners, ghost and highlight go, `onDrop` is never called — for whoever must end it before the pointer does. */
-export function startPointerDrag(event: { readonly button: number; readonly clientX: number; readonly clientY: number; readonly pointerId?: number; readonly pointerType?: string; readonly currentTarget: Element; preventDefault(): void }, onDrop: (zone: string) => void): () => void {
+/** 🧰️ The chrome heights the shell publishes on the client's root. */
+function chromeOf(host: HTMLElement): { readonly top: number; readonly bottom: number } {
+  const style = window.getComputedStyle(host);
+  const pixels = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
+  return { top: pixels("--course-clear-top"), bottom: pixels("--course-clear-bottom") };
+}
+
+/** 👁️ The band of the viewport in which `port` shows the task: inside the port and the page chrome, below the run's
+ * sticky head, above its sticky foot and the dock. */
+function visibleBand(port: HTMLElement | undefined, host: HTMLElement): { readonly top: number; readonly bottom: number } {
+  const chrome = chromeOf(host);
+  const bounds = port === undefined || port === document.scrollingElement ? undefined : port.getBoundingClientRect();
+  const measured = bounds !== undefined && bounds.height > 0 ? bounds : undefined;
+  const head = host.querySelector(".course-run-top")?.getBoundingClientRect();
+  const foot = host.querySelector(".course-task-nav")?.getBoundingClientRect();
+  const dock = host.querySelector(".course-tray")?.getBoundingClientRect();
+  return usableBand({
+    viewport: window.innerHeight,
+    portTop: measured?.top ?? 0,
+    portBottom: measured?.bottom ?? window.innerHeight,
+    clearTop: chrome.top,
+    clearBottom: chrome.bottom,
+    head: head !== undefined && head.height > 0 && head.bottom < window.innerHeight / 2 ? head.bottom : undefined,
+    foot: foot !== undefined && foot.height > 0 && foot.top > window.innerHeight / 2 ? foot.top : undefined,
+    dock: dock !== undefined && dock.height > 0 ? dock.top : undefined,
+  });
+}
+
+/** 🛬️ The box of the dock of places, while there is one with room. */
+function dockOf(host: HTMLElement): { readonly element: HTMLElement; readonly box: DOMRect } | undefined {
+  const element = host.querySelector<HTMLElement>(".course-tray");
+  const box = element?.getBoundingClientRect();
+  return element === null || box === undefined || box.height <= 0 ? undefined : { element, box };
+}
+
+/** 🗺️ The places of a task: its drop zones and their duplicates in the dock. */
+const PLACES = "[data-course-drop], [data-course-tray]";
+
+/** 🏷️ The zone an element stands for. */
+function zoneOf(element: HTMLElement): string {
+  return (element.dataset.courseDrop ?? element.dataset.courseTray)!;
+}
+
+/** 🧲️ Of the elements that stand for one zone, the one nearest to `(x, y)`. */
+function nearestOf(elements: readonly HTMLElement[], x: number, y: number): HTMLElement | null {
+  let best: HTMLElement | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const element of elements) {
+    const distance = distanceToBox(x, y, element.getBoundingClientRect());
+    if (distance < bestDistance) [best, bestDistance] = [element, distance];
+  }
+  return best;
+}
+
+/** ⚙️ How a drag starts and where it may end: `hold` picks the item up only after a still press (a finger on the item
+ * itself), else the first movement does; `accepts` names the zones the item may be dropped on (all of its task unless
+ * said otherwise); `onMove` says that the picked up item has really moved — until then the press is still a tap, and its
+ * release is left to click — and `onEnd` that it has landed or gone back. */
+export interface PointerDragOptions {
+  readonly hold?: boolean;
+  readonly accepts?: (zone: string) => boolean;
+  readonly onLift?: () => void;
+  readonly onMove?: () => void;
+  readonly onEnd?: () => void;
+}
+
+/** 🖱️ Starts a pointer drag of the item around `event.currentTarget` (its nearest `[data-course-drag]` ancestor);
+ * `onDrop` receives the zone it is released on. Returns the function that abandons the drag — its listeners, copy and
+ * marks go, `onDrop` is never called — for whoever must end it before the pointer does. */
+export function startPointerDrag(
+  event: { readonly button: number; readonly clientX: number; readonly clientY: number; readonly pointerId?: number; readonly pointerType?: string; readonly currentTarget: Element; preventDefault(): void },
+  onDrop: (zone: string) => void,
+  options: PointerDragOptions = {},
+): () => void {
   if (event.button !== 0) return () => undefined;
-  event.preventDefault();
-  const source = event.currentTarget.closest<HTMLElement>("[data-course-drag]") ?? (event.currentTarget as HTMLElement);
-  const grip = event.currentTarget;
-  holdPointer(grip, event.pointerId);
+  const hold = options.hold === true;
+  const finger = event.pointerType === "touch" || event.pointerType === "pen";
+  if (!hold) event.preventDefault();
+  const holder = event.currentTarget as HTMLElement;
+  const source = holder.closest<HTMLElement>("[data-course-drag]") ?? holder;
   const host = source.closest<HTMLElement>(".course-app") ?? document.body;
   const places = source.closest<HTMLElement>(".course-task") ?? host;
+  const own = source.dataset.courseDrop;
   const origin = { x: event.clientX, y: event.clientY };
-  const bounds = source.getBoundingClientRect();
-  const edgeScroll = event.pointerType === "touch" || event.pointerType === "pen";
-  const scrollports = edgeScroll ? dragScrollports(source, host) : [];
+  const width = window.innerWidth;
+  const marks = new Set<HTMLElement>();
   let point = origin;
+  let bounds = source.getBoundingClientRect();
   let ghost: HTMLElement | undefined;
-  let highlighted: HTMLElement | null = null;
+  let height = 0;
+  let scrollports: readonly HTMLElement[] = [];
+  let moved = false;
+  let meant: string | undefined;
+  let marked: HTMLElement | null = null;
+  let timer: number | undefined;
   let frame: number | undefined;
   let previousFrame: number | undefined;
   let finished = false;
+
   const owns = (pointer: PointerEvent): boolean => event.pointerId === undefined || event.pointerId === pointer.pointerId;
-  const target = (x: number, y: number): HTMLElement | null => {
-    const element = dropElementAt(x, y);
-    return host.contains(element) ? element : null;
+  const accepts = (zone: string): boolean => options.accepts?.(zone) ?? true;
+
+  const place = (): { readonly x: number; readonly y: number } => {
+    const dx = point.x - origin.x;
+    if (!finger) return { x: bounds.left + dx, y: bounds.top + point.y - origin.y };
+    const ceiling = visibleBand(scrollports[0], host).top;
+    return { x: Math.min(Math.max(0, bounds.left + dx), Math.max(0, window.innerWidth - bounds.width)), y: liftedTop(point.y, origin.y - bounds.top, height, ceiling) };
   };
-  const highlight = (element: HTMLElement | null): void => {
-    if (element === highlighted) return;
-    highlighted?.classList.remove("course-drop-active");
-    element?.classList.add("course-drop-active");
-    highlighted = element;
+
+  const probe = (): { readonly x: number; readonly y: number } => {
+    if (!finger) return point;
+    const at = place();
+    return aimPoint(point, { x: at.x + bounds.width / 2, y: at.y + height / 2 }, dockOf(host)?.box);
   };
-  const edgeTarget = () => {
+
+  const zones = (): { readonly boxes: ZoneBox[]; readonly elements: Map<string, readonly HTMLElement[]> } => {
+    const band = visibleBand(scrollports[0], host);
+    const dock = dockOf(host)?.box;
+    const overDock = finger && dock !== undefined && distanceToBox(point.x, point.y, dock) === 0;
+    const boxes: ZoneBox[] = [];
+    const elements = new Map<string, HTMLElement[]>();
+    for (const element of places.querySelectorAll<HTMLElement>(PLACES)) {
+      const zone = zoneOf(element);
+      if (!accepts(zone)) continue;
+      const box = element.getBoundingClientRect();
+      elements.set(zone, [...(elements.get(zone) ?? []), element]);
+      const docked = element.closest(".course-tray") !== null;
+      if (overDock && !docked) continue;
+      const within = docked ? (dock ?? band) : band;
+      boxes.push({ id: zone, left: box.left, right: box.right, top: Math.max(box.top, within.top), bottom: Math.min(box.bottom, within.bottom) });
+    }
+    return { boxes, elements };
+  };
+
+  const mark = (element: HTMLElement | null): void => {
+    if (element === marked) return;
+    marked?.classList.remove("course-drop-active");
+    marked?.removeAttribute("data-course-insert");
+    marked = element;
+    if (element === null) return;
+    element.classList.add("course-drop-active");
+    const row = element.parentElement;
+    if (own === undefined || row === null || row !== source.parentElement) return;
+    const rows = [...row.children];
+    const edge = insertionEdge(rows.indexOf(source), rows.indexOf(element));
+    if (edge !== undefined) element.setAttribute("data-course-insert", edge);
+  };
+
+  const render = (): void => {
+    if (ghost === undefined) return;
+    const at = place();
+    ghost.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`;
+    if (!moved) return;
+    const { boxes, elements } = zones();
+    const aim = probe();
+    meant = chooseZone(aim.x, aim.y, boxes, meant);
+    mark(meant === undefined || meant === own ? null : nearestOf(elements.get(meant) ?? [], aim.x, aim.y));
+  };
+
+  const speedOf = (): { readonly port: HTMLElement; readonly speed: number } | undefined => {
+    if (!moved) return undefined;
+    const dock = dockOf(host);
+    if (dock !== undefined && distanceToBox(point.x, point.y, dock.box) === 0) {
+      const { element, box } = dock;
+      const speed = edgeSpeed(point.y, box.top, box.bottom, element.scrollTop, element.scrollHeight - element.clientHeight - element.scrollTop);
+      return speed === 0 ? undefined : { port: element, speed };
+    }
     for (const port of scrollports) {
-      const speed = edgeScrollSpeed(port, point.y);
+      const band = visibleBand(port, host);
+      const above = port.scrollTop;
+      const below = port.scrollHeight - port.clientHeight - port.scrollTop;
+      const speed = edgeSpeed(point.y, band.top, band.bottom, above, below);
       if (speed !== 0) return { port, speed };
     }
     return undefined;
   };
-  const scroll = (at: number): void => {
+
+  const step = (at: number): void => {
     frame = undefined;
-    const active = edgeTarget();
-    if (active === undefined) {
-      previousFrame = undefined;
-      return;
+    const active = speedOf();
+    let scrolled = false;
+    if (active === undefined) previousFrame = undefined;
+    else {
+      const elapsed = previousFrame === undefined ? 16 : Math.min(at - previousFrame, 32);
+      previousFrame = at;
+      const before = active.port.scrollTop;
+      active.port.scrollTo({ top: before + active.speed * elapsed, behavior: "instant" });
+      scrolled = active.port.scrollTop !== before;
     }
-    const elapsed = previousFrame === undefined ? 16 : Math.min(at - previousFrame, 32);
-    previousFrame = at;
-    const { port, speed } = active;
-    const before = port.scrollTop;
-    port.scrollTo({ top: before + speed * elapsed, behavior: "instant" });
-    highlight(target(point.x, point.y));
-    if (port.scrollTop !== before) frame = window.requestAnimationFrame(scroll);
+    render();
+    if (scrolled) schedule();
     else previousFrame = undefined;
   };
-  const move = (moved: PointerEvent): void => {
-    if (!owns(moved)) return;
+
+  const schedule = (): void => {
+    if (frame === undefined) frame = window.requestAnimationFrame(step);
+  };
+
+  const begin = (): void => {
+    if (ghost !== undefined || finished) return;
+    window.clearTimeout(timer);
+    holdPointer(holder, event.pointerId);
+    bounds = source.getBoundingClientRect();
+    scrollports = finger ? dragScrollports(source) : [];
+    ghost = ghostOf(source);
+    if (finger) ghost.setAttribute("data-lifted", "");
+    host.append(ghost);
+    height = ghost.getBoundingClientRect().height || bounds.height;
+    source.classList.add("course-dragging");
+    places.setAttribute("data-course-dragging", "");
+    for (const element of places.querySelectorAll<HTMLElement>("[data-course-drop]"))
+      if (element !== source && accepts(element.dataset.courseDrop!)) {
+        element.setAttribute("data-course-accepts", "");
+        marks.add(element);
+      }
+    if (finger) buzz(BUZZ_PICKED_MS);
+    options.onLift?.();
+    if (moved) options.onMove?.();
+    source.dispatchEvent(new CustomEvent(CARRIED_EVENT, { bubbles: true }));
+    render();
+  };
+
+  const move = (next: PointerEvent): void => {
+    if (!owns(next)) return;
+    point = { x: next.clientX, y: next.clientY };
+    const travel = Math.hypot(point.x - origin.x, point.y - origin.y);
+    const moving = movedEnough(travel, event.pointerType);
     if (ghost === undefined) {
-      if (Math.hypot(moved.clientX - origin.x, moved.clientY - origin.y) < DRAG_THRESHOLD_PX) return;
-      ghost = ghostOf(source);
-      host.append(ghost);
-      source.classList.add("course-dragging");
-      places.setAttribute("data-course-dragging", "");
+      if (hold) {
+        if (pressOutcome(travel, 0) === "scroll") finish();
+        return;
+      }
+      if (!moving) return;
+      moved = true;
+      begin();
+      schedule();
+      return;
     }
-    point = { x: moved.clientX, y: moved.clientY };
-    ghost.style.transform = `translate(${bounds.left + point.x - origin.x}px, ${bounds.top + point.y - origin.y}px)`;
-    highlight(target(point.x, point.y));
-    if (frame === undefined && edgeTarget() !== undefined) frame = window.requestAnimationFrame(scroll);
+    if (moving && !moved) {
+      moved = true;
+      options.onMove?.();
+    }
+    schedule();
   };
   const blockScroll = (touch: Event): void => {
-    if (touch.cancelable) touch.preventDefault();
+    if (touch.cancelable && (!hold || ghost !== undefined)) touch.preventDefault();
   };
+  const hush = (pressed: Event): void => pressed.preventDefault();
   const finish = (): void => {
     if (finished) return;
     finished = true;
+    window.clearTimeout(timer);
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", release);
     window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("pointerdown", second, true);
     window.removeEventListener("blur", finish);
-    grip.removeEventListener("lostpointercapture", cancel);
     window.removeEventListener("keydown", escape);
-    grip.removeEventListener("touchmove", blockScroll);
+    window.removeEventListener("resize", turned);
+    window.removeEventListener("orientationchange", finish);
+    window.removeEventListener("scroll", scrolled, true);
+    window.removeEventListener("contextmenu", hush, true);
+    document.removeEventListener("selectstart", hush, true);
+    document.removeEventListener("visibilitychange", hidden);
+    holder.removeEventListener("lostpointercapture", lost);
+    holder.removeEventListener("touchmove", blockScroll);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
-    releasePointer(grip, event.pointerId);
-    highlight(null);
+    releasePointer(holder, event.pointerId);
+    mark(null);
+    for (const element of marks) element.removeAttribute("data-course-accepts");
     ghost?.remove();
     source.classList.remove("course-dragging");
     places.removeAttribute("data-course-dragging");
+    if (ghost !== undefined) options.onEnd?.();
+  };
+  const abandon = (): void => {
+    if (moved && !finished) swallowAfterRelease(owns);
+    finish();
   };
   const cancel = (pointer: Event): void => {
     if (owns(pointer as PointerEvent)) finish();
   };
+  const lost = (pointer: Event): void => {
+    if (pointer.target === holder) cancel(pointer);
+  };
+  const second = (pointer: PointerEvent): void => {
+    if (!owns(pointer)) abandon();
+  };
   const release = (released: PointerEvent): void => {
     if (!owns(released)) return;
-    const zone = ghost === undefined ? undefined : target(released.clientX, released.clientY)?.dataset.courseDrop;
+    point = { x: released.clientX, y: released.clientY };
+    moved ||= ghost !== undefined && movedEnough(Math.hypot(point.x - origin.x, point.y - origin.y), event.pointerType);
+    render();
+    const carriedAway = ghost !== undefined && moved;
+    const zone = carriedAway && meant !== own ? meant : undefined;
     finish();
-    if (zone !== undefined) onDrop(zone);
+    if (carriedAway) swallowClick();
+    if (zone === undefined) return;
+    if (finger) buzz(BUZZ_DROPPED_MS);
+    onDrop(zone);
   };
   const escape = (key: KeyboardEvent): void => {
-    if (key.key === "Escape") finish();
+    if (key.key === "Escape") abandon();
   };
+  const turned = (): void => {
+    if (window.innerWidth !== width) abandon();
+  };
+  const scrolled = (scroll: Event): void => {
+    if (ghost !== undefined) return schedule();
+    if (hold && (scroll.target === document || (scroll.target instanceof Node && scroll.target.contains(source)))) finish();
+  };
+  const hidden = (): void => {
+    if (document.visibilityState === "hidden") finish();
+  };
+
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", cancel);
+  window.addEventListener("pointerdown", second, true);
   window.addEventListener("blur", finish);
-  grip.addEventListener("lostpointercapture", cancel);
   window.addEventListener("keydown", escape);
-  if (event.pointerType === "touch") grip.addEventListener("touchmove", blockScroll, { passive: false });
+  window.addEventListener("resize", turned);
+  window.addEventListener("orientationchange", finish);
+  window.addEventListener("scroll", scrolled, true);
+  document.addEventListener("selectstart", hush, true);
+  document.addEventListener("visibilitychange", hidden);
+  holder.addEventListener("lostpointercapture", lost);
+  if (finger) {
+    window.addEventListener("contextmenu", hush, true);
+    holder.addEventListener("touchmove", blockScroll, { passive: false });
+  }
+  if (hold) timer = window.setTimeout(begin, PRESS_DELAY_MS);
   return finish;
 }

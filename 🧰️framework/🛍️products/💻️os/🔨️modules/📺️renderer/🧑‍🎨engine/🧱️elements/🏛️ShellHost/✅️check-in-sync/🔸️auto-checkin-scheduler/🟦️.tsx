@@ -1,4 +1,5 @@
 /** 🔸️ The auto checkin scheduler phase of useCheckInAndSync. */
+import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { buildFrameworkSyncUtilities } from "@semio-tech/framework/backbone";
 import { type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
@@ -89,7 +90,9 @@ export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previou
 
   //#region 🔄️SyncLeaf — bottom-left's sync tab, replacing the old floating footer SyncAttachCard.
   const quarantinedConflicts = useMemo(() => selectQuarantinedConflicts(shellState), [shellState]);
+  const site = useShellSite();
   const frameworkSyncTab = useMemo((): PanelTabNode | null => {
+    if (site && !(syncPillState.kind === "unsaved" && syncPillState.failure !== null)) return null;
     const syncUtilities = buildFrameworkSyncUtilities(syncBackboneUri);
     if (!syncUtilities.length) return null;
     const syncStatus = syncBackboneUri ? (syncStatusByDocumentId[syncBackboneUri.replace(/^actor:\/\//, "")] ?? null) : null;
@@ -132,6 +135,6 @@ export function useAutoCheckinSchedulerState({ setPayloadTransferPaused, previou
         ],
       },
     });
-  }, [attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, quarantinedConflicts, uiLocale]);
+  }, [site, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, quarantinedConflicts, uiLocale]);
   return { historyDomRef, frameworkHistoryTab, frameworkSyncTab };
 }

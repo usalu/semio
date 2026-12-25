@@ -168,3 +168,12 @@ pub mod presence {
     pub mod schema;
 }
 //#endregion 🌳️Modules
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::Puzzle3dViewer>>(super::create_puzzle3d_viewer).await;
+    }
+}

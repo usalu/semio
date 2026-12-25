@@ -65,8 +65,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             children.push((reference, &mut entry.member));
         }
 
+        let held = self.stores.store.hold_announcements();
         let report = if action == "undo" { CompositionCoordinator::undo_group(&parent_ref, &mut *self.stores.store, &mut children, group_id, identity).await } else { CompositionCoordinator::redo_group(&parent_ref, &mut *self.stores.store, &mut children, group_id, identity).await };
         drop(children);
+        let recorded = self.child_composition.publish_member_history(&mut *self.stores, &report.undone).await;
+        self.stores.store.release_announcements(held).map_err(|error| error.into_fault())?;
+        let _queued = self.stores.store.flush_outbound().await;
+        recorded?;
         self.history.invalidate_cache();
         for (reference, _) in report.undone.iter().filter(|(reference, _)| reference.artifact_id != parent_id) {
             let Some(key) = self.child_composition.children.keyed_entries().find(|(_, entry)| entry.reference.artifact_id == reference.artifact_id).map(|(key, _)| key.to_key()) else {

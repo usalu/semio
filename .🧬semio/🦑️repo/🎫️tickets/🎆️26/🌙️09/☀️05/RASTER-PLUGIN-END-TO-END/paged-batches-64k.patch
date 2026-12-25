@@ -1,0 +1,48 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs
+@@ -42,8 +42,8 @@
+ fn stepped(poll:OriginalRetirementPoll<RetainedCloneProgress>)->OriginalRetirementPoll{match poll{RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},RetainedWorkPoll::Complete(turn)=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:turn.work})}}
+ fn funds(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
+ fn receipt(demand:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}}
+-const RECORD_BATCH_BYTES:usize=4096;
+-const RECORD_BATCH_WORK:u64=4096;
++const RECORD_BATCH_BYTES:usize=65536;
++const RECORD_BATCH_WORK:u64=65536;
+ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceiving<T>{
+  /// 🎟️ Binds actual immutable source and static schema without constructing a second wire or record.
+  pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs
+@@ -187,14 +187,17 @@
+         let readable:&dyn ByteReadSource=match inline{Some(bytes)=>bytes,None=>&pages.pack};
+         let grant = cx.retained_grant();
+         if self.hashed < readable.byte_len() {
+-            let copy = (readable.byte_len() - self.hashed).min(4096).min(grant.maximum_copy_bytes)
++            let copy = (readable.byte_len() - self.hashed).min(65536).min(grant.maximum_copy_bytes)
+                 .min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
+             if copy == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || cx.should_yield() { return Ok(Default::default()); }
+             let mut page = [0; 4096];
+-            if readable.read_bytes(self.hashed, &mut page[..copy]) != copy {
+-                return Err(ValueError::invariant("archive Pack hash lost its source extent").into());
++            for from in (0..copy).step_by(page.len()) {
++                let part = &mut page[..(copy - from).min(4096)];
++                if readable.read_bytes(self.hashed + from, part) != part.len() {
++                    return Err(ValueError::invariant("archive Pack hash lost its source extent").into());
++                }
++                self.digest.update(part);
+             }
+-            self.digest.update(&page[..copy]);
+             self.hashed += copy;
+             let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() };
+             cx.consume_retained(progress)?;
+@@ -207,7 +210,7 @@
+             let body=grant.maximum_copy_bytes;
+             let (demand,action)=match self.receiver.as_ref(){
+                 Some(receiver) if receiver.is_ready()=>return Ok(Default::default()),
+-                Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining())?),
++                Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining().saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK))?),
+                 None=>(P::paged_snapshot_birth_demand().unwrap_or_else(|_|WholePackReceiver::<P>::birth_demand()),PagedSnapshotAction::Local{work:1}),
+             };
+             let (work,items)=match action{PagedSnapshotAction::Local{work}=>(work,1),PagedSnapshotAction::Nested{work,items}=>(work,items)};

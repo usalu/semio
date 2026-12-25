@@ -2,7 +2,7 @@
 use semio_framework_value_retained_clone::{RetainedCloneGrant,RetainedCloneProgress as P,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind};
 use semio_framework_value_retained_clone::retirement::controlled::{RetainedOwnerGate,RetainedOwnerGateGuard};
 use semio_framework_job_return_escrow_publication::{OriginalEscrowPublisher,OriginalEscrowPublisherBirth,OriginalEscrowPublication};
-use semio_framework_job_payload::{OriginalReturnEscrowTable,OriginalReturnEscrowBirth,OriginalReturnEscrowMessages as E,OriginalReturnEscrowAccounting as M,OriginalReturnEscrowRow,OriginalReturnEscrowIdentity,ORIGINAL_RETURN_ESCROW_RECLAIM_COPY_BYTES};
+use semio_framework_job_payload::{OriginalReturnEscrowTable,OriginalReturnEscrowBirth,OriginalReturnEscrowMessages as E,OriginalReturnEscrowAccounting as M,OriginalReturnLedgerIssue,OriginalReturnEscrowRow,OriginalReturnEscrowIdentity,ORIGINAL_RETURN_ESCROW_RECLAIM_COPY_BYTES};
 pub use semio_framework_job_payload::{OriginalReturnBudgetSnapshot,OriginalReturnEscrowAmounts};
 const RETURN_SOURCE_CONTROL_WORK:u64=1;
 fn refused(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
@@ -298,12 +298,42 @@ impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
   if !free(grant.maximum_items,spent.copied_items,self.held_items)||!free(grant.maximum_copy_bytes,spent.copied_bytes,self.held_copy_bytes)||!free(grant.maximum_release_bytes,spent.released_bytes,self.held_release_bytes)||!free(grant.maximum_capacity_bytes,spent.retained_capacity_bytes,self.held_capacity_bytes){return 0}
   (fuel-self.work as u64).saturating_sub(self.held_fuel)
  }
- pub fn remaining(&self)->Result<(RetainedCloneGrant,u64),ValueError>{if let Some(error)=self.refusal(){return Err(error)}self.origin.as_ref().ok_or_else(||refused(E::STOCK_ABSENT))?;self.snapshot().remaining()}
- pub fn record_retained(&mut self,progress:P)->Result<(),ValueError>{if self.origin.is_none(){return Ok(())}let mut state=self.snapshot();let issue=state.advance_retained(progress);self.spent=state.spent;if let Some(issue)=issue{if self.failure.is_none(){self.failure=Some(issue.failure())}return Err(self.refusal().unwrap().with_retained_progress(progress))}Ok(())}
+ pub fn remaining(&self)->Result<(RetainedCloneGrant,u64),ValueError>{if let Some(error)=self.refusal(){return Err(error)}if self.origin.is_none(){return Err(refused(E::STOCK_ABSENT))}
+  let(grant,fuel)=self.live_stock();let spent=self.spent;
+  if !spent.fits(grant)||self.work>u128::from(fuel){return Err(refused("original return source spent exceeds its original stock"))}
+  let fuel=fuel-u64::try_from(self.work).map_err(|_|refused("original return source CPU extent overflow"))?;
+  Ok((RetainedCloneGrant{
+   maximum_items:(grant.maximum_items-spent.copied_items).checked_sub(self.held_items).ok_or_else(||refused("original return holds exceed retained lifetime stock"))?,
+   maximum_copy_bytes:(grant.maximum_copy_bytes-spent.copied_bytes).checked_sub(self.held_copy_bytes).ok_or_else(||refused("original return copy holds exceed retained lifetime stock"))?,
+   maximum_release_bytes:(grant.maximum_release_bytes-spent.released_bytes).checked_sub(self.held_release_bytes).ok_or_else(||refused("original return release holds exceed retained lifetime stock"))?,
+   maximum_capacity_bytes:(grant.maximum_capacity_bytes-spent.retained_capacity_bytes).checked_sub(self.held_capacity_bytes).ok_or_else(||refused("original return capacity holds exceed retained lifetime stock"))?,
+   maximum_depth:grant.maximum_depth,
+  },fuel.checked_sub(self.held_fuel).ok_or_else(||refused("original return holds exceed original CPU stock"))?))
+ }
+ /// 📏️ The granted stock and fuel of the origin a claim is measured against; zero while none is visible.
+ #[inline]
+ fn live_stock(&self)->(RetainedCloneGrant,u64){
+  let live=if self.origin_commit.is_some()&&self.origin_prior.is_none(){self.origin.as_ref()}else{self.visible_origin()};
+  live.map_or((RetainedCloneGrant{maximum_items:0,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:0},0),|origin|(origin.granted(),origin.fuel()))
+ }
+ /// ⚖️ Whether spent and held stock of every currency stays within the live grant.
+ #[inline]
+ fn retained_within(&self,grant:RetainedCloneGrant)->bool{
+  let within=|spent:usize,held:usize,maximum:usize|spent.checked_add(held).is_some_and(|total|total<=maximum);
+  within(self.spent.copied_items,self.held_items,grant.maximum_items)&&within(self.spent.copied_bytes,self.held_copy_bytes,grant.maximum_copy_bytes)&&within(self.spent.released_bytes,self.held_release_bytes,grant.maximum_release_bytes)&&within(self.spent.retained_capacity_bytes,self.held_capacity_bytes,grant.maximum_capacity_bytes)
+ }
+ /// ⛽️ Whether spent and held work stays within the live fuel.
+ #[inline]
+ fn work_within(&self,fuel:u64)->bool{self.work.checked_add(u128::from(self.held_fuel)).is_some_and(|work|work<=u128::from(fuel))}
+ pub fn record_retained(&mut self,progress:P)->Result<(),ValueError>{if self.origin.is_none(){return Ok(())}
+  let issue=match self.spent.checked_add(progress){Err(_)=>Some(OriginalReturnLedgerIssue::ReceiptOverflow),Ok(spent)=>{self.spent=spent;let(grant,fuel)=self.live_stock();if !self.retained_within(grant){Some(OriginalReturnLedgerIssue::OwnershipExceeded)}else{(!self.work_within(fuel)).then_some(OriginalReturnLedgerIssue::WorkExceeded)}}};
+  if let Some(issue)=issue{if self.failure.is_none(){self.failure=Some(issue.failure())}return Err(self.refusal().unwrap().with_retained_progress(progress))}Ok(())}
  /// ⚖️ Returns released bytes this Source recorded to the ledger that recorded their birth.
  pub fn refund_released(&mut self,bytes:usize)->Result<(),ValueError>{if self.origin.is_none(){return Ok(())}self.spent.released_bytes=self.spent.released_bytes.checked_sub(bytes).ok_or_else(||refused("original return source refund exceeds its released spend"))?;Ok(())}
  pub fn record_work(&mut self,work:u64){let _=self.record_work_exact(u128::from(work));}
- pub fn record_work_exact(&mut self,work:u128)->Result<(),ValueError>{if self.origin.is_none(){return Ok(())}let mut state=self.snapshot();let issue=state.advance_work_exact(work);self.work=state.work;if let Some(issue)=issue{let(kind,message)=issue.failure();if self.failure.is_none(){self.failure=Some((kind.clone(),message))}return Err(ValueError::literal(kind,message))}Ok(())}
+ pub fn record_work_exact(&mut self,work:u128)->Result<(),ValueError>{if self.origin.is_none(){return Ok(())}
+  let issue=match self.work.checked_add(work){None=>Some(OriginalReturnLedgerIssue::WorkOverflow),Some(total)=>{self.work=total;let(grant,fuel)=self.live_stock();(!(self.retained_within(grant)&&self.work_within(fuel))).then_some(OriginalReturnLedgerIssue::WorkExceeded)}};
+  if let Some(issue)=issue{let(kind,message)=issue.failure();if self.failure.is_none(){self.failure=Some((kind.clone(),message))}return Err(ValueError::literal(kind,message))}Ok(())}
 }
 
 #[path="🌱️birth/🦀️.rs"]

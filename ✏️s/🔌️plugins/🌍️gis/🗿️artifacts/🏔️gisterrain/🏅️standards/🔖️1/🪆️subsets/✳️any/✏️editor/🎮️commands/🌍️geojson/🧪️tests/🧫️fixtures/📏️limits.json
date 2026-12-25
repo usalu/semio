@@ -1,0 +1,20 @@
+{
+  "maximumBytes": 262144,
+  "featureBytes": 49152,
+  "recordBytes": 8192,
+  "recordNodes": 4000,
+  "files": [
+    {"name": "small collection", "features": 3, "noteWidth": 8, "accepted": true},
+    {"name": "beyond the former 24 KiB file cap", "features": 200, "noteWidth": 384, "accepted": true},
+    {"name": "near the exchange limit", "features": 400, "noteWidth": 500, "accepted": true},
+    {"name": "past the exchange limit", "features": 600, "noteWidth": 500, "accepted": false},
+    {"name": "feature past the record limit", "features": 1, "noteWidth": 8300, "accepted": false}
+  ],
+  "maps": [
+    {"name": "position, route and region", "accepted": true, "map": {"positions": [{"id": "a", "lon": 5.57, "lat": 50.6, "label": "Station"}], "routes": [{"id": "b", "points": [[5.57, 50.6], [5.59, 50.62]]}], "regions": [{"id": "c", "ring": [[5.57, 50.6], [5.59, 50.6], [5.59, 50.62]]}]}},
+    {"name": "position without coordinates", "accepted": false, "map": {"positions": [{"id": "a"}]}},
+    {"name": "position outside WGS84", "accepted": false, "map": {"positions": [{"id": "a", "lon": 195.0, "lat": 50.6}]}},
+    {"name": "route with one vertex", "accepted": false, "map": {"routes": [{"id": "b", "points": [[5.57, 50.6]]}]}},
+    {"name": "region with two vertices", "accepted": false, "map": {"regions": [{"id": "c", "ring": [[5.57, 50.6], [5.59, 50.6]]}]}}
+  ]
+}

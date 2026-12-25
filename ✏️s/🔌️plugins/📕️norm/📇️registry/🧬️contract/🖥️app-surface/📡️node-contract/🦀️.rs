@@ -33,7 +33,7 @@ pub fn assert_default_document_nodes(report: &CheckReport, scene: &StructuralSce
             assert!(node.node.position.is_some_and(|(at, of)| at >= 1 && at <= of && of == report.checks.len()), "{}", check.id);
             assert!(node.node.missing_required().is_empty());
         }
-        let scene_nodes = viewport_nodes(scene, &[], handles, lang);
+        let scene_nodes = viewport_nodes(scene, &[], handles, &Default::default(), lang);
         let options: Vec<_> = scene_nodes.iter().filter(|n| n.node.role == "option").collect();
         let sliders: Vec<_> = scene_nodes.iter().filter(|n| n.node.role == "slider").collect();
         assert_eq!((scene_nodes.iter().filter(|n| n.node.role == "listbox").count(), options.len(), sliders.len()), (1, scene.entities.len(), handles.len()), "{lang:?}");

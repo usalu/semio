@@ -19,3 +19,9 @@ async fn viewer_never_mutates_the_document_or_draft_store() {
 
 #[semio_framework_async_macros::async_test]
 async fn own_selected_inspector_is_readonly_and_topology_backed(){let definition=create_ifc2x3_cobie_viewer();assert!(definition.interactions.iter().any(|domain|domain.id==inspector::DOMAIN));let window=definition.window_kinds.iter().find(|window|window.body_key==inspector::BODY_KEY).unwrap();assert!(window.actions.is_empty());}
+
+/// 🚧️ No declared action of this viewer leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<Ifc2x3CobieViewer>>(create_ifc2x3_cobie_viewer).await;
+}

@@ -63,7 +63,7 @@ import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBy
 import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
 import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
-import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+import { SurfaceRenderRefusedError, effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
 import { invocationFromFrames, noteGuestIngressV1 } from "../📥️invocation-frames/🟦️.ts";
 import { adaptPluginHandle, currentPluginRuntimeActor } from "../🔗️channel-adapter/🟦️.ts";
@@ -281,6 +281,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
       }));
     };
     const closeTurn = hopTrace.open("refresh.turn", { instanceId, events: events.length, requested: requestedSurfaceIds.size });
+    let turnFault: { readonly reason: string; readonly surfaces?: readonly string[] } | undefined;
     const { effects, unfinished } = await (async () => {
       try {
         return await withTypedOperationCall(actorId, `refresh-ui#${instanceId}`, async (call) => {
@@ -332,7 +333,12 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
           }
         }, false);
       } catch (error) {
-        throw explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
+        const explained = explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
+        if (explained instanceof SurfaceRenderRefusedError) turnFault = explained;
+        else if (explained instanceof SemioFaultError) turnFault = { reason: explained.message };
+        else throw explained;
+        console.error(`refreshUi of instance ${instanceId} was refused by the program`, explained);
+        return { effects: [] as WireVariant[], unfinished: false };
       } finally {
         closeTurn();
       }
@@ -340,7 +346,7 @@ export function createRefreshUi(scope: PluginHandleScope, instances: ReturnType<
     requireActorId(instanceId);
     activation.assertActive();
     const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation)),
+      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation), turnFault),
     );
     if (unfinished) void drainTypedOperations(instanceId);
     return response;

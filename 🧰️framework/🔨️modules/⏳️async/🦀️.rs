@@ -68,6 +68,8 @@ pub mod schema_metadata;
 
 #[path = "🪪️operation-context/🦀️.rs"]
 mod operation_context;
+/// ⏰️ The clock of every host deadline, for the hosts built on this runtime.
+pub use semio_framework_trace::awake_instant;
 pub use operation_context::{CapabilityTokenId, OperationContext, TraceId};
 
 #[path = "⛔️cancel-token/🦀️.rs"]

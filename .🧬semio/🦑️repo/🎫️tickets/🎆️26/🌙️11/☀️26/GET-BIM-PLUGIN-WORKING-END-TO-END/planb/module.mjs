@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-const R = process.env.HOME + "/.frz/planb/src", live = "/Users/ueli/Documents/semio";
+const R = process.env.PLANB_SRC ?? process.env.HOME + "/.frz/planb/src", live = "/Users/ueli/Documents/semio";
 const browser = R + "/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle";
 const { transpilePluginComponentModulesAsync, rewritePreview2ShimImports } = await import(browser + "/🏗️materialization/🟦️.ts");
 const { hostShimSource } = await import(browser + "/🏗️materialization/🪢️host-shim-source/🟦️.ts");
@@ -13,7 +13,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 await transpilePluginComponentModulesAsync(wasm, out, base, { repoRoot: R, mode: "prototype", preview2VendorDir: join(modules, PREVIEW2_VENDOR_RELATIVE), environment: { ...process.env, SEMIO_NATIVE_TRANSPILE_BIN: live + "/.cache/b/p/m/browser/prototype/tools/native-transpile/darwin/semio-native-transpile" } });
 rewritePreview2ShimImports(join(out, base + ".js"), join(modules, PREVIEW2_VENDOR_RELATIVE));
 writeFileSync(join(out, "🟨️.js"), hostShimSource());
-const source = live + "/🌎️hub/🧩️compositions/🏙️bim/🧩️component/";
+const source = (process.env.BIM_DESCRIPTOR_ROOT ?? live) + "/🌎️hub/🧩️compositions/🏙️bim/🧩️component/";
 for (const name of ["🔣️.json", "🛂️.descriptor.semio"]) copyFileSync(source + name, join(out, name));
 writeFileSync(join(out, "🌉️bridge.js"), pluginComponentBridgeSource(base, monolithicComponentTable(JSON.parse(readFileSync(join(out, "🔣️.json"), "utf8")), base)));
 const bytes = readFileSync(wasm), sha = (value) => createHash("sha256").update(value).digest("hex");

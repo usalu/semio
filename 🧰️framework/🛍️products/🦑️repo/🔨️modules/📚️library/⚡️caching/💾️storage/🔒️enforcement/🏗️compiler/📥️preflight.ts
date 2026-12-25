@@ -29,7 +29,7 @@ export async function observeExistingRepositoryCompilerV1(workspace:string,invoc
  if(host===readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot){
   const placement=await repositoryRegisteredDarwinCompilerPlacementV1(host,control);
   if(placement){
-   const checked=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withAdoptedDarwinCompilerChildV1(placement,invocation,control,async(image,actual)=>{return await nativeImageMountedCaseSensitiveV1(image.root,actual.signal)?"sensitive" as const:"fold-safe" as const;},"preflight"),true);
+   const checked=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withAdoptedDarwinCompilerChildV1(placement,invocation,control,async(image,actual)=>{return await nativeImageMountedCaseSensitiveV1(image.root,actual.signal)?"sensitive" as const:"fold-safe" as const;},"preflight"));
    if(checked===undefined)throw Error("Original mounted compiler command lease required");
    return checked;
   }
@@ -39,7 +39,7 @@ export async function observeExistingRepositoryCompilerV1(workspace:string,invoc
  const mode=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withExistingRepositoryLeaseNamespaceV1(host,control,leaseDirectory=>withNativePlatformExistingImageReadV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control,existingLeaseOnly:true},async read=>{
   if(read.root!==join(declaration.directory,nativeDirectoryProtocolV1().root)||dirname(read.image)!==declaration.directory)throw Error("Original compiler image required");
   await read.recheck(control);const backend=nativePlatformExistingImageReadBackendV1(read,control);const observed=backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend?nativeDirectoryCaseModeV1(dirname(read.image)):backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.mountedBackend?(await nativeImageMountedCaseSensitiveV1(read.root,control.signal)?"sensitive":"fold-safe"):undefined;if(observed===undefined)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);await read.recheck(control);return observed;
- })),true);
+ })));
  checkResourceLeaseControl(control);
  if(required&&mode===undefined)throw Error("Existing Darwin compiler custody required");
  return mode;

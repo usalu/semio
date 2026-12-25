@@ -4,16 +4,6 @@
 /// 🏷️ Direct semantic roster exported for the language-neutral test adapter, in aggregate
 /// declaration order — which is also the binary ordinal order `dsl::variants_binary` writes.
 pub const KINDS: &[&str] = &[
-    "change-glazing-material-solar-reflectance-front",
-    "change-glazing-material-solar-reflectance-back",
-    "change-glazing-material-visible-reflectance-front",
-    "change-glazing-material-visible-reflectance-back",
-    "change-glazing-material-infrared-transmittance",
-    "change-pv-system-temperature-coefficient",
-    "change-pv-system-faiman-heat-loss-constant",
-    "change-pv-system-faiman-heat-loss-wind",
-    "change-pv-system-mounting",
-
     "rename-model",
     "change-model-version",
     "change-site-latitude",
@@ -310,10 +300,19 @@ pub const KINDS: &[&str] = &[
     "change-gas-material-thickness",
     "change-gas-material-gas",
     "rename-gas-material",
+    "change-material-roughness",
+    "change-glazing-material-solar-reflectance-front",
+    "change-glazing-material-solar-reflectance-back",
+    "change-glazing-material-visible-reflectance-front",
+    "change-glazing-material-visible-reflectance-back",
+    "change-glazing-material-infrared-transmittance",
+    "change-pv-system-temperature-coefficient",
+    "change-pv-system-faiman-heat-loss-constant",
+    "change-pv-system-faiman-heat-loss-wind",
+    "change-pv-system-mounting",
     "create-glazing-material",
     "delete-glazing-material",
     "create-gas-material",
     "delete-gas-material",
-    "change-material-roughness",
 ];
 //#endregion 🔖️Roster

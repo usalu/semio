@@ -219,7 +219,10 @@ impl protocol::OpBinary for Iso16757Mutation {
                 write_json_bin(&mut out, &p.constraint);
                 write_opt_usize_bin(&mut out, &p.index);
             }
-            Iso16757Mutation::RemoveSelectionConstraint(p) => store::pack_rt::write_varint_u64(&mut out, p.index as u64),
+            Iso16757Mutation::RemoveSelectionConstraint(p) => {
+                store::pack_rt::write_varint_u64(&mut out, p.index as u64);
+                write_str_bin(&mut out, &p.expected_id);
+            }
             Iso16757Mutation::RenameCatalogue(p) => write_str_bin(&mut out, &p.new_name),
             Iso16757Mutation::RenameManufacturer(p) => write_str_bin(&mut out, &p.new_name),
             Iso16757Mutation::ChangeManufacturerId(p) => write_str_bin(&mut out, &p.new_id),
@@ -306,7 +309,8 @@ impl protocol::OpBinary for Iso16757Mutation {
             }
             TAG_REMOVE_SELECTION_CONSTRAINT => {
                 let index = reader.read_varint_u64().map_err(|e| malformed("index", reader.position(), e.to_string()))? as usize;
-                Ok(Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index }))
+                let expected_id = read_str_bin(&mut reader).map_err(|e| malformed("expected_id", reader.position(), e))?;
+                Ok(Iso16757Mutation::RemoveSelectionConstraint(RemoveSelectionConstraint { index, expected_id }))
             }
             TAG_RENAME_CATALOGUE => Ok(Iso16757Mutation::RenameCatalogue(RenameCatalogue { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),
             TAG_RENAME_MANUFACTURER => Ok(Iso16757Mutation::RenameManufacturer(RenameManufacturer { new_name: read_str_bin(&mut reader).map_err(|e| malformed("new_name", reader.position(), e))? })),

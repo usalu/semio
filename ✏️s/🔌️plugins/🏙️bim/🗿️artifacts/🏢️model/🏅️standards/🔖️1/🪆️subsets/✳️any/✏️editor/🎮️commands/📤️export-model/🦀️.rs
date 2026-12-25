@@ -25,6 +25,8 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault};
 use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
 use value_derive::{FromValue, ToValue};
 
+use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::{render, Note};
+
 #[path = "🌿️gbxml/🦀️.rs"]
 mod gbxml_work;
 pub use gbxml_work::GbxmlExportWork;
@@ -60,7 +62,15 @@ pub struct Output {
     pub mime_type: &'static str,
     pub data: String,
     pub encoding: Option<&'static str>,
+    /// 🗒️ What the writer left out or assumed.
+    pub notes: Vec<Note>,
 }
+
+/// 📋️ The notice of a file with notes: its name, then one line per group of notes, which the shell shows as a counted list.
+pub fn report(filename: &str, notes: &[Note], locale: Option<&str>) -> Option<String> {
+    (!notes.is_empty()).then(|| std::iter::once(filename.to_string()).chain(render(notes, locale == Some("de"))).collect::<Vec<_>>().join("\n"))
+}
+
 
 /// 🏷️ The stem of the file name: the project name with every run of characters other than letters and digits turned into one dash.
 pub fn stem(name: &str) -> String {
@@ -98,22 +108,29 @@ fn issues_output(model: &ModelSnapshot) -> Result<Output, Fault> {
         mime_type: "application/zip",
         data: semio_framework_io_base64::base64_standard_encode(&bytes),
         encoding: Some(MEDIA_EXPORT_BASE64_ENCODING),
+        notes: Vec::new(),
     })
 }
 
 /// ✍️ The file of `format` for `model` from its inference.
 pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) -> Result<Output, Fault> {
     let stem = stem(&model.project.name);
+    let mut notes = Vec::new();
     let (extension, mime_type, data, encoding) = match format {
         "bcf" => return issues_output(model),
         "ifc2x3" | "ifc4" | "ifc4x3" => {
-            let (document, _) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
-            return document_output(format, &stem, document);
+            let (document, notes) = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::inferred_to_part21(schema_of(format).unwrap_or(Schema::Ifc2x3), model, inferred);
+            return document_output(format, &stem, document, notes);
         }
-        "gbxml" => ("gbxml", "application/xml", semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?.0, None),
+        "gbxml" => {
+            let (text, written) = semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::gbxml::inferred_to_gbxml(model, inferred).map_err(|error| failed(format, error))?;
+            notes = written;
+            ("gbxml", "application/xml", text, None)
+        }
         "glb" => {
-            let (scene, _) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
+            let (scene, written) = semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene::build(model, inferred);
             let bytes = scene.to_glb().map_err(|error| failed(format, error))?;
+            notes = written;
             ("glb", "model/gltf-binary", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
         }
         "svg" => ("svg", "image/svg+xml", semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::views_to_svg(model, &inferred.view_linework).map_err(|error| failed(format, error))?, None),
@@ -129,12 +146,13 @@ pub fn encode(format: &str, model: &ModelSnapshot, inferred: &ModelInference) ->
             ("dwg", "image/vnd.dwg", semio_framework_io_base64::base64_standard_encode(&bytes), Some(MEDIA_EXPORT_BASE64_ENCODING))
         }
         "energy" => {
-            let (energy, _) = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::inferred_to_energy(model, inferred).map_err(|error| failed(format, error))?;
+            let (energy, written) = semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::inferred_to_energy(model, inferred).map_err(|error| failed(format, error))?;
+            notes = written;
             ("energy", "text/plain", semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::document::dsl_text(&energy).map_err(|error| failed(format, error))?, None)
         }
         other => return Err(refusal(other)),
     };
-    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding })
+    Ok(Output { filename: format!("{stem}.{extension}"), mime_type, data, encoding, notes })
 }
 
 /// 🔖️ The IFC schema a format writes, `None` for the other formats.
@@ -147,14 +165,10 @@ pub fn schema_of(format: &str) -> Option<Schema> {
     }
 }
 
-fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<Output, Fault> {
+fn document_output(format: &str, stem: &str, document: semio_s_artifact_stdio_contract::part21::Part21Document, notes: Vec<Note>) -> Result<Output, Fault> {
     let bytes = semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(schema_of(format).unwrap_or(Schema::Ifc2x3), document).map_err(|error| failed(format, error))?;
     let (data, encoding) = binary(&bytes);
-    Ok(Output { filename: format!("{stem}.ifc"), mime_type: "application/x-step", data, encoding })
-}
-
-fn download(output: Output) -> Emit<ModelMutation, BimConfigMutation> {
-    crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) })
+    Ok(Output { filename: format!("{stem}.ifc"), mime_type: "application/x-step", data, encoding, notes })
 }
 
 /// ⚠️ The words about what `format` does not keep of the model, `None` for the lossless model JSON.
@@ -173,8 +187,9 @@ pub fn notice_of(format: &str, locale: Option<&str>) -> Option<String> {
 }
 
 fn delivered(format: &str, locale: Option<&str>, output: Output) -> Emit<ModelMutation, BimConfigMutation> {
-    let mut emit = download(output);
-    if let Some(message) = notice_of(format, locale) {
+    let message = [notice_of(format, locale), report(&output.filename, &output.notes, locale)].into_iter().flatten().collect::<Vec<_>>().join("\n");
+    let mut emit = crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) });
+    if !message.is_empty() {
         emit.effects.push(Effect::Notify { message });
     }
     emit
@@ -242,7 +257,7 @@ impl ExportJob {
 
 fn advance_ifc(format: &str, snapshot: &ModelSnapshot, inferred: &ModelInference, writer: &mut StagedExport) -> Result<Advance, Fault> {
     match writer.step(snapshot, inferred) {
-        Some((document, _)) => document_output(format, &stem(&snapshot.project.name), document).map(Advance::Done),
+        Some((document, notes)) => document_output(format, &stem(&snapshot.project.name), document, notes).map(Advance::Done),
         None => Ok(Advance::Progress("bim-export-encode")),
     }
 }
@@ -299,7 +314,7 @@ pub struct ModelExportWork {
     access: MountedAnalysisAccess,
     original_storeys: OriginalStoreyLevels,
     next_cold_column: usize,
-    cold_column_refusal: Option<&'static str>,
+    analysed_column: bool,
     writer: Option<ControlledRetirement<StagedExport>>,
     complete: bool,
 }
@@ -307,7 +322,7 @@ pub struct ModelExportWork {
 impl ModelExportWork {
     /// 🏗️ The work of tool `tool_id`.
     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
-        Self { tool_id, owner, access: Default::default(), original_storeys: Default::default(), next_cold_column: 0, cold_column_refusal: None, writer: None, complete: false }
+        Self { tool_id, owner, access: Default::default(), original_storeys: Default::default(), next_cold_column: 0, analysed_column: false, writer: None, complete: false }
     }
 
     fn close_demand(&self, bytes: usize) -> Result<RetirementDemand, ValueError> {
@@ -339,9 +354,9 @@ impl ModelExportWork {
         }
         let writer = self.writer.get_or_insert_with(|| ControlledRetirement::retain(StagedExport::new(schema, snapshot)));
         let writer = writer.original_mut().expect("active spatial IFC exporter retains its writer");
-        if let Some((doc, _)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
+        if let Some((doc, notes)) = writer.step_from_levels(snapshot, |id| self.original_storeys.get(snapshot, id)) {
             self.complete = true;
-            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, document_output(format, &stem(&snapshot.project.name), doc)?)));
+            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, document_output(format, &stem(&snapshot.project.name), doc, notes)?)));
         }
         Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW })
     }
@@ -362,21 +377,20 @@ fn original_failure(failure: protocol::InferenceWorkFailure) -> OriginalTurnFail
     }
 }
 
-fn cold_ifc_refusal(model: &ModelSnapshot) -> Option<&'static str> {
-    macro_rules! requires_render {
-        ($($collection:ident => $family:literal),+ $(,)?) => {
-            $(if !model.$collection.is_empty() { return Some(concat!("IFC export needs a completed render for ", $family, ".")); })+
-        };
+/// 🧊️ Whether the IFC export of `model` needs the analysis of a view; a model of storeys and plain columns is written without.
+fn needs_analysis(model: &ModelSnapshot) -> bool {
+    macro_rules! any {
+        ($($collection:ident),+ $(,)?) => { $(!model.$collection.is_empty())||+ };
     }
-    requires_render! {
-        walls => "walls", wall_sweeps => "wall sweeps", curtain_walls => "curtain walls", openings => "openings",
-        beams => "beams", slabs => "slabs", roofs => "roofs", ceilings => "ceilings",
-        stairs => "stairs", railings => "railings", ramps => "ramps", components => "components", mep_elements => "MEP elements",
-        spaces => "spaces", zones => "zones", area_schemes => "area schemes",
-        dimensions => "dimensions", tags => "tags", text_notes => "text notes", leaders => "leaders",
-        space_conditions => "space conditions", supports => "structural supports", loads => "structural loads", load_cases => "structural load cases",
+    any!(walls, wall_sweeps, curtain_walls, openings, beams, slabs, roofs, ceilings, stairs, railings, ramps, components, mep_elements, spaces, zones, area_schemes, dimensions, tags, text_notes, leaders, space_conditions, supports, loads, load_cases)
+}
+
+/// 🕰️ The failure of a file whose document state no view holds an analysis of any more, or not yet, in words the author can act on; every other failure unchanged.
+pub fn outdated(mut failure: OriginalTurnFailure) -> OriginalTurnFailure {
+    if matches!(&failure.primary, OriginalTurnPrimary::Value(error) if error.message == PROJECTION_UNAVAILABLE) {
+        failure.primary = fault("bim.export.outdated", "the model changed while the file was written, or its analysis is not finished").into();
     }
-    None
+    failure
 }
 
 impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
@@ -420,8 +434,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
             return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), output)));
         }
         let schema = schema_of(format);
-        let mut cold_refusal = schema.and_then(|_| cold_ifc_refusal(snapshot)).or(self.cold_column_refusal);
-        if let Some(schema) = schema.filter(|_| cold_refusal.is_none()) {
+        if let Some(schema) = schema.filter(|_| !self.analysed_column && !needs_analysis(snapshot)) {
             if let Some((_, column)) = snapshot.columns.get_index(self.next_cold_column) {
                 let stage = "bim-export-column-plan";
                 cx.set_stage(stage);
@@ -432,8 +445,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
                     self.next_cold_column += 1;
                     return Ok(ArtifactCommandWorkStep::Progress { stage, preview: INFER_PREVIEW });
                 }
-                self.cold_column_refusal = Some("IFC export needs a completed render for columns with a nonrectangular or missing type, or a tilted axis.");
-                cold_refusal = self.cold_column_refusal;
+                self.analysed_column = true;
             } else {
                 return self.step_original_ifc(format, payload.locale.as_deref(), schema, snapshot, cx);
             }
@@ -460,14 +472,7 @@ impl ArtifactCommandWork<EditorApp<BimModelApp>> for ModelExportWork {
                 Advance::Done(output) => Some(output),
                 Advance::Progress(_) => None,
             })
-        }).map_err(|mut failure| {
-            if let (Some(message), OriginalTurnPrimary::Value(error)) = (cold_refusal, &mut failure.primary) {
-                if error.message == PROJECTION_UNAVAILABLE {
-                    error.message = message.into();
-                }
-            }
-            failure
-        })?;
+        }).map_err(outdated)?;
         if let Some(output) = output.transpose()?.flatten() {
             self.complete = true;
             return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), output)));

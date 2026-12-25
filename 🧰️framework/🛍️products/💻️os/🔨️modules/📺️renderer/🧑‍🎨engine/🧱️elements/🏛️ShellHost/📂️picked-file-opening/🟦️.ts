@@ -43,6 +43,11 @@ export function pickedFileRefusalTextV1(reason: PickedFileRefusalReasonV1, file:
   return localizedLabelTextV1(vocabulary.reasons[reason], locale).replaceAll("{file}", file);
 }
 
+/** 🚪️ The notice of a file Open file cannot open while another entry of the app takes it, `{entry}` being that entry's title. */
+export function pickedFileOtherEntryTextV1(entry: string, file: string, locale: string): string {
+  return localizedLabelTextV1(vocabulary.otherEntry, locale).replaceAll("{file}", file).replaceAll("{entry}", entry);
+}
+
 /** 🩺️ Fault code carried on the refusal notice. */
 export function pickedFileRefusalCodeV1(reason: PickedFileRefusalReasonV1): string {
   return `${vocabulary.codePrefix}${reason}`;

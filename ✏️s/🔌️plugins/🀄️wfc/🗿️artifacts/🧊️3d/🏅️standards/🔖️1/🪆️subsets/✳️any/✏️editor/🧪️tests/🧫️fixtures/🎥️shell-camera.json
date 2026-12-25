@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "id": "from-the-front", "windowId": "preview-1", "camera": { "position": [1.0, -8.0, 3.0], "target": [1.0, 2.0, 3.0], "zoom": 1.0 } },
+    { "id": "from-behind-and-above", "windowId": "preview-1", "camera": { "position": [-4.0, 6.0, 9.0], "target": [0.5, 0.5, 0.5], "zoom": 1.0, "up": [0.0, 0.0, 1.0] } },
+    { "id": "almost-straight-down", "windowId": "preview-1", "camera": { "position": [2.0, 1.99, 12.0], "target": [2.0, 2.0, 0.0], "zoom": 1.0 } }
+  ]
+}

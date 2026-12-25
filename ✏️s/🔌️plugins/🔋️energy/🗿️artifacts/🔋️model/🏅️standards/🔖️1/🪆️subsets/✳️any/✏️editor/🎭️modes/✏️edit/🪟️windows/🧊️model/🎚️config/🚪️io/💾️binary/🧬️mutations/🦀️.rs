@@ -3,8 +3,8 @@
 #[allow(unused_imports)]
 mod mutations_codec {
 use super::*;
-use crate::windows::model::config::mutations::*;
-use crate::windows::model::config::{EnergyModelCameraPose, EnergyModelWindowConfig};
+use crate::config::mutations::*;
+use crate::config::{EnergyModelCameraPose, EnergyModelWindowConfig};
 
 dsl::original_pack_value_operation_receiving!(EnergyModelWindowConfigMutation);
 

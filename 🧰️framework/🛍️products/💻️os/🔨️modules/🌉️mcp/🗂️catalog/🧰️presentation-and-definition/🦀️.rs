@@ -137,6 +137,11 @@ pub(super) fn action_input_schema(capability_id: &str, args: &[manifest::ActionA
             required.push(arg.id.clone());
         }
     }
+    let accepted = ["fileImportAccept", "fileDrop"].iter().find_map(|key| properties.get(*key).and_then(|port| port["enum"].as_array()).map(|entries| entries.iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>().join(", ")));
+    if let Some(accepted) = accepted.filter(|_| properties.contains_key("fileDropBytes") || properties.contains_key("fileImportBytes")) {
+        properties.insert("file".to_string(), serde_json::json!({ "type": "object", "description": format!("The file this action reads, instead of the file dialog ({accepted}): its name, its media type and its content (text for text formats, base64 for binary ones). — Die Datei, die diese Aktion liest, anstelle des Dateidialogs ({accepted}): Name, Medientyp und Inhalt (Text bei Textformaten, Base64 bei Binärformaten)."), "properties": { "name": { "type": "string", "minLength": 1 }, "mediaType": { "type": "string" }, "content": { "type": "string" } }, "required": ["name", "content"], "additionalProperties": false }));
+        required.retain(|id| id != "payload" && id != "name");
+    }
     capability_action_input_schema(capability_id, properties, required)
 }
 //#endregion 🔖️SchemaBuilders

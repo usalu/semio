@@ -1,0 +1,48 @@
+{
+ "nodes": [
+  {
+   "var": "c",
+   "role": "delete",
+   "ensure": false,
+   "ports": []
+  },
+  {
+   "var": "t",
+   "kind": "Tambour",
+   "role": "preserve",
+   "ensure": false,
+   "ports": [
+    {
+     "id": "sl0_d0"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "var": "e",
+   "role": "delete",
+   "ensure": false,
+   "directed": true,
+   "source": {
+    "node": "t",
+    "port": "sl0_d0"
+   },
+   "target": {
+    "node": "c"
+   }
+  }
+ ],
+ "assignments": [],
+ "parameters": [],
+ "strategy": {
+  "mode": "all",
+  "dangling": "delete",
+  "injective": true,
+  "limits": {
+   "steps": 1000,
+   "elements": 16384,
+   "matches": 4096
+  }
+ }
+}

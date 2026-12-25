@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 type RuntimeClosureInputV1 = Readonly<{
   entries: readonly string[];
-  root: string;
+  root?: string;
   timeoutMilliseconds: number;
   external(importer: string, path: string, dynamic: boolean): boolean;
 }>;

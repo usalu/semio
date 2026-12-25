@@ -221,13 +221,29 @@ fn complete_args(action: &str) -> Option<serde_json::Value> {
     })
 }
 
+/// 📜️ The required choices of a verb as the manifest declares them, each answered with its first option.
+fn declared_args(action: &str) -> Option<serde_json::Value> {
+    let definition = create_bitmap_editor();
+    let command = definition.commands.iter().find(|command| command.id == action)?;
+    let chosen: serde_json::Map<String, serde_json::Value> = command
+        .args
+        .iter()
+        .filter(|arg| arg.required)
+        .filter_map(|arg| match &arg.schema {
+            semio_framework::ArgSchema::String { options, .. } => options.first().map(|option| (arg.id.clone(), option.value.clone().into())),
+            _ => None,
+        })
+        .collect();
+    (!chosen.is_empty()).then(|| chosen.into())
+}
+
 /// 🌉️ Every action the manifest declares must bridge through `command_from_action` to the command
 /// whose id it is. `VcsArtifactApp::dispatch_action` resolves EVERY host action that way, so a
 /// missing arm is a dispatch-dead verb no classification audit can see.
 #[test]
 fn every_declared_action_bridges_to_the_command_it_names() {
     for action in BITMAP_TOOL_IDS {
-        let mut args = complete_args(action).map(|value| semio_framework_value::DslValue::from(&value));
+        let mut args = complete_args(action).or_else(|| declared_args(action)).map(|value| semio_framework_value::DslValue::from(&value));
         let command = <BitmapEditor as ArtifactEditor>::command_from_action(action, &mut args, &mut None).unwrap_or_else(|error| panic!("action '{action}' does not bridge: {}", error.message));
         assert_eq!(bitmap_command_id(&command), *action, "action '{action}' bridged to the wrong command");
     }
@@ -587,3 +603,483 @@ async fn undo_keeps_replicas_converged_beside_another_users_pin() {
         .await;
     }
 }
+
+//#region 🎬️MountedRun
+use semio_plugin::PluginApp as _;
+
+type MountedApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<BitmapEditor>>;
+
+/// 📬️ One host turn of a mounted editor: maintenance, publication, result pages and effects; returns the result of every run that was delivered.
+async fn host_turn(app: &mut MountedApp, meta: &semio_plugin::ActionMeta, cx: &mut semio_framework_job::StepContext<'_>, downloads: &mut Vec<(String, String)>) -> Vec<semio_framework_value::DslValue> {
+    use semio_plugin::artifact_app_laws as laws;
+    laws::fixture_next_host_turn(cx).expect("fresh host turn");
+    let stock = laws::OriginalFixtureCaller::event_stock();
+    if cx.original_total_retained_grant().maximum_copy_bytes <= stock.maximum_copy_bytes / 4 {
+        laws::fixture_succeed_event_stock(cx, stock).expect("successor event stock");
+        laws::fixture_next_host_turn(cx).expect("funded host turn");
+    }
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut receipts = Vec::new();
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("host receipts");
+    app.maintenance_step(cx, policy.maintenance).expect("maintenance grant");
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("maintenance receipts");
+    laws::fixture_next_host_turn(cx).expect("publication grant");
+    let grant = cx.retained_grant().restricted_by(policy.preparation);
+    laws::fixture_renew_turn(cx, laws::OriginalFixtureCaller::turn_fuel(), grant).expect("publication turn");
+    app.advance_typed_operation_publication(&mut laws::fixture_identity(), cx).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
+    laws::retain_original_ownership_receipts(app, policy, &mut receipts).expect("publication receipts");
+    laws::fixture_next_host_turn(cx).expect("page turn");
+    while let Some(mut page) = laws::take_fixture_result_page(app, meta.instance_id, policy.preparation, cx).expect("result page") {
+        assert!(page.lane != semio_plugin::app::TypedOperationResultLane::Fault, "typed operation fault: {}", String::from_utf8_lossy(page.bytes()));
+        let token = laws::close_fixture_result_page(&mut page, policy.close, cx).expect("close result page");
+        assert!(app.acknowledge_typed_operation_result(token).expect("result ack"), "the exact result ack is admitted");
+    }
+    let mut effects = app.pending_effects(None, cx).await.expect("pending effects").unwrap_or_default();
+    while let Some(effect) = app.take_typed_operation_effect() {
+        effects.push(effect);
+    }
+    while app.take_typed_operation_event().is_some() {}
+    while app.take_typed_operation_ui_scope().is_some() {}
+    while app.take_typed_operation_completion().await.expect("completion").is_some() {}
+    while app.take_local_interaction_query_reply().is_some() {}
+    let mut results = Vec::new();
+    for effect in effects {
+        if let semio_plugin::Effect::DownloadMediaExport { filename, data, .. } = &effect {
+            downloads.push((filename.clone(), data.clone()));
+        }
+        if let semio_plugin::Effect::DispatchAction { action, args, .. } = effect {
+            let result = action == fill_tool::COMMIT_SOLVE_ACTION_ID;
+            if result || semio_plugin::is_tool_run_action_id(&action) {
+                Box::pin(laws::dispatch_fixture_action(app, &action, args.clone(), meta, &mut laws::fixture_identity(), cx, policy.close)).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+                results.extend(args.filter(|_| result));
+            }
+        }
+    }
+    results
+}
+
+/// 🔓️ The colour indices and the decided mask a run delivered.
+fn delivered(result: &semio_framework_value::DslValue) -> (Vec<u8>, Vec<u8>, bool) {
+    let semio_framework_value::DslValue::Object(entries) = result else { panic!("a run result is an object: {result:?}") };
+    let field = |name: &str| entries.iter().find(|(key, _)| key == name).map(|(_, value)| value.clone()).unwrap_or_else(|| panic!("a run result names {name}"));
+    let bytes = |name: &str| match field(name) {
+        semio_framework_value::DslValue::String(text) => crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(&text).unwrap_or_default(),
+        other => panic!("{name} is text: {other:?}"),
+    };
+    (bytes("pixels"), bytes("decided"), matches!(field("contradiction"), semio_framework_value::DslValue::Bool(true)))
+}
+
+/// 🎛️ A mounted editor on the boot example with its output window, the host that pumps it and every result its runs delivered.
+struct Mounted {
+    app: MountedApp,
+    view: semio_plugin::ViewModel,
+    meta: semio_plugin::ActionMeta,
+    results: Vec<semio_framework_value::DslValue>,
+    downloads: Vec<(String, String)>,
+    scope: semio_plugin::artifact_app_laws::OriginalFixtureScope,
+}
+
+impl Mounted {
+    async fn open() -> Self {
+        use semio_plugin::artifact_app_laws as laws;
+        let scope = laws::OriginalFixtureScope::admit();
+        let mut app = laws::new_app_with_registry::<semio_plugin::EditorApp<BitmapEditor>>(
+            || semio_plugin::App { definition: create_bitmap_editor(), examples: Vec::new() },
+            semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()),
+            semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT,
+            &mut laws::fixture_identity(),
+        )
+        .await;
+        static INSTANCES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
+        let instance = INSTANCES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        app.bind_instance_id(instance).await;
+        let window = output::WFC_BITMAP_WINDOW_OUTPUT;
+        let view = semio_plugin::ViewModel { window_instances: vec![semio_plugin::ViewWindowInstance { id: "output-1".into(), window_kind_id: window.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.for_window_instance("output-1").expect("declared output window");
+        let meta = semio_plugin::ActionMeta { instance_id: instance, view_state: Some(std::sync::Arc::new(view.clone())), ..laws::meta("local") };
+        Self { app, view, meta, results: Vec::new(), downloads: Vec::new(), scope }
+    }
+
+    async fn turn(&mut self) {
+        let results = host_turn(&mut self.app, &self.meta, self.scope.cx(), &mut self.downloads).await;
+        self.results.extend(results);
+    }
+
+    async fn turns(&mut self, count: usize) {
+        for _ in 0..count {
+            self.turn().await;
+        }
+    }
+
+    async fn until(&mut self, what: &str, holds: impl Fn(&Self) -> bool) {
+        for _ in 0..semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if holds(self) {
+                return;
+            }
+            self.turn().await;
+        }
+        panic!("{what} never happened: the run is {:?}", self.run());
+    }
+
+    async fn act(&mut self, action: &str, args: Option<semio_framework_value::DslValue>) {
+        use semio_plugin::artifact_app_laws as laws;
+        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        laws::dispatch_fixture_action(&mut self.app, action, args, &self.meta, &mut laws::fixture_identity(), self.scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+    }
+
+    /// ⌨️ Sends one window command the way the host does, by its command address.
+    async fn command(&mut self, command: &str, args: Option<semio_framework_value::DslValue>) {
+        use semio_plugin::artifact_app_laws as laws;
+        let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: semio_plugin::ArtifactApp::instance_id(&self.app.app).await.to_string() }, command_id: command.into() };
+        laws::dispatch_fixture_command(&mut self.app, &address, args, None, &self.meta, &mut laws::fixture_identity(), self.scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{command}: {fault:?}"));
+    }
+
+    async fn edit(&mut self, command: &str, args: semio_framework_value::DslValue) {
+        let revision = self.app.stores.store.content_revision_now();
+        self.command(command, Some(args)).await;
+        self.until(command, |mounted| mounted.app.stores.store.content_revision_now() != revision).await;
+    }
+
+    async fn start(&mut self) {
+        let args = semio_framework::dsl_value!({ "toolId": fill_tool::TOOL_ID, "windowId": "output-1" });
+        self.act(semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, Some(args)).await;
+    }
+
+    /// 🚦️ The state and the number of visible solve steps of the run the host would report to its peers.
+    fn run(&self) -> (&'static str, u64) {
+        self.app.tool_run_presence().map_or(("none", 0), |run| (run.state.wire_name(), run.completed))
+    }
+
+    async fn body(&mut self, key: &str) -> String {
+        semio_plugin::artifact_app_laws::render_registered_fixture_app_over(&mut self.app, key, None, &self.view, self.scope.cx()).await.unwrap_or_else(|fault| panic!("{key} renders: {fault:?}"))
+    }
+
+    async fn picture(&mut self) -> String {
+        let body = self.body(output::BODY_KEY).await;
+        semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&body).expect("canvas lanes").layers_json
+    }
+
+    async fn retained(&mut self) -> Option<String> {
+        self.app.stores.transient_store.current().await.output_pixels.clone()
+    }
+
+    /// ⏸️ Starts a run, pauses it after its first visible step and lets the publication in flight arrive.
+    async fn start_and_pause(&mut self) {
+        self.start().await;
+        self.until("a first visible step", |mounted| mounted.run().0 == "running" && mounted.run().1 > 0).await;
+        self.act(semio_framework_tool_run::TOOL_RUN_PAUSE_ACTION_ID, None).await;
+        assert_eq!(self.run().0, "paused", "pause answers in the same turn");
+        self.turns(16).await;
+    }
+
+    /// 🏁️ Lets the live run finish and returns the result it delivered.
+    async fn finish(&mut self) -> (Vec<u8>, Vec<u8>, bool) {
+        let before = self.results.len();
+        self.until("the end of the run", |mounted| mounted.results.len() > before && mounted.run().0 == "finalized").await;
+        delivered(&self.results[before])
+    }
+
+    fn close(mut self) {
+        semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut self.app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.scope.cx()).expect("the mounted app closes");
+    }
+}
+
+/// 🎬️ The mounted output window shows one intermediate picture after the other while no result is retained.
+#[semio_framework_async_macros::async_test]
+async fn a_live_run_shows_successive_intermediate_pictures_before_anything_is_retained() {
+    let mut mounted = Mounted::open().await;
+    let idle = mounted.picture().await;
+    mounted.start().await;
+    let mut pictures: Vec<String> = Vec::new();
+    let mut seen = 0;
+    while pictures.len() < 3 {
+        mounted.until("another visible step", |mounted| mounted.run().1 > seen).await;
+        seen = mounted.run().1;
+        let picture = mounted.picture().await;
+        assert!(mounted.results.is_empty(), "the run ended after {} intermediate pictures", pictures.len());
+        if picture != idle && pictures.last() != Some(&picture) {
+            pictures.push(picture);
+        }
+    }
+    assert!(mounted.retained().await.is_none(), "what is painted comes from the run, not from a retained result");
+    mounted.close();
+}
+
+/// ⏯️ A paused run stands still, and resuming it delivers exactly what an uninterrupted run of the same seed delivers.
+#[semio_framework_async_macros::async_test]
+async fn a_paused_run_stands_still_and_resumes_to_the_result_of_an_uninterrupted_one() {
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    let uninterrupted = mounted.finish().await;
+    assert!(!uninterrupted.2);
+    mounted.start_and_pause().await;
+    let results = mounted.results.len();
+    let (standing, picture) = (mounted.run(), mounted.picture().await);
+    mounted.turns(64).await;
+    assert_eq!(mounted.run(), standing);
+    assert_eq!(standing.0, "paused");
+    assert_eq!(mounted.picture().await, picture);
+    assert_eq!(mounted.results.len(), results, "a paused run delivers nothing");
+    mounted.act(semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, None).await;
+    assert_eq!(mounted.finish().await, uninterrupted);
+    mounted.close();
+}
+
+/// ⏭️ Each step command advances the paused run by exactly one visible step, in the output window and in the inspector.
+#[semio_framework_async_macros::async_test]
+async fn each_step_command_advances_a_paused_run_by_exactly_one_visible_step() {
+    let inspector_key = crate::editor::bitmap::panels::inspection::WFC_BITMAP_BODY_INSPECTION;
+    let mut mounted = Mounted::open().await;
+    mounted.start_and_pause().await;
+    for _ in 0..3 {
+        let before = mounted.run().1;
+        let (picture, inspector) = (mounted.picture().await, mounted.body(inspector_key).await);
+        mounted.act(semio_framework_tool_run::TOOL_RUN_STEP_ACTION_ID, None).await;
+        mounted.until("the step", |mounted| mounted.run().1 > before).await;
+        mounted.turns(16).await;
+        assert_eq!(mounted.run(), ("paused", before + 1));
+        assert_ne!(mounted.picture().await, picture);
+        let after = mounted.body(inspector_key).await;
+        assert!(after.contains("Running solve"), "{after}");
+        assert_ne!(after, inspector);
+    }
+    mounted.close();
+}
+
+/// ⏹️ Cancelling ends the run, retains nothing, leaves the document alone and allows the next run.
+#[semio_framework_async_macros::async_test]
+async fn a_cancelled_run_retains_nothing_and_the_next_one_starts() {
+    let mut mounted = Mounted::open().await;
+    let document = mounted.app.snapshot().expect("document");
+    let revision = mounted.app.stores.store.content_revision_now();
+    let idle = mounted.picture().await;
+    mounted.start().await;
+    mounted.until("a first visible step", |mounted| mounted.run().0 == "running" && mounted.run().1 > 0).await;
+    mounted.act(semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID, None).await;
+    assert_eq!(mounted.picture().await, idle, "cancel answers in the same turn");
+    mounted.until("the end of the abort", |mounted| mounted.run().0 == "aborted").await;
+    mounted.turns(32).await;
+    assert!(mounted.results.is_empty());
+    assert!(mounted.retained().await.is_none());
+    assert_eq!(mounted.app.snapshot().expect("document"), document);
+    assert_eq!(mounted.app.stores.store.content_revision_now(), revision);
+    assert_eq!(mounted.picture().await, idle);
+    mounted.start().await;
+    assert!(!mounted.finish().await.2);
+    mounted.close();
+}
+
+/// 🕰️ A run of an older revision paints nothing and delivers nothing once the document changed under it.
+#[semio_framework_async_macros::async_test]
+async fn a_run_the_document_changed_under_is_not_painted_any_more() {
+    let mut mounted = Mounted::open().await;
+    let idle = mounted.picture().await;
+    mounted.start_and_pause().await;
+    assert_ne!(mounted.picture().await, idle);
+    let seed = mounted.app.snapshot().expect("document").seed + 1;
+    mounted.edit("change-seed", semio_framework::dsl_value!({ "seed": seed })).await;
+    mounted.turns(32).await;
+    assert_eq!(mounted.picture().await, idle);
+    assert!(!mounted.body(crate::editor::bitmap::panels::inspection::WFC_BITMAP_BODY_INSPECTION).await.contains("Running solve"));
+    assert!(mounted.results.is_empty());
+    mounted.close();
+}
+
+/// 📌️ A pixel pinned by hand while the run is paused is respected when the run continues. The pinned colour is one another
+/// seed's solution gives that pixel, so a solution with the pin exists.
+#[semio_framework_async_macros::async_test]
+async fn a_pixel_pinned_while_the_run_is_paused_is_respected_when_it_continues() {
+    let mut mounted = Mounted::open().await;
+    let document = mounted.app.snapshot().expect("document");
+    let solved = |seed: u64| crate::inferences::solve_with_clock(&BitmapSnapshot { seed, ..document.clone() }, semio_framework_job::logical_now_us).expect("test-only inference oracle").pixels;
+    mounted.start().await;
+    let unpinned = mounted.finish().await.0;
+    let (index, color) = (1..=8)
+        .find_map(|offset| solved(document.seed + offset).into_iter().zip(unpinned.iter()).enumerate().find(|(_, (other, own))| other != *own).map(|(index, (other, _))| (index, other)))
+        .expect("another seed colours some pixel differently");
+    let (x, y) = (index as u32 % document.output.width, index as u32 / document.output.width);
+    mounted.start_and_pause().await;
+    mounted.edit("pin-cells", semio_framework::dsl_value!({ "cells": [format!("{x}:{y}")], "color": u32::from(color) })).await;
+    mounted.turns(32).await;
+    assert_eq!(mounted.run().0, "paused", "an edit by hand keeps the run paused");
+    let results = mounted.results.len();
+    mounted.act(semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, None).await;
+    let (pixels, _, contradiction) = mounted.finish().await;
+    assert_eq!(mounted.results.len(), results + 1, "the run of the older document delivers nothing");
+    assert!(!contradiction);
+    assert_eq!(pixels[index], color);
+    mounted.close();
+}
+/// 🧷️ The pinned colours as row-major pixel index and colour.
+fn pins(document: &BitmapSnapshot) -> Vec<(usize, u8)> {
+    document.pinned.iter().map(|pin| ((pin.y * document.output.width + pin.x) as usize, pin.color as u8)).collect()
+}
+
+/// 🤝️ Keep preview during a pause pins exactly what the paused run shows, not an earlier finished solve and not a decision ahead.
+#[semio_framework_async_macros::async_test]
+async fn keeping_the_preview_of_a_paused_run_pins_exactly_what_it_shows() {
+    let inspector_key = crate::editor::bitmap::panels::inspection::WFC_BITMAP_BODY_INSPECTION;
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    let finished = mounted.finish().await.0;
+    mounted.start_and_pause().await;
+    mounted.picture().await;
+    let inspector = mounted.body(inspector_key).await;
+    mounted.edit("keep-preview", semio_framework::dsl_value!({})).await;
+    let kept = pins(&mounted.app.snapshot().expect("document"));
+    assert!(!kept.is_empty() && kept.len() < finished.len(), "{} of {} pixels", kept.len(), finished.len());
+    assert!(inspector.contains(&format!("decided {}/{}", kept.len(), finished.len())), "{inspector}");
+    assert!(kept.iter().all(|(index, color)| finished[*index] == *color));
+    mounted.close();
+}
+
+/// 🧹️ After a cancel, keep preview pins the finished solve that is shown again, nothing of the cancelled run.
+#[semio_framework_async_macros::async_test]
+async fn keeping_the_preview_after_a_cancel_uses_only_the_retained_solve() {
+    let mut mounted = Mounted::open().await;
+    mounted.start().await;
+    let finished = mounted.finish().await.0;
+    let retained = mounted.picture().await;
+    mounted.start_and_pause().await;
+    assert_ne!(mounted.picture().await, retained);
+    mounted.act(semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID, None).await;
+    mounted.until("the end of the abort", |mounted| mounted.run().0 == "aborted").await;
+    mounted.turns(32).await;
+    assert_eq!(mounted.picture().await, retained);
+    mounted.edit("keep-preview", semio_framework::dsl_value!({})).await;
+    let kept = pins(&mounted.app.snapshot().expect("document"));
+    assert_eq!(kept.len(), finished.len());
+    assert!(kept.iter().all(|(index, color)| finished[*index] == *color));
+    mounted.close();
+}
+/// 🔎️ The verbs a projected body targets on `controller`, on rows and on controls.
+fn offered_verbs(node: &serde_json::Value, controller: &str, into: &mut std::collections::BTreeSet<String>) {
+    match node {
+        serde_json::Value::Object(entries) => {
+            if node["scope"].as_str() == Some(controller) {
+                into.extend(["name", "activation"].iter().filter_map(|key| node[*key].as_str().map(str::to_string)));
+            }
+            entries.values().for_each(|value| offered_verbs(value, controller, into));
+        }
+        serde_json::Value::Array(values) => values.iter().for_each(|value| offered_verbs(value, controller, into)),
+        _ => {}
+    }
+}
+
+/// 🖱️ Every verb the windows, the panels and the keys offer is one the UI dispatch takes: the shell sends a declared action
+/// by its id and every other verb by its command address. The verbs the framework reserves never reach the editor's bridge.
+#[semio_framework_async_macros::async_test]
+async fn every_action_the_windows_and_panels_offer_is_accepted_by_the_ui_dispatch() {
+    let mut mounted = Mounted::open().await;
+    let definition = create_bitmap_editor();
+    let mut offered: std::collections::BTreeSet<String> = definition.keybindings.iter().map(|binding| binding.action.action.clone()).collect();
+    let keys = offered.len();
+    for selection in ["select-all-cells", "select-right"] {
+        mounted.act(selection, None).await;
+        mounted.turns(16).await;
+        for key in [crate::editor::bitmap::panels::inspection::WFC_BITMAP_BODY_INSPECTION, crate::editor::bitmap::panels::artifact::WFC_BITMAP_BODY_ARTIFACT, input::BODY_KEY, output::BODY_KEY] {
+            let body: serde_json::Value = serde_json::from_str(&mounted.body(key).await).expect("projected tree");
+            offered_verbs(&body, &definition.controller_id, &mut offered);
+        }
+    }
+    assert!(offered.len() > keys && offered.contains("release-cells"), "the panels offer no verb: {offered:?}");
+    for id in offered.iter().filter(|id| !semio_plugin::app::is_framework_reserved_action_id(id)) {
+        let declared = definition.commands.iter().find(|command| &command.id == id).map(|command| command.semantics.execution.interactive_job);
+        let declared = declared.or_else(|| definition.window_kinds.iter().flat_map(|window| window.actions.iter()).chain(definition.actions.iter()).find(|action| &action.id == id).map(|action| action.semantics.execution.interactive_job));
+        assert_eq!(declared, Some(InteractiveJobClassification::Migrated), "{id}");
+        if let Err(fault) = <BitmapEditor as ArtifactEditor>::command_from_action(id, &mut None, &mut None) {
+            assert!(format!("{fault:?}").contains("wfc.bitmap.arg."), "{id}: {fault:?}");
+        }
+    }
+    mounted.act(semio_framework::CLEAR_SELECTION_ACTION_ID, None).await;
+    mounted.close();
+}
+/// 🙋️ A start against a live run is refused without a word, so Solve and Collapse Selected pressed during a pause resume the
+/// paused run: Solve finishes it, Collapse Selected searches the selection anew and keeps what was shown.
+#[semio_framework_async_macros::async_test]
+async fn solve_and_collapse_selected_during_a_pause_take_over_the_paused_run() {
+    let mut mounted = Mounted::open().await;
+    let uninterrupted = {
+        mounted.start().await;
+        mounted.finish().await
+    };
+    mounted.start_and_pause().await;
+    mounted.act("solve", None).await;
+    assert_eq!(mounted.finish().await, uninterrupted, "Solve goes on where the run stood");
+    mounted.start_and_pause().await;
+    mounted.picture().await;
+    let revision = mounted.app.stores.store.content_revision_now();
+    let shown: Vec<bool> = fill_tool::BitmapFillFolds::assignment(mounted.meta.instance_id, revision).expect("a paused run shows pixels").iter().map(Option::is_some).collect();
+    let outside = shown.iter().position(|decided| !decided).expect("the paused run has an open pixel");
+    let width = mounted.app.snapshot().expect("document").output.width as usize;
+    let cell = format!("{}:{}", outside % width, outside / width);
+    mounted.command("collapse-selected", Some(semio_framework::dsl_value!({ "cells": [cell] }))).await;
+    let (_, decided, contradiction) = mounted.finish().await;
+    assert!(!contradiction);
+    assert_eq!(decided[outside], 1, "the selected pixel is collapsed");
+    assert!(shown.iter().zip(&decided).all(|(shown, decided)| !shown || *decided == 1), "what was shown stays");
+    mounted.close();
+}
+/// 🎯️ There is one fill run: Collapse Selected runs it, the run panel cannot start a second one beside it, and a request
+/// that arrives while a cancelled run closes is answered with a notice.
+#[semio_framework_async_macros::async_test]
+async fn collapse_selected_runs_the_one_fill_run_and_a_closing_run_says_so() {
+    let mut mounted = Mounted::open().await;
+    mounted.command("collapse-selected", Some(semio_framework::dsl_value!({ "cells": ["0:0"] }))).await;
+    mounted.until("the collapse run", |mounted| mounted.run().0 == "running").await;
+    let panel = mounted.body(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY).await;
+    assert!(!panel.contains("framework.toolRun.ready"), "{panel}");
+    mounted.close();
+    assert!(<BitmapEditor as semio_plugin::ArtifactEditor>::fault_notices().iter().any(|(code, _)| *code == "wfc.bitmap.solve.closing"));
+}
+/// 🔲️ Select All holds every output pixel; a plain click replaces the selection, a shift click adds and a command click removes.
+#[semio_framework_async_macros::async_test]
+async fn select_all_holds_every_pixel_and_clicks_replace_or_extend_the_selection() {
+    let inspector_key = crate::editor::bitmap::panels::inspection::WFC_BITMAP_BODY_INSPECTION;
+    let mut mounted = Mounted::open().await;
+    let output = mounted.app.snapshot().expect("document").output.clone();
+    mounted.act("select-all-cells", None).await;
+    let inspector = mounted.body(inspector_key).await;
+    assert!(inspector.contains(&format!("{} pixels", output.width * output.height)), "{inspector}");
+    for (x, shift, toggle, heading) in [(0.5, false, false, "Pixel (0, 0)"), (1.5, true, false, "2 pixels"), (2.5, true, false, "3 pixels"), (2.5, false, true, "2 pixels"), (3.5, false, false, "Pixel (3, 0)")] {
+        let args = semio_framework::dsl_value!({ "surfaceId": output::WFC_BITMAP_WINDOW_OUTPUT, "worldX": x, "worldY": 0.5, "shift": shift, "toggle": toggle });
+        mounted.act("canvasPointerUp", Some(args)).await;
+        let inspector = mounted.body(inspector_key).await;
+        assert!(inspector.contains(heading), "{x} shift {shift} command {toggle}: {inspector}");
+    }
+    mounted.close();
+}
+/// 📤️ An export writes what is shown without Keep: nothing solved is refused, a paused run is written with its open pixels
+/// named, a finished solve is written whole.
+#[semio_framework_async_macros::async_test]
+async fn an_export_writes_what_is_shown_without_keep() {
+    let mut mounted = Mounted::open().await;
+    let cells = {
+        let output = &mounted.app.snapshot().expect("document").output;
+        (output.width * output.height) as usize
+    };
+    let png = || Some(semio_framework::dsl_value!({ "format": "png" }));
+    let decoded = |data: &str| {
+        let bytes = crate::standards::v1::subsets::any::io::text::snapshot::decode_base64(data).expect("base64");
+        let (crate::standards::v1::subsets::any::io::exchange::Imported::Sample(picture), _) = crate::standards::v1::subsets::any::io::exchange::import_file("bitmap.png", &bytes).expect("a png") else { panic!("a png is a picture") };
+        let (width, height) = (picture.width, picture.height);
+        (0..height).flat_map(|y| (0..width).map(move |x| (x, y))).map(|(x, y)| picture.palette[usize::from(picture.cell(x, y).expect("a cell"))].clone()).collect::<Vec<_>>()
+    };
+    mounted.start_and_pause().await;
+    mounted.picture().await;
+    let revision = mounted.app.stores.store.content_revision_now();
+    let shown = fill_tool::BitmapFillFolds::assignment(mounted.meta.instance_id, revision).expect("a paused run shows pixels").iter().filter(|color| color.is_some()).count();
+    mounted.command("exportMedia", png()).await;
+    mounted.until("the paused export", |mounted| mounted.downloads.len() == 1).await;
+    assert_eq!(decoded(&mounted.downloads[0].1).iter().filter(|color| color.a > 0).count(), shown);
+    assert!(shown < cells);
+    let (pixels, ..) = mounted.finish().await;
+    mounted.turns(16).await;
+    mounted.command("exportMedia", png()).await;
+    mounted.until("the finished export", |mounted| mounted.downloads.len() == 2).await;
+    let palette = mounted.app.snapshot().expect("document").input.palette.clone();
+    let expected: Vec<_> = pixels.iter().map(|index| palette[usize::from(*index)].clone()).collect();
+    assert_eq!(decoded(&mounted.downloads[1].1), expected);
+    mounted.close();
+}
+
+//#endregion 🎬️MountedRun

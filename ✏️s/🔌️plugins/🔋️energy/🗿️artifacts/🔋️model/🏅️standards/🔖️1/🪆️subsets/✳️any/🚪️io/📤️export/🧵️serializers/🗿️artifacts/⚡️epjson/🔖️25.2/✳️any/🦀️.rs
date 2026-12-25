@@ -56,7 +56,7 @@
 //! fourth decimal of every judged metric.
 //!
 //! Anything the model can express but epJSON's covered subset cannot is reported as an
-//! [`EpJsonDiagnostic`], never silently dropped.
+//! [`Notice`](semio_framework_diagnostic::notice::Notice), never silently dropped.
 //!
 //! @see https://energyplus.readthedocs.io/en/latest/schema.html
 //! @see ../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/📓️w6-epjson-io.md

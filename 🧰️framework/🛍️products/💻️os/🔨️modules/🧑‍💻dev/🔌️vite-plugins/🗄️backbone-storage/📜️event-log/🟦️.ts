@@ -195,6 +195,21 @@ export function readLatestArchive(path: string, documentId: string): Uint8Array 
   }
 }
 
+/** 🕰️ When `documentId` was last written: the time of its newest record, or `null` when the log or the document is absent. */
+export function readArchiveChangedAtMs(path: string, documentId: string): number | null {
+  if (!existsSync(path)) return null;
+  const descriptor = openSync(path, "r");
+  try {
+    const entry = advance(path, descriptor).latest.get(documentId);
+    if (entry === undefined) return null;
+    const head = new Uint8Array(9);
+    if (!readExact(descriptor, head, (entry.tails.at(-1) ?? entry).start + HEADER)) throw new Error("folder event log: short read");
+    return Number(new DataView(head.buffer).getBigUint64(1, true));
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
 /** 🧹️ Rewrites the log at `path` to the newest snapshot of each document and the newest undeleted put of each blob, once the superseded bytes
  * outweigh both those and the floor. The rewrite is staged beside the log, synced and renamed over it; it is dropped when the log grew meanwhile
  * or the platform refuses the rename. The TS twin of the native `compaction::compact`. */

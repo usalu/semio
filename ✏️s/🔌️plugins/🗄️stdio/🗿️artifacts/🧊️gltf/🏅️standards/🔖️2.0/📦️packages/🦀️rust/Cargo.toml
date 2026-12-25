@@ -44,3 +44,4 @@ semio-framework-async-macros = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

@@ -1,0 +1,24 @@
+{
+  "schema": "semio.gis.gismap.mutation-rejections/v1",
+  "snapshot": {"positions": [{"id": "p1", "data": {"lon": 8, "lat": 47, "label": "Harbor"}}], "routes": [{"id": "r1", "data": {"points": [[8, 47], [9, 48]]}}], "regions": [{"id": "g1", "data": {"ring": [[8, 47], [9, 47], [9, 48]]}}]},
+  "cases": [
+    {"name": "positions: create with empty id", "mutation": {"CreatePosition": {"index": 0, "item": {"id": "", "data": {"lon": 8, "lat": 47, "label": "Harbor"}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "positions: create with blank id", "mutation": {"CreatePosition": {"index": 0, "item": {"id": "  ", "data": {"lon": 8, "lat": 47, "label": "Harbor"}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "positions: create with index past the end", "mutation": {"CreatePosition": {"index": 2, "item": {"id": "new", "data": {"lon": 8, "lat": 47, "label": "Harbor"}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": true},
+    {"name": "positions: create with taken id", "mutation": {"CreatePosition": {"index": 0, "item": {"id": "p1", "data": {"lon": 8, "lat": 47, "label": "Harbor"}}}}, "code": "mutation.duplicate-id", "level": "fatal", "schemaValid": true},
+    {"name": "routes: create with empty id", "mutation": {"CreateRoute": {"index": 0, "item": {"id": "", "data": {"points": [[8, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "routes: create with blank id", "mutation": {"CreateRoute": {"index": 0, "item": {"id": "  ", "data": {"points": [[8, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "routes: create with index past the end", "mutation": {"CreateRoute": {"index": 2, "item": {"id": "new", "data": {"points": [[8, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": true},
+    {"name": "routes: create with taken id", "mutation": {"CreateRoute": {"index": 0, "item": {"id": "r1", "data": {"points": [[8, 47], [9, 48]]}}}}, "code": "mutation.duplicate-id", "level": "fatal", "schemaValid": true},
+    {"name": "regions: create with empty id", "mutation": {"CreateRegion": {"index": 0, "item": {"id": "", "data": {"ring": [[8, 47], [9, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "regions: create with blank id", "mutation": {"CreateRegion": {"index": 0, "item": {"id": "  ", "data": {"ring": [[8, 47], [9, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": false},
+    {"name": "regions: create with index past the end", "mutation": {"CreateRegion": {"index": 2, "item": {"id": "new", "data": {"ring": [[8, 47], [9, 47], [9, 48]]}}}}, "code": "mutation.invariant", "level": "fatal", "schemaValid": true},
+    {"name": "regions: create with taken id", "mutation": {"CreateRegion": {"index": 0, "item": {"id": "g1", "data": {"ring": [[8, 47], [9, 47], [9, 48]]}}}}, "code": "mutation.duplicate-id", "level": "fatal", "schemaValid": true},
+    {"name": "positions: set a property of a missing entry", "mutation": {"SetPositionProperty": {"feature": "gone", "key": "label", "value": "x"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true},
+    {"name": "positions: remove a property of a missing entry", "mutation": {"RemovePositionProperty": {"feature": "gone", "key": "label"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true},
+    {"name": "routes: set a property of a missing entry", "mutation": {"SetRouteProperty": {"feature": "gone", "key": "label", "value": "x"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true},
+    {"name": "routes: remove a property of a missing entry", "mutation": {"RemoveRouteProperty": {"feature": "gone", "key": "label"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true},
+    {"name": "regions: set a property of a missing entry", "mutation": {"SetRegionProperty": {"feature": "gone", "key": "label", "value": "x"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true},
+    {"name": "regions: remove a property of a missing entry", "mutation": {"RemoveRegionProperty": {"feature": "gone", "key": "label"}}, "code": "mutation.target-missing", "level": "error", "schemaValid": true}
+  ]
+}

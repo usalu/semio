@@ -8,8 +8,7 @@ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_
 use semio_plugin::{ActionArgDef, ActionArgOption};
 use semio_framework::{ArgSchema, ReferenceIdType};
 
-#[path = "🗂️picks/🦀️.rs"]
-pub mod picks;
+pub use semio_s_artifact_bim_model_shell::editor::bim::picks;
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::create_view;
 use semio_plugin::{PanelGroup, PanelTabDefinition, PanelTabKind, FRAMEWORK_PANEL_TAB_CATALOGUE_ID, FRAMEWORK_PANEL_TAB_CATALOGUE_LABEL, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_INSPECTION_LABEL};
 use semio_plugin::{ActionDefinition, CommandDefinition};
@@ -36,10 +35,11 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
     match id {
         "createEntity" => vec![kinds(creatable_kinds()).required(), one("parent", |labels| labels.arg_container, picks::ELEMENT), text("name", |labels| labels.arg_name)],
         "createView" => vec![kinds(create_view::VIEW_KINDS.iter().map(|(kind, name)| ActionArgOption::new(*kind, label(*name))).collect()).required(), reference("parent", |labels| labels.arg_container, &["building", "storey"], false), text("name", |labels| labels.arg_name)],
-        "deleteSelection" | "storeyUp" | "storeyDown" => vec![ids()],
+        "deleteSelection" | "duplicateSelection" | "storeyUp" | "storeyDown" => vec![ids()],
         "clearConditions" => vec![ids_of("space")],
         "flipWalls" => vec![ids_of("wall")],
         "copyToStoreys" => vec![ids(), reference("storeys", |labels| labels.arg_storeys, &["storey"], true), ActionArgDef::select("range", label(|labels| labels.arg_copy_range), [("one", (|labels: &BimLabels| labels.range_one) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("above", |labels| labels.range_above), ("all", |labels| labels.range_all)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
+        "tagUntagged" => vec![ActionArgDef::select("categories", label(|labels| labels.arg_tag_categories), [("all", (|labels: &BimLabels| labels.category_all) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("doors", |labels| labels.category_doors), ("windows", |labels| labels.category_windows), ("openings", |labels| labels.group_openings), ("walls", |labels| labels.group_walls), ("curtain-walls", |labels| labels.group_curtain_walls), ("columns", |labels| labels.group_columns), ("beams", |labels| labels.group_beams), ("slabs", |labels| labels.group_slabs), ("roofs", |labels| labels.group_roofs), ("stairs", |labels| labels.group_stairs), ("railings", |labels| labels.group_railings), ("spaces", |labels| labels.group_spaces), ("grids", |labels| labels.group_grids)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
         "toggleSnap" => vec![ActionArgDef::select("kind", label(|labels| labels.arg_kind), [("endpoint", (|labels: &BimLabels| labels.snap_endpoint) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("intersection", |labels| labels.snap_intersection), ("midpoint", |labels| labels.snap_midpoint), ("opening", |labels| labels.snap_opening), ("perpendicular", |labels| labels.snap_perpendicular), ("grid", |labels| labels.snap_grid), ("edge", |labels| labels.snap_edge), ("face", |labels| labels.snap_face), ("underlay", |labels| labels.snap_underlay), ("extension", |labels| labels.snap_extension), ("orthogonal", |labels| labels.snap_orthogonal)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect()).required()],
         "flipOpenings" => vec![ids_of("opening"), ActionArgDef::select("axis", label(|labels| labels.arg_flip_axis), [("hand", (|labels: &BimLabels| labels.field_flip_hand) as fn(&BimLabels) -> semio_ui_locale::LabelText), ("facing", |labels| labels.field_flip_facing)].into_iter().map(|(value, name)| ActionArgOption::new(value, label(name))).collect())],
         "applyConditions" => vec![ids_of("space"), one("source", |labels| labels.arg_source_space, "space")],
@@ -93,13 +93,24 @@ fn bim_action_args(id: &str) -> Vec<ActionArgDef> {
 /// 🗂️ The whole-artifact verbs, each with its footer category: they need no window, so they are declared as commands, not as window actions.
 pub const ARTIFACT_COMMAND_CATEGORIES: &[(&str, &str)] = &[
     ("createEntity", "document"), ("deleteSelection", "document"), ("renameEntity", "document"), ("setField", "document"), ("editFamily", "document"), ("editSchedule", "document"), ("setOverride", "document"),
-    ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("groupSelection", "document"), ("ungroupSelection", "document"), ("removeFromGroup", "document"), ("copyToStoreys", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
+    ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("groupSelection", "document"), ("ungroupSelection", "document"), ("removeFromGroup", "document"), ("copyToStoreys", "document"), ("tagUntagged", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
     ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
     ("raiseIssue", "document"), ("importIssues", "transfer"), ("importModel", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
 ];
 
+/// 🎀️ The rail section and menu of every window action, by the shell's ribbon category ids.
+/// @see ../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/📋️context-menu/🟦️.ts
+pub const ACTION_CATEGORIES: &[(&str, &[&str])] = &[
+    ("tools", &["armSelect", "armMeasure", "armMatch", "placeComponent", "setToolOption", "toggleSnap", "engagementInput", "engagementSubmit", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gestureTurn", "gestureTurnBack", "gestureQuarter", "gestureMirror", "gestureNext", "gesturePrevious", "gestureRaise", "gestureLower", "gestureBack", "gestureSystem", "cursorLeft", "cursorRight", "cursorUp", "cursorDown", "cursorLeftFar", "cursorRightFar", "cursorUpFar", "cursorDownFar", "cursorPlace"]),
+    ("create", &["createView", "placeGridColumns", "armWall", "armWallArc", "armCurtainWall", "armColumn", "armBeam", "armBeamArc", "armSupport", "armLoadPoint", "armLoadLine", "armLoadArea", "armCurtainGrid", "armCurtainCell", "armSlab", "armSlabWalls", "armRoof", "armCeiling", "armCeilingSpace", "armWindow", "armDoor", "armOpening", "armStair", "armRailing", "armRamp", "armComponent", "armRoute", "armSpace", "armGrid", "armDimension", "armTag", "armTextNote", "armLeader", "armSweep", "armDrawSection", "armDrawElevation", "armViewport"]),
+    ("transform", &["armColumnTilt", "armMove", "armRotate", "armSplitWall", "armCopy", "armMirror", "armArray", "armArrayRadial", "armOffset", "armTrim", "armExtend", "armAlign", "armSplit", "armCorner", "armFillet", "armPaste"]),
+    ("view", &["setView", "setCamera", "openFamily", "searchFamilies", "searchClassification", "isolateElements", "hideElements", "showAllElements", "viewStoreyUp", "viewStoreyDown", "viewClash", "captureViewpoint", "restoreViewpoint"]),
+    ("selection", &["selectPlaced", "selectSimilar", "selectFindings", "enterGroup", "leaveGroup"]),
+    ("export", &["exportScheduleCsv"]),
+];
+
 /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
-pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
+pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions")];
 
 /// ⌨️ Every keybinding of the editor in registration order: the commands, the utilities and the keys of a gesture in progress. No key is bound twice.
 pub fn all_keybindings() -> Vec<(&'static str, &'static str)> {
@@ -163,13 +174,16 @@ pub fn create_bim_app() -> semio_plugin::AppDefinition {
             continue;
         }
         let pointer = semio_s_artifact_bim_model_gestures::editor::bim::gestures::POINTER_COMMAND_IDS.contains(&id.as_str());
-        let described = ActionDefinition { in_palette: !pointer, ..action.with_args(bim_action_args(&id)) };
+        let category = ACTION_CATEGORIES.iter().find(|(_, ids)| ids.contains(&id.as_str())).map(|(category, _)| category.to_string());
+        let described = ActionDefinition { in_palette: !pointer, category, ..action.with_args(bim_action_args(&id)) };
         builder = builder.action_with(described).action_interactive_job(&id, InteractiveJobClassification::Migrated);
         if pointer {
             builder = builder.action_audience(&id, semio_plugin::CapabilityAudience::Input);
         }
     }
-    builder = builder.action_destructive("deleteSelection");
+    for verb in ["deleteSelection", "exportModel", "exportSheets", "exportScheduleCsv"] {
+        builder = builder.action_destructive(verb);
+    }
     for (keys, action) in all_keybindings() {
         builder = builder.keybinding(keys, action);
     }

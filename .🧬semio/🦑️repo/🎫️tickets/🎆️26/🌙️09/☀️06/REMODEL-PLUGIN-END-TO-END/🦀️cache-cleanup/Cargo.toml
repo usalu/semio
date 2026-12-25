@@ -1,0 +1,14 @@
+[package]
+name = "remodel-cache-cleanup"
+version = "0.1.0"
+edition = "2021"
+description = "The unit cache cleanup of the live tree as a small program for the ticket's builds; every other repo command goes to the installed program."
+
+[workspace]
+
+[[bin]]
+name = "repo"
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-cache-status-command = { path = "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust" }

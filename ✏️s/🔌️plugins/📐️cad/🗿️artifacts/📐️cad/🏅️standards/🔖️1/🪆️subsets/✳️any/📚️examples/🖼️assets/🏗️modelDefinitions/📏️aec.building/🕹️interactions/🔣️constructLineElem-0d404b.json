@@ -2009,8 +2009,8 @@
             "id": "prompt",
             "role": "prompt",
             "text": {
-              "native": {"en": "Set the supports, then press Enter", "de": "Auflager festlegen, dann Enter drücken"},
-              "reuse": {"en": "Set the supports, then press Enter", "de": "Auflager festlegen, dann Enter drücken"}
+              "native": {"en": "Set the supports, then click or press Enter", "de": "Auflager festlegen, dann klicken oder Enter drücken"},
+              "reuse": {"en": "Set the supports, then click or press Enter", "de": "Auflager festlegen, dann klicken oder Enter drücken"}
             },
             "position": {"kind": "definition", "name": "elementPromptAnchor"}
           },

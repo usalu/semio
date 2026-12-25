@@ -1,0 +1,107 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -10,7 +10,6 @@
+ //! polyface-mesh field to round-trip through and are dropped (DWG entities carry vertex
+ //! positions + face indices only).
+ 
+-#[cfg(test)]
+ use semio_s_artifact_stdio_semio_base::{dropped, IoFidelity, Noticed};
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
+ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/☁️las/🔖️1.0/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/☁️las/🔖️1.0/✳️any/🦀️.rs
+@@ -30,7 +30,7 @@
+ const FROM_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("mesh") };
+ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.las", standard: StandardId("1.0"), subset: SubsetId::ANY };
+ 
+-use semio_s_artifact_stdio_semio_mesh::schema::snapshot::SemioMeshSnapshot;
++use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMeshSnapshot, SemioTopology};
+ 
+ pub struct SemioMeshToLas;
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🧊️brep/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🧊️brep/🦀️.rs
+@@ -177,7 +177,8 @@
+         let (brep, degenerate, open) = faceted_brep(from);
+         let primitives: Vec<_> = from.meshes.iter().flat_map(|mesh| &mesh.primitives).collect();
+         let mut out = Noticed::plain(brep);
+-        out = dropped(out, "semio.mesh-brep.faceted", out.value.faces.len(), "triangles became separate planar faces; no curved surface is reconstructed.", "Dreiecke wurden zu einzelnen ebenen Fl\u{e4}chen; gekr\u{fc}mmte Fl\u{e4}chen werden nicht rekonstruiert.");
++        let faces = out.value.faces.len();
++        out = dropped(out, "semio.mesh-brep.faceted", faces, "triangles became separate planar faces; no curved surface is reconstructed.", "Dreiecke wurden zu einzelnen ebenen Fl\u{e4}chen; gekr\u{fc}mmte Fl\u{e4}chen werden nicht rekonstruiert.");
+         out = dropped(out, "semio.mesh-brep.open", open, "parts are open or non-manifold and became shells without a solid.", "Teile sind offen oder nicht mannigfaltig und wurden zu Schalen ohne K\u{f6}rper.");
+         out = dropped(out, "semio.mesh-brep.degenerate", degenerate, "triangles without area were dropped.", "Dreiecke ohne Fl\u{e4}cheninhalt wurden verworfen.");
+         out = dropped(out, "semio.mesh-brep.lines", primitives.iter().filter(|primitive| primitive_triangles(primitive).is_empty()).count(), "point or line primitives were dropped.", "Punkt- oder Linienprimitive wurden verworfen.");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -351,6 +351,7 @@
+     composer_entry_of,
+     delete_selection,
+     deserializer_entry_of,
++    deserializer_io_entry_of,
+     history_alternative_views,
+     infer_artifact,
+     inference_child,
+@@ -399,6 +400,7 @@
+     selection_count_phrase,
+     selection_domains_from_surface,
+     serializer_entry_of,
++    serializer_io_entry_of,
+     transient_store_disposer,
+     wire_list_artifact_inference_services,
+     ActionMeta,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🔡️huffman-and-bit-io/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🔡️huffman-and-bit-io/🦀️.rs
+@@ -134,7 +134,7 @@
+         self.pos += 1;
+         Some(b)
+     }
+-    fn read_bit(&mut self) -> Result<u8, JpgError> {
++    pub(crate) fn read_bit(&mut self) -> Result<u8, JpgError> {
+         if self.nbits == 0 {
+             match self.next_byte() {
+                 Some(b) => {
+@@ -147,7 +147,7 @@
+         self.nbits -= 1;
+         Ok(((self.acc >> self.nbits) & 1) as u8)
+     }
+-    fn read_bits(&mut self, n: u8) -> Result<u16, JpgError> {
++    pub(crate) fn read_bits(&mut self, n: u8) -> Result<u16, JpgError> {
+         let mut v = 0u16;
+         for _ in 0..n {
+             v = (v << 1) | self.read_bit()? as u16;
+@@ -199,7 +199,7 @@
+ /// ➕ Sign-extends a JPEG-encoded magnitude/sign pair (T.81 F.12): values
+ /// below `2^(size-1)` are negative, encoded as `value - (2^size - 1)`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn extend_sign(value: u16, size: u8) -> i32 {
++pub(crate) fn extend_sign(value: u16, size: u8) -> i32 {
+     if size == 0 {
+         return 0;
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧵️interaction/⚙️authority-core/🦀️.rs
+@@ -15,6 +15,11 @@
+ }
+ 
+ impl WorldInteractionAuthority {
++    /// 🖌️ Grid samples of the open terrain stroke.
++    pub fn terrain_press_samples(&self) -> Option<&[[u32; 2]]> {
++        self.terrain_press.as_ref().map(WorldTerrainStroke::samples)
++    }
++
+     fn terrain_position_move(&mut self, session: &WorldSessionState, camera: &WorldCameraState, terrain: &WorldTerrainState, intent: &WorldInteractionIntent) -> Option<Option<WorldInteractionPlan>> {
+         if matches!(intent.phase, WorldInteractionPhase::PointerLeave | WorldInteractionPhase::Cancel | WorldInteractionPhase::Wheel | WorldInteractionPhase::Close)
+             || intent.button != 0
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🚪️io/🦀️.rs
+@@ -32,6 +32,10 @@
+ #[path = "🔎️header-and-decode-entry/🦀️.rs"]
+ mod header_and_decode_entry;
+ pub use header_and_decode_entry::*;
++
++#[path = "📈️progressive/🦀️.rs"]
++mod progressive;
++use progressive::*;
+ 
+ #[path = "🪜️step-decoder/🦀️.rs"]
+ mod step_decoder;

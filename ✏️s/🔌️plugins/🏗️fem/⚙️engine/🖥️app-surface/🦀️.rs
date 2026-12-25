@@ -215,11 +215,11 @@ impl FemResultsAnimation {
         }
     }
 
-    /// ▶️ Arms playback: a `Once` run that already sits at its end rewinds, so the play button is
-    /// never a control that visibly does nothing.
+    /// ▶️ Arms playback: a `Once` run that already sits at the end it travels towards rewinds, so the
+    /// play button is never a control that visibly does nothing.
     pub fn start(&mut self) {
-        if self.loop_mode == FemLoopMode::Once && self.phase >= 1.0 {
-            self.phase = 0.0;
+        if self.loop_mode == FemLoopMode::Once && (if self.reverse { self.phase <= 0.0 } else { self.phase >= 1.0 }) {
+            self.phase = if self.reverse { 1.0 } else { 0.0 };
         }
         self.playing = true;
     }

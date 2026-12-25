@@ -1,0 +1,14 @@
+{
+  "camera": {
+    "x": 0.0,
+    "y": 0.0,
+    "zoom": 1.0
+  },
+  "hiddenLayers": [
+    "roads"
+  ],
+  "renderMode": "combined",
+  "vectorStyle": "colored",
+  "lodMode": "automatic",
+  "layerOrder": []
+}

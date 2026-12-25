@@ -20,7 +20,7 @@ Error.stackTraceLimit = 200;
 // gets redacted to \`"undefined undefined undefined"\` (also reproduced by the spike) — \`actorId: "*"\`
 // is a worker-wide sentinel, not a real actor, since no actor has activated yet at this point.
 if (typeof WebAssembly === "undefined" || typeof WebAssembly.Suspending !== "function" || typeof WebAssembly.promising !== "function") {
-  const message = "semio shard worker: this browser/engine lacks JavaScript Promise Integration (JSPI) — WebAssembly.Suspending/WebAssembly.promising are required to run semio's async-lifted plugin components and there is no fallback. Chrome/Edge/Chromium-based browsers ship JSPI on by default; Firefox needs the javascript.options.wasm_js_promise_integration flag in about:config; Node.js needs --experimental-wasm-jspi.";
+  const message = "semio shard worker: this browser/engine lacks JavaScript Promise Integration (JSPI) — WebAssembly.Suspending/WebAssembly.promising are required to run semio's async-lifted plugin components and there is no fallback. Use Chrome or Edge 137, Firefox 153, Safari or iOS 27, or newer; Node.js needs --experimental-wasm-jspi.";
   self.postMessage({ kind: "trap", actorId: "*", activationGeneration: null, message });
   throw new Error(message);
 }

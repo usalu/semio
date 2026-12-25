@@ -593,13 +593,13 @@ impl BitmapSolver {
     /// match the kind (`fixed`/`luby` a `base >= 1`, `geometric` also a finite `factor > 1`, `never` none).
     pub fn refusal(&self) -> Option<&'static str> {
         if self.max_attempts == 0 {
-            return Some("The attempt count must be at least 1.");
+            return Some("The attempt count must be at least 1. / Die Zahl der Versuche muss mindestens 1 sein.");
         }
         let BitmapRestart { kind, base, factor } = self.restart;
         match kind {
-            BitmapRestartKind::Never if base.is_some() || factor.is_some() => Some("The never restart takes no base and no factor."),
-            BitmapRestartKind::Fixed | BitmapRestartKind::Luby if base.is_none_or(|base| base == 0) || factor.is_some() => Some("The fixed and luby restarts take a base of at least 1 and no factor."),
-            BitmapRestartKind::Geometric if base.is_none_or(|base| base == 0) || factor.is_none_or(|factor| !factor.is_finite() || factor <= 1.0) => Some("The geometric restart takes a base of at least 1 and a finite factor above 1."),
+            BitmapRestartKind::Never if base.is_some() || factor.is_some() => Some("The never restart takes no base and no factor. / Der Neustart never nimmt weder Basis noch Faktor."),
+            BitmapRestartKind::Fixed | BitmapRestartKind::Luby if base.is_none_or(|base| base == 0) || factor.is_some() => Some("The fixed and luby restarts take a base of at least 1 and no factor. / Die Neustarts fixed und luby nehmen eine Basis von mindestens 1 und keinen Faktor."),
+            BitmapRestartKind::Geometric if base.is_none_or(|base| base == 0) || factor.is_none_or(|factor| !factor.is_finite() || factor <= 1.0) => Some("The geometric restart takes a base of at least 1 and a finite factor above 1. / Der Neustart geometric nimmt eine Basis von mindestens 1 und einen endlichen Faktor über 1."),
             _ => None,
         }
     }
@@ -631,6 +631,9 @@ impl BitmapSolver {
 }
 //#endregion 🔖️Solver
 
+#[path = "🗣️messages/🦀️.rs"]
+pub mod messages;
+
 //#region 🔖️Snapshot
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::SnapshotProjection)]
 #[value(rename_all = "camelCase", by_value_projection)]
@@ -652,10 +655,10 @@ pub struct BitmapSnapshot {
     #[state(artifact)]
     pub model: BitmapOverlappingModel,
     #[state(artifact)]
-    #[value(default)]
+    #[value(default, deserialize_with = "pins_from_value")]
     pub pinned: Vec<BitmapPinnedPixel>,
     #[state(artifact)]
-    #[value(default)]
+    #[value(default, deserialize_with = "restrictions_from_value")]
     pub restricted: Vec<BitmapRestrictedPixel>,
 }
 
@@ -696,6 +699,42 @@ impl BitmapSnapshot {
 //#region 🔖️Addressing
 pub fn pin_index(snapshot: &BitmapSnapshot, x: u32, y: u32) -> Option<usize> {
     snapshot.pinned.iter().position(|pin| pin.x == x && pin.y == y)
+}
+
+/// 🧭️ The pins of a document being read in row-major order, one per pixel, the last one listed winning; every decoder passes them through here.
+pub fn ordered_pins(mut pins: Vec<BitmapPinnedPixel>) -> Vec<BitmapPinnedPixel> {
+    if !pins.windows(2).all(|pair| (pair[0].y, pair[0].x) < (pair[1].y, pair[1].x)) {
+        pins.reverse();
+        pins.sort_by_key(|pin| (pin.y, pin.x));
+        pins.dedup_by_key(|pin| (pin.y, pin.x));
+    }
+    pins
+}
+
+/// 🧭️ The restrictions of a document being read in row-major, then colour order, each colour named once per pixel.
+pub fn ordered_restrictions(mut rows: Vec<BitmapRestrictedPixel>) -> Vec<BitmapRestrictedPixel> {
+    rows.sort_unstable_by_key(|row| (row.y, row.x, row.color));
+    rows.dedup();
+    rows
+}
+
+/// 🔎️ The first pixel, row by row, that a listing pins twice or allows one colour twice; a new import is refused for it.
+pub fn repeated_pixel(pins: &[BitmapPinnedPixel], restrictions: &[BitmapRestrictedPixel]) -> Option<(u32, u32)> {
+    let mut pinned: Vec<(u32, u32)> = pins.iter().map(|pin| (pin.y, pin.x)).collect();
+    pinned.sort_unstable();
+    let mut allowed: Vec<(u32, u32, u32)> = restrictions.iter().map(|row| (row.y, row.x, row.color)).collect();
+    allowed.sort_unstable();
+    let pin = pinned.windows(2).find(|pair| pair[0] == pair[1]).map(|pair| pair[0]);
+    let row = allowed.windows(2).find(|pair| pair[0] == pair[1]).map(|pair| (pair[0].0, pair[0].1));
+    pin.into_iter().chain(row).min().map(|(y, x)| (x, y))
+}
+
+fn pins_from_value(value: semio_framework_value::DslValue) -> Result<Vec<BitmapPinnedPixel>, semio_framework_value::ValueError> {
+    semio_framework_value::FromValue::from_value(value).map(ordered_pins)
+}
+
+fn restrictions_from_value(value: semio_framework_value::DslValue) -> Result<Vec<BitmapRestrictedPixel>, semio_framework_value::ValueError> {
+    semio_framework_value::FromValue::from_value(value).map(ordered_restrictions)
 }
 
 /// 📌️ Where a pin at `(x, y)` belongs in the canonical row-major pin order. Pins are kept sorted

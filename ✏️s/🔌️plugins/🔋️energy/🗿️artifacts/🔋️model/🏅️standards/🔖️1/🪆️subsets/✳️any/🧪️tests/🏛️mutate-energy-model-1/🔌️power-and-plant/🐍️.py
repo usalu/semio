@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import math
 import os
 import sys
 
@@ -47,6 +48,14 @@ VECTOR_ROOTS = {
     "delete-pv-system-refuses": "shared://🧬️mutations/☀️pv-system/🌒️delete/⛔️refuses",
     "change-pv-system-dc-capacity-applies": "shared://🧬️mutations/☀️pv-system/⚛️change-dc-capacity/✅️applies",
     "change-pv-system-dc-capacity-refuses": "shared://🧬️mutations/☀️pv-system/⚛️change-dc-capacity/⛔️refuses",
+    "change-pv-system-temperature-coefficient-applies": "shared://🧬️mutations/☀️pv-system/🌡️change-temperature/✅️applies",
+    "change-pv-system-temperature-coefficient-refuses": "shared://🧬️mutations/☀️pv-system/🌡️change-temperature/⛔️refuses",
+    "change-pv-system-faiman-heat-loss-constant-applies": "shared://🧬️mutations/☀️pv-system/🧊️change-heat-loss/✅️applies",
+    "change-pv-system-faiman-heat-loss-constant-refuses": "shared://🧬️mutations/☀️pv-system/🧊️change-heat-loss/⛔️refuses",
+    "change-pv-system-faiman-heat-loss-wind-applies": "shared://🧬️mutations/☀️pv-system/💨️change-wind-loss/✅️applies",
+    "change-pv-system-faiman-heat-loss-wind-refuses": "shared://🧬️mutations/☀️pv-system/💨️change-wind-loss/⛔️refuses",
+    "change-pv-system-mounting-applies": "shared://🧬️mutations/☀️pv-system/🏠️change-mounting/✅️applies",
+    "change-pv-system-mounting-refuses": "shared://🧬️mutations/☀️pv-system/🏠️change-mounting/⛔️refuses",
     "change-pv-system-area-applies": "shared://🧬️mutations/☀️pv-system/🟨️change-area/✅️applies",
     "change-pv-system-area-refuses": "shared://🧬️mutations/☀️pv-system/🟨️change-area/⛔️refuses",
     "change-pv-system-tilt-applies": "shared://🧬️mutations/☀️pv-system/📈️change-tilt/✅️applies",
@@ -288,6 +297,94 @@ def _invert_change_pv_system_dc_capacity(before, payload):
     """↩️ The dc_capacity_w the forward step overwrote, read off BASE."""
     item = next(row for row in before["model"]["pv_systems"] if row["id"] == payload["id"])
     return [("change-pv-system-dc-capacity", {"id": payload["id"], "newDcCapacityW": item["dc_capacity_w"]})]
+
+
+def change_pv_system_temperature_coefficient(before, payload):
+    """🌡️ `change-pv-system-temperature-coefficient{id,newTemperatureCoefficient}` — Sets the cell temperature coefficient (1/K) on one pv system, addressed by id."""
+    value = payload["newTemperatureCoefficient"]
+    item = next((row for row in before["model"]["pv_systems"] if row["id"] == payload["id"]), None)
+    if item is None:
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if not (math.isfinite(value)):
+        return unchanged(before), rejected("mutation.invariant", [str(payload["id"])])
+    if item["temperature_coefficient"] == value:
+        return unchanged(before), no_op()
+    after = copy.deepcopy(before)
+    for row in after["model"]["pv_systems"]:
+        if row["id"] == payload["id"]:
+            row["temperature_coefficient"] = value
+    return after, applied()
+
+
+def _invert_change_pv_system_temperature_coefficient(before, payload):
+    item = next(row for row in before["model"]["pv_systems"] if row["id"] == payload["id"])
+    return [("change-pv-system-temperature-coefficient", {"id": payload["id"], "newTemperatureCoefficient": item["temperature_coefficient"]})]
+
+
+def change_pv_system_faiman_heat_loss_constant(before, payload):
+    """🧊️ `change-pv-system-faiman-heat-loss-constant{id,newFaimanHeatLossConstantWM2k}` — Sets the constant Faiman heat loss (W/m²·K) on one pv system, addressed by id."""
+    value = payload["newFaimanHeatLossConstantWM2k"]
+    item = next((row for row in before["model"]["pv_systems"] if row["id"] == payload["id"]), None)
+    if item is None:
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if not (math.isfinite(value) and value > 0.0):
+        return unchanged(before), rejected("mutation.invariant", [str(payload["id"])])
+    if item["faiman_heat_loss_constant_w_m2k"] == value:
+        return unchanged(before), no_op()
+    after = copy.deepcopy(before)
+    for row in after["model"]["pv_systems"]:
+        if row["id"] == payload["id"]:
+            row["faiman_heat_loss_constant_w_m2k"] = value
+    return after, applied()
+
+
+def _invert_change_pv_system_faiman_heat_loss_constant(before, payload):
+    item = next(row for row in before["model"]["pv_systems"] if row["id"] == payload["id"])
+    return [("change-pv-system-faiman-heat-loss-constant", {"id": payload["id"], "newFaimanHeatLossConstantWM2k": item["faiman_heat_loss_constant_w_m2k"]})]
+
+
+def change_pv_system_faiman_heat_loss_wind(before, payload):
+    """💨️ `change-pv-system-faiman-heat-loss-wind{id,newFaimanHeatLossWindWSM3k}` — Sets the wind-dependent Faiman heat loss (W·s/m³·K) on one pv system, addressed by id."""
+    value = payload["newFaimanHeatLossWindWSM3k"]
+    item = next((row for row in before["model"]["pv_systems"] if row["id"] == payload["id"]), None)
+    if item is None:
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if not (math.isfinite(value) and value >= 0.0):
+        return unchanged(before), rejected("mutation.invariant", [str(payload["id"])])
+    if item["faiman_heat_loss_wind_w_s_m3k"] == value:
+        return unchanged(before), no_op()
+    after = copy.deepcopy(before)
+    for row in after["model"]["pv_systems"]:
+        if row["id"] == payload["id"]:
+            row["faiman_heat_loss_wind_w_s_m3k"] = value
+    return after, applied()
+
+
+def _invert_change_pv_system_faiman_heat_loss_wind(before, payload):
+    item = next(row for row in before["model"]["pv_systems"] if row["id"] == payload["id"])
+    return [("change-pv-system-faiman-heat-loss-wind", {"id": payload["id"], "newFaimanHeatLossWindWSM3k": item["faiman_heat_loss_wind_w_s_m3k"]})]
+
+
+def change_pv_system_mounting(before, payload):
+    """🏠️ `change-pv-system-mounting{id,newMounting}` — Sets how the array is mounted on one pv system, addressed by id."""
+    value = payload["newMounting"]
+    item = next((row for row in before["model"]["pv_systems"] if row["id"] == payload["id"]), None)
+    if item is None:
+        return unchanged(before), rejected("mutation.target-missing", [str(payload["id"])])
+    if not (value in ("OpenRack", "CloseRoof", "InsulatedBack")):
+        return unchanged(before), rejected("mutation.invariant", [str(payload["id"])])
+    if item["mounting"] == value:
+        return unchanged(before), no_op()
+    after = copy.deepcopy(before)
+    for row in after["model"]["pv_systems"]:
+        if row["id"] == payload["id"]:
+            row["mounting"] = value
+    return after, applied()
+
+
+def _invert_change_pv_system_mounting(before, payload):
+    item = next(row for row in before["model"]["pv_systems"] if row["id"] == payload["id"])
+    return [("change-pv-system-mounting", {"id": payload["id"], "newMounting": item["mounting"]})]
 
 
 def change_pv_system_area(before, payload):
@@ -545,6 +642,10 @@ VOCABULARY = {
     "create-pv-system": create_pv_system,
     "delete-pv-system": delete_pv_system,
     "change-pv-system-dc-capacity": change_pv_system_dc_capacity,
+    "change-pv-system-temperature-coefficient": change_pv_system_temperature_coefficient,
+    "change-pv-system-faiman-heat-loss-constant": change_pv_system_faiman_heat_loss_constant,
+    "change-pv-system-faiman-heat-loss-wind": change_pv_system_faiman_heat_loss_wind,
+    "change-pv-system-mounting": change_pv_system_mounting,
     "change-pv-system-area": change_pv_system_area,
     "change-pv-system-tilt": change_pv_system_tilt,
     "change-pv-system-azimuth": change_pv_system_azimuth,
@@ -572,6 +673,10 @@ EXTRA_INVERT = {
     "create-pv-system": _invert_create_pv_system,
     "delete-pv-system": _invert_delete_pv_system,
     "change-pv-system-dc-capacity": _invert_change_pv_system_dc_capacity,
+    "change-pv-system-temperature-coefficient": _invert_change_pv_system_temperature_coefficient,
+    "change-pv-system-faiman-heat-loss-constant": _invert_change_pv_system_faiman_heat_loss_constant,
+    "change-pv-system-faiman-heat-loss-wind": _invert_change_pv_system_faiman_heat_loss_wind,
+    "change-pv-system-mounting": _invert_change_pv_system_mounting,
     "change-pv-system-area": _invert_change_pv_system_area,
     "change-pv-system-tilt": _invert_change_pv_system_tilt,
     "change-pv-system-azimuth": _invert_change_pv_system_azimuth,

@@ -6,6 +6,7 @@ extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_mutations as mutations;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 extern crate semio_s_artifact_energy_model_mut_window_layer as window_layer_mutations;
+extern crate semio_s_artifact_energy_model_mut_window_layer_gas as window_layer_gas_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer_optics as window_layer_optics_mutations;
 extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_layer_optics_visible_mutations;
 
@@ -29,7 +30,7 @@ mod delete_glazing_material {
 
 #[path = "."]
 mod create_gas_material {
-    pub use crate::window_layer_mutations::create_gas_material::*;
+    pub use crate::window_layer_gas_mutations::create_gas_material::*;
     #[path = "../../🥂️window-layer/🫧️create-gas/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🥂️window-layer/🫧️create-gas/🧪️tests/✅️applies/🦀️.rs"]
@@ -38,7 +39,7 @@ mod create_gas_material {
 
 #[path = "."]
 mod delete_gas_material {
-    pub use crate::window_layer_mutations::delete_gas_material::*;
+    pub use crate::window_layer_gas_mutations::delete_gas_material::*;
     #[path = "../../🥂️window-layer/💨️delete-gas/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🥂️window-layer/💨️delete-gas/🧪️tests/✅️applies/🦀️.rs"]
@@ -47,7 +48,7 @@ mod delete_gas_material {
 
 #[path = "."]
 mod rename_gas_material {
-    pub use crate::window_layer_mutations::rename_gas_material::*;
+    pub use crate::window_layer_gas_mutations::rename_gas_material::*;
     #[path = "../../🥂️window-layer/🔘️rename-gas/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🥂️window-layer/🔘️rename-gas/🧪️tests/✅️applies/🦀️.rs"]
@@ -92,7 +93,7 @@ mod rename_glazing_material {
 
 #[path = "."]
 mod change_gas_material_thickness {
-    pub use crate::window_layer_mutations::change_gas_material_thickness::*;
+    pub use crate::window_layer_gas_mutations::change_gas_material_thickness::*;
     #[path = "../../🥂️window-layer/🟣️change-gas-thickness/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🥂️window-layer/🟣️change-gas-thickness/🧪️tests/✅️applies/🦀️.rs"]
@@ -101,7 +102,7 @@ mod change_gas_material_thickness {
 
 #[path = "."]
 mod change_gas_material_gas {
-    pub use crate::window_layer_mutations::change_gas_material_gas::*;
+    pub use crate::window_layer_gas_mutations::change_gas_material_gas::*;
     #[path = "../../🥂️window-layer/🟤️change-gas-type/🧪️tests/⛔️refuses/🦀️.rs"]
     mod tests_refuses;
     #[path = "../../🥂️window-layer/🟤️change-gas-type/🧪️tests/✅️applies/🦀️.rs"]

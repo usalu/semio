@@ -31,6 +31,11 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     serializer_entry::<FormsSnapshot, export::json::v_rfc8259::any::FormsIntoJson>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::csv::v_rfc4180::any::FormsIntoCsv>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::xlsx::v_ecma_376::any::FormsIntoXlsx>(FORMS_DIALECT),
+                    serializer_entry::<FormsSnapshot, export::tsv::v_iana::any::FormsIntoTsv>(FORMS_DIALECT),
+                    deserializer_entry::<FormsSnapshot, import::csv::v_rfc4180::any::CsvIntoForms>(FORMS_DIALECT),
+                    deserializer_entry::<FormsSnapshot, import::txt::v_utf_8::any::TxtIntoForms>(FORMS_DIALECT),
+                    deserializer_entry::<FormsSnapshot, import::tsv::v_iana::any::TsvIntoForms>(FORMS_DIALECT),
+                    deserializer_entry::<FormsSnapshot, import::xlsx::v_ecma_376::any::XlsxIntoForms>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::zip::v2_0::any::FormsIntoZip>(FORMS_DIALECT),
                     serializer_entry::<FormsSnapshot, export::txt::v_utf_8::any::FormsIntoTxt>(FORMS_DIALECT),
                 ];

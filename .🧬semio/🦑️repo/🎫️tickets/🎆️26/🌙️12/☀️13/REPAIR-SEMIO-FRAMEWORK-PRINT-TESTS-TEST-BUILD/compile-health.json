@@ -3,15 +3,9 @@
  "crate": "semio-framework-print-tests",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261213T0000",
+ "status": "ok",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
  "origin": "g1-server",
- "atMs": 1797143878009,
- "digest": "ebde16feb930c660",
- "firstError": {
-  "target": "lib:semio_framework_print_tests",
-  "message": "couldn't find file `🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/../../🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs`",
-  "file": "🧰️framework/🛍️products/📓️print/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🔬️chart-mutation-laws/🦀️.rs",
-  "line": 263
- }
+ "atMs": 1798112680791,
+ "digest": ""
 }

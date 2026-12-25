@@ -1,0 +1,370 @@
+{
+ "families": [
+  {
+   "family": "din18599",
+   "example": "compliant-detached",
+   "checks": [
+    {
+     "id": "din18599.geg.ht-prime",
+     "subject": "",
+     "computed": 0.239129422,
+     "limit": 0.342438043,
+     "formula": "GEG §16/Annex 1: H'T=(sum Fx*U*A + dU_WB*A)/A, A=472.1 m2, Fx ground 0.6, dU=0.03; reference U wall 0.28, floor-to-ground 0.35, roof 0.20, window 1.3, door 1.8, dU 0.05; W/(m2K)",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "din18599.5.heating-efficiency",
+     "subject": "",
+     "computed": 0.88510464,
+     "formula": "eta = generation 0.98 * distribution 0.96 * storage 0.98 * transfer 0.96 (limit not derived)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1997",
+   "example": "compliant",
+   "checks": [
+    {
+     "id": "en1997.pile-06.max_pile.group-G1",
+     "subject": "group-G1",
+     "computed": 494444.444444444,
+     "limit": 1400000,
+     "formula": "N_max = V/4 + Mx*ymax/sum(y^2) + My*xmax/sum(x^2), V=1800 kN, Mx=100 kNm, My=60 kNm, 2x2 at s=1.8 m; limit = single resistance 1400 kN; N",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1997.6.5.bearing.footing-F1.lc-bsP",
+     "subject": "footing-F1",
+     "computed": 765000.0,
+     "formula": "DA2 BS-P (DIN 1054): Vd = 1.35*400 kN + 1.5*150 kN; N (resistance limit not derived)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "din16798",
+   "example": "compliant-office",
+   "checks": [
+    {
+     "id": "din16798-1.vent.zone-office",
+     "subject": "zone-office",
+     "computed": 1008,
+     "limit": 1008.0,
+     "formula": "EN 16798-1 method 1, cat II low-polluting: q = n*7 + A*0.7 l/s = 20*7+200*0.7 = 280 l/s = 1008 m3/h; computed = supplied 1008; m3/h",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "din16798-3.sfp.vent-central",
+     "subject": "vent-central",
+     "computed": 950,
+     "limit": 1250,
+     "formula": "EN 16798-3 Table SFP category 3 upper bound 1250 W/(m3/s); computed = SFP 950",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1991",
+   "example": "de-office-compliant",
+   "checks": [
+    {
+     "id": "en1991.1-3.snow.roof-main",
+     "subject": "roof-main",
+     "computed": 680.0,
+     "limit": 1000,
+     "formula": "DIN EN 1991-1-3/NA zone 2: sk=max(0.25+1.91*((150+140)/760)^2, 0.85)=0.85 kN/m2; s=mu1 0.8 (15 deg)*Ce 1*Ct 1*sk; limit = assumed 1000 Pa; Pa",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1991.1-1.self-weight.slab-rc",
+     "subject": "slab-rc",
+     "computed": 5000.0,
+     "limit": 6000,
+     "formula": "EN 1991-1-1 Table A.1 reinforced concrete 25 kN/m3 * 0.2 m; limit = assumed 6000 Pa; Pa",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1992",
+   "example": "compliant-office-frame",
+   "checks": [
+    {
+     "id": "en1992.4.4.cover.col-C1",
+     "subject": "col-C1",
+     "computed": 0.03,
+     "limit": 0.03,
+     "formula": "EN 1992-1-1 4.4.1 (DE): c_nom = max(c_min,b=20, c_min,dur XC1=10, 10) + dc_dev 10 = 30 mm; computed = cover 30 mm; m",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1992.4.4.cover.slab-S1",
+     "subject": "slab-S1",
+     "computed": 0.025,
+     "limit": 0.022,
+     "formula": "c_nom = max(c_min,b=12, c_min,dur XC1=10, 10) + 10 = 22 mm; computed = cover 25 mm; m",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "vdi3805",
+   "example": "demo",
+   "checks": [
+    {
+     "id": "vdi3805.2.kvs.VLV-50-001",
+     "subject": "VLV-50-001",
+     "computed": 0.00125,
+     "limit": 0.000694444,
+     "formula": "computed = kvsM3S 0.00125 (=4.5 m3/h); limit = catalogue floor DN50 2.5 m3/h /3600 (table value from oracle); m3/s",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "vdi3805.2.kvs.ACT-01",
+     "subject": "ACT-01",
+     "computed": 0.00125,
+     "limit": 0.000694444,
+     "formula": "as above for ACT-01 (DN50, kvs 4.5 m3/h); m3/s",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "iso16757",
+   "example": "demo",
+   "checks": [
+    {
+     "id": "iso16757.2.7.1.volume.geom-valve-50",
+     "subject": "geom-valve-50",
+     "computed": 0.003,
+     "limit": 0.003,
+     "formula": "box volume 0.15*0.2*0.1 m3 (pass case: computed=limit)",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "iso16757.2.5.3.5.spaceVolume.geom-valve-50.installation",
+     "subject": "geom-valve-50",
+     "computed": 0.015,
+     "limit": 0.015,
+     "formula": "installation bounds (0.25 x 0.30 x 0.20) m3 (computed=limit)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1993",
+   "example": "heb240_compliant",
+   "checks": [
+    {
+     "id": "en1993.6.2.4.n.uls-6.10a-q-imposed",
+     "subject": "member-b1",
+     "computed": 199999.5,
+     "limit": 3763000.0,
+     "formula": "EN 1993-1-1 6.2.4: N_Ed=1.35*100000+1.5*43333 [N]; N_c,Rd=A*fy/gM0=0.0106*355e6/1.0",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1993.6.2.5.my.uls-6.10a-q-imposed",
+     "subject": "member-b1",
+     "computed": 79999.5,
+     "limit": 373814.99999999994,
+     "formula": "6.2.5: M_Ed=1.35*40000+1.5*17333 [Nm]; M_c,Rd=Wpl,y*fy/gM0=0.001053*355e6/1.0 (V<0.5Vpl)",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1993.6.3.1.nb.uls-6.10a-q-imposed",
+     "subject": "member-b1",
+     "computed": 199999.5,
+     "limit": 2135563.137991209,
+     "formula": "6.3.1: chi_z curve c, L_cr=4 m, lambda=0.8605, chi=0.6243; N_b,Rd=chi*A*fy/1.1 (DE gM1)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1994",
+   "example": "composite_floor_beam",
+   "checks": [
+    {
+     "id": "en1994.5.4.1.2.beff.beam-B1",
+     "subject": "beam-B1",
+     "computed": 2.0,
+     "limit": 3.0,
+     "formula": "5.4.1.2: b_eff=2*min(L/8,s/2)=2*min(8/8,3/2) [m]; limit = spacing 3 m",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1994.6.2.1.3.mrd.beam-B1",
+     "subject": "beam-B1",
+     "computed": 178757.20782,
+     "formula": "M_Ed=(1.35*(382.47555+1912.5+1000)+1.5*2000)*3 m*8^2/8 [Nm] (computed only)",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1994.6.7.3.npl.col-C1",
+     "subject": "col-C1",
+     "computed": 2220000.0,
+     "formula": "N_Ed=1.35*1200000+1.5*400000 [N] (computed only)",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1994.7.3.1.deflection-variable.beam-B1",
+     "subject": "beam-B1",
+     "computed": 0.0017849399629933,
+     "limit": 0.02666666666666667,
+     "formula": "5qL^4/(384 Ea I1), q=6000 N/m, uncracked n0=210/33, b_eff=2, hc=0.085, I1=8.537035e-04 m4; limit L/300 [m]",
+     "relativeTolerance": 0.01
+    }
+   ]
+  },
+  {
+   "family": "din4108",
+   "example": "demo",
+   "checks": [
+    {
+     "id": "din4108-2.frsi.wall-north",
+     "subject": "wall-north",
+     "computed": 0.9458775285789558,
+     "limit": 0.7,
+     "formula": "DIN 4108-2 6.2: f=1-0.25/(0.25+sum(d/lambda)=4.32915+0.04); min 0.70",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "din4108-2.frsi.roof",
+     "subject": "roof",
+     "computed": 0.9592227942250156,
+     "limit": 0.7,
+     "formula": "f=1-0.25/(0.25+5.84088+0.04); min 0.70",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "din4108-2.table3.wall-north",
+     "subject": "wall-north",
+     "limit": 1.2,
+     "formula": "DIN 4108-2 Table 3: R_min=1.2 m2K/W for heavy external wall (m'=468.6 kg/m2); computed omitted, see discrepancy",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1996",
+   "example": "loadbearing_wall",
+   "checks": [
+    {
+     "id": "en1996.5.5.1.slenderness.wall-north",
+     "subject": "wall-north",
+     "computed": 5.784450345752373,
+     "limit": 27,
+     "formula": "5.5.1: 4 sides, h<=1.15l, rho2=1 (a=0.12<2t/3): rho4=1/(1+(h/l)^2); lambda=rho4*2.75/0.365; limit 27",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1996.6.1.2.eccentricity.wall-north.ulsinz",
+     "subject": "wall-north",
+     "computed": 0.02,
+     "limit": 0.073,
+     "formula": "max(e_top,e_bot)=0.02 m; limit 0.2*t=0.2*0.365 [m]",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1996.6.1.2.compression.mid.wall-north.ulsinz",
+     "subject": "wall-north",
+     "computed": 259319.23406250004,
+     "formula": "N_Ed,mid=1.35*(120000+0.5*1800*9.81*0.365*5*2.75)+1.5*2000*12.5 [N] (computed only)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1995",
+   "example": "glulam_floor_beam",
+   "checks": [
+    {
+     "id": "en1995.6.1.6.bending.beam-B1",
+     "subject": "beam-B1",
+     "computed": 4614257.812499999,
+     "limit": 17943774.05033077,
+     "formula": "6.1.6: sigma=(1.35*2500+1.5*3000)*5^2/8/(b h^2/6) [Pa]; f_m,d=0.8*(600/400)^0.1*28e6/1.3",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1995.6.1.7.shear.beam-B1",
+     "subject": "beam-B1",
+     "computed": 516796.8749999999,
+     "limit": 2153846.153846154,
+     "formula": "6.1.7: tau=1.5V/(k_cr b h), V=qL/2, k_cr=2.5/3.5; f_v,d=0.8*3.5e6/1.3",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1995.7.2.wfin.beam-B1",
+     "subject": "beam-B1",
+     "computed": 0.004565526568700396,
+     "limit": 0.025,
+     "formula": "w_fin=wG(1+0.6)+wQ(1+0.3*0.6), w=5qL^4/(384*12600e6*I) [m]; limit L/200 (NA-DE)",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1999",
+   "example": "aluminium_roof_purlin",
+   "checks": [
+    {
+     "id": "en1999.7.2.defl.purlin-1",
+     "subject": "purlin-1",
+     "computed": 0.01941273704692838,
+     "limit": 0.025,
+     "formula": "w=5 M L^2/(48 E I), M=(350+800)*5^2/8+100=3693.75 Nm, E=70 GPa, I=7.078667e-06 m4; limit L/200 [m]",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1999.7.2.stress.purlin-1",
+     "subject": "purlin-1",
+     "computed": 37882938.230890274,
+     "limit": 208000000.0,
+     "formula": "sigma=N/A+M/W, N=2000+1200, A=2360 mm2; limit 0.8*f_o=0.8*260e6 (project limit) [Pa]",
+     "relativeTolerance": 0.001
+    }
+   ]
+  },
+  {
+   "family": "en1998",
+   "example": "seismic_rc_frame",
+   "checks": [
+    {
+     "id": "en1998.1.bldg-office.sys-x.baseShear",
+     "subject": "bldg-office",
+     "computed": 154994.9054701658,
+     "limit": 1200000,
+     "formula": "4.3.3.2.2: a_g=1.5/2.5, S=1.25, TC=0.25, q=4.5*1.3, T1=0.075*14^0.75=0.5428, Sd=0.14761, m=1050000.0 kg (phi 0.8/roof 1.0, psi2 0.3), lambda=1 (T1>2TC) [N]",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1998.1.bldg-office.capacityDesign.joint.joint-1",
+     "subject": "joint-1",
+     "computed": 5200000.0,
+     "limit": 9000000.0,
+     "formula": "4.4.2.3: 1.3*sum M_Rb=1.3*4000000 [Nm]; sum M_Rc=9000000",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1998.1.bldg-office.capacityDesign.joint.joint-2",
+     "subject": "joint-2",
+     "computed": 5200000.0,
+     "limit": 7500000.0,
+     "formula": "1.3*4000000; 7500000 [Nm]",
+     "relativeTolerance": 0.001
+    },
+    {
+     "id": "en1998.1.bldg-office.sys-x.drift.s1",
+     "subject": "bldg-office",
+     "computed": 0.1523809523809524,
+     "limit": 1.0,
+     "formula": "4.4.3.2: utilisation d_r*nu/(0.0075 h)=0.008*0.5/(0.0075*3.5); limit 1",
+     "relativeTolerance": 0.001
+    }
+   ]
+  }
+ ]
+}

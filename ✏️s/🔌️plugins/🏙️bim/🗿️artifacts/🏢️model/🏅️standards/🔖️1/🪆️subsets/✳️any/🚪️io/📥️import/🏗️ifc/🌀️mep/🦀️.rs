@@ -51,6 +51,7 @@ fn foreign(i: &mut Import<'_>, class: &str, ifc: u64, args: &[Part21Value], stor
 /// 🌀️ Reads the routed elements of the file into the model.
 pub async fn read(i: &mut Import<'_>) {
     let systems = assignments(i);
+    let mut mep_elements: std::collections::BTreeMap<_, _> = std::mem::take(&mut i.model.mep_elements).into_entries().collect();
     for class in SEGMENTS {
         for (index, (instance, args)) in i.doc.rows(class).into_iter().enumerate() {
             pace(index).await;
@@ -82,8 +83,10 @@ pub async fn read(i: &mut Import<'_>) {
             };
             i.model.mep_elements.cold_insert(id.clone(), element);
             i.ids.insert(instance.id, id);
+            mep_elements.extend(std::mem::take(&mut i.model.mep_elements).into_entries());
         }
     }
+    i.model.mep_elements = mep_elements.into_iter().collect();
 }
 
 #[cfg(test)]

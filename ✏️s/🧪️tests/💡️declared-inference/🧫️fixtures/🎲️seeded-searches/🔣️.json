@@ -1,0 +1,23 @@
+{
+  "$comment": "Seeds every wfc search runs twice, and the only assignments its rules allow where the problem is small enough to enumerate.",
+  "seeds": [
+    0,
+    7,
+    4242
+  ],
+  "publishesCheckpoints": ["s.wfc.grid2d.solve"],
+  "allowed": {
+    "s.wfc.wfc2d.solve": [
+      {
+        "corridor": "corridor",
+        "room-a": "room",
+        "room-b": "room"
+      },
+      {
+        "corridor": "room",
+        "room-a": "corridor",
+        "room-b": "corridor"
+      }
+    ]
+  }
+}

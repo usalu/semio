@@ -8,31 +8,31 @@ use crate::schema::snapshot::{read_region, BitmapSnapshot};
 
 pub fn diff(payload: &super::PaintInputStroke, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
     if payload.points.is_empty() || payload.points.len() > BITMAP_STROKE_MAXIMUM_POINTS {
-        return protocol::MutationOutcome::fatal("mutation.invariant", format!("A stroke carries 1 to {BITMAP_STROKE_MAXIMUM_POINTS} points, not {}.", payload.points.len()), ["points".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::STROKE_LENGTH.with(&[&BITMAP_STROKE_MAXIMUM_POINTS, &payload.points.len()]).to_string(), ["points".to_string()]);
     }
     if payload.color as usize >= base.input.palette.len() {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("Palette index {} is not in this document's palette.", payload.color), ["color".to_string()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", crate::schema::snapshot::messages::PALETTE_UNKNOWN.with(&[&payload.color]).to_string(), ["color".to_string()]);
     }
     let Some(buffer) = base.input.indices() else {
-        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", "The base input pixel buffer does not decode.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", crate::schema::snapshot::messages::BASE_UNDECODABLE.with(&[]).to_string(), ["input".to_string()]);
     };
     let Some(((x, y, width, height), inside)) = stroke_extent(&payload.points, base.input.width, base.input.height) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("No stroke cell lies inside the {}×{} input sample.", base.input.width, base.input.height), ["points".to_string()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", crate::schema::snapshot::messages::STROKE_OUTSIDE.with(&[&base.input.width, &base.input.height]).to_string(), ["points".to_string()]);
     };
     let Some(prior) = read_region(&buffer, base.input.width, base.input.height, x, y, width, height) else {
-        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", "The stroke region does not read from the base buffer.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", crate::schema::snapshot::messages::STROKE_REGION_UNREADABLE.with(&[]).to_string(), ["input".to_string()]);
     };
     let mut region = prior.clone();
     for cell in &inside {
         region[((cell.y - y) * width + (cell.x - x)) as usize] = payload.color as u8;
     }
     if region == prior {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "Every stroke cell already holds this colour.".to_string());
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", crate::schema::snapshot::messages::STROKE_HELD.with(&[]).to_string());
     }
     let outcome = protocol::MutationOutcome::new(BitmapDiff { input: BitmapInputPatch { writes: vec![BitmapInputWrite::Region { region: BitmapPixelRegion { x, y, width, height, pixels: region.to_vec() } }], ..Default::default() }, ..Default::default() });
     let total = stroke_cells(&payload.points).len();
     if inside.len() < total {
-        return outcome.warning("mutation.partial", format!("Stroke cells outside the {}×{} input sample are skipped.", base.input.width, base.input.height));
+        return outcome.warning("mutation.partial", crate::schema::snapshot::messages::STROKE_CLIPPED.with(&[&base.input.width, &base.input.height]).to_string());
     }
     outcome
 }

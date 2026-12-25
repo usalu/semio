@@ -1,0 +1,16 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -315,7 +315,12 @@
+                 semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == semio_os_artifact_access::ARTIFACT_REQUEST_TOPIC_V1 => {
+                     let (owner, instance) = action_owner.clone().or_else(|| self.document_effect_session()).unwrap_or_else(|| (controller_id.to_string(), 0));
+                     let capabilities = semio_renderer_wgpu_host_base::plugin_catalog::plugin_catalog_v1().plugins.iter().find(|row| row.plugin_id == owner).map(|row| row.capabilities.clone()).unwrap_or_default();
+-                    for reply in semio_os_artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None) {
++                    let mut replies = Vec::new();
++                    semio_framework_async::poll::resolve_ready(semio_os_artifact_access::answer_artifact_request_v1(&payload, &format!("{owner}:{instance}"), &capabilities, None::<&mut semio_os_artifact_access::NoArtifactPortV1>, &mut |reply| {
++                        replies.push(reply);
++                        true
++                    }, &|_| false));
++                    for reply in replies {
+                         let action = ActionDescriptor { controller_id: controller_id.to_string(), action: reply.action, args: Some(reply.args) };
+                         if let Some(owner) = action_owner.clone() { self.settle.deferred_actions.push_owned(action, owner); } else { self.settle.deferred_actions.push(action); }
+                     }

@@ -2,7 +2,7 @@
 
 use crate::clauses::{fatigue_fire, misc, parts_2_6, resistance};
 use semio_s_plugin_norm_compliance::design_case::DesignCase;
-use semio_s_plugin_norm_compliance::QuantityKind;
+use semio_s_plugin_norm_compliance::{QuantityKind, UnitId};
 
 #[path = "🧱️lattice-node/🦀️.rs"]
 mod lattice_node;
@@ -39,6 +39,12 @@ pub mod fatigue_method;
 
 #[path = "angle-one-leg.rs"]
 mod angle_one_leg_formula;
+
+#[path = "thermal-plate.rs"]
+pub mod thermal_plate;
+
+#[path = "restrained-fire-bar.rs"]
+mod restrained_fire_bar;
 
 /// 📏️ One verification row: what is demanded, what is available and the worked steps.
 pub struct Row {
@@ -451,7 +457,7 @@ pub fn critical_temperature(q: &Inputs<'_>) -> Outcome {
     let theta_cr = fatigue_fire::theta_critical(mu0);
     let history = fatigue_fire::unprotected_steel_temperature(&fatigue_fire::gas_iso834, q.n("k_sh")?, q.n("am_over_v")?, q.n("t_fire")? * 60.0, 5.0, q.n("eps_m")?, q.n("eps_f")?);
     let theta = history.last().map_or(20.0, |(_, theta)| *theta);
-    Ok(vec![Row::new("temperature", "θa ≤ θcr", "θa ≤ θcr", QuantityKind::Temperature, theta, theta_cr, format!("μ0 = {mu0:.3}; θcr = {theta_cr:.0} °C; θa = {theta:.0} °C"))])
+    Ok(vec![Row::new("temperature", "θa ≤ θcr", "θa ≤ θcr", QuantityKind::Temperature, UnitId::Celsius.to_si(theta), UnitId::Celsius.to_si(theta_cr), format!("μ0 = {mu0:.3}; θcr = {theta_cr:.0} °C; θa = {theta:.0} °C"))])
 }
 
 /// 🛢️ EN 1993-4-3: required wall thickness t = p d/(2 fy/γM0) of a pipe under internal pressure against the provided thickness.
@@ -474,4 +480,68 @@ pub fn angle_one_leg(q: &Inputs<'_>) -> Outcome {
     let resistance = angle_one_leg_formula::angle_resistance(q.t("angle_one_leg_basis").unwrap_or(""), q.t("angle_one_leg_source").unwrap_or(""), q.t("angle_one_leg_count").unwrap_or(""), q.n("angle_one_leg_d0").ok(), q.n("angle_one_leg_pitch").ok(), q.n("angle_one_leg_edge").ok(), q.n("angle_one_leg_thickness").ok(), q.n("angle_one_leg_net_area").ok(), q.n("angle_one_leg_fu").ok(), q.n("angle_one_leg_gamma").ok()).ok_or("Document the single-angle geometry, applicable equivalent net area, material strength, partial factor and source. Einzelwinkelgeometrie, anwendbare gleichwertige Nettofläche, Materialfestigkeit, Teilsicherheitsbeiwert und Quelle dokumentieren.")?;
     let demand = q.n("angle_one_leg_demand").ok().filter(|v| v.is_finite() && *v >= 0.0).ok_or("Provide a finite nonnegative design tension. Endliche nichtnegative Bemessungszugkraft angeben.")?;
     Ok(vec![Row::new("net-section", "Net-section tensile resistance", "Nettoquerschnitts-Zugwiderstand", QuantityKind::Force, demand, resistance, format!("N_Ed = {demand:.3} N; N_u,Rd = {resistance:.3} N. Other joint and member limit states are not assessed. Weitere Anschluss- und Bauteilgrenzzustände sind nicht bewertet."))])
+}
+
+/// 🌡️ EN 1993-1-2:2005 §4.3.2: temperature in K at one position of a homogeneous plate under prescribed face fluxes.
+pub fn thermal_plate_case(q: &Inputs<'_>) -> Outcome {
+    let plate = thermal_plate::Plate {
+        width: q.n("thermal_width")?, height: q.n("thermal_height")?, density: q.n("thermal_density")?, capacity: q.n("thermal_capacity")?, conductivity: q.n("thermal_conductivity")?,
+        initial: q.n("thermal_initial")?, duration: q.n("thermal_duration")?, flux: [q.n("thermal_left")?, q.n("thermal_right")?, q.n("thermal_bottom")?, q.n("thermal_top")?],
+        x: q.n("thermal_x")?, y: q.n("thermal_y")?,
+    };
+    let theta = thermal_plate::solve(&plate, 40, 8, &mut |_, _| true)?;
+    Ok(vec![Row::new("temperature", "plate temperature", "Plattentemperatur", QuantityKind::Temperature, theta, theta, format!("T = {theta:.2} K"))])
+}
+
+struct RestrainedBar { length_m: f64, area_m2: f64, spring_n_m: f64, e20_pa: f64, fy20_pa: f64 }
+
+impl RestrainedBar {
+    fn read(q: &Inputs<'_>, prefix: &str) -> Result<Self, String> {
+        let n = |key: &str| q.n(&format!("{prefix}_{key}"));
+        if q.t(&format!("{prefix}_source"))?.trim().is_empty() {
+            return Err("Document the basis of the bar and its restraint".into());
+        }
+        Ok(Self { length_m: n("length")?, area_m2: n("area")?, spring_n_m: n("spring")?, e20_pa: n("e20")? * 1e6, fy20_pa: n("fy20")? * 1e6 })
+    }
+
+    fn response(&self, theta_c: f64) -> Option<restrained_fire_bar::Response> {
+        let steel = restrained_fire_bar::CarbonSteel {
+            modulus_pa: fatigue_fire::k_e_theta(theta_c) * self.e20_pa,
+            proportional_limit_pa: fatigue_fire::k_p_theta(theta_c) * self.fy20_pa,
+            yield_pa: fatigue_fire::k_y_theta(theta_c) * self.fy20_pa,
+        };
+        restrained_fire_bar::solve(theta_c, self.length_m, self.area_m2, self.spring_n_m, steel)
+    }
+}
+
+fn response_rows(response: &restrained_fire_bar::Response) -> [Row; 3] {
+    let restrained_fire_bar::Response { force_n, stress_pa, displacement_m } = *response;
+    [
+        Row::new("force", "restraint force", "Zwängungskraft", QuantityKind::Force, force_n, force_n, format!("N = {:.1} kN", force_n / 1e3)),
+        Row::new("stress", "compressive stress", "Druckspannung", QuantityKind::Stress, stress_pa, stress_pa, format!("σ = {:.2} N/mm²", stress_pa / 1e6)),
+        Row::new("displacement", "end displacement", "Endverschiebung", QuantityKind::Length, displacement_m, displacement_m, format!("u = {:.3} mm", displacement_m * 1e3)),
+    ]
+}
+
+/// 🔥️ EN 1993-1-2:2005 §§3.2.1 and 3.4.1.1: axial response of a restrained bar at one uniform steel temperature reached at 2 to 50 K/min.
+pub fn restrained_fire_bar_case(q: &Inputs<'_>) -> Outcome {
+    if !(2.0..=50.0).contains(&q.n("restrained_rate")?) {
+        return Err("The material model applies to heating rates from 2 to 50 K/min".into());
+    }
+    let response = RestrainedBar::read(q, "restrained")?.response(q.n("restrained_temperature")?).ok_or("The bar is outside the domain of the material model")?;
+    Ok(response_rows(&response).into())
+}
+
+/// ⏱️ EN 1993-1-2:2005 §4.2.5.1: heating of a restrained bar under a constant net heat flux with its greatest sampled response.
+pub fn transient_restrained_bar_case(q: &Inputs<'_>) -> Outcome {
+    let bar = RestrainedBar::read(q, "flux_bar")?;
+    let history = restrained_fire_bar::prescribed_flux_history(q.n("flux_bar_net")?, q.n("flux_bar_section")?, q.n("flux_bar_duration")?, fatigue_fire::specific_heat_steel, |theta| bar.response(theta))
+        .ok_or("The exposure is outside the domain of the heating and material model")?;
+    let (end, peak) = (history.end_temperature_c, history.peak_time_s);
+    let mut rows = vec![
+        Row::new("temperature", "end steel temperature", "Stahltemperatur am Ende", QuantityKind::Temperature, UnitId::Celsius.to_si(end), UnitId::Celsius.to_si(end), format!("θa = {end:.1} °C")),
+    ];
+    let [force, stress, displacement] = response_rows(&history.peak_response);
+    rows.extend([force, Row::new("peak-time", "time of the greatest force", "Zeitpunkt der größten Kraft", QuantityKind::Time, peak, peak, format!("t = {peak:.0} s")), stress, displacement]);
+    Ok(rows)
 }

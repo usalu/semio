@@ -14,6 +14,7 @@
  * @see ../../../../../../🎚️config/🧬️schema/🧬️mutations/📥️admit-local-document/🟦️.ts */
 // #endregion 🧲️Header
 
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { type PersistenceBinding } from "@semio-tech/framework/backbone";
@@ -210,10 +211,9 @@ export const LOCAL_CATALOG_NOTICES_V1: Readonly<Record<"keeping" | "kept" | "ret
   cancelled: { en: "Keeping “{name}” on this device was cancelled; nothing was written.", de: "Das Speichern von „{name}“ auf diesem Gerät wurde abgebrochen; nichts wurde geschrieben." },
 };
 
-/** 🗣️ One notice in the shell's locale (`de`, else English). */
+/** 🗣️ One notice in the shell's locale. */
 export function localCatalogNoticeTextV1(key: keyof typeof LOCAL_CATALOG_NOTICES_V1, locale: string, name = ""): string {
-  const copy = LOCAL_CATALOG_NOTICES_V1[key];
-  return (locale === "de" ? copy.de : copy.en).replace("{name}", name);
+  return localizedLabelTextV1(LOCAL_CATALOG_NOTICES_V1[key], locale).replaceAll("{name}", name);
 }
 
 /** 🩺️ The fault code a notice carries, so a probe, a law and the console line name the same outcome. */

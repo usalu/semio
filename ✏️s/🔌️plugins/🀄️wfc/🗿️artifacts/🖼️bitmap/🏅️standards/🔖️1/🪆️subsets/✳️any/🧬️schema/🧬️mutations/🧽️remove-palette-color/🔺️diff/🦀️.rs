@@ -6,16 +6,16 @@ use crate::schema::snapshot::{pin_key, used_palette_indices, BitmapRestrictedPix
 
 pub fn diff(payload: &super::RemovePaletteColor, base: &BitmapSnapshot) -> protocol::MutationOutcome<BitmapDiff> {
     if payload.index >= base.input.palette.len() {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("The palette has no colour at index {}.", payload.index), [payload.index.to_string()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", crate::schema::snapshot::messages::PALETTE_NO_COLOUR.with(&[&payload.index]).to_string(), [payload.index.to_string()]);
     }
     if base.input.palette.len() == 1 {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "A bitmap keeps at least one palette colour.".to_string(), [payload.index.to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.invariant", crate::schema::snapshot::messages::PALETTE_LAST_COLOUR.with(&[]).to_string(), [payload.index.to_string()]);
     }
     if used_palette_indices(base).contains(&(payload.index as u32)) {
-        return protocol::MutationOutcome::error("mutation.target-referenced", format!("Palette colour {} is still painted, pinned or allowed.", payload.index), [payload.index.to_string()]);
+        return protocol::MutationOutcome::error("mutation.target-referenced", crate::schema::snapshot::messages::PALETTE_REFERENCED.with(&[&payload.index]).to_string(), [payload.index.to_string()]);
     }
     let Some(buffer) = base.input.indices() else {
-        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", "The base input pixel buffer does not decode.".to_string(), ["input".to_string()]);
+        return protocol::MutationOutcome::fatal("mutation.apply.invalid-base", crate::schema::snapshot::messages::BASE_UNDECODABLE.with(&[]).to_string(), ["input".to_string()]);
     };
     let boundary = payload.index as u32;
     let width = base.input.width as usize;

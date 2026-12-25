@@ -1323,12 +1323,12 @@
             "role": "prompt",
             "text": {
               "native": {
-                "en": "Press Enter to accept",
-                "de": "Mit Enter übernehmen"
+                "en": "Click or press Enter to accept",
+                "de": "Mit Klick oder Enter übernehmen"
               },
               "reuse": {
-                "en": "Press Enter to accept",
-                "de": "Mit Enter übernehmen"
+                "en": "Click or press Enter to accept",
+                "de": "Mit Klick oder Enter übernehmen"
               }
             },
             "position": {

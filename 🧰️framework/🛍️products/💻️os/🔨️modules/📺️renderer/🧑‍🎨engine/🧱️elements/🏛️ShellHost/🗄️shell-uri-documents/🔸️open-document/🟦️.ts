@@ -3,8 +3,10 @@ import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplac
 import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
 import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
 import { type DocumentScope } from "@semio-tech/framework/document/scope";
-import { encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+import { type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type PersistenceBinding, documentRuntimeKeyV1 } from "@semio-tech/framework/backbone";
+import { archiveExcessV1, DocumentFillWatchV1, documentTooLargeReasonV1, encodeSavableArchiveV1, shownSyncStatusV1, tellDocumentFillingV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+import { saveFailureTextV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { readOwnedDocumentArchiveV1 } from "./🔏️archive-owner/🟦️.ts";
 import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
 import { resolveDocumentOpeningBindings, resolveDocumentOpeningTarget, type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
@@ -49,13 +51,30 @@ export function useOpenDocument({ resolveSyncTargetSession, loadedPlugins, ensur
       const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
       void ready.catch(() => {});
       const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder");
+      const filling = new DocumentFillWatchV1();
       const persistence = new FolderArchivePersistenceV1(async () => {
-        if (!persistToFolder || openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
-        const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
-        worker.postMessage({ wire: capture }, [capture.buffer]);
-        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current);
+        if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+        if (persistToFolder) {
+          const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
+          worker.postMessage({ wire: capture }, [capture.buffer]);
+        }
+        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current).catch((error: unknown) => {
+          if (persistToFolder) throw error;
+          console.warn(`[os-shell] ${runtimeKey} could not be measured`, error);
+          return null;
+        });
         if (archive === null) return;
-        const archiveBytes = encodeDocumentArchiveBytes(archive);
+        const archiveBytes = encodeSavableArchiveV1(archive);
+        const tooLarge = archiveBytes === null;
+        if (tooLarge !== (entry.tooLarge === true)) {
+          entry.tooLarge = tooLarge;
+          if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge) });
+          if (tooLarge) showTransientNoticeRef.current(`${saveFailureTextV1({ code: "document-too-large" }, uiLocaleRef.current)} ${documentTooLargeReasonV1(archiveExcessV1(archive)!, uiLocaleRef.current)}`, "error", "shell.document-too-large");
+        }
+        if (archiveBytes === null) return;
+        const percent = filling.due(archiveBytes.length);
+        if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
+        if (!persistToFolder) return;
         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
         worker.postMessage({ wire }, [wire.buffer]);
       });

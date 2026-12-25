@@ -24,6 +24,12 @@ export function localizedLabelTextV1(label: Readonly<Record<string, string>>, lo
   return Object.hasOwn(label, primary) ? label[primary]! : Object.values(label).join(" | ");
 }
 
+/** 🗣️ {@link localizedLabelTextV1} for a whole table of texts per language: the language's own table, else every text in every language. */
+export function localizedTextsV1<K extends string>(tables: Readonly<Record<string, Readonly<Record<K, string>>>>, locale: string): Readonly<Record<K, string>> {
+  const languages = Object.keys(tables);
+  return Object.fromEntries(Object.keys(tables[languages[0]!]!).map((key) => [key, localizedLabelTextV1(Object.fromEntries(languages.map((language) => [language, tables[language]![key as K]])), locale)])) as Readonly<Record<K, string>>;
+}
+
 /** 🗣️ Notice text per reason (`🔣️.json`). `locale` picks; an unknown locale renders every language. */
 export const REPLAY_REFUSAL_LABELS_V1: Readonly<Record<ReplayRefusalReasonV1, ReplayRefusalLabelV1>> = vocabulary.reasons;
 

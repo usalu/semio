@@ -39,6 +39,7 @@
     "takePendingExportClick": 2533,
     "exportPayloadJson": 2534,
     "takePendingClusterExplode": 2535,
+    "setMarksJson": 2615,
     "setSliderValue": 2536,
     "sliderOverlayStateJson": 2537,
     "setNoteText": 2538,
@@ -360,6 +361,12 @@
       }
     ],
     "setSelectedChannels": [
+      {
+        "name": "json",
+        "type": "utf8"
+      }
+    ],
+    "setMarksJson": [
       {
         "name": "json",
         "type": "utf8"

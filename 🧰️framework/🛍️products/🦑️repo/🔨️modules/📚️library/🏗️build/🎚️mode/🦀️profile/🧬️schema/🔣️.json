@@ -408,6 +408,15 @@
             "repository",
             "isolated"
           ]
+        },
+        "compute": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          }
         }
       }
     },
@@ -496,7 +505,8 @@
         "evidence": {
           "dev": "authored:interactive-native-package-constraints",
           "wasm-prototype": "authored:interactive-wasm-package-constraints",
-          "browser-canvas": "ticket:26/09/23/F1:browser-canvas-label-latency"
+          "browser-canvas": "ticket:26/09/23/F1:browser-canvas-label-latency",
+          "compute": "authored:workspace-compute-packages"
         },
         "preserved": [
           "panic",

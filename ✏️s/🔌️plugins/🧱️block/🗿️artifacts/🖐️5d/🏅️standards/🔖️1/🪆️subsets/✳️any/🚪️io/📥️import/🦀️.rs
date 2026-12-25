@@ -14,6 +14,14 @@ pub mod deserializers {
     #[path = "."]
     pub mod artifacts {
         #[path = "."]
+        pub mod gltf {
+            #[path = "."]
+            pub mod v2_0 {
+                #[path = "🧩️deserializers/🗿️artifacts/🧊️gltf/🔖️2.0/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
         pub mod json {
             #[path = "."]
             pub mod v_rfc8259 {

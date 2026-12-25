@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-const ACCESS: [&str; 5] = ["ok", "missing", "denied", "waiting-for-consent", "stalled"];
+const ACCESS: [&str; 5] = ["ok", "missing", "denied", "slow", "stalled"];
 
 /// ⏱️ How long a verdict of another process is adopted without probing again.
 pub fn limit() -> Duration {

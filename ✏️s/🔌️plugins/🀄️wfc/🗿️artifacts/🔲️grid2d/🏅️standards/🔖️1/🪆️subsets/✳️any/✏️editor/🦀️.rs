@@ -477,6 +477,7 @@ impl ArtifactCommandWork<EditorApp<Grid2dEditor>> for Grid2dCommandWork {
             solve_json: input.context.map_or("", |context| context.transient.as_ref().payload_json.as_str()),
             run: preview::live_fill_payload(input.context.and_then(|context| context.original_tool_run()), Some(input.operation.canonical_base_revision)),
             revision: Some(input.operation.canonical_base_revision),
+            live: input.context.and_then(|context| context.original_tool_run()).filter(|run| run.tool_id == fill_tool::TOOL_ID && matches!(run.state, semio_framework_tool_run::ToolRunState::Running | semio_framework_tool_run::ToolRunState::Paused | semio_framework_tool_run::ToolRunState::Aborting)).map(|run| (run.identity.id.app_instance_id, run.identity.id.run, run.state)),
         };
         let emit = Grid2dEditor::dispatch(input.command, &doc, &cfg, view_state, &situation)?;
         let transient = accepted_solve(input.command, Some(&input.operation.canonical_base_revision)).into_iter().map(Into::into).collect();
@@ -728,12 +729,26 @@ impl Grid2dEditor {
         Ok(Emit { window_config_mutations: vec![mutation], ..Default::default() })
     }
 
-    /// ▶️ Starts the fill run on the dispatching window, first recording which cells it collapses.
-    fn run(view_state: Option<&ViewModel>, config: &Grid2dWindowConfig, scope: String) -> Result<Emit<Grid2dMutation>, Fault> {
+    /// ▶️ Asks the document view's one fill run for `scope`: a run that is not over takes the request and resumes when
+    /// paused; otherwise a run starts on the preview window, first recording there which cells it collapses.
+    fn run(view_state: Option<&ViewModel>, config: &Grid2dWindowConfig, scope: String, live: Option<(u32, u64, semio_framework_tool_run::ToolRunState)>) -> Result<Emit<Grid2dMutation>, Fault> {
+        if let Some((instance, run, state)) = live {
+            if state == semio_framework_tool_run::ToolRunState::Aborting {
+                return Err(refused("wfc.grid2d.solve.closing"));
+            }
+            fill_tool::request(instance, run, cells::decode_scope(&scope));
+            let resume = (state == semio_framework_tool_run::ToolRunState::Paused).then(fill_tool::resume_effect);
+            return Ok(Emit { effects: resume.into_iter().collect(), ..Default::default() });
+        }
         let window_id = view_state.and_then(|view| view.window_id.as_deref().or(view.focused_window_id.as_deref())).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
-        let mut emit = Emit::effect(fill_tool::start_effect(window_id));
-        if config.run_scope != scope {
-            emit.window_config_mutations = Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetRunScope(window::Grid2dWindowConfigSetRunScope { scope }))?.window_config_mutations;
+        let previews = || view_state.into_iter().flat_map(|view| view.window_instances.iter()).filter(|window| window.window_kind_id == preview::WINDOW_KIND_ID);
+        let target = if previews().any(|window| window.id == window_id) { window_id } else { previews().next().map_or(window_id, |window| window.id.as_str()) };
+        let mut emit = Emit::effect(fill_tool::start_effect(target));
+        let set_scope = window::Grid2dWindowConfigMutation::SetRunScope(window::Grid2dWindowConfigSetRunScope { scope: scope.clone() });
+        if target != window_id {
+            emit.window_config_mutations = vec![window::preview_config(target, set_scope)];
+        } else if config.run_scope != scope {
+            emit.window_config_mutations = Self::config_emit(view_state, set_scope)?.window_config_mutations;
         }
         Ok(emit)
     }
@@ -748,7 +763,7 @@ impl Grid2dEditor {
             Grid2dEditorCommand::ExportMedia { format } => {
                 let commit = preview::paint_commit_from_payload(doc.snapshot, situation.solve_json, situation.run.clone(), situation.revision);
                 let shown = commit.into_iter().flat_map(|commit| commit.assignments).map(|(x, y, tile)| ((x, y), tile)).collect();
-                return media::export(doc.snapshot, &shown, format);
+                return media::export(doc.snapshot, &shown, format, view_state.map(|view| view.locale));
             }
             Grid2dEditorCommand::LoadMediaRequest => return Ok(media::request()),
             Grid2dEditorCommand::ImportMediaFile { name, payload } => return media::import(doc.snapshot, name, payload),
@@ -814,10 +829,10 @@ impl Grid2dEditor {
             Grid2dEditorCommand::SetGridFactor { factor } => {
                 return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetGridFactor(window::Grid2dWindowConfigSetGridFactor { factor: if *factor > 0.0 { *factor } else { 1.0 } }));
             }
-            Grid2dEditorCommand::Solve => return Self::run(view_state, &window_config, String::new()),
+            Grid2dEditorCommand::Solve => return Self::run(view_state, &window_config, String::new(), situation.live),
             Grid2dEditorCommand::CollapseSelected => {
                 let scope = cells::encode_scope(&hand::scope(doc.snapshot, situation)?);
-                return Self::run(view_state, &window_config, scope);
+                return Self::run(view_state, &window_config, scope, situation.live);
             }
             Grid2dEditorCommand::CanvasPointerUp { surface_id, start_x, start_y, x, y, width, height, shift, ctrl, alt, cancelled } => {
                 let on_preview = surface_id == preview::SURFACE_ID || surface_id.ends_with(preview::WINDOW_KIND_ID);
@@ -877,9 +892,11 @@ impl ArtifactEditor for Grid2dEditor {
             ("wfc.grid2d.cell.no-candidate", LocalizedLabel::native("A cell must keep at least one candidate.", "Eine Zelle muss mindestens einen Kandidaten behalten.")),
             ("wfc.grid2d.cell.tile-excluded", LocalizedLabel::native("{count} cell(s) do not allow this tile. Change or lift the restriction first.", "{count} Zelle(n) erlauben diese Kachel nicht. Zuerst die Einschränkung ändern oder aufheben.")),
             ("wfc.grid2d.selection.empty", LocalizedLabel::native("Select at least one cell that is not masked.", "Mindestens eine nicht ausgeblendete Zelle auswählen.")),
+            ("wfc.grid2d.solve.closing", LocalizedLabel::native("The cancelled run is still closing. Try again in a moment.", "Der abgebrochene Lauf wird noch beendet. Gleich noch einmal versuchen.")),
             ("wfc.grid2d.solve.none", LocalizedLabel::native("Solve the grid before keeping its result.", "Das Raster lösen, bevor das Ergebnis übernommen wird.")),
             (fill_tool::TOOL_TOO_LARGE_FAULT, LocalizedLabel::native("This grid is too large to solve; reduce its width, height or number of tiles.", "Dieses Raster ist zum Lösen zu groß; Breite, Höhe oder Anzahl der Kacheln verringern.")),
             ];
+            notices.extend(crate::standards::v1::subsets::any::io::exchange::REFUSALS.iter().map(|(code, en, de)| (*code, LocalizedLabel::native(*en, *de))));
             notices.extend(fill_tool::WFC_GRID2D_REFUSALS.iter().map(|refusal| (refusal.notice, refusal.label())));
             notices
         });
@@ -1238,7 +1255,7 @@ fn grid2d_format_arg() -> Vec<semio_plugin::ActionArgDef> {
         "json" => LocalizedLabel::native("JSON problem", "JSON-Problem"),
         _ => LocalizedLabel::native("Text problem", "Text-Problem"),
     };
-    vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), crate::standards::v1::subsets::any::io::exchange::EXPORT_FORMATS.iter().map(|format| semio_plugin::ActionArgOption::new(*format, label(format))).collect()).default_value(&"svg")]
+    vec![semio_plugin::ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), crate::standards::v1::subsets::any::io::exchange::EXPORT_FORMATS.iter().map(|format| semio_plugin::ActionArgOption::new(*format, label(format))).collect()).required().default_value(&"svg")]
 }
 
 pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
@@ -1285,6 +1302,9 @@ pub fn create_grid2d_editor() -> semio_plugin::AppDefinition {
     builder = builder.command(grid2d_file_command("loadMediaRequest", "Import Grid…", "Raster importieren …", semio_plugin::ActionKind::View));
     builder = builder.command(semio_plugin::CommandDefinition { in_palette: false, ..grid2d_file_command("importMediaFile", "Import Grid File", "Rasterdatei importieren", semio_plugin::ActionKind::Mutation) });
     builder
+        .action_interactive_job("exportMedia", InteractiveJobClassification::Migrated)
+        .action_interactive_job("loadMediaRequest", InteractiveJobClassification::Migrated)
+        .action_interactive_job("importMediaFile", InteractiveJobClassification::Migrated)
         .action_destructive("importMediaFile")
         .panel_tab_def(artifact_panel::definition())
         .panel_tab_def(inspection_panel::definition())

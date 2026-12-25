@@ -1,0 +1,359 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎛️drive.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎛️drive.rs
+@@ -2,8 +2,8 @@
+ use super::*;
+ use super::walk::NativeSchemaMatchSelection as S;
+ use engine::source::key_frame::settlement_of;
+-pub(super) use engine::source::key_frame::Settle as Settlement;
+-use semio_framework_value_control_contract::{OriginalConstructionAcceptStatus,OriginalConstructionCompletion,OriginalWorkActionIdentity,OriginalWorkActionProof,OriginalWorkBorrow};
++use engine::source::key_frame::Settle as Settlement;
++use semio_framework_value_control_contract::{OriginalConstructionAcceptStatus,OriginalConstructionAction,OriginalConstructionCompletion,OriginalConstructionLoan,OriginalConstructionPhase,OriginalWorkActionIdentity,OriginalWorkActionProof,OriginalWorkBorrow};
+ use semio_framework_value_native_decoding::native_decoding::{NativeReceivingFailure,OriginalEffectReply,OriginalEffectReplyComplete};
+ use semio_framework_value_native_receiver_protocol::{native_relay,NativeAdvanceSelection};
+ 
+@@ -14,9 +14,9 @@
+ fn failed(error:ValueError)->Poll{engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+ 
+ 
+-fn prepare_metadata_work(work:&mut OriginalWorkBorrow<'_>,action:&mut Option<OriginalWorkActionIdentity>)->Result<bool,ValueError>{
++fn prepare_metadata_work(work:&mut OriginalWorkBorrow<'_>,units:u64,action:&mut Option<OriginalWorkActionIdentity>)->Result<bool,ValueError>{
+  let mut quote=None;
+- let admitted=work.prepare(NATIVE_SCHEMA_METADATA_WORK,&mut quote);
++ let admitted=work.prepare(units,&mut quote);
+  if quote.is_some(){work.cancel(&mut quote)?}
+  if admitted?!=Some(true){return Ok(false)}
+  let admitted=work.prepare(1,action);
+@@ -24,7 +24,30 @@
+  Ok(true)
+ }
+ fn finish_partial(work:&mut OriginalWorkBorrow<'_>,action:Option<OriginalWorkActionIdentity>,actual:u128,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{let mut partial=None;if !work.settle_partial_into(action,&mut partial)?{return Err(ValueError::invariant("schema acknowledgement Work settlement pending"))}let(_,_,_,admitted,refusal)=partial.take().ok_or_else(invalid)?.into_parts();if !admitted||refusal.is_some(){return Err(ValueError::invariant("schema acknowledgement Work was refused"))}if !work.commit(actual,action,proof)?{return Err(ValueError::invariant("schema acknowledgement Work commit pending"))}Ok(())}
+-/// 🔢️ Construction items one metadata step accepts in its single turn: the metadata action, its Source Post and the completion release; a turn grant funding the step lends at least this many items.
++/// 🎟️ Begins one construction action in its caller slot and returns the producer's recorded grant.
++fn construction_grant(work:&OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,demand:RetirementDemand,slot:&mut Option<OriginalConstructionAction>)->Result<RetainedCloneGrant,ValueError>{
++ physical.begin(demand,slot,work)?;physical.quote(slot.as_mut().ok_or_else(invalid)?)?;
++ physical.recover_grant(slot.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)?
++}
++/// 📮️ Posts one performed construction action and requires its producer's acceptance, settling a refusal into the returned error.
++fn post_accepted(physical:&mut OriginalConstructionLoan<'_>,slot:&mut Option<OriginalConstructionAction>,progress:RetainedCloneProgress)->Result<(),ValueError>{
++ let action=slot.as_mut().ok_or_else(invalid)?;physical.post(action,progress,None)?;
++ match physical.recover_accept(action)?{Some(OriginalConstructionAcceptStatus::Accepted)=>Ok(()),Some(OriginalConstructionAcceptStatus::Refused)=>Err(physical.finish_refused(slot)?),None=>Err(invalid())}
++}
++/// 🧹️ Settles whatever one phase turn still holds: an accepted, refused or unperformed construction action and its finished or unperformed Work action.
++fn close_metadata_turn(work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,construction:&mut Option<OriginalConstructionAction>,action:&mut Option<OriginalWorkActionIdentity>,proof:&mut Option<OriginalWorkActionProof>)->Result<(),ValueError>{
++ if let Some(original)=construction.as_ref(){
++  let phase=physical.witness(original)?.phase();
++  match phase{OriginalConstructionPhase::Settled=>physical.finish_accepted(construction)?,OriginalConstructionPhase::GrantRefused=>physical.finish(construction)?,_=>{physical.cancel(construction.as_mut().ok_or_else(invalid)?,false,Default::default(),None)?;physical.finish(construction)?}}
++ }
++ if action.is_none(){return Ok(())}
++ if proof.is_some(){return work.finish(proof,action)}
++ if work.action_identity()==*action&&!work.performed_seen(*action)?{work.cancel(action)?}
++ Ok(())
++}
++/// 🧳️ Custody a metadata step keeps resident between its funded phases, so a refused quote re-enters at the first unpaid phase.
++pub(super) enum MetadataCustody{Post{action:Option<OriginalConstructionAction>,proof:OriginalWorkActionProof},Release{completion:Option<OriginalConstructionCompletion>}}
++/// 🔢️ Construction items a whole metadata step accepts: the metadata action, its Source Post and the completion release; a turn grant lends at least one item per unpaid phase.
+ pub const NATIVE_SCHEMA_METADATA_ITEMS:usize=3;
+ const NATIVE_SCHEMA_METADATA_WORK:u64=3;
+ fn metadata_turn_demand(action:RetirementDemand)->Result<RetirementDemand,ValueError>{
+@@ -33,17 +56,18 @@
+ }
+ impl<I:NativeValueSource+?Sized> NativeRecordMatcher<I>{
+  fn settlement(&self)->Result<Settlement,ValueError>{settlement_of(self.key_backing.get().ok_or_else(invalid)?).ok_or_else(invalid)}
++ fn metadata_units(&self)->u64{match self.metadata{None=>NATIVE_SCHEMA_METADATA_WORK,Some((_,MetadataCustody::Post{..}))=>2,Some((_,MetadataCustody::Release{..}))=>1}}
++ fn metadata_demand(&self,operation:NativeSchemaKeyMetadata)->Result<RetirementDemand,ValueError>{match &self.metadata{None=>metadata_turn_demand(self.key_metadata_demand(operation)?),Some((_,MetadataCustody::Post{..}))=>metadata_turn_demand(Default::default()),Some((_,MetadataCustody::Release{completion}))=>Ok(completion.as_ref().ok_or_else(invalid)?.release_demand())}}
+  fn local_work(&self,selection:S,body:usize)->Result<u64,ValueError>{Ok(match selection{S::Complete|S::KeyPost=>0,S::KeyBirth=>self.key_birth_work_demand()?,S::PendingSlot=>self.pending_slot_work_demand()?,S::CompareLeaf=>self.compare_leaf_work_demand(body)?,S::CaptureFrame=>self.capture_frame_work_demand()?,S::ApplyFrame=>self.apply_frame_work_demand()?,S::PopFrame=>self.pop_frame_work_demand()?,S::FinishPopped=>self.finish_popped_work_demand()?,S::Finish=>2,_=>1})}
+  /// 📐️ Quotes only the selected action of the resident matcher.
+- pub fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,_maximum:u64)->Result<RetirementDemand,ValueError>{Ok(match self.selection()?{S::Complete|S::KeyPost|S::CheckpointRecovery=>Default::default(),S::KeyAcknowledgement=>self.key_backing.get().ok_or_else(invalid)?.acknowledgement().acknowledgement_demand()?,S::KeyBirth=>self.key_birth_demand()?,S::KeyStart=>self.key_start_demand()?,S::KeyAction=>self.key_action_quote(input)?.0,S::KeyMetadata(operation)=>metadata_turn_demand(self.key_metadata_demand(operation)?)?,S::KeySettlement=>match self.settlement()?{Settlement::Outcome=>self.key_action_result_demand()?,Settlement::Request=>self.key_clear_request_demand()},S::KeyError=>self.key_error_demand()?,S::KeyBind=>self.key_bind_demand()?,S::PendingSlot=>self.pending_slot_demand()?,S::CompareLeaf=>self.compare_leaf_demand(body)?,S::CaptureFrame=>self.capture_frame_demand()?,S::ApplyFrame=>self.apply_frame_demand()?,S::PopFrame=>self.pop_frame_demand()?,S::FinishPopped=>self.finish_popped_demand()?,S::Finish=>self.finish_match_demand()?})}
++ pub fn demands(&self,input:RetainedCloneRef<'_,I>,body:usize,_maximum:u64)->Result<RetirementDemand,ValueError>{Ok(match self.selection()?{S::Complete|S::KeyPost|S::CheckpointRecovery=>Default::default(),S::KeyAcknowledgement=>self.key_backing.get().ok_or_else(invalid)?.acknowledgement().acknowledgement_demand()?,S::KeyBirth=>self.key_birth_demand()?,S::KeyStart=>self.key_start_demand()?,S::KeyAction=>self.key_action_quote(input)?.0,S::KeyMetadata(operation)=>self.metadata_demand(operation)?,S::KeySettlement=>match self.settlement()?{Settlement::Outcome=>self.key_action_result_demand()?,Settlement::Request=>self.key_clear_request_demand()},S::KeyError=>self.key_error_demand()?,S::KeyBind=>self.key_bind_demand()?,S::PendingSlot=>self.pending_slot_demand()?,S::CompareLeaf=>self.compare_leaf_demand(body)?,S::CaptureFrame=>self.capture_frame_demand()?,S::ApplyFrame=>self.apply_frame_demand()?,S::PopFrame=>self.pop_frame_demand()?,S::FinishPopped=>self.finish_popped_demand()?,S::Finish=>self.finish_match_demand()?})}
+  /// ⏱️ Quotes the Work of the selected nested original Source action.
+- pub fn nested_work_demand(&self,input:RetainedCloneRef<'_,I>)->Result<u64,ValueError>{match self.selection()?{S::KeyAction=>Ok(self.key_action_quote(input)?.1),S::KeyAcknowledgement=>Ok(u64::from(!self.acknowledgement_started()?)),S::CheckpointRecovery=>Ok(1),S::KeyMetadata(_)=>Ok(NATIVE_SCHEMA_METADATA_WORK),_=>Err(invalid())}}
++ pub fn nested_work_demand(&self,input:RetainedCloneRef<'_,I>)->Result<u64,ValueError>{match self.selection()?{S::KeyAction=>Ok(self.key_action_quote(input)?.1),S::KeyAcknowledgement=>Ok(u64::from(!self.acknowledgement_started()?)),S::CheckpointRecovery=>Ok(1),S::KeyMetadata(_)=>Ok(self.metadata_units()),_=>Err(invalid())}}
+  /// 🧭️ Selects the resident original Source action or one separately funded local action.
+  pub fn select_advance(&self,_input:RetainedCloneRef<'_,I>,body:usize,maximum:u64)->Result<NativeAdvanceSelection,ValueError>{let selection=self.selection()?;if matches!(selection,S::KeyAction|S::KeyAcknowledgement|S::CheckpointRecovery|S::KeyMetadata(_)){return Ok(NativeAdvanceSelection::Nested)}let work=self.local_work(selection,body)?;if work>maximum{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema matcher action exceeds its original work ceiling"))}Ok(NativeAdvanceSelection::Local{work})}
+  /// 🪢️ Polls only the resident original key Source action or its acknowledgement.
+  pub fn advance_nested(&mut self,input:RetainedCloneRef<'_,I>,control:&mut NativeDecodeControl<'_>,witness:engine::OriginalSourceTurnWitness<'_>,body:usize,maximum:u64,grant:RetainedCloneGrant)->Poll{
+   match self.selection(){
+-   Ok(S::KeyMetadata(_)) if maximum<NATIVE_SCHEMA_METADATA_WORK||grant.maximum_items<NATIVE_SCHEMA_METADATA_ITEMS=>idle(0),
+    Ok(S::KeyAction|S::CheckpointRecovery)=>match self.key_action_advance(input,control,witness,body,maximum,grant){Err(error)=>failed(error),Ok(NativeSchemaKeyPoll::Denied)=>idle(0),Ok(NativeSchemaKeyPoll::Pending{work})=>engine::RetainedWorkPoll::Pending{work},Ok(NativeSchemaKeyPoll::Ready{work,progress})=>engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(progress)),work})},
+    Ok(S::KeyAcknowledgement)=>{
+     let demand=self.key_backing.get().ok_or_else(invalid).and_then(|frame|frame.acknowledgement().acknowledgement_demand());
+@@ -51,12 +75,12 @@
+     self.advance_acknowledgement(control)
+    }
+    Ok(S::KeyMetadata(operation))=>{
+-    let Ok(action)=self.key_metadata_demand(operation)else{return idle(0)};
+-    if !metadata_turn_demand(action).is_ok_and(|demand|semio_framework_value_control_contract::retained_clone_grant_admits(grant,demand)){return idle(0)}
++    let units=self.metadata_units();
++    let funded=maximum>=units&&grant.maximum_items as u64>=units&&self.metadata_demand(operation).is_ok_and(|demand|semio_framework_value_control_contract::retained_clone_grant_admits(grant,demand));
+     let before=control.actual_work();
+-    let result=self.advance_funded_metadata(control,operation,action);
++    let result=if funded{self.advance_funded_metadata(control,operation)}else{Ok(Default::default())};
+     let work=control.actual_work().saturating_sub(before);
+-    engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map(RetainedCloneStep::Progress).map_err(Into::into),work})
++    match result{Ok(_) if self.metadata.is_some()=>engine::RetainedWorkPoll::Pending{work},result=>engine::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map(RetainedCloneStep::Progress).map_err(Into::into),work})}
+    }
+    Ok(_)=>failed(invalid()),
+    Err(error)=>failed(error),
+@@ -107,44 +131,80 @@
+   let mut error=None;let mut slot=None;drop(self.key_error_into(&mut error,effect,OriginalEffectReply::borrow(&mut slot)?)?);
+   Ok(match(error,slot.take()){(Some(error),Some(Ok(step)))=>reply.complete(Err(error.with_retained_progress(step.progress()).into())),(Some(error),_)=>reply.complete(Err(error.into())),(None,Some(Ok(step)))=>reply.complete(Ok(RetainedCloneStep::Progress(step.progress()))),(None,Some(Err(error)))=>reply.complete(Err(error.into())),(None,None)=>reply.pending()})
+  }
+- /// 🧾️ Performs one acknowledgement metadata action and authenticates its Source Post under the actual Work and construction authorities; it reports one step item while its action, Post and release accept [`NATIVE_SCHEMA_METADATA_ITEMS`] construction items in the same turn.
+- pub fn advance_metadata(&mut self,control:&mut NativeDecodeControl<'_>,operation:NativeSchemaKeyMetadata)->Result<RetainedCloneProgress,ValueError>{
+-  let demand=self.key_metadata_demand(operation)?;
+-  self.advance_funded_metadata(control,operation,demand)
+- }
+- fn advance_funded_metadata(&mut self,control:&mut NativeDecodeControl<'_>,operation:NativeSchemaKeyMetadata,demand:RetirementDemand)->Result<RetainedCloneProgress,ValueError>{
++ /// 🧾️ Performs one acknowledgement metadata action and authenticates its Source Post under the actual Work and construction authorities, keeping the unpaid phases resident when a Work quote is refused; it reports at most one step item per call while the whole step accepts [`NATIVE_SCHEMA_METADATA_ITEMS`] construction items.
++ pub fn advance_metadata(&mut self,control:&mut NativeDecodeControl<'_>,operation:NativeSchemaKeyMetadata)->Result<RetainedCloneProgress,ValueError>{self.advance_funded_metadata(control,operation)}
++ fn advance_funded_metadata(&mut self,control:&mut NativeDecodeControl<'_>,operation:NativeSchemaKeyMetadata)->Result<RetainedCloneProgress,ValueError>{
++  if self.metadata.as_ref().is_some_and(|(resident,_)|*resident!=operation){return Err(invalid())}
+   control.with_original_work_and_construction(|work,physical|{
+-   let (mut original,mut original_work,mut receipt,mut claim,mut original_proof,mut marker)=(None,None,None,None,None,None);
+-   let r=(||{
+-   if !prepare_metadata_work(work,&mut original_work)?{return Ok(Default::default())}
++   let units=self.metadata_units();
++   let mut custody=self.metadata.take().map(|(_,custody)|custody);
++   let mut action=None;
+    let mut total=RetainedCloneProgress::default();
+-   physical.begin(demand,&mut original,work)?;physical.quote(original.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(original.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;
+-   let progress={let mut scope=work.performed_scope(original_work,&mut receipt,&mut claim)?;let mut effect=scope.construction_effect(physical,original.as_mut().ok_or_else(invalid)?,1)?;let binding=semio_framework_value_native_decoding::NativeReceivingConstructionBinding::from_effect(&effect)?;let mut result=None;drop(self.key_metadata_into(operation,binding,&mut effect,OriginalEffectReply::borrow(&mut result)?)?);result.take().ok_or_else(invalid)??.progress()};
+-   let _=grant;
+-   let actual=claim.take().ok_or_else(invalid)??;finish_partial(work,original_work,actual,&mut original_proof)?;
+-   total=total.checked_add(progress)?;physical.post(original.as_mut().ok_or_else(invalid)?,progress,None)?;if physical.recover_accept(original.as_mut().ok_or_else(invalid)?)?!=Some(OriginalConstructionAcceptStatus::Accepted){return Err(ValueError::invariant("schema acknowledgement action was not accepted"))}
+-   work.finish_retained(&mut original_proof,&mut original_work)?;
+-   let(mut completion,mut payout,mut action,mut receipt,mut claim,mut proof)=(None,None,None,None,None,None);
+-   physical.begin(OriginalConstructionCompletion::demand(),&mut payout,work)?;physical.quote(payout.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(payout.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;if work.prepare(1,&mut action)?!=Some(true){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema acknowledgement Post lacks original Work"))}
+-   let progress={let witness=physical.witness(payout.as_ref().ok_or_else(invalid)?)?;let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;physical.stage_completion(&mut original,&mut completion,&witness,&mut effect).result?.ok_or_else(invalid)?};
+-   let actual=claim.take().ok_or_else(invalid)??;finish_partial(work,action,actual,&mut proof)?;
+-   total=total.checked_add(progress)?;physical.post(payout.as_mut().ok_or_else(invalid)?,progress,None)?;if physical.recover_accept(payout.as_mut().ok_or_else(invalid)?)?!=Some(OriginalConstructionAcceptStatus::Accepted){return Err(ValueError::invariant("schema acknowledgement Post was not accepted"))}
+-   if !physical.publish_completion(completion.as_mut().ok_or_else(invalid)?,payout.as_mut().ok_or_else(invalid)?,work,proof.as_ref().ok_or_else(invalid)?)?{return Err(ValueError::invariant("schema acknowledgement Post was not published"))}
+-   let accepted=semio_framework_value_native_decoding::OriginalConstructionAcceptedProof::authenticate(physical,completion.as_ref().ok_or_else(invalid)?,work,original_proof.as_ref().ok_or_else(invalid)?)?.ok_or_else(invalid)?;if !self.key_accept_post(&accepted)?{return Err(ValueError::invariant("schema acknowledgement Post was not awaited"))}
+-   physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut action)?;drop(original_proof.take());
+-   let(mut payout,mut action,mut receipt,mut claim,mut proof)=(None,None,None,None,None);
+-   physical.begin(completion.as_ref().ok_or_else(invalid)?.release_demand(),&mut payout,work)?;physical.quote(payout.as_mut().ok_or_else(invalid)?)?;let grant=physical.recover_grant(payout.as_mut().ok_or_else(invalid)?)?.ok_or_else(invalid)??;if work.prepare(1,&mut action)?!=Some(true){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema acknowledgement release lacks original Work"))}
+-   let progress={let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;physical.retire_completion(&mut completion,payout.as_ref().ok_or_else(invalid)?,&mut effect).result?.ok_or_else(invalid)?};
+-   let actual=claim.take().ok_or_else(invalid)??;finish_partial(work,action,actual,&mut proof)?;
+-   total=total.checked_add(progress)?;physical.post(payout.as_mut().ok_or_else(invalid)?,progress,None)?;if physical.recover_accept(payout.as_mut().ok_or_else(invalid)?)?!=Some(OriginalConstructionAcceptStatus::Accepted){return Err(ValueError::invariant("schema acknowledgement release was not accepted"))}
+-   physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut action)?;
+-   if completion.is_some(){return Err(ValueError::invariant("schema acknowledgement completion remains"))}
+-   total.copied_items=total.copied_items.min(1);Ok(total)
+-   })();if let Err(e)=&r{eprintln!("TFXERR {e:?}")}std::mem::forget((original,original_work,receipt,claim,original_proof,marker));r
++   let result=(||->Result<(),ValueError>{
++    if !prepare_metadata_work(work,units,&mut action)?{return Ok(())}
++    loop{
++     let(mut construction,mut proof)=(None,None);
++     let phase=self.advance_metadata_phase(work,physical,operation,&mut custody,&mut construction,&mut action,&mut proof);
++     let closed=close_metadata_turn(work,physical,&mut construction,&mut action,&mut proof);
++     let Some(progress)=phase.and_then(|progress|closed.map(|()|progress))?else{return Ok(())};
++     total=total.checked_add(progress)?;
++     if custody.is_none()||work.prepare(1,&mut action)?!=Some(true){return Ok(())}
++    }
++   })();
++   self.metadata=custody.map(|custody|(operation,custody));
++   total.copied_items=total.copied_items.min(1);
++   result.map(|()|total)
+   })
+  }
+- /// ⏳️ Reports only a begun original key or acknowledgement action that remains unresolved.
+- pub fn advance_pending(&self)->bool{self.key_backing.get().is_some_and(|frame|{let acknowledgement=frame.acknowledgement();frame.pending()||frame.checkpoint_unresolved()||acknowledgement.semantic_pending()||acknowledgement.acknowledgement_pending()||acknowledgement.source_post_pending()})}
++ /// 🪜️ Pays exactly the first unpaid phase under its admitted Work action: the metadata action, its published Source Post or the completion release; `None` reports that the effect performed nothing.
++ fn advance_metadata_phase(&mut self,work:&mut OriginalWorkBorrow<'_>,physical:&mut OriginalConstructionLoan<'_>,operation:NativeSchemaKeyMetadata,custody:&mut Option<MetadataCustody>,construction:&mut Option<OriginalConstructionAction>,action:&mut Option<OriginalWorkActionIdentity>,proof:&mut Option<OriginalWorkActionProof>)->Result<Option<RetainedCloneProgress>,ValueError>{
++  let(mut receipt,mut claim,mut marker)=(None,None,None);
++  match custody{
++   None=>{
++    construction_grant(work,physical,self.key_metadata_demand(operation)?,construction)?;
++    let step={let mut scope=work.performed_scope(*action,&mut receipt,&mut claim)?;let mut effect=scope.construction_effect(physical,construction.as_mut().ok_or_else(invalid)?,1)?;let binding=semio_framework_value_native_decoding::NativeReceivingConstructionBinding::from_effect(&effect)?;let mut result=None;drop(self.key_metadata_into(operation,binding,&mut effect,OriginalEffectReply::borrow(&mut result)?)?);result.take().ok_or_else(invalid)?};
++    let actual=claim.take().ok_or_else(invalid)??;
++    if actual==0{return step.map(|_|None)}
++    let progress=step.as_ref().map_or_else(|_|Default::default(),|step|step.progress());
++    post_accepted(physical,construction,progress)?;
++    finish_partial(work,*action,actual,proof)?;
++    work.finish_retained(proof,action)?;
++    if matches!(step,Ok(RetainedCloneStep::Complete(_))){*custody=Some(MetadataCustody::Post{action:construction.take(),proof:proof.take().ok_or_else(invalid)?})}
++    step.map(|_|Some(progress))
++   }
++   Some(MetadataCustody::Post{action:original,..})=>{
++    let mut completion=None;
++    let grant=construction_grant(work,physical,OriginalConstructionCompletion::demand(),construction)?;
++    let staged={let witness=physical.witness(construction.as_ref().ok_or_else(invalid)?)?;let mut scope=work.performed_scope(*action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;physical.stage_completion(original,&mut completion,&witness,&mut effect).result};
++    let actual=claim.take().ok_or_else(invalid)??;
++    if actual==0{return staged.map(|_|None)}
++    if completion.is_none(){return Err(staged.err().unwrap_or_else(invalid))}
++    let Some(MetadataCustody::Post{proof:original_proof,..})=std::mem::replace(custody,Some(MetadataCustody::Release{completion}))else{return Err(invalid())};
++    let Some(MetadataCustody::Release{completion:Some(completion)})=custody else{return Err(invalid())};
++    let progress=staged?.ok_or_else(invalid)?;
++    post_accepted(physical,construction,progress)?;
++    finish_partial(work,*action,actual,proof)?;
++    if !physical.publish_completion(completion,construction.as_mut().ok_or_else(invalid)?,work,proof.as_ref().ok_or_else(invalid)?)?{return Err(ValueError::invariant("schema acknowledgement Post was not published"))}
++    let accepted=semio_framework_value_native_decoding::OriginalConstructionAcceptedProof::authenticate(physical,completion,work,&original_proof)?.ok_or_else(invalid)?;
++    if !self.key_accept_post(&accepted)?{return Err(ValueError::invariant("schema acknowledgement Post was not awaited"))}
++    Ok(Some(progress))
++   }
++   Some(MetadataCustody::Release{completion})=>{
++    let demand=completion.as_ref().ok_or_else(invalid)?.release_demand();
++    let grant=construction_grant(work,physical,demand,construction)?;
++    let released={let mut scope=work.performed_scope(*action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;physical.retire_completion(completion,construction.as_ref().ok_or_else(invalid)?,&mut effect).result};
++    let actual=claim.take().ok_or_else(invalid)??;
++    if actual==0{return released.map(|_|None)}
++    if completion.is_none(){*custody=None}
++    let progress=released?.ok_or_else(invalid)?;
++    post_accepted(physical,construction,progress)?;
++    finish_partial(work,*action,actual,proof)?;
++    Ok(Some(progress))
++   }
++  }
++ }
++ /// ⏳️ Reports only a resident metadata step or a begun original key or acknowledgement action that remains unresolved.
++ pub fn advance_pending(&self)->bool{self.metadata.is_some()||self.key_backing.get().is_some_and(|frame|{let acknowledgement=frame.acknowledgement();frame.pending()||frame.checkpoint_unresolved()||acknowledgement.semantic_pending()||acknowledgement.acknowledgement_pending()||acknowledgement.source_post_pending()})}
+ }
+ 
+ #[cfg(test)]
+@@ -163,6 +223,6 @@
+  #[test]
+  fn exhausted_after_preflight_cancels_the_action_and_allows_retry(){
+   let mut authority=OriginalWorkAuthority::new(Clock{calls:0});let mut state=Some(OriginalWorkState::fresh());
+-  authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut original=OriginalWork{state:state.take().unwrap(),recipient:Some(&mut loan)};original.begin_turn();let mut work=OriginalWorkBorrow::new(&mut original);let mut action=None;assert!(!prepare_metadata_work(&mut work,&mut action).unwrap());assert!(action.is_none());assert!(prepare_metadata_work(&mut work,&mut action).unwrap());work.cancel(&mut action).unwrap();assert!(action.is_none());drop(work);state=Some(original.state)}).unwrap();
++  authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut original=OriginalWork{state:state.take().unwrap(),recipient:Some(&mut loan)};original.begin_turn();let mut work=OriginalWorkBorrow::new(&mut original);let mut action=None;assert!(!prepare_metadata_work(&mut work,NATIVE_SCHEMA_METADATA_WORK,&mut action).unwrap());assert!(action.is_none());assert!(prepare_metadata_work(&mut work,NATIVE_SCHEMA_METADATA_WORK,&mut action).unwrap());work.cancel(&mut action).unwrap();assert!(action.is_none());drop(work);state=Some(original.state)}).unwrap();
+  }
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.json
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.json
+@@ -1 +1 @@
+-{"version":1,"totalWork":3,"totalPosts":3,"cuts":[{"deniedQuote":3,"spentWork":1,"acceptedPosts":1,"remainingWork":2},{"deniedQuote":4,"spentWork":2,"acceptedPosts":2,"remainingWork":1}]}
++{"version":1,"totalWork":3,"totalPosts":3,"operations":["Bind","Prepare","Rearm","CloseMetadata"],"cuts":[{"deniedQuote":1,"spentWork":0,"acceptedPosts":0,"remainingWork":3},{"deniedQuote":2,"spentWork":0,"acceptedPosts":0,"remainingWork":3},{"deniedQuote":3,"spentWork":1,"acceptedPosts":1,"remainingWork":2},{"deniedQuote":4,"spentWork":2,"acceptedPosts":2,"remainingWork":1}]}
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.schema.json
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.schema.json
+@@ -1 +1 @@
+-{"type":"object","additionalProperties":false,"required":["version","totalWork","totalPosts","cuts"],"properties":{"version":{"const":1},"totalWork":{"type":"integer","minimum":1},"totalPosts":{"type":"integer","minimum":1},"cuts":{"type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["deniedQuote","spentWork","acceptedPosts","remainingWork"],"properties":{"deniedQuote":{"type":"integer","minimum":3},"spentWork":{"type":"integer","minimum":1},"acceptedPosts":{"type":"integer","minimum":1},"remainingWork":{"type":"integer","minimum":1}}}}}}
++{"type":"object","additionalProperties":false,"required":["version","totalWork","totalPosts","operations","cuts"],"properties":{"version":{"const":1},"totalWork":{"type":"integer","minimum":1},"totalPosts":{"type":"integer","minimum":1},"operations":{"type":"array","minItems":1,"uniqueItems":true,"items":{"enum":["Bind","Prepare","Rearm","CloseMetadata"]}},"cuts":{"type":"array","minItems":4,"items":{"type":"object","additionalProperties":false,"required":["deniedQuote","spentWork","acceptedPosts","remainingWork"],"properties":{"deniedQuote":{"type":"integer","minimum":1},"spentWork":{"type":"integer","minimum":0},"acceptedPosts":{"type":"integer","minimum":0},"remainingWork":{"type":"integer","minimum":1}}}}}}
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.test.ts
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/custody-cuts.test.ts
+@@ -6,6 +6,6 @@
+ import schema from "./custody-cuts.schema.json" with {type:"json"};
+ 
+ test("metadata interruption law conserves the original funded turns",()=>{
+- expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);using db=new Database(":memory:");for(const cut of fixture.cuts){const result=db.query("select ?1-2 as spent, ?2-?3 as remaining, ?4+(?2-?3) as totalPosts").get(cut.deniedQuote,fixture.totalWork,cut.spentWork,cut.acceptedPosts);expect(result).toEqual({spent:cut.spentWork,remaining:cut.remainingWork,totalPosts:fixture.totalPosts});}
+- const source=readFileSync(new URL("./🦀️.rs",import.meta.url),"utf8"),start=source.indexOf("fn metadata_work_interruption_resumes_without_replaying_the_key"),end=source.indexOf("\n#[test]",start),testSource=source.slice(start,end);expect(start).toBeGreaterThan(0);expect(testSource).toContain("include_str!(\"custody-cuts.json\")");expect(testSource).toContain("wallet.fuel");expect(testSource).toContain("wallet.post_calls");expect(testSource).toContain("matcher.advance_pending()");expect(testSource).toContain("matcher.terminal_is_empty()");
++ expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);using db=new Database(":memory:");expect(fixture.cuts.map(cut=>cut.deniedQuote)).toEqual([1,2,3,4]);for(const cut of fixture.cuts){const result=db.query("select max(?1-2,0) as spent, ?2-?3 as remaining, ?4+(?2-?3) as totalPosts").get(cut.deniedQuote,fixture.totalWork,cut.spentWork,cut.acceptedPosts);expect(result).toEqual({spent:cut.spentWork,remaining:cut.remainingWork,totalPosts:fixture.totalPosts});}
++ const source=readFileSync(new URL("./🦀️.rs",import.meta.url),"utf8"),start=source.indexOf("fn metadata_work_interruption_resumes_without_replaying_the_key"),end=source.indexOf("\n#[test]",start),testSource=source.slice(start,end);expect(start).toBeGreaterThan(0);expect(testSource).toContain("include_str!(\"custody-cuts.json\")");expect(testSource).toContain("wallet.fuel");expect(testSource).toContain("wallet.post_calls");expect(testSource).toContain("matcher.advance_pending()");expect(testSource).toContain("matcher.close_started()");expect(testSource).toContain("matcher.terminal_is_empty()");
+ });
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🎟️work/🧪️tests/🦀️.rs
+@@ -119,46 +119,69 @@
+ fn metadata_work_interruption_resumes_without_replaying_the_key(){
+  let law:serde_json::Value=serde_json::from_str(include_str!("../📐️.json")).unwrap();
+  let cuts:serde_json::Value=serde_json::from_str(include_str!("custody-cuts.json")).unwrap();
++ let operations:std::collections::BTreeSet<String>=cuts["operations"].as_array().unwrap().iter().map(|operation|format!("KeyMetadata({})",operation.as_str().unwrap())).collect();
++ let meter=|bank:&Bank|{let wallet=bank.wallet.lock().unwrap();(wallet.fuel,wallet.post_calls)};
++ let(total_work,total_posts)=(u128::from(cuts["totalWork"].as_u64().unwrap()),cuts["totalPosts"].as_u64().unwrap() as usize);
+  for cut in cuts["cuts"].as_array().unwrap(){
+-  let quote=cut["deniedQuote"].as_u64().unwrap();
+-  let mut bank=Bank::from_stock(&law["stock"],false);
+-  let mut source=RetainedCloneSource::<KeySource>::from_owner(KeySource{name:"alpha".into(),ordinal:None,refusal:None});
+-  let original=source.borrow();
+-  let mut matcher=Matcher::new(unsafe{NativeSchemaFields::native(root_schema)},4,NativeSchemaKeySource::Record(0));
+-  let mut observer=|_|true;
+-  let mut native=NativeDecodeControl::new(law["stock"]["capacityBytes"].as_u64().unwrap() as usize,&mut observer);
+-  let mut trace=Trace::default();
+-  let mut interrupted=false;
+-  let maximum=law["stock"]["maximumTurns"].as_u64().unwrap();
+-  for _ in 0..maximum{
+-   if matcher.result().is_some(){break}
+-   if !interrupted&&format!("{:?}",matcher.selection().unwrap()).starts_with("KeyMetadata("){
+-    let (fuel_before,posts_before)={let wallet=bank.wallet.lock().unwrap();(wallet.fuel,wallet.post_calls)};
+-    bank.wallet.lock().unwrap().deny_quote=Some(quote as usize);
++  let quote=cut["deniedQuote"].as_u64().unwrap() as usize;
++  let(spent,accepted)=(u128::from(cut["spentWork"].as_u64().unwrap()),cut["acceptedPosts"].as_u64().unwrap() as usize);
++  let resident=spent!=0;
++  for closing in [false,true]{
++   let mut bank=Bank::from_stock(&law["stock"],false);
++   let mut source=RetainedCloneSource::<KeySource>::from_owner(KeySource{name:"alpha".into(),ordinal:None,refusal:None});
++   let original=source.borrow();
++   let mut matcher=Matcher::new(unsafe{NativeSchemaFields::native(root_schema)},4,NativeSchemaKeySource::Record(0));
++   let mut observer=|_|true;
++   let mut native=NativeDecodeControl::new(law["stock"]["capacityBytes"].as_u64().unwrap() as usize,&mut observer);
++   let mut trace=Trace::default();
++   let mut interrupted=std::collections::BTreeSet::<String>::new();
++   let maximum=law["stock"]["maximumTurns"].as_u64().unwrap();
++   for _ in 0..maximum{
++    if matcher.result().is_some(){break}
++    let selection=format!("{:?}",matcher.selection().unwrap());
++    if !selection.starts_with("KeyMetadata(")||!interrupted.insert(selection.clone()){turn(&mut bank,&mut native,&mut matcher,original,law["stock"]["fuel"].as_u64().unwrap(),&law["metadata"],&mut trace).unwrap();continue}
++    let(mut fuel_before,mut posts_before)=meter(&bank);
++    bank.wallet.lock().unwrap().deny_quote=Some(quote);
+     let grant=bank.wallet.lock().unwrap().left;
+     let polled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,3,grant))).unwrap();
+-    assert!(matches!(polled,RetainedWorkPoll::Pending{work} if work==u128::from(cut["spentWork"].as_u64().unwrap())));
+-    assert!(matcher.advance_pending());
+-    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cut["spentWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cut["acceptedPosts"].as_u64().unwrap() as usize);}
++    if resident{
++     assert!(matches!(polled,RetainedWorkPoll::Pending{work} if work==spent));
++     assert!(matcher.advance_pending());
++    }else{
++     assert!(matches!(polled,RetainedWorkPoll::Complete(turn) if turn.work==0&&turn.result.as_ref().is_ok_and(|step|step.progress()==RetainedCloneProgress::default())));
++    }
++    assert_eq!(format!("{:?}",matcher.selection().unwrap()),selection);
++    {let(fuel,posts)=meter(&bank);assert_eq!(fuel_before-fuel,spent);assert_eq!(posts-posts_before,accepted);}
+     let remaining=matcher.nested_work_demand(original).unwrap();
+     assert_eq!(remaining,cut["remainingWork"].as_u64().unwrap());
++    if resident{
++     let(fuel,posts)=meter(&bank);
++     let refused=close(&mut bank,&mut native,&mut matcher,1,&mut trace).unwrap_err();
++     assert!(format!("{refused:?}").contains("resident metadata step"),"{refused:?}");
++     assert!(!matcher.close_started());
++     assert_eq!(matcher.nested_work_demand(original).unwrap(),remaining);
++     let(fuel_after,posts_after)=meter(&bank);
++     fuel_before-=fuel-fuel_after;posts_before+=posts_after-posts;
++    }
+     let ask=matcher.demands(original,4096,remaining).unwrap();
+     let grant=RetainedCloneGrant{maximum_items:remaining as usize,maximum_copy_bytes:ask.copy_bytes,maximum_capacity_bytes:ask.capacity_bytes,maximum_release_bytes:ask.release_bytes,maximum_depth:ask.depth.max(1)};
+     bank.wallet.lock().unwrap().deny_quote=Some(1);
+     let stalled=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
+-    assert!(matches!(stalled,RetainedWorkPoll::Pending{work:0}));
++    if resident{assert!(matches!(stalled,RetainedWorkPoll::Pending{work:0}))}else{assert!(matches!(stalled,RetainedWorkPoll::Complete(turn) if turn.work==0))}
+     assert_eq!(matcher.nested_work_demand(original).unwrap(),remaining);
+-    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cut["spentWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cut["acceptedPosts"].as_u64().unwrap() as usize);}
++    {let(fuel,posts)=meter(&bank);assert_eq!(fuel_before-fuel,spent);assert_eq!(posts-posts_before,accepted);}
+     let resumed=bank.run_with_turn(&mut native,|turn,native|Ok(matcher.advance_nested(original,native,turn.witness(),4096,remaining,grant))).unwrap();
+     assert!(matches!(resumed,RetainedWorkPoll::Complete(turn) if turn.result.is_ok()&&turn.work==u128::from(remaining)));
+-    {let wallet=bank.wallet.lock().unwrap();assert_eq!(fuel_before-wallet.fuel,u128::from(cuts["totalWork"].as_u64().unwrap()));assert_eq!(wallet.post_calls-posts_before,cuts["totalPosts"].as_u64().unwrap() as usize);}
+-    interrupted=true;
+-   }else{turn(&mut bank,&mut native,&mut matcher,original,law["stock"]["fuel"].as_u64().unwrap(),&law["metadata"],&mut trace).unwrap()}
++    {let(fuel,posts)=meter(&bank);assert_eq!(fuel_before-fuel,total_work);assert_eq!(posts-posts_before,total_posts);}
++    if closing{break}
++   }
++   if closing{assert_eq!(interrupted.len(),1)}else{
++    assert_eq!(interrupted,operations);
++    assert_eq!(matcher.result(),Some(NativeFieldMatch::Field(serde_owner("alpha").unwrap())));
++   }
++   close(&mut bank,&mut native,&mut matcher,maximum,&mut trace).unwrap();
++   assert!(matcher.terminal_is_empty());
+   }
+-  assert!(interrupted);
+-  assert_eq!(matcher.result(),Some(NativeFieldMatch::Field(serde_owner("alpha").unwrap())));
+-  close(&mut bank,&mut native,&mut matcher,maximum,&mut trace).unwrap();
+-  assert!(matcher.terminal_is_empty());
+  }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/🦀️.rs
+@@ -39,7 +39,7 @@
+ #[derive(Clone,Copy)]enum Key{Name(*const str),Ordinal(u32)}
+ fn combined(left:NativeFieldMatch,right:NativeFieldMatch)->NativeFieldMatch{match(left,right){(NativeFieldMatch::Missing,right)=>right,(left,NativeFieldMatch::Missing)=>left,_=>NativeFieldMatch::Ambiguous}}
+ fn alternative(left:NativeFieldMatch,right:NativeFieldMatch)->NativeFieldMatch{match(left,right){(NativeFieldMatch::Ambiguous,_)|(_,NativeFieldMatch::Ambiguous)=>NativeFieldMatch::Ambiguous,(NativeFieldMatch::Missing,right)=>right,(left,_)=>left}}
+-pub struct NativeRecordMatcher<I:NativeValueSource+?Sized>{binding:Option<RetainedCloneBinding>,key_backing:ManuallyDrop<NativeProjectionBacking<NativeSchemaKeyFrame<I>>>,key_source:NativeSchemaKeySource,metadata:Option<(NativeSchemaKeyMetadata,drive::Settlement)>,key_child:ManuallyDrop<Option<RetainedOwnedProjection<dyn NativeValueSource>>>,key:Option<Key>,frames:ManuallyDrop<PagedList<SchemaFrame,{usize::MAX}>>,pending:Option<SchemaFrame>,scan:Option<(usize,SchemaFrame)>,popped:Option<SchemaFrame>,leaf:Option<NativeSchemaLeaf>,leaf_root:usize,offset:usize,root:SchemaRoot,matched:NativeFieldMatch,done:bool,closing:bool,close_route:Option<(engine::OriginalEffectInvocationIdentity,u8,usize,Option<(engine::NativeAllocationIdentity,Option<u64>,engine::OriginalWorkBindingIdentity)>)>,input:std::marker::PhantomData<fn(&I)>}
++pub struct NativeRecordMatcher<I:NativeValueSource+?Sized>{binding:Option<RetainedCloneBinding>,key_backing:ManuallyDrop<NativeProjectionBacking<NativeSchemaKeyFrame<I>>>,key_source:NativeSchemaKeySource,metadata:Option<(NativeSchemaKeyMetadata,drive::MetadataCustody)>,key_child:ManuallyDrop<Option<RetainedOwnedProjection<dyn NativeValueSource>>>,key:Option<Key>,frames:ManuallyDrop<PagedList<SchemaFrame,{usize::MAX}>>,pending:Option<SchemaFrame>,scan:Option<(usize,SchemaFrame)>,popped:Option<SchemaFrame>,leaf:Option<NativeSchemaLeaf>,leaf_root:usize,offset:usize,root:SchemaRoot,matched:NativeFieldMatch,done:bool,closing:bool,close_route:Option<(engine::OriginalEffectInvocationIdentity,u8,usize,Option<(engine::NativeAllocationIdentity,Option<u64>,engine::OriginalWorkBindingIdentity)>)>,input:std::marker::PhantomData<fn(&I)>}
+ unsafe impl<I:NativeValueSource+?Sized>Send for NativeRecordMatcher<I>{}
+ impl<I:NativeValueSource+?Sized>NativeRecordMatcher<I>{
+  pub fn new(fields:NativeSchemaFields,count:usize,key_source:NativeSchemaKeySource)->Self{Self::with_root(SchemaRoot::Stack{fields,count},key_source)}
+@@ -52,7 +52,7 @@
+  pub fn close_started(&self)->bool{self.closing}
+  pub fn begin_close_demand(&self)->RetirementDemand{if self.closing{Default::default()}else{fixed(size_of::<bool>())}}
+  pub fn begin_close_work_demand(&self)->u64{u64::from(!self.closing)}
+- pub fn begin_close_paid(&mut self,effect:&mut engine::RetainedAllocationEffect<'_>)->RetainedWorkOutcome{if self.closing{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}let d=self.begin_close_demand();if !retained_clone_grant_admits(effect.grant(),d)||effect.maximum_work_units()==0{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema matcher close start exceeded its work authority")),work:1},Err(error)=>return RetainedWorkOutcome{result:Err(error),work:1}}self.closing=true;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(receipt(d))),work:1}}
++ pub fn begin_close_paid(&mut self,effect:&mut engine::RetainedAllocationEffect<'_>)->RetainedWorkOutcome{if self.closing{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}if self.metadata.is_some(){return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"schema matcher must settle its resident metadata step before close")),work:0}}let d=self.begin_close_demand();if !retained_clone_grant_admits(effect.grant(),d)||effect.maximum_work_units()==0{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}match effect.performed(1){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema matcher close start exceeded its work authority")),work:1},Err(error)=>return RetainedWorkOutcome{result:Err(error),work:1}}self.closing=true;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(receipt(d))),work:1}}
+  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.closing{return Err(invalid())}if self.popped.is_some(){return Ok(fixed(size_of::<Option<SchemaFrame>>()))}if self.scan.is_some(){return Ok(fixed(size_of::<Option<(usize,SchemaFrame)>>()))}if self.pending.is_some(){return Ok(fixed(size_of::<Option<SchemaFrame>>()))}if !self.frames.is_empty(){return page(self.frames.pop_source_demand())}if self.frames.allocated_bytes()!=0{return Ok(RetirementDemand{copy_bytes:page(self.frames.next_release_copy_byte_demand())?,release_bytes:page(self.frames.next_release_allocation_bytes())?,depth:page(self.frames.next_release_depth_demand())?.max(1),..Default::default()})}if self.key.is_some()||self.leaf.is_some(){return Ok(fixed(size_of::<Option<Key>>()+size_of::<Option<NativeSchemaLeaf>>()))}if !self.key_backing.terminal_is_empty(){if let Some(frame)=self.key_backing.get(){if !frame.terminal_is_empty(){if !frame.is_closing(){return if frame.cancel_needed(){frame.cancel_demand()}else{Ok(frame.begin_close_demand())}}return frame.close_demand(body)}}return self.key_backing_release_demand()}RetainedCloneBinding::close_demand(&self.binding,body)}
+  pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if !self.closing{return Err(invalid())}if self.popped.is_some()||self.scan.is_some()||self.pending.is_some(){return Ok(1)}if !self.frames.is_empty(){return page(self.frames.pop_source_work_demand())}if self.frames.allocated_bytes()!=0||self.key.is_some()||self.leaf.is_some(){return Ok(1)}if !self.key_backing.terminal_is_empty(){if let Some(frame)=self.key_backing.get(){if !frame.terminal_is_empty(){if !frame.is_closing(){return Ok(1)}return frame.close_work_demand(body)}}return self.key_backing_release_work_demand()}RetainedCloneBinding::close_work_demand(&self.binding,body)}
+  fn close_dispatch<'r>(&mut self,mut original:Option<&mut engine::OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut engine::RetainedAllocationEffect<'_>,reply:semio_framework_value_native_decoding::native_decoding::OriginalEffectReply<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>,recover:bool)->Result<semio_framework_value_native_decoding::native_decoding::OriginalEffectReplyComplete<'r,RetainedCloneStep,semio_framework_value_retirement::OriginalRetirementFailure>,ValueError>{if !self.closing{return Err(invalid())}if self.key_child.is_some(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"schema key projection requires its original close producer"))}let invocation=effect.invocation().ok_or_else(||ValueError::invariant("schema close invocation absent"))?;let mode=if recover{engine::OriginalEffectCallbackMode::Recover}else{engine::OriginalEffectCallbackMode::Receive};if invocation.mode()!=mode{return Err(ValueError::invariant("schema close changed callback mode"))}if invocation.source_turn().is_none(){return Err(ValueError::invariant("schema close lacks Source turn"))}if invocation.source_turn()!=effect.work_source_turn(){return Err(ValueError::invariant("schema close changed Work Source turn"))}let loan=match original.as_deref_mut(){Some(loan)=>Some((loan.ledger_identity(),loan.retirement_recipient_identity(),loan.original_work().binding_identity()?)),None=>None};let route=if recover{let selected=self.close_route.ok_or_else(invalid)?;if selected.0!=invocation.identity()||selected.2!=body||selected.3!=loan{return Err(ValueError::invariant("schema close recovery changed action"))}selected.1}else{if self.close_route.is_some(){return Err(invalid())}if self.terminal_is_empty(){return Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}if self.requires_original_birth(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"schema Birth must settle before close"))}let demand=self.close_demands(body)?;if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<self.close_work_demand(body)?{return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))))}if self.popped.is_some()||self.scan.is_some()||self.pending.is_some()||(self.frames.is_empty()&&self.frames.allocated_bytes()==0&&(self.key.is_some()||self.leaf.is_some())){if original.is_some(){return Err(invalid())}if !effect.performed(1)?{return Ok(reply.complete(Err(ValueError::literal(ValueRefusalKind::WorkLimit,"schema close exceeded original Work").into())))}if self.popped.is_some(){self.popped=None}else if self.scan.is_some(){self.scan=None}else if self.pending.is_some(){self.pending=None}else{self.key=None;self.leaf=None}return Ok(reply.complete(Ok(RetainedCloneStep::Progress(receipt(demand)))))}if !self.frames.is_empty(){if original.is_some(){return Err(invalid())}return self.frames.pop_retirement_into(&mut self.pending,effect,reply.progress())}if self.frames.allocated_bytes()!=0{if original.is_some(){return Err(invalid())}let turn=self.frames.release_empty_page(effect);return Ok(reply.complete(turn.result.map(|outcome|match outcome{semio_framework_value_persistent::list::PagedListReleaseOutcome::Denied=>RetainedCloneStep::Progress(Default::default()),semio_framework_value_persistent::list::PagedListReleaseOutcome::Ready(progress)=>RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:usize::from(progress.progressed),copied_bytes:progress.placed_bytes,retained_capacity_bytes:progress.allocated_bytes,released_bytes:progress.released_allocation_bytes})}).map_err(|error|match error{semio_framework_value_persistent::list::PagedListReleaseFailure::Work(error)=>error.into(),semio_framework_value_persistent::list::PagedListReleaseFailure::Release(error)=>ValueError::from(error).into()})))}if !self.key_backing.terminal_is_empty(){self.key_backing.validate_effect(effect)?;if let Some(frame)=self.key_backing.get_mut(){if !frame.terminal_is_empty(){if !frame.is_closing(){if original.is_some(){return Err(invalid())}if frame.cancel_needed(){return frame.cancel_into(effect,reply)}return frame.begin_close_into(effect,reply)}2}else{if original.is_some(){return Err(invalid())}let proof=self.key_release_proof()?;return self.key_backing.release_retirement_into(proof,effect,reply)}}else{if original.is_some(){return Err(invalid())}let proof=self.key_release_proof()?;return self.key_backing.release_retirement_into(proof,effect,reply)}}else{1}};if route==2{self.key_backing.validate_effect(effect)?}let key=(invocation.identity(),route,body,loan);let state=self;let mut scope=reply.progress().scope(&mut state.close_route,key)?;let done=match(route,original.as_deref_mut(),recover){(1,None,false)=>RetainedCloneBinding::close_into(&mut state.binding,body,effect,scope.borrow()?)?,(1,None,true)=>RetainedCloneBinding::recover_close_into(&mut state.binding,body,effect,scope.borrow()?)?,(1,Some(loan),false)=>RetainedCloneBinding::close_original_into(&mut state.binding,loan,body,effect,scope.borrow()?)?,(1,Some(loan),true)=>RetainedCloneBinding::recover_close_original_into(&mut state.binding,loan,body,effect,scope.borrow()?)?,(2,None,false)=>state.key_backing.get_mut().ok_or_else(invalid)?.close_into(body,effect,scope.borrow()?)?,(2,None,true)=>state.key_backing.get_mut().ok_or_else(invalid)?.recover_close_into(body,effect,scope.borrow()?)?,(2,Some(loan),false)=>state.key_backing.get_mut().ok_or_else(invalid)?.close_original_into(loan,body,effect,scope.borrow()?)?,(2,Some(loan),true)=>state.key_backing.get_mut().ok_or_else(invalid)?.recover_close_original_into(loan,body,effect,scope.borrow()?)?,_=>return Err(invalid())};drop(done);Ok(scope.forwarded())}

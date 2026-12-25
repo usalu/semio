@@ -176,3 +176,9 @@ fn ply_rs_reads_the_saved_edit_back_to_the_edited_model_in_ascii_and_binary() {
         assert_eq!(reopened.elements[1].rows, edited.elements[1].rows);
     }
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<PlyAnyEditor>>(create_ply_any_editor).await;
+}

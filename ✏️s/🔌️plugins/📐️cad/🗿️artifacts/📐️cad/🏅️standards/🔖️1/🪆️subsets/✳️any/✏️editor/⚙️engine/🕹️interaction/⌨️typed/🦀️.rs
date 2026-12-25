@@ -119,7 +119,7 @@ pub struct OfferedValue {
 }
 
 impl OfferedValue {
-    /// 🪧️ `label: value unit (range)`, decimals by locale.
+    /// 🪧️ `label: value unit (range)`, decimals by locale; a lower bound of zero alone says nothing and is left out.
     pub fn text(&self, terminology: Terminology, locale: Locale) -> String {
         let number = |value: f64| {
             let fixed = format!("{value:.3}");
@@ -131,7 +131,7 @@ impl OfferedValue {
         };
         let unit = if self.unit.is_empty() { String::new() } else { format!(" {}", self.unit) };
         let value = self.value.map_or_else(|| "—".to_string(), |value| format!("{}{unit}", number(value)));
-        let range = match (self.minimum, self.maximum) {
+        let range = match (self.minimum.filter(|low| *low != 0.0 || self.maximum.is_some()), self.maximum) {
             (Some(low), Some(high)) => format!(" ({}–{}{unit})", number(low), number(high)),
             (Some(low), None) => format!(" (≥ {}{unit})", number(low)),
             (None, Some(high)) => format!(" (≤ {}{unit})", number(high)),
@@ -150,7 +150,9 @@ const VALUE_NAMES: &[(&str, &str, &str)] = &[
     ("innerRadius", "Inner radius", "Innenradius"),
     ("rows", "Rows", "Zeilen"),
     ("sides", "Sides", "Seiten"),
+    ("text", "Text", "Text"),
     ("topRadius", "Top radius", "Oberer Radius"),
+    ("inner", "Inner radius", "Innenradius"),
     ("tubeRadius", "Tube radius", "Rohrradius"),
     ("turns", "Turns", "Windungen"),
     ("clear", "Clear height", "Lichte Höhe"),

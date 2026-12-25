@@ -111,6 +111,18 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/commit-reconstruction/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/set-frame-prior/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/discard-frame-prior/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/update-placement/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/update-region/schema.json"
     }
   ]
 }

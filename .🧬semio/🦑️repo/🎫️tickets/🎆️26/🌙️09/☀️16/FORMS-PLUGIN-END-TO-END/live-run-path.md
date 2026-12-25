@@ -14,3 +14,9 @@ Hand-written places outside forms to check after kinds, commands or topics chang
 - `✏️s/🧑‍💻dev/🧩️catalog/🧪️tests/🧩️integration/🧫️fixtures/📋️forms/🔣️.json`
 - `🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance` forms fixtures and `🧪️tests/🧮️matrix/📋️forms/🔣️.json`
 Generated afterwards: schema catalogue and docs (`repo schema generate`, `repo schema docs`), plugin catalogue (step 3), Cargo.lock files.
+
+## Static site for forms.semio-tech.com (24 December 2026)
+- Bundle: `repo ./📜️script.ts build forms react <prototype|release>` in `🧑‍💻dev/🚚️distribution` (needs `SEMIO_PLUGIN_CATALOG`) builds one app; the Forms playground needs no engines. The pattern to follow is `♻️mit-bestand/🧺️demonstrator` (one host, `CNAME`, `.nojekyll`, component cores as `.wasm.gz.bin`, 404 instead of an SPA fallback, 1 GB limit of GitHub Pages).
+- The catalogue `🎠️playgrounds.json` and `🔌️plugins.json` are `[]` because every descriptor is at channel 25 and the host at 27, so nothing bundles before `describe` and `generate`.
+- `site-chain.sh forms-4 prototype` runs check, describe and generate in one go.
+- The fleet refuses the check: it requires 6144 MB physical memory, the ready machines had 3.7 to 5.1 GB.

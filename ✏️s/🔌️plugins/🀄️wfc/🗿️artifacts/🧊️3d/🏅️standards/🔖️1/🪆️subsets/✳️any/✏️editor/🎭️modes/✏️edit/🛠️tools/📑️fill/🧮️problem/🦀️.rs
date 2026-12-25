@@ -222,13 +222,26 @@ pub fn consistent_candidates(snapshot: &Wfc3dSnapshot, held: &BTreeMap<String, S
 //#endregion 🔖️Candidates
 
 //#region 🔖️Records
-/// 🎯️ Which slots the next run of an app instance observes; absent means every slot. Ephemeral local-only.
+/// 🔭️ What a run was asked for: the slots it observes (every slot when absent) and the tiles shown when it was asked,
+/// on the revision they were shown on. A live run keeps all of them; a new run keeps those outside its slots.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Wfc3dRunScope {
+    pub slots: Option<BTreeSet<String>>,
+    pub revision: Vec<u8>,
+    pub held: BTreeMap<String, String>,
+}
+
+/// 🎯️ What the next run of an app instance observes; absent means every slot. Ephemeral local-only.
 pub struct Wfc3dRunScopes;
 
-static SCOPES: Mutex<BTreeMap<u32, BTreeSet<String>>> = Mutex::new(BTreeMap::new());
+static SCOPES: Mutex<BTreeMap<u32, Wfc3dRunScope>> = Mutex::new(BTreeMap::new());
+static REQUESTS: Mutex<BTreeMap<u32, u64>> = Mutex::new(BTreeMap::new());
 
 impl Wfc3dRunScopes {
-    pub fn set(instance: u32, scope: Option<BTreeSet<String>>) {
+    pub fn set(instance: u32, scope: Option<Wfc3dRunScope>) {
+        if let Ok(mut requests) = REQUESTS.lock() {
+            *requests.entry(instance).or_default() += 1;
+        }
         let Ok(mut scopes) = SCOPES.lock() else { return };
         match scope {
             Some(scope) => scopes.insert(instance, scope),
@@ -236,8 +249,40 @@ impl Wfc3dRunScopes {
         };
     }
 
-    pub fn get(instance: u32) -> Option<BTreeSet<String>> {
+    /// 🧹️ Forgets a served request, so that the next run of the run panel solves every slot.
+    pub fn clear(instance: u32) {
+        if let Ok(mut scopes) = SCOPES.lock() {
+            scopes.remove(&instance);
+        }
+    }
+
+    /// 🔔️ How often a run was asked for; a live run that sees it grow searches anew.
+    pub fn request(instance: u32) -> u64 {
+        REQUESTS.lock().ok().and_then(|requests| requests.get(&instance).copied()).unwrap_or_default()
+    }
+
+    pub fn get(instance: u32) -> Option<Wfc3dRunScope> {
         SCOPES.lock().ok()?.get(&instance).cloned()
+    }
+}
+
+/// ⏳️ The app instances whose run is closing without a result; a request made meanwhile is answered with a notice.
+pub struct Wfc3dClosingRuns;
+
+static CLOSING: Mutex<BTreeSet<u32>> = Mutex::new(BTreeSet::new());
+
+impl Wfc3dClosingRuns {
+    pub fn set(instance: u32, closing: bool) {
+        let Ok(mut runs) = CLOSING.lock() else { return };
+        if closing {
+            runs.insert(instance);
+        } else {
+            runs.remove(&instance);
+        }
+    }
+
+    pub fn holds(instance: u32) -> bool {
+        CLOSING.lock().is_ok_and(|runs| runs.contains(&instance))
     }
 }
 
@@ -249,6 +294,19 @@ type Shown = (Vec<u8>, BTreeMap<String, String>);
 static SHOWN: Mutex<BTreeMap<u32, Shown>> = Mutex::new(BTreeMap::new());
 
 impl Wfc3dShownAssignments {
+    /// 🧷️ The record as it is, so that a run which ends without a result can put it back.
+    pub fn record(instance: u32) -> Option<(Vec<u8>, BTreeMap<String, String>)> {
+        SHOWN.lock().ok()?.get(&instance).cloned()
+    }
+
+    /// ↩️ Puts `previous` back over what a cancelled run showed; a released instance keeps no record.
+    pub fn restore(instance: u32, previous: Option<(Vec<u8>, BTreeMap<String, String>)>) {
+        let Ok(mut shown) = SHOWN.lock() else { return };
+        if shown.remove(&instance).is_some() {
+            shown.extend(previous.map(|previous| (instance, previous)));
+        }
+    }
+
     pub fn set(instance: u32, revision: &[u8], assignments: BTreeMap<String, String>) {
         if let Ok(mut shown) = SHOWN.lock() {
             shown.insert(instance, (revision.to_vec(), assignments));
@@ -285,7 +343,7 @@ impl Wfc3dShownAssignments {
 
 /// 🔎️ Whether an app instance still holds a run record.
 pub fn holds_instance(instance: u32) -> bool {
-    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance))
+    SCOPES.lock().is_ok_and(|scopes| scopes.contains_key(&instance)) || REQUESTS.lock().is_ok_and(|requests| requests.contains_key(&instance)) || SHOWN.lock().is_ok_and(|shown| shown.contains_key(&instance))
 }
 
 /// 🚪️ Drops every run record of a closing app instance.
@@ -293,6 +351,10 @@ pub fn release_instance(instance: u32) {
     if let Ok(mut scopes) = SCOPES.lock() {
         scopes.remove(&instance);
     }
+    if let Ok(mut requests) = REQUESTS.lock() {
+        requests.remove(&instance);
+    }
+    Wfc3dClosingRuns::set(instance, false);
     if let Ok(mut shown) = SHOWN.lock() {
         shown.remove(&instance);
     }

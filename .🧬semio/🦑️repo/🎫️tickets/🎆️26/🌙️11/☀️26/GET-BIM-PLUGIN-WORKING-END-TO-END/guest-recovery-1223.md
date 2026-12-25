@@ -44,3 +44,10 @@ No Rust change is needed.
 - Laws: guest-recovery 11/11, document-rebind 5/5, shard-client 4 (dead actor, worker loss, recycle). No type check.
 - Open: a crash while Save has the autosave attachment released finds no document. A crash while a document is being created ends in "stopped" (nothing stored to bind). Not seen in a browser.
 - Copy for 6322: `~/.frz/planb-recovery3` (clone of planb-recovery2 plus the files above); no server started.
+
+## Finding 58: no windows after a crash during a drag (fixed in the live tree, not seen in a browser)
+
+- Cause, by reading: the worker answers the trapped turn with a plain `Error` before it posts `trap`, so a refresh that trapped reached `reportRefreshFault` (`🧵️backbone-worker` 125) as a fault of a live instance. `SET_ERROR` replaces the whole canvas by the error paragraph (`🖼️canvas-footer/🔸️canvas` 68) and nothing cleared it. Likely trigger: the pointer down of a drag activates the window, which refreshes the panels (`🏗️dock-assembly/🪟️panel-reveal-and-tool-tabs` 180); a hover does not.
+- Fix (hook): a lost instance releases pointer captures and held keys, retires its operation loads, load gate slot and replay band, and clears the window fault; adopting the successor clears it again. Safety net: a second after a restart without any window the default layout is restored with an EN/DE notice.
+- Tests: `guest-recovery/🧪️tests/🖱️shell-restart` 5/5 (4 fail with `drag-recovery-1223/without-fix.json` applied), with `🟦️.test.ts` 16/16; both suites are now listed in the react test config. No type errors in the touched files (`drag-recovery-1223/tsconfig.json`).
+- Open: confirm in the browser that the canvas showed the error paragraph; the failing reply still carries no mark that the guest trapped.

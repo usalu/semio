@@ -13,6 +13,7 @@ use semio_os_mcp_port::policy::{AgentPrincipal, authorize_capability_scopes};
 use semio_os_mcp_probe_document::probe_document::PROBE_SCHEMA;
 use semio_os_mcp_schema::schema::{SnapshotContentStamp, UntrustedSource, untrusted_content};
 use semio_os_mcp_wire::job_registry::{job_registry, JobRegistry};
+use semio_os_mcp_wire::notify::{active_request_cancel_requested, publish_call_progress};
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, GatewayBackend, InMemoryToolRegistry};
 use semio_os_mcp_workspace::headless_workspace_state::{HeadlessWorkspace, WorkspaceOrigin};
 
@@ -226,11 +227,18 @@ fn artifact_create_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &A
         jobs.bind_cancel(&job_id, move || hook.cancel_now());
         let base = serde_json::json!({ "jobId": job_id, "artifactId": artifact_id, "kind": kind, "pluginId": declared.plugin_id, "appId": declared.app_id });
         let reporter = job_id.clone();
+        let call = cancel.clone();
         let scope = ActivationScope::new(cancel, move |phase, fraction| {
-            job_registry().report_progress(&reporter, ARTIFACT_CREATE_ACTIVATION_START + ARTIFACT_CREATE_ACTIVATION_SPAN * phase.at(fraction), Some(format!("creating: {}", phase.id())));
+            let (progress, message) = (ARTIFACT_CREATE_ACTIVATION_START + ARTIFACT_CREATE_ACTIVATION_SPAN * phase.at(fraction), format!("creating: {}", phase.id()));
+            // the job handle of a deferred call carries the progress and the cancel the caller sees
+            publish_call_progress(progress, &message);
+            if active_request_cancel_requested() {
+                call.cancel_now();
+            }
+            job_registry().report_progress(&reporter, progress, Some(message));
         });
         return match workspace.create_plugin_artifact_cancellably(&artifact_id, declared, initial, scope) {
-            Err(_) if jobs.is_cancel_requested(&job_id) => {
+            Err(_) if jobs.is_cancel_requested(&job_id) || active_request_cancel_requested() => {
                 jobs.mark_cancelled(&job_id);
                 CallToolResult::ok(vec![ContentBlock::Text { text: format!("artifact_create job {job_id} was cancelled") }], Some(merge_fields(base, serde_json::json!({ "status": "CANCELLED" }))))
             }
@@ -416,7 +424,7 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, owner: &A
         let mut previous = previous_progress.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if previous.replace((phase, fraction)) == Some((phase, fraction)) { return; }
         job_registry().report_progress(&reporter, phase.at(fraction), Some(format!("exporting: {}", phase.id())));
-    }).with_deadline(std::time::Instant::now() + EXPORT_CALL_WALL);
+    }).with_deadline(semio_framework_async::awake_instant() + EXPORT_CALL_WALL);
     let worker_job = job_id.clone();
     let worker_succeeded = Arc::new(AtomicBool::new(false));
     let settled = Arc::clone(&worker_succeeded);

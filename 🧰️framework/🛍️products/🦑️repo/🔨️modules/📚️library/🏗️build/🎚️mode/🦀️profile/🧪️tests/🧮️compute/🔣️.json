@@ -1,0 +1,37 @@
+{
+  "owner": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml",
+  "manifest": {
+    "workspace": {
+      "metadata": {
+        "semio": {
+          "compute": {
+            "packages": [
+              "semio-b",
+              "semio-a"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "mode": "release",
+      "target": "wasm32-wasip2",
+      "fragment": [
+        "profile.release.package.\"semio-a\".opt-level=3",
+        "profile.release.package.\"semio-b\".opt-level=3"
+      ]
+    },
+    {
+      "mode": "prototype",
+      "target": "wasm32-wasip2",
+      "fragment": []
+    },
+    {
+      "mode": "release",
+      "target": "aarch64-apple-darwin",
+      "fragment": []
+    }
+  ]
+}

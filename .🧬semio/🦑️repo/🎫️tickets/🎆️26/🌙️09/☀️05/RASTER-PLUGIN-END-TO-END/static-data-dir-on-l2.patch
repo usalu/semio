@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -259,7 +259,7 @@
+     "import.meta.env.VITE_SEMIO_RENDERER": JSON.stringify(renderer),
+     "import.meta.env.VITE_SEMIO_BRAND": JSON.stringify(brand?.id ?? ""),
+     "import.meta.env.VITE_S_HUB_URL": JSON.stringify(process.env.S_HUB_URL ?? ""),
+-    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR ?? ""),
++    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR || (process.env.SEMIO_STATIC_SITE === "1" ? "/semio" : "")),
+     "import.meta.env.VITE_SEMIO_STATIC_SITE": JSON.stringify(process.env.SEMIO_STATIC_SITE ?? ""),
+     "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(command === "serve" ? "1" : ""),
+   },

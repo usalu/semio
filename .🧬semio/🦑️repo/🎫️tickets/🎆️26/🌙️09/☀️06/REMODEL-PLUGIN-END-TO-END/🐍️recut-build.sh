@@ -9,6 +9,7 @@ mkdir -p "$out"
 echo "lock taken $(date +%T)"
 [ "$(df -g /System/Volumes/Data | awk 'NR==2{print $4}')" -ge 14 ] || { rm -rf "$ticket/🗑️generated/b/debug"; echo "deleted the test target for disk room: $(df -g /System/Volumes/Data | awk 'NR==2{print $4}') GB free"; }
 . "$ticket/🐍️frozen-framework.sh"
+if [ -d "$HOME/.rb/cut-remodel" ]; then /usr/bin/rsync -a --checksum --delete "$HOME/.rb/cut-remodel/" "$frozen/✏️s/🔌️plugins/📸️remodel/" || exit 3; echo "remodel sources: the compiled snapshot ~/.rb/cut-remodel"; fi
 CARGO_BUILD_JOBS=3 SEMIO_REPO_SELF_REINSTALL=off SEMIO_UNIT_CACHE_REMOTE=off sh "$ticket/🐍️native-cargo.sh" --config 'build.rustc="rustc"' --config 'build.rustc-wrapper=""' --config build.incremental=false --config profile.dev.debug=false --config profile.test.debug=false --config "build.target-dir=\"$ticket/🗑️generated/b\"" --config "build.build-dir=\"$ticket/🗑️generated/b\"" --config 'resolver.feature-unification="workspace"' check -Z feature-unification --manifest-path "$frozen/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml" -p semio-s-artifact-remodel-remodeling --lib > "$out/recut-check.log" 2>&1
 status=$?
 echo "native check exit $status $(date +%T)"

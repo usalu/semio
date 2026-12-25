@@ -489,6 +489,22 @@ pub fn targets(view: &EnergyModelView<'_>, kinds: &[String], locale: Locale) -> 
 }
 //#endregion 🔖️Rows
 
+/// 🧩️ The name of a component that is only known by its id.
+pub fn component_label(id: &str, locale: Locale) -> String {
+    format!("{} {id}", if locale == Locale::De { "Komponente" } else { "Component" })
+}
+
+/// 🧩️ What a member list of ids without a catalogue family can take: every component some row of `family` already names
+/// and `held` does not, then a new one under the next free id.
+pub fn component_choices(view: &EnergyModelView<'_>, family: &str, field: &str, held: &[String], locale: Locale) -> Vec<(String, String)> {
+    let known: std::collections::BTreeSet<u64> = (0..count(view, family)).filter_map(|index| row(view, family, index)).flat_map(|row| value_of(&row, field).and_then(DslValue::as_array).map(|values| values.iter().filter_map(DslValue::as_u64).collect::<Vec<_>>()).unwrap_or_default()).collect();
+    let mut choices: Vec<(String, String)> = known.into_iter().map(|id| id.to_string()).filter(|id| !held.contains(id)).map(|id| (id.clone(), component_label(&id, locale))).collect();
+    let next = next_entity_id(view).to_string();
+    let new = format!("{}: {}", if locale == Locale::De { "Neu" } else { "New" }, component_label(&next, locale));
+    choices.push((next, new));
+    choices
+}
+
 //#region 🔖️Coverage
 /// 🚦️ What a simulation run does with a family, as the engine declares it (`None`: not declared, such as schedules).
 pub fn coverage_of(family: &str) -> Option<&'static CollectionCoverage> {
@@ -589,12 +605,6 @@ pub struct Refusal {
 impl Refusal {
     pub fn new(en: impl Into<String>, de: impl Into<String>) -> Self {
         Self { en: en.into(), de: de.into() }
-    }
-}
-
-impl std::fmt::Display for Refusal {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{} / {}", self.en, self.de)
     }
 }
 

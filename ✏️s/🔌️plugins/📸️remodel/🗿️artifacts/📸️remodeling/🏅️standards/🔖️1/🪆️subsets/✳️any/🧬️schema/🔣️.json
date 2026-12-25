@@ -56,6 +56,43 @@
     "results": {
       "$ref": "#/$defs/ReconstructionResults",
       "x-semio-state": "artifact"
+    },
+    "framePriors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FramePrior"
+      },
+      "x-semio-state": "artifact"
+    },
+    "placement": {
+      "$ref": "#/$defs/Placement",
+      "x-semio-state": "artifact",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Placement",
+          "de": "Platzierung"
+        },
+        "description": {
+          "en": "Maps a reconstruction point p to scale * R * p + translation, in metres.",
+          "de": "Bildet einen Rekonstruktionspunkt p auf scale * R * p + translation in Metern ab."
+        }
+      }
+    },
+    "region": {
+      "$ref": "#/$defs/RegionBox",
+      "x-semio-state": "artifact",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Region",
+          "de": "Arbeitsbereich"
+        },
+        "description": {
+          "en": "Oriented box in reconstruction coordinates, before the placement: changing the placement leaves center, rotationWxyz and halfExtents unchanged, so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Absent selects the whole scene.",
+          "de": "Orientierter Quader in Rekonstruktionskoordinaten, vor der Platzierung: eine geänderte Platzierung lässt center, rotationWxyz und halfExtents unverändert, der Quader bewegt sich also mit dem Modell; eine Ecke in Weltkoordinaten ist scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Ohne Angabe gilt die gesamte Szene."
+        }
+      }
     }
   },
   "$defs": {
@@ -2404,6 +2441,715 @@
           }
         }
       ]
+    },
+    "CameraPose": {
+      "type": "object",
+      "title": "CameraPose",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "position": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Position",
+              "de": "Position"
+            },
+            "description": {
+              "en": "Camera centre in the world of the source file (camera-to-world).",
+              "de": "Kamerazentrum in der Welt der Quelldatei (Kamera zu Welt)."
+            }
+          }
+        },
+        "rotationWxyz": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/Binary64Transport"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rotation",
+              "de": "Drehung"
+            },
+            "description": {
+              "en": "Turns the camera axes (x right, y down, z forward) into the world, as a unit quaternion (w, x, y, z).",
+              "de": "Dreht die Kameraachsen (x rechts, y unten, z vorwärts) in die Welt, als Einheitsquaternion (w, x, y, z)."
+            }
+          }
+        },
+        "positionFixed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Keep position",
+              "de": "Position festhalten"
+            },
+            "description": {
+              "en": "The reconstruction keeps the position.",
+              "de": "Die Rekonstruktion behält die Position bei."
+            }
+          }
+        },
+        "rotationFixed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Keep rotation",
+              "de": "Drehung festhalten"
+            },
+            "description": {
+              "en": "The reconstruction keeps the rotation.",
+              "de": "Die Rekonstruktion behält die Drehung bei."
+            }
+          }
+        },
+        "positionSigmaM": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Position accuracy",
+              "de": "Positionsgenauigkeit"
+            },
+            "description": {
+              "en": "Standard deviation of the position in metres.",
+              "de": "Standardabweichung der Position in Metern."
+            },
+            "unit": "m"
+          }
+        },
+        "rotationSigmaDeg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rotation accuracy",
+              "de": "Drehgenauigkeit"
+            },
+            "description": {
+              "en": "Standard deviation of the rotation in degrees.",
+              "de": "Standardabweichung der Drehung in Grad."
+            },
+            "unit": "deg"
+          }
+        }
+      }
+    },
+    "GeoFix": {
+      "type": "object",
+      "title": "GeoFix",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "latitudeDeg": {
+          "$ref": "#/$defs/Binary64Transport",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Latitude",
+              "de": "Breitengrad"
+            },
+            "description": {
+              "en": "WGS 84 latitude in degrees.",
+              "de": "WGS-84-Breitengrad in Grad."
+            },
+            "unit": "deg"
+          }
+        },
+        "longitudeDeg": {
+          "$ref": "#/$defs/Binary64Transport",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Longitude",
+              "de": "Längengrad"
+            },
+            "description": {
+              "en": "WGS 84 longitude in degrees.",
+              "de": "WGS-84-Längengrad in Grad."
+            },
+            "unit": "deg"
+          }
+        },
+        "altitudeM": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Altitude",
+              "de": "Höhe"
+            },
+            "description": {
+              "en": "Altitude in metres.",
+              "de": "Höhe in Metern."
+            },
+            "unit": "m"
+          }
+        },
+        "horizontalSigmaM": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Horizontal accuracy",
+              "de": "Lagegenauigkeit"
+            },
+            "description": {
+              "en": "Standard deviation in the plane, in metres.",
+              "de": "Standardabweichung in der Ebene in Metern."
+            },
+            "unit": "m"
+          }
+        },
+        "verticalSigmaM": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Vertical accuracy",
+              "de": "Höhengenauigkeit"
+            },
+            "description": {
+              "en": "Standard deviation of the altitude in metres.",
+              "de": "Standardabweichung der Höhe in Metern."
+            },
+            "unit": "m"
+          }
+        },
+        "yawDeg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Heading",
+              "de": "Kurs"
+            },
+            "description": {
+              "en": "Camera heading, clockwise from north.",
+              "de": "Blickrichtung der Kamera, im Uhrzeigersinn ab Norden."
+            },
+            "unit": "deg"
+          }
+        },
+        "pitchDeg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Pitch",
+              "de": "Neigung"
+            },
+            "description": {
+              "en": "Camera pitch above the horizon.",
+              "de": "Neigung der Kamera über dem Horizont."
+            },
+            "unit": "deg"
+          }
+        },
+        "rollDeg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Roll",
+              "de": "Rollwinkel"
+            },
+            "description": {
+              "en": "Camera roll about the view axis.",
+              "de": "Rollwinkel der Kamera um die Blickachse."
+            },
+            "unit": "deg"
+          }
+        }
+      }
+    },
+    "DepthReference": {
+      "type": "object",
+      "title": "DepthReference",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Depth image",
+              "de": "Tiefenbild"
+            },
+            "description": {
+              "en": "16-bit gray PNG asset, 0 = unknown.",
+              "de": "16-Bit-Graustufen-PNG, 0 = unbekannt."
+            }
+          }
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            },
+            "description": {
+              "en": "Width of the depth raster in pixels.",
+              "de": "Breite des Tiefenrasters in Pixeln."
+            },
+            "unit": "px"
+          }
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            },
+            "description": {
+              "en": "Height of the depth raster in pixels.",
+              "de": "Höhe des Tiefenrasters in Pixeln."
+            },
+            "unit": "px"
+          }
+        },
+        "metresPerUnit": {
+          "$ref": "#/$defs/Binary64Transport",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Metres per unit",
+              "de": "Meter je Einheit"
+            },
+            "description": {
+              "en": "Depth along the optical axis = value × metres per unit.",
+              "de": "Tiefe entlang der optischen Achse = Wert × Meter je Einheit."
+            },
+            "unit": "m"
+          }
+        },
+        "confidenceAssetId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Confidence image",
+              "de": "Konfidenzbild"
+            },
+            "description": {
+              "en": "8-bit gray PNG asset of the same size.",
+              "de": "8-Bit-Graustufen-PNG gleicher Größe."
+            }
+          }
+        }
+      }
+    },
+    "MaskReference": {
+      "type": "object",
+      "title": "MaskReference",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Mask image",
+              "de": "Maskenbild"
+            },
+            "description": {
+              "en": "8-bit gray PNG asset, 0 = ignore.",
+              "de": "8-Bit-Graustufen-PNG, 0 = ignorieren."
+            }
+          }
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            },
+            "description": {
+              "en": "Width of the mask in pixels.",
+              "de": "Breite der Maske in Pixeln."
+            },
+            "unit": "px"
+          }
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 0,
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            },
+            "description": {
+              "en": "Height of the mask in pixels.",
+              "de": "Höhe der Maske in Pixeln."
+            },
+            "unit": "px"
+          }
+        }
+      }
+    },
+    "FramePrior": {
+      "type": "object",
+      "title": "FramePrior",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Frame",
+              "de": "Bild"
+            },
+            "description": {
+              "en": "Asset of the frame the facts belong to.",
+              "de": "Asset des Bildes, zu dem die Angaben gehören."
+            }
+          }
+        },
+        "fileName": {
+          "type": "string",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "File name",
+              "de": "Dateiname"
+            },
+            "description": {
+              "en": "Name of the captured file.",
+              "de": "Name der aufgenommenen Datei."
+            }
+          }
+        },
+        "capturedAtMs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Binary64Transport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Capture time",
+              "de": "Aufnahmezeit"
+            },
+            "description": {
+              "en": "Unix time in milliseconds.",
+              "de": "Unix-Zeit in Millisekunden."
+            },
+            "unit": "ms"
+          }
+        },
+        "pose": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CameraPose"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Camera pose",
+              "de": "Kamerapose"
+            },
+            "description": {
+              "en": "Camera pose given with the capture.",
+              "de": "Mit der Aufnahme angegebene Kamerapose."
+            }
+          }
+        },
+        "geo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GeoFix"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Position fix",
+              "de": "Positionsbestimmung"
+            },
+            "description": {
+              "en": "Position and heading read from the file.",
+              "de": "Aus der Datei gelesene Position und Blickrichtung."
+            }
+          }
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepthReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Depth",
+              "de": "Tiefe"
+            },
+            "description": {
+              "en": "Measured depth of the frame.",
+              "de": "Gemessene Tiefe des Bildes."
+            }
+          }
+        },
+        "mask": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Mask",
+              "de": "Maske"
+            },
+            "description": {
+              "en": "Parts of the frame to ignore.",
+              "de": "Zu ignorierende Bildbereiche."
+            }
+          }
+        }
+      }
+    },
+    "Placement": {
+      "type": "object",
+      "title": "Placement",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "scale": {
+          "$ref": "#/$defs/Binary64Transport",
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Scale",
+              "de": "Maßstab"
+            },
+            "description": {
+              "en": "World metres per reconstruction unit, above zero.",
+              "de": "Meter in der Welt je Rekonstruktionseinheit, größer als null."
+            }
+          }
+        },
+        "rotationWxyz": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rotation",
+              "de": "Drehung"
+            },
+            "description": {
+              "en": "Unit quaternion (w, x, y, z).",
+              "de": "Einheitsquaternion (w, x, y, z)."
+            }
+          }
+        },
+        "translation": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Translation",
+              "de": "Verschiebung"
+            },
+            "description": {
+              "en": "Offset in metres.",
+              "de": "Versatz in Metern."
+            },
+            "unit": "m"
+          }
+        }
+      },
+      "description": "Maps a reconstruction point p to scale * R * p + translation, in metres."
+    },
+    "RegionBox": {
+      "type": "object",
+      "title": "RegionBox",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "center": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Center",
+              "de": "Mittelpunkt"
+            },
+            "description": {
+              "en": "Centre of the box in reconstruction coordinates, before the placement.",
+              "de": "Mittelpunkt des Quaders in Rekonstruktionskoordinaten, vor der Platzierung."
+            }
+          }
+        },
+        "rotationWxyz": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Rotation",
+              "de": "Drehung"
+            },
+            "description": {
+              "en": "Unit quaternion (w, x, y, z) of the box axes in reconstruction coordinates, before the placement.",
+              "de": "Einheitsquaternion (w, x, y, z) der Quaderachsen in Rekonstruktionskoordinaten, vor der Platzierung."
+            }
+          }
+        },
+        "halfExtents": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Half extents",
+              "de": "Halbe Kantenlängen"
+            },
+            "description": {
+              "en": "Half edge lengths, above zero, in reconstruction coordinates, before the placement.",
+              "de": "Halbe Kantenlängen, größer als null, in Rekonstruktionskoordinaten, vor der Platzierung."
+            }
+          }
+        }
+      },
+      "description": "Oriented box in reconstruction coordinates, before the placement: changing the placement leaves center, rotationWxyz and halfExtents unchanged, so the box moves with the model; a world corner is scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Absent selects the whole scene."
     }
   }
 }

@@ -1,0 +1,105 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	2026-12-24 14:41:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	2026-12-24 14:41:04
+@@ -437,7 +437,7 @@
+    const {module,semantic,transpileReceipt}=await withCompilerFiles(sink.control,async writer=>{
+     const compilerWork={...work,control:writer};
+     if (receipt.wasmSha256 !== transpiled.rawSha256 || receipt.wasmBytes !== transpiled.rawBytes || await fileDigest(work.deliverable.wasm, writer.signal) !== transpiled.rawSha256) throw Error("Component receipt does not bind the transpile input");
+-    const transpileReceipt = admitTranspileReceiptV1({ version: 1, profile: receipt.profile, componentReceiptSha256: createHash("sha256").update(encodeComponentReceiptV1(receipt)).digest("hex"), rawComponentSha256: transpiled.rawSha256, strippedComponentSha256: transpiled.strippedSha256, transpile: transpiled.observation, optimized: optimized?.cores ?? [] });
++    const transpileReceipt = admitTranspileReceiptV1({ version: 1, profile: receipt.profile, optimization: optimized ? "applied" : "omitted", componentReceiptSha256: createHash("sha256").update(encodeComponentReceiptV1(receipt)).digest("hex"), rawComponentSha256: transpiled.rawSha256, strippedComponentSha256: transpiled.strippedSha256, transpile: transpiled.observation, optimized: optimized?.cores ?? [] });
+     const module=await assembleComponentModuleV1(compilerWork,transpiled.directory,optimized?.directory ?? null,join(sink.directory,"module"),vendor,maximumFiles,maximumBytes);
+     artifactFiles(sink.directory);
+     return {module,transpileReceipt,semantic:await probeComponentModuleV1(compilerWork,module,vendor,transpileReceipt)};
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts	2026-12-24 14:41:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts	2026-12-24 14:41:04
+@@ -7,7 +7,7 @@
+ test("durable receipt binds stage observations and selected cores", () => {
+   const receipt = admitTranspileReceiptV1(fixture);
+   expect(selectedTranspileCoresV1(receipt)).toEqual([{ path: "example.core.wasm", sha256: fixture.optimized[0]!.observation.files[0]!.sha256, bytes: 9 }]);
+-  const local = structuredClone(fixture); local.profile = "prototype"; local.optimized = [];
++  const local = structuredClone(fixture); local.profile = "prototype"; local.optimization = "omitted"; local.optimized = [];
+   expect(selectedTranspileCoresV1(admitTranspileReceiptV1(local))[0]!.sha256).toBe(fixture.transpile.files[0]!.sha256);
+   for (const change of [
+     (x: any) => x.transpile.digest = "0".repeat(64),
+@@ -18,6 +18,23 @@
+     (x: any) => x.optimized.push(x.optimized[0]),
+     (x: any) => x.optimized[0].observation.files[0].path = "other.wasm",
+   ]) { const invalid = structuredClone(fixture); change(invalid); expect(() => admitTranspileReceiptV1(invalid)).toThrow(); }
++});
++
++test("a release states whether optimization was applied or omitted", () => {
++  const validate = new Ajv().compile({ ...schema, $ref: "#/definitions/Receipt" });
++  for (const [optimization, rows, admitted] of [["applied", 1, true], ["applied", 0, false], ["omitted", 0, true], ["omitted", 1, false]] as const) {
++    const receipt = structuredClone(fixture); receipt.optimization = optimization; receipt.optimized = receipt.optimized.slice(0, rows);
++    expect(validate(receipt)).toBe(true);
++    if (!admitted) { expect(() => admitTranspileReceiptV1(receipt)).toThrow(); continue; }
++    expect(selectedTranspileCoresV1(admitTranspileReceiptV1(receipt))[0]!.sha256).toBe((rows ? fixture.optimized[0]!.observation : fixture.transpile).files[0]!.sha256);
++  }
++  for (const rows of [0, 1]) {
++    const silent: any = structuredClone(fixture); delete silent.optimization; silent.optimized = silent.optimized.slice(0, rows);
++    expect(validate(silent)).toBe(false);
++    expect(() => admitTranspileReceiptV1(silent)).toThrow();
++  }
++  const local = structuredClone(fixture); local.profile = "prototype";
++  expect(() => admitTranspileReceiptV1(local)).toThrow();
+ });
+ 
+ test("receipt schema agrees with independent validator", () => {
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts	2026-12-24 14:41:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts	2026-12-24 14:41:04
+@@ -6,7 +6,7 @@
+ export type TranspileObservationV1 = Readonly<{ key: StageKeyV1; digest: string; files: readonly StageFileV1[] }>;
+ 
+ /** 🔗️ The build evidence linking a component and its selected browser cores. */
+-export type TranspileReceiptV1 = Readonly<{ version: 1; profile: "prototype" | "release"; componentReceiptSha256: string; rawComponentSha256: string; strippedComponentSha256: string; transpile: TranspileObservationV1; optimized: readonly Readonly<{ core: string; observation: TranspileObservationV1 }>[] }>;
++export type TranspileReceiptV1 = Readonly<{ version: 1; profile: "prototype" | "release"; optimization: "applied" | "omitted"; componentReceiptSha256: string; rawComponentSha256: string; strippedComponentSha256: string; transpile: TranspileObservationV1; optimized: readonly Readonly<{ core: string; observation: TranspileObservationV1 }>[] }>;
+ 
+ /** 🛂️ Admits a receipt only when its cache keys, file rows and optimization links agree. */
+ export function admitTranspileReceiptV1(value: unknown): TranspileReceiptV1 {
+@@ -35,7 +35,8 @@
+     verify(row.observation, "optimize", 2);
+     if (row.observation.key.inputs.core !== source.sha256 || row.observation.files.length !== 1 || row.observation.files[0]!.path !== "core.wasm") throw Error("Invalid optimization binding");
+   }
+-  if (receipt.profile === "release" ? seen.size !== cores.length : seen.size !== 0) throw Error("Invalid profile optimization coverage");
++  if (receipt.optimization === "applied" && receipt.profile !== "release") throw Error("Invalid profile optimization statement");
++  if (seen.size !== (receipt.optimization === "applied" ? cores.length : 0)) throw Error("Invalid optimization coverage");
+   return receipt;
+ }
+ 
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json	2026-12-24 14:41:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json	2026-12-24 14:41:04
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+   "profile": "release",
++  "optimization": "applied",
+   "componentReceiptSha256": "6f32860910ca0fb2a20c7fda143666b09dbf8db5238195c90a586fb542ff0cad",
+   "rawComponentSha256": "d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde",
+   "strippedComponentSha256": "8531d8960e7f2447508d80e80d48fd96730cf89a9987268971d858fc49cba71a",
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json	2026-12-24 14:41:04
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json	2026-12-24 14:41:04
+@@ -97,6 +97,7 @@
+       "required": [
+         "version",
+         "profile",
++        "optimization",
+         "componentReceiptSha256",
+         "rawComponentSha256",
+         "strippedComponentSha256",
+@@ -111,6 +112,12 @@
+           "enum": [
+             "release",
+             "prototype"
++          ]
++        },
++        "optimization": {
++          "enum": [
++            "applied",
++            "omitted"
+           ]
+         },
+         "componentReceiptSha256": {

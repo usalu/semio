@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { encodePackValue } from "@semio-tech/framework/packs";
+import { pickedFileOtherEntryTextV1 } from "../../../🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+import { syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { typedOperationFaultError } from "../../📬️typed-result/🟦️.ts";
+import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import cases from "../🧫️fixtures/🔣️.json";
-import { naturalFileActionV1, naturalFileToldV1, sendNaturalFilesToActionV1 } from "../../../🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+import { naturalFileActionV1, naturalFileEntryV1, naturalFileToldV1, sendNaturalFilesToActionV1 } from "../../../🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
 
 describe("file-taking actions", () => {
   it.each(cases.actions)("reads the declaration: $name", ({ defaults, expected }) => {
@@ -57,6 +61,29 @@ describe("file-taking actions", () => {
     });
     expect(shown).toEqual(["bcf.skipped a"]);
     expect(notices).toEqual(["action-file-failed b.bcf bcf.no-topics a"]);
+  });
+
+  it.each(cases.mediaRefusals)("tells a media port refusal in the app's words: $name", async ({ display, locale, detail }) => {
+    syncShellLabelLocale(locale as "en" | "de");
+    const app = { faultNotices: cases.faultNotices };
+    const details: (string | undefined)[] = [];
+    await sendNaturalFilesToActionV1({
+      spec: { accept: [".bcf"], mediaType: "application/octet-stream", maximumBytes: 10 }, actionId: "importIssues", args: new Uint8Array(), instanceId: 4,
+      send: async () => { throw typedOperationFaultError(display); },
+      files: [new File(["a"], "a.bcf")],
+      track: () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }),
+      notify: (_notice, _name, options) => details.push(options?.detail),
+      word: (told) => settledFaultNoticeV1(told, app as never, "native"), show: () => {}, current: () => true,
+    });
+    expect(details).toEqual([detail ?? undefined]);
+  });
+
+  it.each([["en", "“a.bcf” cannot be opened as a document. To take it into this document, choose “Import Issues”."], ["de", "„a.bcf“ kann nicht als Dokument geöffnet werden. Um die Datei in dieses Dokument zu übernehmen, wähle „Import Issues“."]])("names the entry that takes a file Open file cannot open, in %s", (locale, text) => {
+    const app = { windowKinds: [], commands: [{ id: "importIssues", label: "Import Issues", args: [{ id: "fileAccept", default: ".bcf" }, { id: "fileMediaType", default: "application/zip" }, { id: "fileMaximumBytes", default: 9 }] }] };
+    const entry = naturalFileEntryV1(app as never, "a.BCF");
+    expect(entry?.id).toBe("importIssues");
+    expect(pickedFileOtherEntryTextV1(entry?.label as unknown as string, "a.bcf", locale)).toBe(text);
+    expect(naturalFileEntryV1(app as never, "a.dxf")).toBeNull();
   });
 
   it("reads nothing out of bytes that are no notice", () => {

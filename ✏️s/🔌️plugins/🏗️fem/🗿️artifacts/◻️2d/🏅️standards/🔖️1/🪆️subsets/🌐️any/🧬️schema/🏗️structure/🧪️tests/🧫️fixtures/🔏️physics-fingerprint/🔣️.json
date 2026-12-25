@@ -6,44 +6,66 @@
   "fields": [
     "modalCount",
     "bucklingCount",
-    "deformationScale"
+    "deformationScale",
+    "solver",
+    "tolerance",
+    "maxIterations",
+    "preconditioner",
+    "residualLimit",
+    "eigenTolerance",
+    "eigenMaxIterations",
+    "formulation"
   ],
   "cases": [
     {
       "modalCount": 3,
       "bucklingCount": 3,
       "deformationScale": 50.0,
-      "fingerprint": "7498a7d5ed038cab"
+      "fingerprint": "1e3576b9f2155354"
     },
     {
       "modalCount": 3,
       "bucklingCount": 3,
       "deformationScale": 1.0,
-      "fingerprint": "7498a7d5ed038cab"
+      "fingerprint": "1e3576b9f2155354"
     },
     {
       "modalCount": 3,
       "bucklingCount": 3,
       "deformationScale": 500.5,
-      "fingerprint": "7498a7d5ed038cab"
+      "fingerprint": "1e3576b9f2155354"
     },
     {
       "modalCount": 4,
       "bucklingCount": 3,
       "deformationScale": 50.0,
-      "fingerprint": "3c696361a7c18f74"
+      "fingerprint": "3dd9a83c876a747f"
     },
     {
       "modalCount": 3,
       "bucklingCount": 4,
       "deformationScale": 50.0,
-      "fingerprint": "2ed769eeaad4058a"
+      "fingerprint": "c09024d06c7290cd"
     },
     {
       "modalCount": 1,
       "bucklingCount": 1,
       "deformationScale": 50.0,
-      "fingerprint": "36c06ec90eae390f"
+      "fingerprint": "657dd14d95dfc4c0"
+    },
+    {
+      "modalCount": 3,
+      "bucklingCount": 3,
+      "deformationScale": 50.0,
+      "solver": "iterative",
+      "fingerprint": "9f0dddb1b76f7dbb"
+    },
+    {
+      "modalCount": 3,
+      "bucklingCount": 3,
+      "deformationScale": 50.0,
+      "formulation": "planeStrain",
+      "fingerprint": "8acb635c5d7acd67"
     }
   ]
 }

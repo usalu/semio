@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"gj-station","properties":{"label":"Sample station"},"geometry":{"type":"Point","coordinates":[8.0340,46.6242]}},
+{"type":"Feature","id":"gj-trail","properties":{"name":"Sample trail","color":"#d62728","stroke_width":4},"geometry":{"type":"LineString","coordinates":[[8.0340,46.6242],[8.0420,46.6280],[8.0500,46.6300]]}},
+{"type":"Feature","id":"gj-field","properties":{"name":"Sample field with hole","opacity":0.5},"geometry":{"type":"Polygon","coordinates":[
+[[8.030,46.612],[8.050,46.612],[8.050,46.620],[8.030,46.620],[8.030,46.612]],
+[[8.036,46.614],[8.036,46.618],[8.044,46.618],[8.044,46.614],[8.036,46.614]]]}}
+]}

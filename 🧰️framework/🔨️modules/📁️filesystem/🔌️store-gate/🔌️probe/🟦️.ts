@@ -1,12 +1,12 @@
-/** 🔌️ How a probe of the store root ended: `ok` (listed), `missing` (no directory, nothing mounted), `denied` (the system refuses the listing), `waiting-for-consent` (the root answers a `stat` but the listing never returns: the operating system holds every open of the volume until a consent prompt is answered, as macOS does for a network volume that a service has not been allowed to read) or `stalled` (not even the `stat` returns: a hard mount whose server does not answer). */
-export type StoreAccessV1="ok"|"missing"|"denied"|"waiting-for-consent"|"stalled";
+/** 🔌️ How a probe of the store root ended: `ok` (listed), `missing` (no directory, nothing mounted), `denied` (the system refuses the listing), `slow` (the root answers a `stat` but the listing has not returned in time: a loaded server or link, or an open the operating system holds; the probe cannot tell which and claims neither) or `stalled` (not even the `stat` returns: a hard mount whose server does not answer). */
+export type StoreAccessV1="ok"|"missing"|"denied"|"slow"|"stalled";
 
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 type Pending={statted:boolean;done:Promise<StoreAccessV1>};
 type Slot={worker:Worker;pending?:Pending;resolve?:(access:StoreAccessV1)=>void};
 
-/** 🔌️ The code of the probe thread: the contract of a probe worker for `probeStoreAccessV1`, whose `workerSource` replaces it in tests (a worker that answers `statted` and then never again stands for a volume that waits for consent). */
+/** 🔌️ The code of the probe thread: the contract of a probe worker for `probeStoreAccessV1`, whose `workerSource` replaces it in tests (a worker that answers `statted` and then never again stands for a volume whose listing does not return). */
 export const storeAccessWorkerSourceV1=`import {opendirSync,statSync} from "node:fs";
 const failure=error=>error&&(error.code==="EPERM"||error.code==="EACCES")?"denied":"missing";
 self.onmessage=event=>{
@@ -53,7 +53,7 @@ function slotOf(root:string,code:string):Slot{
  return slot;
 }
 
-/** 🔌️ Probes whether the store root can really be opened, from a worker thread that makes synchronous calls: a `stat` alone answers for a volume whose opens block, and a blocking call in the shared worker pool of the process would starve every other file operation, while here only the probe thread waits. One long-lived probe thread per root serves every call, and at most one probe is in flight (a blocked one is shared by every caller until it ends), and a probe that has not ended after `deadlineMilliseconds` is reported as `waiting-for-consent` (the `stat` answered) or `stalled` (it did not); the blocked thread is the only thing left behind.
+/** 🔌️ Probes whether the store root can really be opened, from a worker thread that makes synchronous calls: a `stat` alone answers for a volume whose opens block, and a blocking call in the shared worker pool of the process would starve every other file operation, while here only the probe thread waits. One long-lived probe thread per root serves every call, and at most one probe is in flight (a blocked one is shared by every caller until it ends), and a probe that has not ended after `deadlineMilliseconds` is reported as `slow` (the `stat` answered) or `stalled` (it did not); the blocked thread is the only thing left behind.
  * @see ../🟦️.ts `storeGateV1` the gate that every synchronous touch of the store asks */
 export async function probeStoreAccessV1(root:string,deadlineMilliseconds:number,workerSource:string=storeAccessWorkerSourceV1):Promise<StoreAccessV1>{
  const slot=slotOf(root,workerSource);
@@ -63,6 +63,6 @@ export async function probeStoreAccessV1(root:string,deadlineMilliseconds:number
  }
  const probe=slot.pending!;
  let timer:ReturnType<typeof setTimeout>|undefined;
- try{return await Promise.race([probe.done,new Promise<StoreAccessV1>(finish=>{timer=setTimeout(()=>{finish(probe.statted?"waiting-for-consent":"stalled");},deadlineMilliseconds);timer.unref?.();})]);}
+ try{return await Promise.race([probe.done,new Promise<StoreAccessV1>(finish=>{timer=setTimeout(()=>{finish(probe.statted?"slow":"stalled");},deadlineMilliseconds);timer.unref?.();})]);}
  finally{clearTimeout(timer);}
 }

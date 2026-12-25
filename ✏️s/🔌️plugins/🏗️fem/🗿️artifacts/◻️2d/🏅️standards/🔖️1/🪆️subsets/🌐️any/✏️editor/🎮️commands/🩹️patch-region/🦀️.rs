@@ -47,7 +47,7 @@ pub fn handle(payload: &PatchRegion, doc: &ArtifactView<'_, Fem2dSnapshot>, _cfg
     if patch.candidate(region) == *region {
         return Ok(Emit::default());
     }
-    Ok(Emit::mutations(vec![Fem2dMutation::ChangeRegion(ChangeRegion { id: payload.id.clone(), patch })]))
+    Ok(Emit::mutations(vec![Fem2dMutation::ChangeRegion(ChangeRegion::fields(payload.id.clone(), patch))]))
 }
 //#endregion 🔖️PatchRegion
 

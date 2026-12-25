@@ -18,6 +18,7 @@ pub struct CombineBoolean {
 pub fn plan(document:&DrawingSnapshot,ids:&[String],operation:&str,admission:&semio_plugin::AppOperationContext,control:&mut semio_framework_value::NativeEncodeControl<'_>)->Result<(Vec<DrawingMutation>,String),Fault> {
     if !semio_s_artifact_draw_drawing_model::DRAWING_BOOLEAN_OPERATIONS.contains(&operation) {return Err(Fault::from("drawing.boolean.choose-union-difference-intersection-or-exclusive-or"));}
     let unique=ids.iter().collect::<std::collections::BTreeSet<_>>();
+    if let Some(id)=ids.iter().find(|id|find_drawing_layer(document,id).is_none()) {return Err(Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("drawing.layer.unknown"),format!("The drawing holds no layer `{id}`. / Die Zeichnung enthält keine Ebene `{id}`.")));}
     if ids.len()<2 || unique.len()!=ids.len() {return Err(Fault::from("drawing.boolean.select-at-least-two-distinct-geometric-layers"));}
     let selected=ids.iter().map(|id|find_drawing_layer(document,id).ok_or_else(||Fault::from("drawing.selection.a-selected-layer-no-longer-exists"))).collect::<Result<Vec<_>,_>>()?;
     if selected.iter().any(|layer|!matches!(layer,DrawingLayerNode::Shape(_)|DrawingLayerNode::Path(_)|DrawingLayerNode::Boolean(_)|DrawingLayerNode::Trace(_))) {return Err(Fault::from("drawing.boolean.select-geometric-layers-to-combine"));}

@@ -6,6 +6,7 @@ import { EXPORT_MEDIA_FILE_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFAC
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { buildScopeState } from "../../🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 import { programHistoryKeyV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 import fixture from "./🔣️.json";
@@ -44,6 +45,7 @@ function setup(segmented = false, hostMode = true) {
   const core = {
     treeWindowSchedulerRef: { current: { deferResourceContinuations: vi.fn(() => vi.fn()) } },
     pluginOpInFlightRef: { current: new Set<string>() },
+    dispatch: vi.fn(),
     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
     openSecretPrompts: { request: vi.fn(async () => null) },
     persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },
@@ -301,6 +303,19 @@ it("Save waits for exact fresh archive readback; persisted and older content do 
   expect(view.core.documentTransfersRef.current.size).toBe(0);
   expect(view.requests()).toHaveLength(count);
 });
+it("Save exports a document too large to open again without writing it over its last saved state", async () => {
+  const view = setupSave();
+  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_spr: new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1) });
+  await view.state.saveNaturalFile();
+  expect(view.requests()).toEqual([]); expect(selection.downloads).toHaveLength(1);
+});
+for (const bound of [true, false]) it("retirement refuses a document too large to open again, attached: " + bound, async () => {
+  const view = setupSave(bound); view.core.sessionRef.current = view.target;
+  view.core.localCatalogRef.current.documents = [document];
+  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_spr: new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1) });
+  await expect(view.core.persistProgramDocumentRef.current({ handle: view.handle, session: view.target, name: "Full.txt" }, new AbortController().signal)).rejects.toThrow("document-too-large");
+  expect(view.requests()).toEqual([]); expect(view.core.writeLocalDocumentRef.current).not.toHaveBeenCalled();
+});
 it("Save refuses unfinished history and resumes from the completed document", async () => {
   const view = setupSave();
   const owner = programHistoryKeyV1(view.target);
@@ -545,6 +560,7 @@ it("a standalone program host adopts the opened file as its program after it is 
   expect(view.core.adoptPreparedPrimarySession).toHaveBeenCalledWith(document.surface.appId, expect.objectContaining({ handle: view.handle, instanceId: 7 }));
   expect(view.core.sessionRef.current.instanceId).toBe(7);
   expect(view.calls).toContain("shell.documentTransfer.file-opened");
+  expect(view.core.dispatch).toHaveBeenCalledWith({ type: "SET_ACTIVE_EXAMPLE_ID", value: "" });
   expect(view.handle.destroyApp).not.toHaveBeenCalled();
 });
 it("a standalone program host whose session switch refuses the opened file retires it and unlists it", async () => {

@@ -128,6 +128,8 @@ pub struct RuntimeLiveCleanupJob<PA: PluginApp> {
     pub publication: semio_plugin_job::reserved_job_outcomes::CleanupPublication,
     pub closing: bool,
 }
+/// 🧺️ The most maintenance units one job-session turn runs before it publishes their summed checkpoint.
+const MAINTENANCE_UNITS_PER_TURN: usize = 64;
 impl<PA: PluginApp> semio_plugin_job::reserved_job_outcomes::CleanupJob for RuntimeLiveCleanupJob<PA> {
     fn advance(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> CleanupTurn {
         RuntimeLiveCleanupJob::advance(self, cx)
@@ -169,7 +171,8 @@ impl<PA: PluginApp> RuntimeLiveCleanupJob<PA> {
         cell.maintenance_probe_entries.fetch_add(1, Ordering::Relaxed);
         let traced = semio_framework_trace::runtime_diagnostics_enabled();
         let maintenance_started_us = traced.then(semio_framework_job::default_now_us).flatten();
-        let maintenance = (|| -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let funded=|cx:&mut semio_framework_job::StepContext<'_>|{let grant=cx.retained_grant();!cx.is_cancelled()&&!cx.should_yield()&&grant.maximum_items>0&&grant.maximum_depth>0};
+        let maintenance = semio_plugin_ownership::bounded_ownership::batch_lifecycle_units(cx, MAINTENANCE_UNITS_PER_TURN, funded, |cx| -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
             let phase = instance.app.mounted_owner_maintenance_phase()?;
             let identity = MountedOwnerIdentityV1 { instance_id: instance_id, operation: cx.operation(), generation: cx.generation() };
             let Some(mut turn) = MountedOwnerTurnV1::admit(instance_id, identity, phase, cell.mounted_policy, cx)? else { return Ok(PluginLifecycleStep::AwaitingInput { reason: "mounted maintenance retains its original scheduling authority" }); };
@@ -177,7 +180,7 @@ impl<PA: PluginApp> RuntimeLiveCleanupJob<PA> {
             if step.progress().unwrap_or_default() != turn.progress() || matches!(step, PluginLifecycleStep::Complete(_)) && !instance.app.maintenance_terminal_is_empty() { return Err(Fault::from("mounted maintenance receipt or terminal witness disagrees").into()); }
             if instance.app.take_mounted_pending_effects_retry(instance_id) { cell.pending_effects.retain(); }
             Ok(step)
-        })();
+        });
         cell.maintenance_pressure.store(instance.app.maintenance_under_pressure(), Ordering::Relaxed);
         if let Ok(step) = &maintenance { cell.deferred_retirement.set_waiting(matches!(step, PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. })); }
         if let (Some(started_us), Some(finished_us)) = (maintenance_started_us, maintenance_started_us.and_then(|_| semio_framework_job::default_now_us())) {

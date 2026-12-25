@@ -1,0 +1,171 @@
+{
+ "name": "ensure-created-gets-assignments",
+ "hand": "Step 1 creates z with v, x and name; then it is reused and nothing changes.",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "A",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {}
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "A",
+     "ports": [],
+     "ensure": false
+    },
+    {
+     "var": "z",
+     "kind": "Z",
+     "ports": [],
+     "ensure": true
+    }
+   ],
+   "edges": [
+    {
+     "var": "g",
+     "kind": "L",
+     "source": {
+      "node": "x"
+     },
+     "target": {
+      "node": "z"
+     },
+     "directed": true,
+     "ensure": true
+    }
+   ]
+  },
+  "assignments": [
+   {
+    "var": "z",
+    "property": "v",
+    "value": {
+     "literal": 1.0
+    },
+    "text": "1"
+   },
+   {
+    "var": "z",
+    "property": "x",
+    "value": {
+     "literal": 500.0
+    },
+    "text": "500"
+   },
+   {
+    "var": "z",
+    "property": "name",
+    "value": {
+     "literal": "made"
+    },
+    "text": "'made'"
+   }
+  ],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "converged"
+   },
+   "steps": 1,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "A",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {}
+     },
+     {
+      "id": "z-1",
+      "kind": "Z",
+      "name": "made",
+      "x": 500.0,
+      "y": 80.0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "v": 1.0
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "g-2",
+      "kind": "L",
+      "source": {
+       "node": "a"
+      },
+      "target": {
+       "node": "z-1"
+      },
+      "properties": {}
+     }
+    ]
+   }
+  }
+ }
+}

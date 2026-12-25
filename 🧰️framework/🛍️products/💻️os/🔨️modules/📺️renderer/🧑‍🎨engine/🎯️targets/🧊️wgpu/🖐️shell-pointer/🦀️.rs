@@ -5,11 +5,15 @@
 extern crate infinite_canvas as infinite_world;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store_sync;
+use semio_renderer_wgpu_shell_frame_pumps::ActionsShellCommands;
+use semio_renderer_wgpu_shell_frame_pumps::{ActionsBoot, ActionsGesture};
 use semio_renderer_wgpu_shell_frame_pumps::FramePumpsCtx;
-use semio_renderer_wgpu_shell_actions::{ActionsCtx, AppKeybindingRouteV1, command_rejection_notice, keybinding_unowned_text_v1, route_app_keybinding_v1, settle_watch_verdict};
+use semio_renderer_wgpu_shell_actions::{ActionsCtx, settle_watch_verdict};
+use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, keybinding_unowned_text_v1, route_app_keybinding_v1};
+use semio_renderer_wgpu_shell_frame_pumps::command_rejection_notice;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
-use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, shell_shortcut_table, window_pane_owner};
-use semio_renderer_wgpu_shell_commands::CommandState;
+use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, shell_shortcut_table, window_actions_surface_id, window_pane_owner, window_search_surface_id};
+use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, filter_search_possibles, search_activates_possible, search_inline_completion, search_space_confirms_line, window_search_line_control_id};
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
 #[cfg(not(target_arch = "wasm32"))]
@@ -27,8 +31,9 @@ use semio_renderer_wgpu_shell_session::{FRAMEWORK_CATEGORY_COMMAND_ID, SessionCt
 use semio_renderer_wgpu_shell_state::{SHELL_DISPATCH_ORIGIN_USER, ShellState};
 use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, PickedImport, SettleState, ShellIoCompletion, ShellDetached, ShellRenderedRefresh, ShellSettleStep, SurfaceState, TutorialPendingDocOp, TutorialState, World3dComputeStatus, world3d_compute_status};
 use semio_renderer_wgpu_shell_sync::{SHELL_CLOSE_FLUSH_TIMEOUT_MS, ShellCloseGuard, ShellSavedState, ShellSyncReseed, SyncState, shell_hub_document_key, shell_sync_channel_owner};
-use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, IMPORT_TRANSFER_TURN_MS, KEYBINDING_UNOWNED_CODE, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, WindowScopeInstanceV1, WindowScopeTargetKindV1, merge_committed_args, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
-use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowState, window_host_event_action};
+use semio_renderer_wgpu_shell_window_actions::{HOST_WINDOW_BLUR_PENDING, SHELL_DEFERRED_CHAIN_ROUNDS, SHELL_DISPATCH_ORIGIN_GESTURE, SHELL_SETTLE_STALL_STEPS, SYNC_COMMAND_TRANSFORMED_NOTICE_CODE, ShellSettleVerdict, WindowActionsCtx, parse_dock_tab_action_id, retained_router_owns_pointer, route_document_backbone_effects, scope_action_to_window, shell_hub_remote, shell_sync_link_after_status, shell_sync_link_terminal, shell_sync_owner_matches, window_action_definition};
+use semio_renderer_wgpu_shell_commands::{IMPORT_TRANSFER_TURN_MS, KEYBINDING_UNOWNED_CODE, WindowScopeInstanceV1, WindowScopeTargetKindV1, merge_committed_args};
+use semio_renderer_wgpu_shell_windows::{PanelAnchor, WINDOW_PANE_CHIP_PARENT, WORLD_PROJECTION_PANE_PARENT, WindowPaneChip, WindowState, window_host_event_action};
 use semio_framework::ViewModel;
 use semio_framework::kernel::{UiDirtyScope, UiDirtySection};
 use semio_renderer_wgpu_dock::{DockDragKind, DockDragState, compute_dock_drop_zone};

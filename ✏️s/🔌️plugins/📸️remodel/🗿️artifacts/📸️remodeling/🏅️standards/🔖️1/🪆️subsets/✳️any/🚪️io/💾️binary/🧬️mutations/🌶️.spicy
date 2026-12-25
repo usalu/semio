@@ -55,6 +55,10 @@ type RecordBody = unit {
 #   33 append-content
 #   34 remove-content
 #   35 commit-reconstruction
+#   36 set-frame-prior
+#   37 discard-frame-prior
+#   38 update-placement
+#   39 update-region
 type RecordFields = unit {
     field_count: uint64 &convert=$$;
     fields:      FieldEntry[self.field_count];

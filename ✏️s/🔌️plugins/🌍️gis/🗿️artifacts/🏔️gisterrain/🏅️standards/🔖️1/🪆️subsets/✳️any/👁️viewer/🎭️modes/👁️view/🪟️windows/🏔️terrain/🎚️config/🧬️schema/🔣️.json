@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/gis/gisterrain/viewer/window/config/schema.json",
+  "title": "GisTerrainViewerWindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cameraJson", "display"],
+  "properties": {
+    "cameraJson": {"type": "string", "x-semio-state": "config", "x-semio-owner": "window"},
+    "display": {"$ref": "https://json.schemas.assets.semio-tech.com/s/gis/gisterrain/display-settings.json", "x-semio-state": "config", "x-semio-owner": "window"}
+  }
+}

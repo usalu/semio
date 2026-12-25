@@ -30,6 +30,7 @@ describe("Table row button accessibility", () => {
       />,
     );
     const button = screen.getByRole("button", { name: fixture.expected.label });
+    expect(button.querySelectorAll("svg, [data-slot='icon']").length, "one icon per button").toBeLessThanOrEqual(1);
     expect(button.tabIndex).toBe(0);
     button.focus();
     expect(document.activeElement).toBe(button);

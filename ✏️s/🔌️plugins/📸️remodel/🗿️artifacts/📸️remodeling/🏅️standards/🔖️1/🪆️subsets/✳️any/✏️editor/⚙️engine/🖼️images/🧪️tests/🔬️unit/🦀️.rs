@@ -692,7 +692,7 @@ fn mean_error(image: &ImageRgba8, rgb: &[u8]) -> f64 {
 fn exif_written_by_libvips_is_read_back() {
     for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"))["cases"].as_array().unwrap() {
         let name = case["name"].as_str().unwrap();
-        let metadata = read_jpeg_metadata(&hex_bytes(&case["jpeg"]));
+        let metadata = read_photo_metadata(&hex_bytes(&case["jpeg"]));
         assert_eq!(u64::from(metadata.orientation), case["orientation"].as_u64().unwrap(), "{name}");
         assert_eq!(metadata.make.as_deref(), case["make"].as_str(), "{name}");
         assert_eq!(metadata.model.as_deref(), case["model"].as_str(), "{name}");
@@ -713,14 +713,14 @@ fn damaged_exif_yields_the_default_without_panicking() {
     let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
     let bytes = hex_bytes(&cases["cases"][0]["jpeg"]);
     for end in 0..400.min(bytes.len()) {
-        let _ = read_jpeg_metadata(&bytes[..end]);
+        let _ = read_photo_metadata(&bytes[..end]);
     }
     for at in 0..300.min(bytes.len()) {
         let mut damaged = bytes.clone();
         damaged[at] ^= 0xFF;
-        let _ = read_jpeg_metadata(&damaged);
+        let _ = read_photo_metadata(&damaged);
     }
-    assert_eq!(read_jpeg_metadata(b"not a photo"), PhotoMetadata::default());
+    assert_eq!(read_photo_metadata(b"not a photo"), PhotoMetadata::default());
 }
 
 #[test]
@@ -728,7 +728,7 @@ fn every_orientation_turns_upright_like_libvips() {
     for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️orientation.json"))["cases"].as_array().unwrap() {
         let orientation = case["orientation"].as_u64().unwrap() as u8;
         let bytes = hex_bytes(&case["jpeg"]);
-        assert_eq!(read_jpeg_metadata(&bytes).orientation, orientation);
+        assert_eq!(read_photo_metadata(&bytes).orientation, orientation);
         let upright = apply_orientation(decode_jpeg(&bytes).unwrap(), orientation);
         assert_eq!((u64::from(upright.width), u64::from(upright.height)), (case["upright"]["width"].as_u64().unwrap(), case["upright"]["height"].as_u64().unwrap()), "orientation {orientation}");
         let error = mean_error(&upright, &hex_bytes(&case["upright"]["rgb"]));
@@ -758,7 +758,7 @@ fn a_prepared_photo_is_upright_within_the_limits_and_keeps_an_admissible_file_ve
     assert_eq!((turned.width, turned.height), (48, 64));
     assert_eq!(turned.camera_name.as_deref(), Some("Acme Phone 7"));
     assert!((turned.focal_pixels.unwrap() - 26.0 / 36f64.hypot(24.0) * 80.0).abs() < 1e-6);
-    assert_eq!(read_jpeg_metadata(&turned.bytes).orientation, 1);
+    assert_eq!(read_photo_metadata(&turned.bytes).orientation, 1);
     let kept = prepare_photo(by_name("no-exif"), "image/jpeg", 1600, 262_144).unwrap();
     assert_eq!((kept.bytes.clone(), kept.focal_pixels, kept.camera_name.clone()), (by_name("no-exif"), None, None));
     let shrunk = prepare_photo(by_name("sensor-resolution"), "image/jpeg", 32, 262_144).unwrap();
@@ -818,4 +818,82 @@ fn a_png_above_the_stored_bound_is_stored_as_a_jpeg_within_it() {
     assert!(photo.bytes.len() <= MAX_JPEG_COMPRESSED_BYTES, "stored {} bytes", photo.bytes.len());
     let decoded = decode_jpeg(&photo.bytes).expect("stored JPEG");
     assert_eq!((decoded.width, decoded.height), (photo.width, photo.height));
+}
+
+/// 📦️ `tiff` as the `APP1` Exif segment of a JPEG and as the `eXIf` chunk of a PNG.
+fn exif_containers(tiff: &[u8]) -> [Vec<u8>; 2] {
+    let length = u16::try_from(tiff.len() + 8).expect("segment length").to_be_bytes();
+    let jpeg = [&[0xFF, 0xD8, 0xFF, 0xE1][..], &length, b"Exif\0\0", tiff, &[0xFF, 0xD9]].concat();
+    let size = u32::try_from(tiff.len()).expect("chunk length").to_be_bytes();
+    let png = [&b"\x89PNG\r\n\x1a\n"[..], &size, b"eXIf", tiff, &[0; 4], &[0; 4], b"IEND", &[0; 4]].concat();
+    [jpeg, png]
+}
+
+fn extent(value: &serde_json::Value) -> (u32, u32) {
+    (value[0].as_u64().expect("width") as u32, value[1].as_u64().expect("height") as u32)
+}
+
+#[test]
+fn vendor_exif_blocks_give_the_fixture_focal_ratios() {
+    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"))["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let (source, stored) = (extent(&case["source"]), extent(&case["stored"]));
+        for photo in exif_containers(&hex_bytes(&case["tiff"])) {
+            let metadata = read_photo_metadata(&photo);
+            assert_eq!(u64::from(metadata.orientation), case["orientation"].as_u64().unwrap(), "{name}");
+            let ratio = metadata.focal_length_pixels(source, stored).map(|pixels| pixels / f64::from(stored.0.max(stored.1)));
+            match case["ratio"].as_f64() {
+                Some(expected) => assert!((ratio.expect(name) - expected).abs() < 1e-9, "{name}: {ratio:?} != {expected}"),
+                None => assert_eq!(ratio, None, "{name}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn hostile_exif_never_panics() {
+    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"))["cases"].as_array().unwrap() {
+        for photo in exif_containers(&hex_bytes(&case["tiff"])) {
+            for end in 0..photo.len() {
+                let _ = read_photo_metadata(&photo[..end]).focal_length_pixels((4032, 3024), (1600, 1200));
+            }
+            for at in 0..photo.len() {
+                for mask in [0x01, 0x80, 0xFF] {
+                    let mut damaged = photo.clone();
+                    damaged[at] ^= mask;
+                    let _ = read_photo_metadata(&damaged).focal_length_pixels((0, 0), (1600, 1200));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_png_keeps_the_focal_length_its_exif_chunk_states() {
+    let fixture = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"));
+    let png = &fixture["libvipsPng"];
+    let ratio = png["ratio"].as_f64().unwrap();
+    let kept = prepare_photo(hex_bytes(&png["hex"]), "image/png", 1600, 262_144).unwrap();
+    assert_eq!((kept.width, kept.height), extent(&png["size"]));
+    assert!((kept.focal_pixels.unwrap() - ratio * 64.0).abs() < 1e-9);
+    let shrunk = prepare_photo(hex_bytes(&png["hex"]), "image/png", 32, 262_144).unwrap();
+    assert_eq!((shrunk.width, shrunk.height), (32, 24));
+    assert!((shrunk.focal_pixels.unwrap() - ratio * 32.0).abs() < 1e-9);
+}
+
+#[test]
+fn photos_of_one_camera_share_a_stream_and_other_lenses_get_their_own() {
+    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️cameras.json"))["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let mut streams: Vec<Shot> = Vec::new();
+        let taken: Vec<usize> = case["photos"].as_array().unwrap().iter().map(|photo| {
+            let shot = Shot { width: photo["width"].as_u64().unwrap() as u32, height: photo["height"].as_u64().unwrap() as u32, focal_pixels: photo["focalPixels"].as_f64() };
+            matching_shot(&streams, shot).unwrap_or_else(|| {
+                streams.push(shot);
+                streams.len() - 1
+            })
+        }).collect();
+        let expected: Vec<usize> = case["streams"].as_array().unwrap().iter().map(|stream| stream.as_u64().unwrap() as usize).collect();
+        assert_eq!(taken, expected, "{name}");
+    }
 }

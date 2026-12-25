@@ -320,7 +320,7 @@ export type AppRole = "viewer" | "editor";"####,
             typescript: r####"/**
  * 🧭️ The scope declarations of one app. `ambient_tools` are app-wide Tools that are always on and listed by no mode, so they never appear in a toolbar; mode tools stay in `AppDefinition.tools`.
  */
-export type AppScopes = { ambientTools: Array<ToolDefinition>, interactionOwners: Array<InteractionOwnerDefinition>, panelSlots: Array<PanelSlotDefinition>, };"####,
+export type AppScopes = { ambientTools: Array<ToolDefinition>, interactionOwners: Array<InteractionOwnerDefinition>, panelSlots: Array<PanelSlotDefinition>, windowCatalogue?: boolean, };"####,
         },
         SchemaMetadata {
             name: "ApprovalMode",

@@ -365,7 +365,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                 let(loan,receiver,terminal)=owner.media_chunk_parts()?;match plugin_take_media_export_chunk(runtime,instance_id,loan,receiver,terminal,cx).await{Ok(ready)=>!ready,Err(failure)=>{original_media_failure=Some(failure);true}}
             },
             Some(protocol::AppCommand::MediaOut{port,..})=>{
-                let grant=cx.retained_grant();let artifact=identity.encode(|native|{let mut encoder=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,grant);let result=::semio_framework_async::poll::resolve_ready(plugin_produce_media(runtime,instance_id,port,"",&mut encoder,cx));cx.consume_retained(encoder.progress()).map_err(semio_plugin_decl_app::MediaArtifactOperationFailure::from)?;result});
+                let grant=cx.retained_grant();let(mut spent,mut received)=(Default::default(),Default::default());let mut recipient=semio_framework_job_receiving::OriginalJobConstructionRecipient::new(grant,Default::default(),&mut spent,&mut received);let artifact=semio_framework_value_native_owned::native_decoding::OriginalConstructionAuthority::new(semio_framework_job_receiving::OriginalJobConstructionDriver).with_loan(&mut recipient,|construction|identity.encode(|native|native.with_construction_recipient(construction,|native|{let mut encoder=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,grant);let result=::semio_framework_async::poll::resolve_ready(plugin_produce_media(runtime,instance_id,port,"",&mut encoder,cx));cx.consume_retained(encoder.progress()).map_err(semio_plugin_decl_app::MediaArtifactOperationFailure::from)?;result})))?;
                 match artifact{Ok(result)=>state.media_artifact=result,Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Original(failure))=>original_media_failure=Some(failure.into()),Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Domain(source))=>original_media_domain=Some(source)};
                 state.media_artifact.is_none()
             },
@@ -380,6 +380,9 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                 match result{Ok(result)=>state.configuration=result,Err(failure)=>original_media_failure=Some(failure.into())}state.configuration.is_none()
             },
             Some(protocol::AppCommand::PureCommand{command,head,..})=>{
+                if state.refused.is_some(){
+                    !with_instances_original_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;instance.app.retire_refused_preview(cx).map_err(Into::into)}).await?
+                }else{
                 let actor=instance_actor(runtime,instance_id).await?;
                 let request:semio_framework::kernel::PureCommandRequest=decode_wire_serialized(command).await?;
                 request.refuse_unchecked_document_witness()?;
@@ -389,13 +392,14 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                     let program=runtime.plugin.borrow();
                     let program=program.as_ref().ok_or_else(||plugin_internal_fault("preview command plugin is unavailable"))?;
                     let arguments=DslValue::Object(invocation.arguments.into_iter().collect());
-                    let result=program.handle_plugin_command(&semio_framework::manifest::CommandInvocationView{address:&invocation.address,arguments:&arguments},&ActionMeta{expected_document_revision:None,actor:actor.into(),instance_id,view_state})?;
-                    if !result.mutations.is_empty()||!result.requested_effects.is_empty()||!result.events.is_empty()||result.history_patch.is_some()||!result.inverse_group.mutations.is_empty()||!result.inverse_group.inverse_mutations.is_empty()||!result.inverse_group.member_edits.is_empty()||!matches!(result.ui_scope,semio_framework::kernel::UiDirtyScope::None){Err(Fault::new(FaultOrigin::Framework,FaultCode::new("plugin.unavailable"),"this plugin command requires the live shell command executor for its mutations, effects, events or view updates; attach its live shell and invoke through that owned command route").into())}else{Ok(Some((result,EmitWire::default())))}
+                    match program.handle_plugin_command(&semio_framework::manifest::CommandInvocationView{address:&invocation.address,arguments:&arguments},&ActionMeta{expected_document_revision:None,actor:actor.into(),instance_id,view_state}){Err(fault)=>Err(fault.into()),Ok(result)=>
+                    if !result.mutations.is_empty()||!result.requested_effects.is_empty()||!result.events.is_empty()||result.history_patch.is_some()||!result.inverse_group.mutations.is_empty()||!result.inverse_group.inverse_mutations.is_empty()||!result.inverse_group.member_edits.is_empty()||!matches!(result.ui_scope,semio_framework::kernel::UiDirtyScope::None){Err(Fault::new(FaultOrigin::Framework,FaultCode::new("plugin.unavailable"),"this plugin command requires the live shell command executor for its mutations, effects, events or view updates; attach its live shell and invoke through that owned command route").into())}else{Ok(Some((result,EmitWire::default())))}}
                 },_=>{
                     with_instances_original_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;let meta=ActionMeta{expected_document_revision:None,actor:actor.into(),instance_id,view_state};if !instance.app.original_command_frame_pending()&&!::semio_framework_async::poll::resolve_ready(instance.app.hydrate_pure_head(head,cx))?{return Ok(None)}let result=::semio_framework_async::poll::resolve_ready(instance.app.handle_command_frame(command,&meta,identity,cx))?;Ok(result.map(|result|(result,::semio_framework_async::poll::resolve_ready(instance.app.take_last_emit_wire()).unwrap_or_default())))}).await.map_err(semio_framework_job::OriginalTurnFailure::from)
                 }
                 };
-                match result{Ok(result)=>state.preview=result,Err(failure)=>original_media_failure=Some(failure.into())};state.preview.is_none()
+                match result{Ok(result)=>{state.preview=result;state.preview.is_none()},Err(failure)=>match semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::refusal_answer(&failure){Some(fault)=>{state.refused=Some(fault);true},None=>{original_media_failure=Some(failure.into());true}}}
+                }
             },
             _=>false,
         };
@@ -487,7 +491,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::CancelMediaExport { .. } => arm_cancel_media_export(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::TakeMediaExportChunk{seq,handle}=>{let(data,terminal)=owner.take_media_chunk();frames.push(protocol::AppFrame::MediaExportChunk{in_reply_to:*seq,handle:std::mem::take(handle),data:data.unwrap_or_default(),terminal});},
             protocol::AppCommand::MediaFingerprint { .. } => arm_media_fingerprint(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::PureCommand{seq,..}=>{let(result,EmitWire{document:document_ops,config:config_ops,draft:draft_ops,children:child_ops})=state.preview.as_mut().expect("original preview completes before decoded command donation");flags.mutated=true;frames.push(protocol::AppFrame::Emit{in_reply_to:*seq,document_ops:std::mem::take(document_ops),config_ops:std::mem::take(config_ops),draft_ops:std::mem::take(draft_ops),output:encode_wire_serialized(&result.output),diagnostics:encode_wire_serialized(&result.diagnostics),child_ops:std::mem::take(child_ops)});push_invocation_side_frames(&mut effect_bytes,&mut event_bytes,&result).await;},
+            protocol::AppCommand::PureCommand{seq,..}=>if let Some(fault)=state.refused.take(){push_app_fault(&mut frames,Some(*seq),fault).await}else{let(result,EmitWire{document:document_ops,config:config_ops,draft:draft_ops,children:child_ops})=state.preview.as_mut().expect("original preview completes before decoded command donation");flags.mutated=true;frames.push(protocol::AppFrame::Emit{in_reply_to:*seq,document_ops:std::mem::take(document_ops),config_ops:std::mem::take(config_ops),draft_ops:std::mem::take(draft_ops),output:encode_wire_serialized(&result.output),diagnostics:encode_wire_serialized(&result.diagnostics),child_ops:std::mem::take(child_ops)});push_invocation_side_frames(&mut effect_bytes,&mut event_bytes,&result).await;},
             protocol::AppCommand::TransactionPrepare { .. } => arm_transaction_prepare(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::TransactionCommit { .. } | protocol::AppCommand::TransactionUndo { .. } | protocol::AppCommand::TransactionRedo { .. } | protocol::AppCommand::ApplyViewOps { .. } => arm_transaction_publication(runtime, instance_id, identity, &mut frames, &mut flags, command, cx).await?,
             protocol::AppCommand::TransactionRollback { .. } => arm_transaction_rollback(runtime, instance_id, &mut frames, command).await?,

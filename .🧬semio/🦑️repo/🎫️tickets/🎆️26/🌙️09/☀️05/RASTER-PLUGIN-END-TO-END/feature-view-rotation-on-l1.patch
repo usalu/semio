@@ -1,0 +1,1026 @@
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -207,6 +207,7 @@
+     "🔨️modules/📐️geometry/📦️packages/🦀️rust",
+     "🔨️modules/🖊️pen/〰️path/📦️packages/🦀️rust",
+     "🔨️modules/🖊️pen/🛠️tool/📦️packages/🦀️rust",
++    "🔨️modules/🧭️view-rotation/📦️packages/🦀️rust",
+     "🔨️modules/📐️geometry/🕸️mesh/📦️packages/🦀️rust",
+     "🔨️modules/📐️geometry/🦴️skeleton/📦️packages/🦀️rust",
+     "🔨️modules/📚️compiler/📦️packages/🦀️rust",
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,32 @@
++[package]
++workspace = "../../../../.."
++name = "semio-framework-view-rotation"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++autotests = false
++description = "Canvas view rotation: the one transformation between surface, frame and image, gestures, keys and rulers"
++
++[package.metadata.semio]
++role = "framework"
++id = "view-rotation"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[[test]]
++name = "view_rotation"
++path = "../../🧪️tests/🦀️.rs"
++
++[dependencies]
++
++[dev-dependencies]
++serde_json = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/framework-view-rotation-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🟦️.ts
+@@ -0,0 +1,123 @@
++/** 🧭️ The rotation of a canvas view, the TypeScript twin of `🦀️.rs`. A host draws and computes in the axis-aligned *frame*
++ * and turns that frame once about the middle of the surface; pointer positions go back through {@link surfaceToFrame}. */
++
++export const STEP_DEGREES = 15;
++export const FINE_DEGREES = 1;
++export const TWIST_THRESHOLD_DEGREES = 8;
++
++export type Point = readonly [number, number];
++export type Size = readonly [number, number];
++export type View = Readonly<{ x: number; y: number; zoom: number; rotation: number }>;
++export type Matrix = readonly [number, number, number, number, number, number];
++export type Edge = "top" | "left";
++export type RulerAxis = Readonly<{ axis: 0 | 1; start: number; perPixel: number }>;
++
++/** 🔁️ The same turn in `(-180, 180]`. */
++export function normalize(degrees: number): number {
++  if (!Number.isFinite(degrees)) return 0;
++  const turned = degrees - 360 * Math.floor((degrees + 180) / 360);
++  return turned === -180 ? 180 : turned + 0;
++}
++
++export const snap = (degrees: number, step = STEP_DEGREES) => normalize(Math.floor(degrees / step + 0.5) * step);
++
++/** 📐️ Cosine and sine, exact at every quarter turn so an upright view stays on whole pixels. */
++export function turn(degrees: number): Point {
++  const at = normalize(degrees);
++  if (at === 0) return [1, 0];
++  if (at === 90) return [0, 1];
++  if (at === 180) return [-1, 0];
++  if (at === -90) return [0, -1];
++  return [Math.cos((at * Math.PI) / 180), Math.sin((at * Math.PI) / 180)];
++}
++
++const spin = (x: number, y: number, [cos, sin]: Point): Point => [x * cos - y * sin + 0, x * sin + y * cos + 0];
++
++export function rotate(point: Point, centre: Point, degrees: number): Point {
++  const [x, y] = spin(point[0] - centre[0], point[1] - centre[1], turn(degrees));
++  return [centre[0] + x, centre[1] + y];
++}
++
++/** 🖼️ The whole-pixel size of the frame that still covers the surface once turned; even differences keep it centred on
++ * whole pixels. */
++export function frameSize(size: Size, degrees: number): Size {
++  const [cos, sin] = turn(degrees);
++  const grow = (own: number, needed: number) => (needed <= own ? own : own + 2 * Math.ceil((needed - own) / 2 - 1e-9));
++  return [grow(size[0], size[0] * Math.abs(cos) + size[1] * Math.abs(sin)), grow(size[1], size[0] * Math.abs(sin) + size[1] * Math.abs(cos))];
++}
++
++/** 🖱️ A surface position in the frame the host computes in. */
++export function surfaceToFrame(point: Point, size: Size, degrees: number): Point {
++  const frame = frameSize(size, degrees), [x, y] = spin(point[0] - size[0] / 2, point[1] - size[1] / 2, turn(-degrees));
++  return [x + frame[0] / 2, y + frame[1] / 2];
++}
++
++export function frameToSurface(point: Point, size: Size, degrees: number): Point {
++  const frame = frameSize(size, degrees), [x, y] = spin(point[0] - frame[0] / 2, point[1] - frame[1] / 2, turn(degrees));
++  return [x + size[0] / 2, y + size[1] / 2];
++}
++
++/** 🗺️ Image pixels to surface pixels. */
++export function matrix(view: View, size: Size): Matrix {
++  const [cos, sin] = turn(view.rotation), z = view.zoom;
++  return [cos * z + 0, sin * z + 0, -sin * z + 0, cos * z + 0, size[0] / 2 - z * (cos * view.x - sin * view.y), size[1] / 2 - z * (sin * view.x + cos * view.y)];
++}
++
++export function worldToSurface(view: View, size: Size, point: Point): Point {
++  const [x, y] = spin((point[0] - view.x) * view.zoom, (point[1] - view.y) * view.zoom, turn(view.rotation));
++  return [x + size[0] / 2, y + size[1] / 2];
++}
++
++export function surfaceToWorld(view: View, size: Size, point: Point): Point {
++  const [x, y] = spin(point[0] - size[0] / 2, point[1] - size[1] / 2, turn(-view.rotation));
++  return [x / view.zoom + view.x, y / view.zoom + view.y];
++}
++
++const bearing = (from: Point, to: Point) => (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
++
++/** 🕹️ The view turn while dragging around `centre` from `from` to `to`; `stepped` holds it to whole steps of 15°. */
++export const dragRotation = (start: number, centre: Point, from: Point, to: Point, stepped: boolean) => {
++  const next = normalize(start + bearing(centre, to) - bearing(centre, from));
++  return stepped ? snap(next) : next;
++};
++
++/** 🤏️ How far the line between two fingers turned. */
++export const twist = (a: Point, b: Point, nextA: Point, nextB: Point) => normalize(bearing(nextA, nextB) - bearing(a, b));
++
++/** 📌️ The view turned to `rotation` with the image point under `pivot` staying where it is. */
++export function turnAbout(view: View, size: Size, pivot: Point, rotation: number): View {
++  const held = surfaceToWorld(view, size, pivot), turned = normalize(rotation);
++  const [x, y] = spin(pivot[0] - size[0] / 2, pivot[1] - size[1] / 2, turn(-turned));
++  return { x: held[0] - x / view.zoom, y: held[1] - y / view.zoom, zoom: view.zoom, rotation: turned };
++}
++
++/** ✌️ The view two fingers carry from `a`, `b` to `nextA`, `nextB`: the image points under them follow, so it zooms, pans and
++ * turns at once. */
++export function twoFinger(view: View, size: Size, a: Point, b: Point, nextA: Point, nextB: Point, zoomRange: Point): View {
++  const span = Math.hypot(b[0] - a[0], b[1] - a[1]), next = Math.hypot(nextB[0] - nextA[0], nextB[1] - nextA[1]);
++  const zoom = Math.max(zoomRange[0], Math.min(zoomRange[1], span > 0 ? (view.zoom * next) / span : view.zoom));
++  const rotation = normalize(view.rotation + twist(a, b, nextA, nextB));
++  const held = surfaceToWorld(view, size, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
++  const [x, y] = spin((nextA[0] + nextB[0]) / 2 - size[0] / 2, (nextA[1] + nextB[1]) / 2 - size[1] / 2, turn(-rotation));
++  return { x: held[0] - x / zoom, y: held[1] - y / zoom, zoom, rotation };
++}
++
++/** ⌨️ Left and right turn by one degree, by 15° with Shift (to the next whole step); `0` and Escape set the view upright.
++ * `null` for any other key. */
++export function turnKey(rotation: number, key: string, shift: boolean): number | null {
++  if (key === "0" || key === "Escape") return 0;
++  const direction = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
++  if (!direction) return null;
++  if (!shift) return normalize(rotation + direction * FINE_DEGREES);
++  const steps = rotation / STEP_DEGREES;
++  return normalize((direction > 0 ? Math.floor(steps + 1e-9) + 1 : Math.ceil(steps - 1e-9) - 1) * STEP_DEGREES);
++}
++
++/** 📏️ What the ruler along one screen edge measures: the image axis that changes fastest along it, its value at the start
++ * of the edge and per screen pixel. A tick of value `v` sits at `(v - start) / perPixel`. */
++export function rulerAxis(view: View, size: Size, edge: Edge): RulerAxis {
++  const origin = surfaceToWorld(view, size, [0, 0]), unit = surfaceToWorld(view, size, edge === "top" ? [1, 0] : [0, 1]);
++  const dx = unit[0] - origin[0], dy = unit[1] - origin[1];
++  const axis = edge === "top" ? (Math.abs(dx) >= Math.abs(dy) ? 0 : 1) : Math.abs(dy) >= Math.abs(dx) ? 1 : 0;
++  return { axis, start: origin[axis], perPixel: axis === 0 ? dx : dy };
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🦀️.rs
+@@ -0,0 +1,184 @@
++//! 🧭️ The rotation of a canvas view, the Rust twin of `🟦️.ts`. A host draws and computes in the axis-aligned *frame*
++//! and turns that frame once about the middle of the surface; pointer positions go back through [`surface_to_frame`].
++
++pub const STEP_DEGREES: f64 = 15.0;
++pub const FINE_DEGREES: f64 = 1.0;
++pub const TWIST_THRESHOLD_DEGREES: f64 = 8.0;
++
++pub type Point = [f64; 2];
++pub type Size = [f64; 2];
++
++/// 🔭️ The image point at the middle of the surface, screen pixels per image pixel and the clockwise turn in degrees.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct View {
++    pub x: f64,
++    pub y: f64,
++    pub zoom: f64,
++    pub rotation: f64,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Edge {
++    Top,
++    Left,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct RulerAxis {
++    pub axis: usize,
++    pub start: f64,
++    pub per_pixel: f64,
++}
++
++/// 🔁️ The same turn in `(-180, 180]`.
++pub fn normalize(degrees: f64) -> f64 {
++    if !degrees.is_finite() {
++        return 0.0;
++    }
++    let turned = degrees - 360.0 * ((degrees + 180.0) / 360.0).floor();
++    if turned == -180.0 {
++        180.0
++    } else {
++        turned + 0.0
++    }
++}
++
++/// 🪜️ The nearest whole step.
++pub fn snap(degrees: f64, step: f64) -> f64 {
++    normalize((degrees / step + 0.5).floor() * step)
++}
++
++/// 📐️ Cosine and sine, exact at every quarter turn so an upright view stays on whole pixels.
++pub fn turn(degrees: f64) -> [f64; 2] {
++    let at = normalize(degrees);
++    if at == 0.0 {
++        [1.0, 0.0]
++    } else if at == 90.0 {
++        [0.0, 1.0]
++    } else if at == 180.0 {
++        [-1.0, 0.0]
++    } else if at == -90.0 {
++        [0.0, -1.0]
++    } else {
++        [at.to_radians().cos(), at.to_radians().sin()]
++    }
++}
++
++fn spin(x: f64, y: f64, [cos, sin]: [f64; 2]) -> Point {
++    [x * cos - y * sin + 0.0, x * sin + y * cos + 0.0]
++}
++
++/// 🔄️ `point` turned about `centre`.
++pub fn rotate(point: Point, centre: Point, degrees: f64) -> Point {
++    let [x, y] = spin(point[0] - centre[0], point[1] - centre[1], turn(degrees));
++    [centre[0] + x, centre[1] + y]
++}
++
++/// 🖼️ The whole-pixel size of the frame that still covers the surface once turned; even differences keep it centred on
++/// whole pixels.
++pub fn frame_size(size: Size, degrees: f64) -> Size {
++    let [cos, sin] = turn(degrees);
++    let grow = |own: f64, needed: f64| if needed <= own { own } else { own + 2.0 * ((needed - own) / 2.0 - 1e-9).ceil() };
++    [grow(size[0], size[0] * cos.abs() + size[1] * sin.abs()), grow(size[1], size[0] * sin.abs() + size[1] * cos.abs())]
++}
++
++/// 🖱️ A surface position in the frame the host computes in.
++pub fn surface_to_frame(point: Point, size: Size, degrees: f64) -> Point {
++    let frame = frame_size(size, degrees);
++    let [x, y] = spin(point[0] - size[0] / 2.0, point[1] - size[1] / 2.0, turn(-degrees));
++    [x + frame[0] / 2.0, y + frame[1] / 2.0]
++}
++
++/// 🪞️ The reverse of [`surface_to_frame`].
++pub fn frame_to_surface(point: Point, size: Size, degrees: f64) -> Point {
++    let frame = frame_size(size, degrees);
++    let [x, y] = spin(point[0] - frame[0] / 2.0, point[1] - frame[1] / 2.0, turn(degrees));
++    [x + size[0] / 2.0, y + size[1] / 2.0]
++}
++
++/// 🗺️ Image pixels to surface pixels.
++pub fn matrix(view: View, size: Size) -> [f64; 6] {
++    let ([cos, sin], z) = (turn(view.rotation), view.zoom);
++    [cos * z + 0.0, sin * z + 0.0, -sin * z + 0.0, cos * z + 0.0, size[0] / 2.0 - z * (cos * view.x - sin * view.y), size[1] / 2.0 - z * (sin * view.x + cos * view.y)]
++}
++
++pub fn world_to_surface(view: View, size: Size, point: Point) -> Point {
++    let [x, y] = spin((point[0] - view.x) * view.zoom, (point[1] - view.y) * view.zoom, turn(view.rotation));
++    [x + size[0] / 2.0, y + size[1] / 2.0]
++}
++
++pub fn surface_to_world(view: View, size: Size, point: Point) -> Point {
++    let [x, y] = spin(point[0] - size[0] / 2.0, point[1] - size[1] / 2.0, turn(-view.rotation));
++    [x / view.zoom + view.x, y / view.zoom + view.y]
++}
++
++fn bearing(from: Point, to: Point) -> f64 {
++    (to[1] - from[1]).atan2(to[0] - from[0]).to_degrees()
++}
++
++/// 🕹️ The view turn while dragging around `centre` from `from` to `to`; `stepped` holds it to whole steps of 15°.
++pub fn drag_rotation(start: f64, centre: Point, from: Point, to: Point, stepped: bool) -> f64 {
++    let next = normalize(start + bearing(centre, to) - bearing(centre, from));
++    if stepped {
++        snap(next, STEP_DEGREES)
++    } else {
++        next
++    }
++}
++
++/// 🤏️ How far the line between two fingers turned.
++pub fn twist(a: Point, b: Point, next_a: Point, next_b: Point) -> f64 {
++    normalize(bearing(next_a, next_b) - bearing(a, b))
++}
++
++/// 📌️ The view turned to `rotation` with the image point under `pivot` staying where it is.
++pub fn turn_about(view: View, size: Size, pivot: Point, rotation: f64) -> View {
++    let held = surface_to_world(view, size, pivot);
++    let turned = normalize(rotation);
++    let [x, y] = spin(pivot[0] - size[0] / 2.0, pivot[1] - size[1] / 2.0, turn(-turned));
++    View { x: held[0] - x / view.zoom, y: held[1] - y / view.zoom, zoom: view.zoom, rotation: turned }
++}
++
++/// ✌️ The view two fingers carry from `from` to `to`: the image points under them follow, so it zooms, pans and turns
++/// at once.
++pub fn two_finger(view: View, size: Size, from: [Point; 2], to: [Point; 2], zoom_range: [f64; 2]) -> View {
++    let [a, b] = from;
++    let [next_a, next_b] = to;
++    let span = (b[0] - a[0]).hypot(b[1] - a[1]);
++    let next = (next_b[0] - next_a[0]).hypot(next_b[1] - next_a[1]);
++    let zoom = if span > 0.0 { view.zoom * next / span } else { view.zoom }.clamp(zoom_range[0], zoom_range[1]);
++    let rotation = normalize(view.rotation + twist(a, b, next_a, next_b));
++    let held = surface_to_world(view, size, [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]);
++    let [x, y] = spin((next_a[0] + next_b[0]) / 2.0 - size[0] / 2.0, (next_a[1] + next_b[1]) / 2.0 - size[1] / 2.0, turn(-rotation));
++    View { x: held[0] - x / zoom, y: held[1] - y / zoom, zoom, rotation }
++}
++
++/// ⌨️ Left and right turn by one degree, by 15° with Shift (to the next whole step); `0` and Escape set the view upright.
++/// `None` for any other key.
++pub fn turn_key(rotation: f64, key: &str, shift: bool) -> Option<f64> {
++    let direction = match key {
++        "0" | "Escape" => return Some(0.0),
++        "ArrowRight" => 1.0,
++        "ArrowLeft" => -1.0,
++        _ => return None,
++    };
++    if !shift {
++        return Some(normalize(rotation + direction * FINE_DEGREES));
++    }
++    let steps = rotation / STEP_DEGREES;
++    let next = if direction > 0.0 { (steps + 1e-9).floor() + 1.0 } else { (steps - 1e-9).ceil() - 1.0 };
++    Some(normalize(next * STEP_DEGREES))
++}
++
++/// 📏️ What the ruler along one screen edge measures: the image axis that changes fastest along it, its value at the
++/// start of the edge and per screen pixel. A tick of value `v` sits at `(v - start) / per_pixel`.
++pub fn ruler_axis(view: View, size: Size, edge: Edge) -> RulerAxis {
++    let origin = surface_to_world(view, size, [0.0, 0.0]);
++    let unit = surface_to_world(view, size, if edge == Edge::Top { [1.0, 0.0] } else { [0.0, 1.0] });
++    let (dx, dy) = (unit[0] - origin[0], unit[1] - origin[1]);
++    let axis = match edge {
++        Edge::Top => usize::from(dx.abs() < dy.abs()),
++        Edge::Left => usize::from(dy.abs() >= dx.abs()),
++    };
++    RulerAxis { axis, start: origin[axis], per_pixel: if axis == 0 { dx } else { dy } }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🧪️tests/🟦️.ts
+@@ -0,0 +1,104 @@
++/** 🧪️ The shared rotation fixture against the TypeScript twin, with `gl-matrix` as the independent oracle. */
++import { describe as suite, expect, test } from "bun:test";
++import { mat2d, vec2 } from "gl-matrix";
++import Ajv from "ajv";
++import schema from "../🧬️schema/🔣️.json";
++import fixture from "./🧫️fixtures/🧭️view-rotation/🔣️.json";
++import * as kernel from "../🟦️.ts";
++import type { Point, Size, View } from "../🟦️.ts";
++
++const close = (actual: readonly number[], expected: readonly number[], digits = 9) => expected.forEach((value, at) => expect(actual[at]!).toBeCloseTo(value, digits));
++function oracle(view: View, size: Size): mat2d {
++  const out = mat2d.create();
++  mat2d.translate(out, out, [size[0] / 2, size[1] / 2]);
++  mat2d.rotate(out, out, (view.rotation * Math.PI) / 180);
++  mat2d.scale(out, out, [view.zoom, view.zoom]);
++  mat2d.translate(out, out, [-view.x, -view.y]);
++  return out;
++}
++function random(seed: number) {
++  return () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
++}
++
++suite("view rotation", () => {
++  test("fixture views satisfy the schema and its limits", () => {
++    const validate = new Ajv({ strict: false }).compile(schema);
++    for (const row of [...fixture.points, ...fixture.rulers]) expect(validate(row.view)).toBe(true);
++    expect(schema["x-semio-admission"]).toEqual({ step: kernel.STEP_DEGREES, fineStep: kernel.FINE_DEGREES, twistThreshold: kernel.TWIST_THRESHOLD_DEGREES });
++  });
++  test("normalize, snap, frames, points, drags, keys and rulers match the fixture", () => {
++    for (const [value, expected] of fixture.normalize) expect(kernel.normalize(value!)).toBe(expected!);
++    for (const [value, expected] of fixture.snap) expect(kernel.snap(value!)).toBe(expected!);
++    for (const row of fixture.frames) expect(kernel.frameSize(row.size as unknown as Size, row.degrees)).toEqual(row.expected as unknown as Size);
++    for (const row of fixture.points) {
++      close(kernel.worldToSurface(row.view, row.size as unknown as Size, row.world as unknown as Point), row.surface);
++      close(kernel.surfaceToWorld(row.view, row.size as unknown as Size, row.surface as unknown as Point), row.world);
++    }
++    for (const row of fixture.drags) expect(kernel.dragRotation(row.start, row.centre as unknown as Point, row.from as unknown as Point, row.to as unknown as Point, row.stepped)).toBeCloseTo(row.expected, 9);
++    for (const row of fixture.keys) expect(kernel.turnKey(row.rotation, row.key, row.shift)).toBe(row.expected);
++    for (const row of fixture.rulers) {
++      const found = kernel.rulerAxis(row.view, row.size as unknown as Size, row.edge as kernel.Edge);
++      expect(found.axis).toBe(row.expected.axis as 0 | 1);
++      close([found.start, found.perPixel], [row.expected.start, row.expected.perPixel]);
++    }
++    for (const row of fixture.twoFinger) {
++      const [a, b] = row.from as unknown as [Point, Point], [c, d] = row.to as unknown as [Point, Point];
++      const found = kernel.twoFinger(row.view, row.size as unknown as Size, a, b, c, d, [0.05, 64]);
++      close([found.x, found.y, found.zoom, found.rotation], [row.expected.x, row.expected.y, row.expected.zoom, row.expected.rotation]);
++    }
++  });
++  test("there and back again within 1/256 pixel, agreeing with gl-matrix", () => {
++    const next = random(11);
++    let worst = 0;
++    for (let at = 0; at < 4000; at++) {
++      const size: Size = [1 + Math.floor(next() * 4000), 1 + Math.floor(next() * 3000)];
++      const view: View = { x: next() * 32768 - 16384, y: next() * 32768 - 16384, zoom: 2 ** (next() * 13 - 7), rotation: kernel.normalize(next() * 720) };
++      const point: Point = [next() * size[0], next() * size[1]];
++      const back = kernel.worldToSurface(view, size, kernel.surfaceToWorld(view, size, point));
++      const framed = kernel.frameToSurface(kernel.surfaceToFrame(point, size, view.rotation), size, view.rotation);
++      worst = Math.max(worst, Math.hypot(back[0] - point[0], back[1] - point[1]), Math.hypot(framed[0] - point[0], framed[1] - point[1]));
++      const world = kernel.surfaceToWorld(view, size, point), through = vec2.transformMat2d(vec2.create(), world, oracle(view, size));
++      expect(Math.hypot(through[0]! - point[0], through[1]! - point[1])).toBeLessThan(0.6);
++      close(kernel.matrix(view, size).slice(0, 4), [...oracle(view, size)].slice(0, 4), 4);
++    }
++    expect(worst).toBeLessThan(1 / 256);
++  });
++  test("the frame computes exactly what the turned view shows", () => {
++    const next = random(23);
++    for (let at = 0; at < 500; at++) {
++      const size: Size = [200 + Math.floor(next() * 800), 200 + Math.floor(next() * 800)];
++      const view: View = { x: next() * 100, y: next() * 100, zoom: 0.1 + next() * 8, rotation: kernel.normalize(next() * 360) };
++      const world: Point = [next() * 200 - 100, next() * 200 - 100];
++      const inFrame = kernel.worldToSurface({ ...view, rotation: 0 }, kernel.frameSize(size, view.rotation), world);
++      close(kernel.frameToSurface(inFrame, size, view.rotation), kernel.worldToSurface(view, size, world), 6);
++    }
++  });
++  test("the frame covers every corner of the surface", () => {
++    for (let degrees = -179; degrees <= 180; degrees += 7) {
++      const size: Size = [641, 480], frame = kernel.frameSize(size, degrees);
++      for (const corner of [[0, 0], [641, 0], [0, 480], [641, 480]] as const) {
++        const [x, y] = kernel.surfaceToFrame(corner, size, degrees);
++        expect(x).toBeGreaterThanOrEqual(-1e-6); expect(y).toBeGreaterThanOrEqual(-1e-6);
++        expect(x).toBeLessThanOrEqual(frame[0] + 1e-6); expect(y).toBeLessThanOrEqual(frame[1] + 1e-6);
++      }
++    }
++  });
++  test("the image points under two fingers stay under them", () => {
++    const next = random(31);
++    for (let at = 0; at < 300; at++) {
++      const size: Size = [900, 700], view: View = { x: next() * 500, y: next() * 500, zoom: 0.5 + next() * 4, rotation: kernel.normalize(next() * 360) };
++      const a: Point = [next() * 400, next() * 700], b: Point = [500 + next() * 400, next() * 700], c: Point = [next() * 400, next() * 700], d: Point = [500 + next() * 400, next() * 700];
++      const carried = kernel.twoFinger(view, size, a, b, c, d, [1e-4, 1e4]);
++      const middle = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
++      const held = kernel.surfaceToWorld(view, size, middle(a, b)), shown = kernel.worldToSurface(carried, size, held);
++      expect(Math.hypot(shown[0] - middle(c, d)[0], shown[1] - middle(c, d)[1])).toBeLessThan(1 / 256);
++    }
++  });
++  test("turning about a point keeps it in place, and two fingers measure their turn", () => {
++    const view: View = { x: 30, y: 40, zoom: 3, rotation: 10 }, size: Size = [500, 400], pivot: Point = [120, 90];
++    const held = kernel.surfaceToWorld(view, size, pivot), turned = kernel.turnAbout(view, size, pivot, 75);
++    close(kernel.worldToSurface(turned, size, held), pivot);
++    expect(kernel.twist([0, 0], [10, 0], [5, 5], [5, 15])).toBeCloseTo(90, 9);
++    expect(kernel.twist([0, 0], [-10, 0], [0, 0], [-10, -1])).toBeGreaterThan(0);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🧪️tests/🦀️.rs
+@@ -0,0 +1,81 @@
++//! 🧪️ The shared rotation fixture against the Rust kernel, the same cases as `🟦️.ts`.
++
++use semio_framework_view_rotation as kernel;
++use semio_framework_view_rotation::{Edge, View};
++use serde_json::Value;
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().expect("number")
++}
++
++fn pair(value: &Value) -> [f64; 2] {
++    [number(&value[0]), number(&value[1])]
++}
++
++fn view(value: &Value) -> View {
++    View { x: number(&value["x"]), y: number(&value["y"]), zoom: number(&value["zoom"]), rotation: number(&value["rotation"]) }
++}
++
++fn rows(value: &Value) -> &[Value] {
++    value.as_array().expect("array")
++}
++
++fn close(actual: [f64; 2], expected: [f64; 2]) {
++    assert!((actual[0] - expected[0]).abs() < 1e-9 && (actual[1] - expected[1]).abs() < 1e-9, "{actual:?} {expected:?}");
++}
++
++#[test]
++fn the_fixture_holds() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🧭️view-rotation/🔣️.json")).expect("fixture");
++    for row in rows(&fixture["normalize"]) {
++        assert_eq!(kernel::normalize(number(&row[0])), number(&row[1]));
++    }
++    for row in rows(&fixture["snap"]) {
++        assert_eq!(kernel::snap(number(&row[0]), kernel::STEP_DEGREES), number(&row[1]));
++    }
++    for row in rows(&fixture["frames"]) {
++        assert_eq!(kernel::frame_size(pair(&row["size"]), number(&row["degrees"])), pair(&row["expected"]));
++    }
++    for row in rows(&fixture["points"]) {
++        close(kernel::world_to_surface(view(&row["view"]), pair(&row["size"]), pair(&row["world"])), pair(&row["surface"]));
++        close(kernel::surface_to_world(view(&row["view"]), pair(&row["size"]), pair(&row["surface"])), pair(&row["world"]));
++    }
++    for row in rows(&fixture["drags"]) {
++        let turned = kernel::drag_rotation(number(&row["start"]), pair(&row["centre"]), pair(&row["from"]), pair(&row["to"]), row["stepped"].as_bool().unwrap());
++        assert!((turned - number(&row["expected"])).abs() < 1e-9);
++    }
++    for row in rows(&fixture["keys"]) {
++        assert_eq!(kernel::turn_key(number(&row["rotation"]), row["key"].as_str().unwrap(), row["shift"].as_bool().unwrap()), row["expected"].as_f64());
++    }
++    for row in rows(&fixture["rulers"]) {
++        let edge = if row["edge"] == "top" { Edge::Top } else { Edge::Left };
++        let found = kernel::ruler_axis(view(&row["view"]), pair(&row["size"]), edge);
++        assert_eq!(found.axis as f64, number(&row["expected"]["axis"]));
++        close([found.start, found.per_pixel], [number(&row["expected"]["start"]), number(&row["expected"]["perPixel"])]);
++    }
++    for row in rows(&fixture["twoFinger"]) {
++        let found = kernel::two_finger(view(&row["view"]), pair(&row["size"]), [pair(&row["from"][0]), pair(&row["from"][1])], [pair(&row["to"][0]), pair(&row["to"][1])], [0.05, 64.0]);
++        let wanted = view(&row["expected"]);
++        close([found.x, found.y], [wanted.x, wanted.y]);
++        close([found.zoom, found.rotation], [wanted.zoom, wanted.rotation]);
++    }
++}
++
++#[test]
++fn there_and_back_again_within_a_256th_pixel() {
++    let mut seed: u64 = 11;
++    let mut next = move || {
++        seed = seed * 48_271 % 2_147_483_647;
++        seed as f64 / 2_147_483_647.0
++    };
++    for _ in 0..4000 {
++        let size = [1.0 + (next() * 4000.0).floor(), 1.0 + (next() * 3000.0).floor()];
++        let view = View { x: next() * 32768.0 - 16384.0, y: next() * 32768.0 - 16384.0, zoom: (next() * 13.0 - 7.0).exp2(), rotation: kernel::normalize(next() * 720.0) };
++        let point = [next() * size[0], next() * size[1]];
++        let back = kernel::world_to_surface(view, size, kernel::surface_to_world(view, size, point));
++        let framed = kernel::frame_to_surface(kernel::surface_to_frame(point, size, view.rotation), size, view.rotation);
++        for found in [back, framed] {
++            assert!((found[0] - point[0]).hypot(found[1] - point[1]) < 1.0 / 256.0);
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🧪️tests/🧫️fixtures/🧭️view-rotation/🔣️.json
+@@ -0,0 +1,444 @@
++{
++ "normalize": [
++  [
++   0,
++   0
++  ],
++  [
++   180,
++   180
++  ],
++  [
++   -180,
++   180
++  ],
++  [
++   190,
++   -170
++  ],
++  [
++   -190,
++   170
++  ],
++  [
++   725,
++   5
++  ]
++ ],
++ "snap": [
++  [
++   7.4,
++   0
++  ],
++  [
++   7.5,
++   15
++  ],
++  [
++   -7.6,
++   -15
++  ],
++  [
++   172.6,
++   180
++  ],
++  [
++   -179,
++   180
++  ]
++ ],
++ "frames": [
++  {
++   "size": [
++    800,
++    600
++   ],
++   "degrees": 0,
++   "expected": [
++    800,
++    600
++   ]
++  },
++  {
++   "size": [
++    800,
++    600
++   ],
++   "degrees": 90,
++   "expected": [
++    800,
++    800
++   ]
++  },
++  {
++   "size": [
++    800,
++    600
++   ],
++   "degrees": 180,
++   "expected": [
++    800,
++    600
++   ]
++  },
++  {
++   "size": [
++    800,
++    600
++   ],
++   "degrees": 45,
++   "expected": [
++    990,
++    990
++   ]
++  },
++  {
++   "size": [
++    801,
++    601
++   ],
++   "degrees": 30,
++   "expected": [
++    995,
++    921
++   ]
++  }
++ ],
++ "points": [
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 2,
++    "rotation": 90
++   },
++   "size": [
++    800,
++    600
++   ],
++   "world": [
++    10,
++    0
++   ],
++   "surface": [
++    400,
++    320
++   ]
++  },
++  {
++   "view": {
++    "x": 100,
++    "y": 50,
++    "zoom": 1,
++    "rotation": 180
++   },
++   "size": [
++    200,
++    200
++   ],
++   "world": [
++    110,
++    60
++   ],
++   "surface": [
++    90,
++    90
++   ]
++  },
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 1,
++    "rotation": -90
++   },
++   "size": [
++    100,
++    100
++   ],
++   "world": [
++    10,
++    20
++   ],
++   "surface": [
++    70,
++    40
++   ]
++  },
++  {
++   "view": {
++    "x": 5,
++    "y": 5,
++    "zoom": 4,
++    "rotation": 0
++   },
++   "size": [
++    100,
++    100
++   ],
++   "world": [
++    6,
++    7
++   ],
++   "surface": [
++    54,
++    58
++   ]
++  }
++ ],
++ "drags": [
++  {
++   "start": 0,
++   "centre": [
++    0,
++    0
++   ],
++   "from": [
++    10,
++    0
++   ],
++   "to": [
++    0,
++    10
++   ],
++   "stepped": false,
++   "expected": 90
++  },
++  {
++   "start": 170,
++   "centre": [
++    0,
++    0
++   ],
++   "from": [
++    10,
++    0
++   ],
++   "to": [
++    0,
++    10
++   ],
++   "stepped": false,
++   "expected": -100
++  },
++  {
++   "start": 0,
++   "centre": [
++    50,
++    50
++   ],
++   "from": [
++    100,
++    50
++   ],
++   "to": [
++    100,
++    70
++   ],
++   "stepped": true,
++   "expected": 15
++  }
++ ],
++ "keys": [
++  {
++   "rotation": 0,
++   "key": "ArrowRight",
++   "shift": false,
++   "expected": 1
++  },
++  {
++   "rotation": 0,
++   "key": "ArrowLeft",
++   "shift": true,
++   "expected": -15
++  },
++  {
++   "rotation": 7,
++   "key": "ArrowRight",
++   "shift": true,
++   "expected": 15
++  },
++  {
++   "rotation": 7,
++   "key": "ArrowLeft",
++   "shift": true,
++   "expected": 0
++  },
++  {
++   "rotation": 180,
++   "key": "ArrowRight",
++   "shift": true,
++   "expected": -165
++  },
++  {
++   "rotation": 33,
++   "key": "0",
++   "shift": false,
++   "expected": 0
++  },
++  {
++   "rotation": 33,
++   "key": "Escape",
++   "shift": false,
++   "expected": 0
++  },
++  {
++   "rotation": 33,
++   "key": "x",
++   "shift": false,
++   "expected": null
++  }
++ ],
++ "rulers": [
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 2,
++    "rotation": 0
++   },
++   "size": [
++    200,
++    100
++   ],
++   "edge": "top",
++   "expected": {
++    "axis": 0,
++    "start": -50,
++    "perPixel": 0.5
++   }
++  },
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 2,
++    "rotation": 90
++   },
++   "size": [
++    200,
++    100
++   ],
++   "edge": "top",
++   "expected": {
++    "axis": 1,
++    "start": 50,
++    "perPixel": -0.5
++   }
++  },
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 2,
++    "rotation": 90
++   },
++   "size": [
++    200,
++    100
++   ],
++   "edge": "left",
++   "expected": {
++    "axis": 0,
++    "start": -25,
++    "perPixel": 0.5
++   }
++  },
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 1,
++    "rotation": 180
++   },
++   "size": [
++    200,
++    100
++   ],
++   "edge": "left",
++   "expected": {
++    "axis": 1,
++    "start": 50,
++    "perPixel": -1
++   }
++  }
++ ],
++ "twoFinger": [
++  {
++   "view": {
++    "x": 0,
++    "y": 0,
++    "zoom": 1,
++    "rotation": 0
++   },
++   "size": [
++    200,
++    200
++   ],
++   "from": [
++    [
++     50,
++     100
++    ],
++    [
++     150,
++     100
++    ]
++   ],
++   "to": [
++    [
++     100,
++     50
++    ],
++    [
++     100,
++     150
++    ]
++   ],
++   "expected": {
++    "x": 0,
++    "y": 0,
++    "zoom": 1,
++    "rotation": 90
++   }
++  },
++  {
++   "view": {
++    "x": 10,
++    "y": 20,
++    "zoom": 2,
++    "rotation": 0
++   },
++   "size": [
++    200,
++    200
++   ],
++   "from": [
++    [
++     80,
++     100
++    ],
++    [
++     120,
++     100
++    ]
++   ],
++   "to": [
++    [
++     70,
++     100
++    ],
++    [
++     150,
++     100
++    ]
++   ],
++   "expected": {
++    "x": 7.5,
++    "y": 20,
++    "zoom": 4,
++    "rotation": 0
++   }
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧭️view-rotation/🧬️schema/🔣️.json
+@@ -0,0 +1,16 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/view-rotation/component.json",
++  "title": "RotatedViewV1",
++  "description": "A canvas view: the image point at the middle of the surface, screen pixels per image pixel and the clockwise turn of the view in degrees. Only the view turns, never the document.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["x", "y", "zoom", "rotation"],
++  "x-semio-admission": { "step": 15, "fineStep": 1, "twistThreshold": 8 },
++  "properties": {
++    "x": { "type": "number" },
++    "y": { "type": "number" },
++    "zoom": { "type": "number", "exclusiveMinimum": 0 },
++    "rotation": { "type": "number", "exclusiveMinimum": -180, "maximum": 180 }
++  }
++}

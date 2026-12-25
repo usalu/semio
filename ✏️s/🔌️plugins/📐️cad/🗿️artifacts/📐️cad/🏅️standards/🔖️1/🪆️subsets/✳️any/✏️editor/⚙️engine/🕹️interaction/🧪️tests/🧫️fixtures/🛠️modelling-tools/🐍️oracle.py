@@ -48,6 +48,44 @@ def bezier_offset_length(distance, steps=20000):
     return length - distance * turning
 
 
+NOTCHED_ARC = {"id": "notched-arc", "pieces": [
+    {"from": [0, 0, 0], "to": [4, 0, 0]},
+    {"from": [4, 0, 0], "to": [4, 2, 0]},
+    {"from": [4, 2, 0], "to": [3, 2, 0]},
+    {"center": [2, 2.75, 0], "normal": [0, 0, -1], "from": [3, 2, 0], "sweep": 2 * math.atan2(1, 0.75)},
+    {"from": [1, 2, 0], "to": [0, 2, 0]},
+    {"from": [0, 2, 0], "to": [0, 0, 0]},
+]}
+
+
+def notched_arc_offset_length(reach):
+    """The outward offset of the rectangle with that shallow arc in its top, further than the arc can be mitred with its
+    neighbours (beyond 1) and up to its radius (1.25): the four corners stay sharp, the two ends of the notch are turned
+    about, and the notch arc keeps what is left of its radius."""
+    half_turn = math.atan2(1, 0.75)
+    return 10 + 8 * reach + 2.5 * half_turn
+
+
+def exact():
+    """The exact axis-aligned bounds of parametric and computed round bodies, from a few millimetres to hundreds of metres."""
+    body = lambda name, kind, origin, extent: {"id": name, "typology": f"spatial.shape.solid.{kind}", "origin": origin, "extent": extent}
+    objects = [body("post", "cylinder", [10, 10, 0], [4, 4, 3]), body("ball", "sphere", [-10, 0, 2], [3, 3, 3])]
+    stand = lambda name, of, bounds: {"name": name, "of": of, "bounds": bounds}
+    build = lambda name, action, params, bounds: {"name": name, "action": action, "params": params, "bounds": bounds}
+    torus = lambda center, ring, tube: build("torus", "solid.torus", {"center": center, "radius": ring, "tubeRadius": tube}, [[center[0] - ring - tube, center[1] - ring - tube, center[2] - tube], [center[0] + ring + tube, center[1] + ring + tube, center[2] + tube]])
+    return {
+        "scene": {"objects": objects, "wires": [], "splines": []},
+        "cases": [
+            stand("a cylinder stands on its origin", "post", [[8, 8, 0], [12, 12, 3]]),
+            stand("a sphere lies about its origin", "ball", [[-11.5, -1.5, 0.5], [-8.5, 1.5, 3.5]]),
+            build("a grown cylinder", "solid.offset", {"targets": ["post"], "distance": 0.5}, [[7.5, 7.5, -0.5], [12.5, 12.5, 3.5]]),
+            build("a shrunk sphere", "solid.offset", {"targets": ["ball"], "distance": -0.5}, [[-11, -1, 1], [-9, 1, 3]]),
+            {**torus([0, 0, 0], 0.004, 0.001), "name": "a ring of a few millimetres"},
+            {**torus([300, 200, 5], 150, 2), "name": "a ring of hundreds of metres"},
+        ],
+    }
+
+
 def select(*ids):
     return {"select": list(ids)}
 
@@ -99,6 +137,7 @@ def cases():
         case("revolve a face a quarter", "solid.revolve", [select("profile"), GO, *axis, typed("angle", 90)], volume=3 * PI / 4, count=1),
         case("revolve a line into a cylinder", "solid.revolve", [select("riser"), GO, *axis, GO], area=4 * PI, count=1),
         case("revolve a slant into a cone", "solid.revolve", [select("slant"), GO, *axis, GO], area=3 * PI * math.sqrt(2), count=1),
+        case("revolve a wide arc into a dome", "solid.revolve", [select("meridian"), GO, *axis, GO], area=2 * TAU * 20**2, count=1),
         case("pipe along a line", "solid.pipe", [select("rail"), GO, typed("radius", 0.5)], volume=PI * 0.25 * 5, count=1),
         case("cone", "solid.cone", [down(10, 0, 0), typed("radius", 1), typed("height", 3), GO], volume=PI, count=1),
         case("truncated cone", "solid.cone", [down(10, 0, 0), typed("radius", 2), typed("height", 3), typed("topRadius", 1)], volume=7 * PI, count=1),
@@ -123,6 +162,8 @@ def cases():
         case("offset to both sides", "curve.offset", [select("corner"), GO, event("toggle.bothSides"), typed("distance", 0.5)], outcome="objects", length=6 + 8, count=2),
         case("offset falls apart into two", "curve.offset", [select("notched"), GO, typed("distance", 0.75)], outcome="objects", length=14, count=2),
         case("offset of a spline", "curve.offset", [select("arch"), GO, typed("distance", 0.5)], outcome="objects", length=bezier_offset_length(0.5), count=1, tolerance=2e-3),
+        case("offset past a collapsing arc", "curve.offset", [select("notched-arc"), GO, typed("distance", -1.25)], outcome="objects", length=notched_arc_offset_length(1.25), count=1),
+        case("offset beyond the mitre of an arc", "curve.offset", [select("notched-arc"), GO, typed("distance", -1.1)], outcome="objects", length=notched_arc_offset_length(1.1), count=1),
         case("offset too far", "curve.offset", [select("square"), GO, typed("distance", 2.5)], outcome="rejected"),
         case("surface with a hole", "surface.planar", [select("square", "inner"), GO, GO], area=12, count=1),
         case("trim by a line", "surface.trim", [select("plane-1"), GO, select("cutline"), GO, down(3, 1, 1)], area=8, count=1),
@@ -230,7 +271,7 @@ def parameters():
 
 
 def fixture():
-    return {"scene": {"objects": [BOX, PLANE], "wires": [{"id": name, "points": points} for name, points in WIRES.items()], "splines": [{"id": "arch", "degree": 3, "knots": [0, 0, 0, 0, 1, 1, 1, 1], "controls": BEZIER}]}, "cases": cases(), "far": far(), "tilted": tilted(), "parameters": parameters()}
+    return {"scene": {"objects": [BOX, PLANE], "wires": [{"id": name, "points": points} for name, points in WIRES.items()], "splines": [{"id": "arch", "degree": 3, "knots": [0, 0, 0, 0, 1, 1, 1, 1], "controls": BEZIER}], "arcs": [{"id": "meridian", "center": [0, 0, 0], "normal": [0, -1, 0], "from": [0, 0, -20], "sweep": PI}], "chains": [NOTCHED_ARC]}, "cases": cases(), "far": far(), "tilted": tilted(), "parameters": parameters(), "exact": exact()}
 
 
 def rounded(value):

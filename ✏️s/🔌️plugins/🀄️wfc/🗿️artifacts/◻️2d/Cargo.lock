@@ -19894,6 +19894,7 @@ dependencies = [
  "semio-ui-styling",
  "serde",
  "serde_json",
+ "usvg",
 ]
 
 [[package]]

@@ -11,6 +11,7 @@ export { cn };
 export * from "./🔢️values/🟦️.ts";
 export * from "./🧱️cards/🟦️.tsx";
 export * from "./🎚️controls/🟦️.tsx";
+export * from "./💬️dialog/🟦️.tsx";
 export * from "./🧮️records/🟦️.tsx";
 export * from "./🔊️announce/🟦️.tsx";
 

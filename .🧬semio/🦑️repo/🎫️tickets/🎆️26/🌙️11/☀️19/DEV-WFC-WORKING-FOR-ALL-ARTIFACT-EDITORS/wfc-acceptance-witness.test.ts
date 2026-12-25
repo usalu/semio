@@ -359,7 +359,7 @@ describe("wording, live graph and reload", () => {
   const stated = (phase: string, collapsed: number, pinned: number, total: number, last = "") => phase + " · Collapsed: " + collapsed + " · Pinned: " + pinned + " · Slots: " + total + last;
   test("the status line is read in one language and follows the run", () => {
     expect(line(stated("Paused", 3, 1, 8, " · last: bay-1"))).toEqual({ phase: "paused", collapsed: 3, pinned: 1, total: 8, last: "bay-1" });
-    expect(line("Kein Lauf · Festgelegt: 0 · Angeheftet: 2 · Slots: 8", "de")).toEqual({ phase: "idle", collapsed: 0, pinned: 2, total: 8, last: null });
+    expect(line("Kein Lauf · Kollabiert: 0 · Angeheftet: 2 · Slots: 8", "de")).toEqual({ phase: "idle", collapsed: 0, pinned: 2, total: 8, last: null });
     expect([line(stated("Paused", 3, 0, 8), "de"), line(stated("Halted", 3, 0, 8)), line("Paused · 3/8 slots collapsed"), line("")]).toEqual([null, null, null, null]);
     const slots = ["a", "b", "c"];
     const run = (...counts: number[]) => counts.map(count => line(stated("Paused", count, 0, 3, " · last: a")));
@@ -369,15 +369,15 @@ describe("wording, live graph and reload", () => {
   test("graph nodes say their state, show a contradiction and count the solver only", () => {
     const nodes = (value: Record<string, string>) => JSON.stringify(value);
     const said = (value: Record<string, string>) => w.nodesStated(nodes(value), ["a", "b"], words.states, words.decided, "en");
-    expect([said({ a: "a · Candidates: 3", b: "▶ b · Collapsed: t · just decided" }), said({ a: "a", b: "b · Collapsed: t · just decided" }), said({ a: "a · Kandidaten: 3", b: "b · Festgelegt: t · gerade entschieden" }), said({ a: "a · Candidates: 3", b: "b · Candidates: 2" }), w.nodesStated("", [], words.states, words.decided, "en")]).toEqual([true, false, false, false, false]);
+    expect([said({ a: "a · Candidates: 3", b: "▶ b · Collapsed: t · just decided" }), said({ a: "a", b: "b · Collapsed: t · just decided" }), said({ a: "a · Kandidaten: 3", b: "b · Kollabiert: t · gerade entschieden" }), said({ a: "a · Candidates: 3", b: "b · Candidates: 2" }), w.nodesStated("", [], words.states, words.decided, "en")]).toEqual([true, false, false, false, false]);
     const sample: w.GraphSample = { decided: 0, status: { a: { status: "error", message: "No candidate is left." } }, nodes: nodes({ a: "a · Contradiction" }), line: "" };
     const broken = line(stated("Contradiction", 1, 0, 2));
     expect([
       w.graphContradiction(sample, broken, words.contradiction, "en"), w.graphContradiction(sample, line(stated("Paused", 1, 0, 2)), words.contradiction, "en"), w.graphContradiction({ ...sample, status: null }, broken, words.contradiction, "en"),
       w.graphContradiction({ ...sample, status: { a: { status: "error" } } }, broken, words.contradiction, "en"), w.graphContradiction({ ...sample, nodes: nodes({ a: "a" }) }, broken, words.contradiction, "en"),
     ]).toEqual([true, false, false, false, false]);
-    const graph = nodes({ a: "a · 📌 Angeheftet: t", b: "b · Festgelegt: t" });
-    const count = (collapsed: number, pinned: number) => w.countsSolverOnly(line("Fertig · Festgelegt: " + collapsed + " · Angeheftet: " + pinned + " · Slots: 2", "de"), graph, words.collapsed, words.pinned, "de");
+    const graph = nodes({ a: "a · 📌 Angeheftet: t", b: "b · Kollabiert: t" });
+    const count = (collapsed: number, pinned: number) => w.countsSolverOnly(line("Fertig · Kollabiert: " + collapsed + " · Angeheftet: " + pinned + " · Slots: 2", "de"), graph, words.collapsed, words.pinned, "de");
     expect([count(1, 1), count(2, 1), count(1, 0), w.countsSolverOnly(null, graph, words.collapsed, words.pinned, "de")]).toEqual([true, false, false, false]);
   });
   test("reload, tiles, dismiss and refill reject lost or unchanged state", () => {
@@ -411,6 +411,18 @@ describe("derived values", () => {
     const lids = g.lidPoints([[1, 2, 2, 1], [3, 1.5, 1.5], [1, 1, 1, 2]], 1.9, 2.5, 45, box);
     expect([lids.length, lids[0]!.key, new Set(lids.map(lid => Math.round(lid.point.x) + ":" + Math.round(lid.point.y))).size]).toEqual([12, "0:0:3", 12]);
   });
+  test("a preview drag between two slot centres touches exactly the wanted slots, as SQLite counts them", () => {
+    const ring = Array.from({ length: 6 }, (_, index) => ({ id: "hex-" + index, low: [6 * Math.cos(Math.PI / 3 * index), 6 * Math.sin(Math.PI / 3 * index)], size: [2, 2] }));
+    const database = new Database(":memory:");
+    database.run("CREATE TABLE slot (id TEXT, x REAL, y REAL, width REAL, height REAL)");
+    for (const rect of ring) database.run("INSERT INTO slot VALUES (?, ?, ?, ?, ?)", [rect.id, rect.low[0]!, rect.low[1]!, rect.size[0]!, rect.size[1]!]);
+    const span = g.spanningDrag(ring, 3)!;
+    const [from, to] = [span.from, span.to].map(id => ring.find(rect => rect.id === id)!.low.map(low => low + 1));
+    const touched = database.query("SELECT id FROM slot WHERE x <= max(?1, ?3) AND x + width >= min(?1, ?3) AND y <= max(?2, ?4) AND y + height >= min(?2, ?4) ORDER BY rowid").all(from![0]!, from![1]!, to![0]!, to![1]!) as { id: string }[];
+    expect(touched.map(row => row.id)).toEqual([...span.ids]);
+    expect([span.ids.length, g.spanningDrag(ring, 7)]).toEqual([3, null]);
+  });
+
   test("2D points agree with three.js orthographic cameras", () => {
     const third = new THREE.OrthographicCamera(-box.width / 2, box.width / 2, -box.height / 2, box.height / 2, -1, 1);
     third.position.set(96, 96, 0);
@@ -505,5 +517,53 @@ describe("lasso", () => {
   test("cells are boxed from their sizes and a lasso must take the chosen and leave the rest", () => {
     expect(g.cellBoxes([[1, 2], [3], [4, 5]]).map(item => item.id + " " + item.low + " " + item.size)).toEqual(["0:0:0 0,0,0 1,3,4", "0:0:1 0,0,4 1,3,5", "1:0:0 1,0,0 2,3,4", "1:0:1 1,0,4 2,3,5"]);
     expect([w.lassoTaken(["a", "b"], ["a", "b"], ["c"]), w.lassoTaken(["a"], ["a", "b"], ["c"]), w.lassoTaken(["a", "b", "c"], ["a", "b"], ["c"]), w.lassoTaken(["a", "b"], ["a", "b"], []), w.lassoTaken(null, ["a"], ["c"]), w.lassoTaken(["a"], [], ["c"])]).toEqual([true, false, false, false, false, false]);
+  });
+});
+
+describe("problem files", () => {
+  test("an empty or wrongly named download is rejected", () => {
+    expect([w.exportDelivered("wfc3d.glb", 12, "glb"), w.exportDelivered("wfc3d.glb", 0, "glb"), w.exportDelivered("wfc3d.gltf", 12, "glb"), w.exportDelivered("glb", 12, "glb")]).toEqual([true, false, false, false]);
+  });
+  test("only the same problem that one undo takes back is accepted", () => {
+    const row = (id: string, selected = false) => ({ id, label: id, text: id, selected });
+    const original = w.problemOf([row("slot:a")], "1 slot");
+    const other = w.problemOf([row("slot:b")], "1 slot");
+    expect(w.problemOf([row("slot:a", true)], "1 slot")).toBe(original);
+    const db = new Database(":memory:");
+    db.run("create table seen(step text, problem text)");
+    for (const [step, value] of [["original", original], ["other", other], ["imported", original], ["undone", other]]) db.run("insert into seen values (?, ?)", [step!, value!]);
+    const pairs = db.query("select group_concat(step) as steps from seen group by problem order by steps").all() as { steps: string }[];
+    expect(pairs.map(pair => pair.steps.split(",").sort().join())).toEqual(["imported,original", "other,undone"]);
+    expect([w.importedAndUndone(original, other, original, other), w.importedAndUndone(original, other, other, other), w.importedAndUndone(original, other, original, original), w.importedAndUndone(original, original, original, original), w.importedAndUndone("", other, "", other)]).toEqual([true, false, false, false, false]);
+  });
+  test("a refusal in the wrong language, with another code or with a changed document is rejected", () => {
+    const refusal = cases.variants[4].problemFiles.broken;
+    const shown = (locale: "en" | "de", code = refusal.code, detail = "unexpected end of input") => ({ code, text: refusal.text[locale] + detail });
+    expect(refusal.parserDetail).toBe(true);
+    expect([w.fileRefused(shown("de"), refusal, "de", "p", "p"), w.fileRefused(shown("en"), refusal, "de", "p", "p"), w.fileRefused(shown("de", "other.code"), refusal, "de", "p", "p"), w.fileRefused(shown("de"), refusal, "de", "p", "q"), w.fileRefused(null, refusal, "de", "p", "p"), w.fileRefused(shown("de", refusal.code, ""), refusal, "de", "p", "p")]).toEqual([true, false, false, false, false, false]);
+  });
+  const refusalTable = (source: string) => new Map([...(/const REFUSALS: \[\(&str, &str, &str\); \d+\] = \[\n([\s\S]*?)\n\+?\];/u.exec(source)?.[1] ?? "").matchAll(/\("([^"]+)", "([^"]+)", "([^"]+)"\)/gu)].map(([, code, en, de]) => [code!, { en: en!, de: de! }]));
+  const refusalsOf = (variant: any, code: string) => {
+    const live = refusalTable(readFileSync(decodeURIComponent(root) + variant.editor.replace(/✏️editor$/u, "🚪️io/🔀️exchange/🦀️.rs"), "utf8"));
+    if (live.has(code) || variant.variant !== "bitmap") return live;
+    return refusalTable(readFileSync(new URL("./bitmap-import-reasons.patch", import.meta.url), "utf8").split("\n").filter(line => line.startsWith("+")).map(line => line.slice(1)).join("\n"));
+  };
+  const stated = (variant: any, file: w.FileRefusal & { name: string }) => {
+    const row = refusalsOf(variant, file.code).get(file.code);
+    if (row === undefined) return null;
+    const filled = (text: string) => text.replaceAll("{file}", file.name).split("{detail}")[0]!;
+    return { text: { en: filled(row.en), de: filled(row.de) }, parserDetail: row.en.endsWith("{detail}") };
+  };
+  test("every refusal code of the cases stands in its editor's table, with the table's words", () => {
+    for (const variant of cases.variants) for (const file of [variant.problemFiles.refused, variant.problemFiles.broken]) expect({ code: file.code, stated: stated(variant, file) }).toEqual({ code: file.code, stated: { text: file.text, parserDetail: file.parserDetail === true } });
+  });
+  test("a code no refusal table holds is rejected", () => {
+    for (const variant of cases.variants) expect(stated(variant, { ...variant.problemFiles.refused, code: variant.problemFiles.refused.code.replace(".import.", ".media.") })).toBeNull();
+  });
+  test("every declared format of the cases stands in the editor sources", () => {
+    for (const variant of cases.variants) {
+      const text = sources(variant.editor.split("/🏅️")[0]);
+      for (const format of variant.problemFiles.formats) expect(text).toContain('"' + format + '"');
+    }
   });
 });

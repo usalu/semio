@@ -138,3 +138,12 @@ pub fn dag_child_restore_projection(snapshot: &DagSnapshot) -> Result<semio_fram
 //#endregion 🧬️ChildRestoreProjection
 }
 //#endregion 🧩️ArtifactItems11
+
+#[cfg(test)]
+mod declared_action_law {
+    /// 🚧️ No declared action of this viewer leads nowhere.
+    #[semio_framework_async_macros::async_test]
+    async fn every_declared_action_has_a_handler() {
+        semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<super::DagViewer>>(super::create_dag_viewer).await;
+    }
+}

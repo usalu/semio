@@ -231,8 +231,7 @@ fn an_electric_baseboard_burns_no_gas_and_a_ventilation_fan_uses_electricity() {
     model.ideal_loads.clear();
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(901), value: 20.0 });
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(902), value: 30.0 });
-    model.thermostats[0].heating_setpoint_schedule_id = ScheduleId(901);
-    model.thermostats[0].cooling_setpoint_schedule_id = ScheduleId(902);
+    model.thermostats = vec![Thermostat { id: EntityId(98), zone_id: EntityId(1), heating_setpoint_schedule_id: ScheduleId(901), cooling_setpoint_schedule_id: ScheduleId(902), heating_throttle_range_k: 0.0, cooling_throttle_range_k: 0.0 }];
     model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(92), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w: 2000.0, cooling_capacity_w: 0.0 });
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
     model.mechanical_ventilations.push(MechanicalVentilation { id: EntityId(93), zone_id: EntityId(1), schedule_id: ScheduleId(900), design_flow_m3_s: 0.1, fan_total_efficiency: 0.6, fan_delta_pressure_pa: 300.0 });
@@ -261,8 +260,7 @@ fn purchased_energy_per_carrier_equals_the_sum_over_equipment() {
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(901), value: 20.0 });
     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(902), value: 30.0 });
-    model.thermostats[0].heating_setpoint_schedule_id = ScheduleId(901);
-    model.thermostats[0].cooling_setpoint_schedule_id = ScheduleId(902);
+    model.thermostats = vec![Thermostat { id: EntityId(98), zone_id: EntityId(1), heating_setpoint_schedule_id: ScheduleId(901), cooling_setpoint_schedule_id: ScheduleId(902), heating_throttle_range_k: 0.0, cooling_throttle_range_k: 0.0 }];
     for (id, heating_capacity_w) in [(92, 300.0), (94, 500.0)] {
         model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(id), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w, cooling_capacity_w: 0.0 });
     }

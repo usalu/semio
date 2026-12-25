@@ -1,10 +1,10 @@
-/** 🖼️ The retained surface views: carrier epoch, paged surface, accessibility shell and the surface view.
+/** 🖼️ The retained surface views: carrier epoch, paged surface and the surface view.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
 import { canvas2dManifestEntries, canvas2dManifestPicture, type Canvas2dLayerRecord } from "@semio-tech/framework";
-import { useMemo, useRef, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useMemo, useRef, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
 import { type SceneLaneRef } from "@semio-tech/framework";
 import { decodeScenePackValue } from "@semio-tech/framework/packs";
 import { UiDocumentStore, useUiDocumentRevision } from "../../📃️UiDocumentStore/🟦️.tsx";
@@ -17,11 +17,9 @@ import { SCENE_CONTENT_LANE_KEY, sceneContentReferences } from "../🚚️surfac
 import { sceneImageCache } from "../🚚️surface-scene-lanes/🗃️images/🟦️.ts";
 import { paint2dImageReferences, resolvePaint2dAssets } from "../../🖌️Paint2dHost/🖼️images/🟦️.ts";
 import { Paint2dImageProgress } from "../../🖌️Paint2dHost/⏳️image-loading/🟦️.tsx";
-import { accessibilityAriaProps } from "../📐️layout-accessibility/🟦️.tsx";
 import { dispatchTrigger } from "../⚡️action-dispatch/🟦️.tsx";
+import { SurfaceAccessibilityShell } from "../♿️surface-shell/🟦️.tsx";
 
-import { surfaceContentLayout } from "./content-layout";
-import { sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 
 const CANVAS_LAYERS_BODY_KEY = "framework.scene.canvas2d.layers";
 const PAINT_ASSETS_BODY_KEY = "framework.scene.paint2d.assets";
@@ -158,57 +156,6 @@ function PagedSurfaceView({ record, component, context }: { readonly record: UiN
       {imagery.progress ? <Paint2dImageProgress {...imagery.progress} cancelled={imagery.cancelled} onCancel={imagery.cancel} onResume={imagery.resume} /> : null}
       {progress ?? contentProgress ? <progress className={bar} aria-label={label} value={(progress ?? contentProgress)!.received} max={(progress ?? contentProgress)!.total} /> : incompleteMarkers ? <progress className={bar} aria-label={label} /> : null}
     </>
-  );
-}
-
-/**
- * ♿️ The accessible door to a canvas.
- *
- * Every other component view reaches its ARIA for free, because it renders a real HTML element that
- * already carries the role and takes focus. A surface renders a scene host that paints into a
- * `<canvas>` — an opaque texture with no accessible children at all — so without this wrapper the
- * node-graph and World3d surfaces were unnamed, unfocusable and silent: the `AccessibilitySpec` the
- * contract carries on the record was simply dropped on the floor (`renderComponentSceneHost` never
- * received it), which an accessibility-tree probe on 6018 confirmed — three canvases, no `role`, no
- * `aria-label`, no `tabindex`.
- *
- * `role="application"` is the ARIA contract for "this widget handles its own arrow/Enter keys", which
- * is exactly what a scene host does, and it is the role `accessibility_role` already implies for
- * `Component::Surface` on every renderer. `tabIndex` puts the canvas in the Tab order, matching the
- * contract's own `accessibility_is_focusable`, so React and the wgpu `EventRouter` agree about who is
- * reachable. The layout classes mirror what every scene host's own root already sets
- * (`relative h-full min-h-0 w-full`), so inserting this element changes no geometry.
- *
- * @see ../../../../../../🔨️modules/🖱️ui/🧬️contract/♿️accessibility/🦀️.rs
- */
-function SurfaceAccessibilityShell({ record, context, children }: { readonly record: UiNodeRecord; readonly context: UiInterpreterContext; readonly children: ReactNode }) {
-  const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, `node-${record.id}`);
-  const activateBinding = (record.bindings ?? []).find((binding) => binding.trigger === "activate");
-  return (
-    <div
-      data-ui-node-id={record.id}
-      data-ui-node-key={record.key}
-      data-ui-surface-shell=""
-      data-window-content-layout={record.component.type === "surface" ? surfaceContentLayout(record.component.kind) : undefined}
-      role="application"
-      tabIndex={record.disabled ? -1 : 0}
-      aria-disabled={record.disabled || undefined}
-      aria-busy={record.activity === "loading" || record.activity === "waiting" || undefined}
-      {...sharedBorderlessBoxProps} className="relative h-full min-h-0 w-full min-w-0 outline-none"
-      onKeyDown={
-        activateBinding && !record.disabled
-          ? (event) => {
-              if (event.key !== "Enter" && event.key !== " ") return;
-              event.preventDefault();
-              dispatchTrigger(context, record, "activate");
-            }
-          : undefined
-      }
-      {...aria}
-    >
-      {describedBy}
-      {children}
-    </div>
   );
 }
 

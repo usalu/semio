@@ -88,7 +88,8 @@ fn every_gateway_to_shell_command_encodes_to_its_shared_fixture() {
 
 #[test]
 fn every_shell_to_gateway_frame_decodes_from_its_shared_fixture() {
-    assert_eq!(decode_app_frame(&fixture("historySnapshot")), Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: "note-1".to_string(), head_edit_id: "edit_7".to_string(), cursor: "7".to_string() })));
+    assert_eq!(decode_app_frame(&fixture("historySnapshot")), Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: "note-1".to_string(), head_edit_id: "edit_7".to_string(), cursor: "7".to_string(), line: None })));
+    assert_eq!(decode_app_frame(&fixture("state")), Ok(AppFrame::State(serde_json::json!({ "activeModeId": "edit" }))));
     assert_eq!(decode_app_frame(&fixture("state")), Ok(AppFrame::State(serde_json::json!({ "activeModeId": "edit" }))));
     assert_eq!(decode_app_frame(&fixture("emit")), Ok(AppFrame::Emit { ops: PreparedOps { document: vec![vec![1, 2, 3]], config: Vec::new(), draft: Vec::new(), children: Vec::new() }, warnings: Vec::new(), output: None }));
     assert_eq!(decode_app_frame(&fixture("transactionPrepared")), Ok(AppFrame::TransactionPrepared { txn_id: "txn_1".to_string() }));

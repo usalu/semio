@@ -36,6 +36,7 @@ describe("World3d tool pick", () => {
     it(`says why a ${entry.kind} is refused`, () => {
       expect(world3dToolPickMessage(entry.kind, entry.accept, "en")).toBe(entry.en);
       expect(world3dToolPickMessage(entry.kind, entry.accept, "de-CH")).toBe(entry.de);
+      expect(world3dToolPickMessage(entry.kind, entry.accept, "fr")).toBe(`${entry.en} | ${entry.de}`);
     });
   }
 

@@ -11,6 +11,7 @@ mkdir -p "$out"
 sh "$ticket/🐍️playground-restart.sh" || exit 3
 trap 'sh "$ticket/🐍️playground-stop.sh"' EXIT
 "$bun" "$journey" --steps boot --out "$out/boot" > "$out/boot.log" 2>&1 || { grep -E "^FAILED" "$out/boot.log"; exit 6; }
+"$bun" "$journey" --steps import-quiet,import-large --out "$out/quiet" > "$out/quiet.log" 2>&1
 "$bun" "$journey" --steps video --out "$out/video" > "$out/video.log" 2>&1
 "$bun" "$journey" --steps import-toggle --out "$out/toggle" > "$out/toggle.log" 2>&1
 "$bun" "$journey" --steps import --out "$out/import" > "$out/import.log" 2>&1
@@ -20,7 +21,7 @@ trap 'sh "$ticket/🐍️playground-stop.sh"' EXIT
 echo "journey done"
 python3 -I - "$out" <<'E'
 import json, os, sys
-for group in ("video", "toggle", "import", "run", "soak", "rest"):
+for group in ("quiet", "video", "toggle", "import", "run", "soak", "rest"):
     path = os.path.join(sys.argv[1], group, "report.json")
     if not os.path.exists(path):
         print(group, "NO REPORT")

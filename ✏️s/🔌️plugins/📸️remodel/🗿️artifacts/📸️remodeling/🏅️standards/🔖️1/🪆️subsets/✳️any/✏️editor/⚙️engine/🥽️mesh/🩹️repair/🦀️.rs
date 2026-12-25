@@ -24,6 +24,18 @@ use semio_s_artifact_remodel_remodeling_mesh_surface::editor::remodeling::engine
 mod bounded_preparations;
 pub use bounded_preparations::*;
 
+#[path = "✂️rim-trimming/🦀️.rs"]
+mod rim_trimming;
+pub use rim_trimming::*;
+
+#[path = "🧲️welding/🦀️.rs"]
+mod welding;
+pub use welding::*;
+
+#[path = "🪡️patch-refinement/🦀️.rs"]
+mod patch_refinement;
+pub use patch_refinement::*;
+
 #[path = "🧼️clean-and-repair/🦀️.rs"]
 mod clean_and_repair;
 pub use clean_and_repair::*;

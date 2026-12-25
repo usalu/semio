@@ -3,6 +3,7 @@
 import { storedChildren, type StoredLink } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🔗️stored-link/🟦️.ts";
 import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
 import { referenceLineLinks } from "../../🫧️blob-transfer/🟦️.ts";
+import { browserBlobHolderV1, browserDocumentKeyV1, isBrowserFolderPathV1 } from "../🌐️browser/🟦️.ts";
 
 /** 📦️ The dev server's blob route (`BLOB_ENDPOINT_PATH`). */
 const BLOB_ROUTE = "/semio-blob";
@@ -13,6 +14,19 @@ type Images = { readonly lines: Set<string>; archive: readonly string[]; readonl
 const images = new WeakMap<object, Images>();
 const store = browserBlobStore({ factory: globalThis.indexedDB });
 const PORTS: FolderImagePorts = { load: async (hash) => (await store.get(hash))?.bytes, request: (input, init) => fetch(input, init) };
+
+/** 🧷️ Where a document's images go: the server's blob route, or, in the browser data folder, a permanent hold on the blob this browser already has. */
+export function folderImagePorts(path: string, documentId: string): FolderImagePorts {
+  if (!isBrowserFolderPathV1(path)) return PORTS;
+  const holder = browserBlobHolderV1(browserDocumentKeyV1(path, documentId));
+  return {
+    load: PORTS.load,
+    request: (async (input: string) => {
+      const missing = await store.hold(holder, [new URL(input, "http://browser.invalid").searchParams.get("hash")!]).catch(() => null);
+      return new Response(null, { status: missing === null ? 507 : missing.length ? 404 : 200 });
+    }) as typeof fetch,
+  };
+}
 
 function imagesOf(document: object): Images {
   let held = images.get(document);

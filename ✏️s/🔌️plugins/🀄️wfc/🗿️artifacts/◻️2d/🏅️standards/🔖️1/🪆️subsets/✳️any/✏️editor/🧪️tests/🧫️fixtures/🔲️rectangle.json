@@ -1,0 +1,15 @@
+{
+ "slots": [
+  { "id": "a", "x": 0, "y": 0, "width": 2, "height": 2 },
+  { "id": "b", "x": 3, "y": 0, "width": 2, "height": 2 },
+  { "id": "c", "x": 6, "y": 0, "width": 2, "height": 2 },
+  { "id": "d", "x": 0, "y": 3, "width": 2, "height": 2 }
+ ],
+ "cases": [
+  { "from": [1, 1], "to": [7, 1], "picked": ["a", "b", "c"] },
+  { "from": [7, 1], "to": [1, 1], "picked": ["a", "b", "c"] },
+  { "from": [1.5, 1.5], "to": [3.5, 3.5], "picked": ["a", "b", "d"] },
+  { "from": [-1, -1], "to": [9, 6], "picked": ["a", "b", "c", "d"] },
+  { "from": [2.25, 0], "to": [2.75, 2], "picked": [] }
+ ]
+}

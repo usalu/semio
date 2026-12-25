@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 🥾️ Boots the CAD playground (react, prototype) of the live tree with native tools, one resumable step per product. See boot-live.md.
-# Usage: boot-live.sh [all|freeze|manifests|tools|cargo|modules|catalog|serve|status] [component...]
+# Usage: boot-live.sh [all|freeze|manifests|tools|cargo|modules|catalog|imports|serve|status] [component...]
 #   JOBS=3 cargo jobs, FREE_MB=1500 memory floor, FREE_GIB=12 disk floor, ROOT_DIR=~/.sbc (own sources and targets),
 #   SRC=live builds from the live tree instead of the frozen clone, REFREEZE=1 clones again, FORCE=1 rebuilds finished steps,
 #   PORT=6020, COMMIT_DESCRIPTOR=0 keeps the live descriptor pairs (cad then stays withheld from the catalog).
@@ -36,7 +36,7 @@ ts() { "$BUN" "$HERE/boot-live.ts" "$@"; }
 run() {
   local step="$1" log="$LOGS/$2" started=$SECONDS last=$SECONDS status; shift 2
   say "$step: started (log $log, $(available_mb) MB available, $(free_gib) GiB free)"
-  "$@" >>"$log" 2>&1 &
+  "$@" >"$log" 2>&1 &
   CHILD=$!
   while kill -0 "$CHILD" 2>/dev/null; do
     sleep 3
@@ -58,7 +58,7 @@ freeze() {
 }
 manifests() { run manifests manifests.log ts manifests; tail -8 "$LOGS/manifests.log"; }
 
-binary() { printf '%s' "$ROOT_DIR/t/wasm32-wasip2/prototype/$(printf '%s' "$1" | tr - _).wasm"; }
+binary() { printf '%s' "$ROOT_DIR/t/wasm32-wasip2/${GUEST_MODE:-prototype}/$(printf '%s' "$1" | tr - _).wasm"; }
 package() {
   case "$1" in
     cad) echo semio-hub-cad-component ;;
@@ -111,7 +111,15 @@ catalog() {
   tail -1 "$LOGS/activate.log"
 }
 
+# 🔗️ Bundles the browser entry without writing: half-landed live edits (missing files or exports) show here in a second.
+imports() {
+  (cd "$LIVE" && node "$HERE/boot-live-sources.mjs") >"$LOGS/sources.log" 2>&1; say "sources: $(head -1 "$LOGS/sources.log") (list in $LOGS/sources.log)"
+  if (cd "$LIVE" && node "$HERE/boot-live-imports.mjs") >"$LOGS/imports.log" 2>&1 && grep -q '^ok' "$LOGS/imports.log"; then say "imports: $(head -1 "$LOGS/imports.log")"; return 0; fi
+  say "imports: the live browser sources do not link"; cut -c1-260 "$LOGS/imports.log" | tee -a "$LOGS/boot-live.log"; return 1
+}
+
 serve() {
+  imports || say "serve: starting anyway; the page shows an error overlay until the above is fixed"
   local env_rows=()
   while IFS= read -r -d '' one; do env_rows+=("$one"); done < <(ts serve-environment)
   lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && fail "serve: port $PORT is in use"
@@ -134,6 +142,7 @@ case "$WHAT" in
   tools) tools ;;
   modules) modules ;;
   catalog) catalog ;;
+  imports) imports ;;
   serve) serve ;;
   status) status ;;
   all)
@@ -143,5 +152,5 @@ case "$WHAT" in
       if [ "${FORCE:-0}" = 1 ] || [ ! -f "$(binary "$(package "$id")")" ]; then PICK_ONE="$id"; ( PICK=("$PICK_ONE"); cargo_step ) || exit 1; fi
     done
     modules; catalog; serve ;;
-  *) echo "usage: $0 [all|freeze|manifests|tools|cargo|modules|catalog|serve|status] [component...]"; exit 2 ;;
+  *) echo "usage: $0 [all|freeze|manifests|tools|cargo|modules|catalog|imports|serve|status] [component...]"; exit 2 ;;
 esac

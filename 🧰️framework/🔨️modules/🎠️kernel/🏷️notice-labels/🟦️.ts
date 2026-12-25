@@ -190,7 +190,7 @@ export function faultNotice(
   const code = named ?? (carrier ? notices.find((notice) => notice.code.endsWith(INTERNAL_FAULT_NOTICE_SUFFIX))?.code : undefined);
   if (code === undefined) return null;
   const framework = frameworkNotice(code);
-  const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params);
+  const text = framework === undefined ? faultNoticeText(notices, code, fault.params, terminology, locale) : fillFaultNotice(framework[locale], fault.params, locale);
   return text === null ? null : { code, text };
 }
 //#endregion InvocationResponse

@@ -152,7 +152,7 @@ async fn edit_undo_redo_add_region_sequence_settles_2d() {
         let _ = pump(&mut app, &mut drivers, 1).await;
     }
     let material = app.snapshot_ref().materials.iter().next().expect("demo material").id.as_str().to_owned();
-    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { x: 10.0, y: 2.85, width: 2.0, height: 2.0, material_id: material, thickness: None, mesh_size: Some(1.0) })).await;
+    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { name: None, outline: None, holes: None, x: 10.0, y: 2.85, width: 2.0, height: 2.0, material_id: material, thickness: None, mesh_size: Some(1.0) })).await;
     let _ = pump(&mut app, &mut drivers, 3).await;
     history_verb(&mut app, "undo").await;
     history_verb(&mut app, "redo").await;

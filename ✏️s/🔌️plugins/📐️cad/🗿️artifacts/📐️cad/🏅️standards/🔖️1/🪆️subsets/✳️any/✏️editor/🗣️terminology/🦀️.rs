@@ -48,7 +48,7 @@ semio_ui_locale::app_labels! {
         action_placeholder: native_en "Key, value or command (f, 3, dist 3)", native_de "Taste, Wert oder Befehl (f, 3, dist 3)", reuse_en "Key, value or command (f, 3, dist 3)", reuse_de "Taste, Wert oder Befehl (f, 3, dist 3)";
         selected: native_en "selected", native_de "ausgewählt", reuse_en "selected", reuse_de "ausgewählt";
         step: native_en "Step", native_de "Schritt", reuse_en "Step", reuse_de "Schritt";
-        step_idle: native_en "Idle", native_de "Bereit", reuse_en "Idle", reuse_de "Bereit";
+        step_idle: native_en "Ready", native_de "Bereit", reuse_en "Ready", reuse_de "Bereit";
         step_moved: native_en "Moved", native_de "Verschoben", reuse_en "Moved", reuse_de "Verschoben";
         step_copied: native_en "Copied", native_de "Kopiert", reuse_en "Copied", reuse_de "Kopiert";
         step_rotated: native_en "Rotated", native_de "Gedreht", reuse_en "Rotated", reuse_de "Gedreht";
@@ -104,6 +104,18 @@ semio_ui_locale::app_labels! {
         annotation_offset_z: native_en "Offset Z", native_de "Versatz Z", reuse_en "Offset Z", reuse_de "Versatz Z";
         annotation_measured: native_en "Measured value", native_de "Messwert", reuse_en "Measured value", reuse_de "Messwert";
         plane_label: native_en "Name", native_de "Name", reuse_en "Name", reuse_de "Name";
+        mixed: native_en "Mixed", native_de "Verschieden", reuse_en "Mixed", reuse_de "Verschieden";
+        details: native_en "Details", native_de "Details", reuse_en "Details", reuse_de "Details";
+        state: native_en "State", native_de "Zustand", reuse_en "State", reuse_de "Zustand";
+        placement: native_en "Placement", native_de "Lage", reuse_en "Placement", reuse_de "Lage";
+        measured: native_en "Measured", native_de "Gemessen", reuse_en "Measured", reuse_de "Gemessen";
+        surface_area: native_en "Surface area", native_de "Oberfläche", reuse_en "Surface area", reuse_de "Oberfläche";
+        curve_length: native_en "Length", native_de "Länge", reuse_en "Length", reuse_de "Länge";
+        component_face: native_en "Face", native_de "Fläche", reuse_en "Face", reuse_de "Fläche";
+        component_edge: native_en "Edge", native_de "Kante", reuse_en "Edge", reuse_de "Kante";
+        component_vertex: native_en "Vertex", native_de "Eckpunkt", reuse_en "Vertex", reuse_de "Eckpunkt";
+        component_radius: native_en "Radius", native_de "Radius", reuse_en "Radius", reuse_de "Radius";
+        bounds: native_en "Bounds", native_de "Ausdehnung", reuse_en "Bounds", reuse_de "Ausdehnung";
         plane_origin: native_en "Origin", native_de "Ursprung", reuse_en "Origin", reuse_de "Ursprung";
     }
 }

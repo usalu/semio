@@ -449,6 +449,136 @@
             ]
           ],
           "description": "Canonical unique DOF set in Tx, Ty, Tz, Rx, Ry, Rz order."
+        },
+        "spring": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tx": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Tx",
+                  "de": "Feder Tx"
+                }
+              }
+            },
+            "ty": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Ty",
+                  "de": "Feder Ty"
+                }
+              }
+            },
+            "tz": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Tz",
+                  "de": "Feder Tz"
+                }
+              }
+            },
+            "rx": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Rx",
+                  "de": "Feder Rx"
+                }
+              }
+            },
+            "ry": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Ry",
+                  "de": "Feder Ry"
+                }
+              }
+            },
+            "rz": {
+              "type": "number",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Spring Rz",
+                  "de": "Feder Rz"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Spring stiffness",
+              "de": "Federsteifigkeit"
+            }
+          }
+        },
+        "face": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "index",
+            "solidId"
+          ],
+          "properties": {
+            "solidId": {
+              "type": "string",
+              "x-semio-ui": {
+                "widget": "reference",
+                "role": "target",
+                "label": {
+                  "en": "Solid",
+                  "de": "Volumenkörper"
+                },
+                "ref": {
+                  "kind": "solid",
+                  "domain": "fem3d",
+                  "granularity": "solid"
+                }
+              }
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 0,
+              "x-semio-ui": {
+                "widget": "number",
+                "role": "value",
+                "label": {
+                  "en": "Face",
+                  "de": "Fläche"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "target",
+            "label": {
+              "en": "Solid face",
+              "de": "Volumenkörperfläche"
+            }
+          }
         }
       },
       "x-semio-ui": {

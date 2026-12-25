@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-layer-order/schema.json",
+  "title": "SetLayerOrder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "order"
+  ],
+  "properties": {
+    "operation": {
+      "const": "setLayerOrder"
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "x-semio-ui": {
+        "widget": "list",
+        "role": "value",
+        "label": {
+          "en": "Layer order",
+          "de": "Ebenenreihenfolge"
+        },
+        "description": {
+          "en": "Bottom to top; empty follows the map's order.",
+          "de": "Von unten nach oben; leer folgt der Reihenfolge der Karte."
+        },
+        "group": "layer",
+        "order": 10
+      }
+    }
+  }
+}

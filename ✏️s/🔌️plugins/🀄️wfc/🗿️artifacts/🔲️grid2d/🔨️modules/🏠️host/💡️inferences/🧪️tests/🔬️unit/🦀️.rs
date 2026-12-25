@@ -287,6 +287,7 @@ fn a_whole_solve_grant_settles_the_solve_in_a_bounded_number_of_crossings() {
     let relayed = started.elapsed();
     driver.close(&mut job);
     assert!(completed, "the solve failed after {crossings} crossings");
+    std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("[grid2d-whole-solve] {crossings} crossings, by stage {stages:?}\n")).expect("stderr");
     assert!(crossings <= ceiling, "{crossings} crossings, the law allows {ceiling}; by stage {stages:?}");
     let allowed = grant["maxWallRatioToHeadlessNative"].as_f64().expect("ratio");
     let ratio = relayed.as_secs_f64() / native.as_secs_f64();

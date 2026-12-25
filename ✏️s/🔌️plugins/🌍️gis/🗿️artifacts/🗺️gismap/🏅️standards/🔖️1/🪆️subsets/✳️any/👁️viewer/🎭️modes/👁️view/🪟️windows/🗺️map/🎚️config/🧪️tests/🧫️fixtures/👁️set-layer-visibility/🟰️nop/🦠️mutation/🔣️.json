@@ -1,0 +1,5 @@
+{
+  "kind": "set-layer-visibility",
+  "layerId": "roads",
+  "visible": false
+}

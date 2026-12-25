@@ -22,6 +22,8 @@ pub struct Situation<'a> {
     pub solve_json: &'a str,
     pub run: Option<Grid2dFillPayload>,
     pub revision: Option<[u8; 32]>,
+    /// 🏃️ The fill run that is not over yet: its app instance, its number and its state.
+    pub live: Option<(u32, u64, semio_framework_tool_run::ToolRunState)>,
 }
 
 impl Situation<'_> {

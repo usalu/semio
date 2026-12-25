@@ -120,10 +120,13 @@ pub fn fem2d_structure_layers(doc: &Fem2dSnapshot, node_color: &str, line_color:
         }
     }
     for support in &doc.supports {
-        if let Some(node) = find_node_2d(&doc.nodes, &support.node_id) {
-            let (sx, sy) = screen_2d(node.x, node.y);
-            layers.push(semio_framework_pack_json::json!({ "kind": "circle", "id": format!("support-{}", support.id), "x": sx - 5.0, "y": sy - 5.0, "width": 10.0, "height": 10.0, "color": support_color }));
-        }
+        let Some((start, end)) = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_support_model_segment(doc, support) else { continue };
+        let ((x0, y0), (x1, y1)) = (screen_2d(start.0, start.1), screen_2d(end.0, end.1));
+        layers.push(if support.edge.is_none() {
+            semio_framework_pack_json::json!({ "kind": "circle", "id": format!("support-{}", support.id), "x": x0 - 5.0, "y": y0 - 5.0, "width": 10.0, "height": 10.0, "color": support_color })
+        } else {
+            semio_framework_pack_json::json!({ "kind": "line", "id": format!("support-{}", support.id), "x0": x0, "y0": y0, "x1": x1, "y1": y1, "color": support_color })
+        });
     }
     for case in &doc.load_cases {
         for load in &case.loads {
@@ -151,6 +154,10 @@ pub fn fem2d_structure_layers(doc: &Fem2dSnapshot, node_color: &str, line_color:
                     let center = region.outline.iter().fold([0.0, 0.0], |sum, point| [sum[0] + point[0], sum[1] + point[1]]);
                     let count = region.outline.len() as f64;
                     layers.push(vector_layer(&format!("load-{id}"), screen_2d(center[0] / count, center[1] / count), [0.0, -pressure.signum() * 18.0], "#ef4444"));
+                }
+                FemLoad::Edge { id, .. } | FemLoad::Point { id, .. } | FemLoad::Thermal { id, .. } | FemLoad::MemberThermal { id, .. } | FemLoad::Prescribed { id, .. } => {
+                    let Some((start, end)) = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_load_glyph(doc, load) else { continue };
+                    layers.push(vector_layer(&format!("load-{id}"), start, [end.0 - start.0, start.1 - end.1], "#ef4444"));
                 }
             }
         }
@@ -206,8 +213,12 @@ fn emphasis_layers_for(doc: &Fem2dSnapshot, ids: &[String], prefix: &str, color:
             continue;
         }
         if let Some(support) = doc.supports.iter().find(|support| support.id == id && kind == Some("support")) {
-            if let Some(node) = find_node_2d(&doc.nodes, &support.node_id) {
-                layers.push(emphasis_ring_layer(&format!("{prefix}-support-{id}"), screen_2d(node.x, node.y), width + 7.0, color, selected));
+            if let Some((start, end)) = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_support_model_segment(doc, support) {
+                layers.push(if support.edge.is_none() {
+                    emphasis_ring_layer(&format!("{prefix}-support-{id}"), screen_2d(start.0, start.1), width + 7.0, color, selected)
+                } else {
+                    emphasis_path_layer(&format!("{prefix}-support-{id}"), &[screen_2d(start.0, start.1), screen_2d(end.0, end.1)], false, color, width)
+                });
             }
             continue;
         }
@@ -340,13 +351,14 @@ pub fn render_with_progress(
     progress: Option<&Fem2dMountedVisualLease>,
     interaction: &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot,
     window_instance_id: Option<&str>,
+    polygon_owner: Option<(u32, &str)>,
     active_utility: &str,
     gumball: &semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::gumball::Fem2dGumballConfig,
     locale: semio_plugin::Locale,
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let layers = fem2d_structure_layers_with(doc, "#38bdf8", "#94a3b8", "#f97316", interaction);
     let gumball_meta = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::gumball::fem2d_gumball_meta_layer(doc, &interaction.selected_ids, active_utility, gumball);
-    let semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::Fem2dCanvasLayers { layers_json, overlay_layers_json } = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers(layers, window_instance_id, active_utility, gumball_meta);
+    let semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::Fem2dCanvasLayers { layers_json, overlay_layers_json } = semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canvas_gesture::fem2d_finish_canvas_layers(layers, window_instance_id, polygon_owner, active_utility, gumball_meta);
     semio_s_fem_app_surface::canvas_2d_surface(BODY_KEY, &Canvas2dScene { framing: None, camera_x: camera.x, camera_y: camera.y, zoom: camera.zoom, layers_json, snapshot: progress.map(Fem2dMountedVisualLease::snapshot), tool_run_trace: None, raster_sources_json: None, lanes: Vec::new(), overlay_layers_json: Some(overlay_layers_json) }, semio_plugin::surface_name(locale, "Structure view", "Tragwerksansicht"))
 }
 //#endregion 🔖️Render

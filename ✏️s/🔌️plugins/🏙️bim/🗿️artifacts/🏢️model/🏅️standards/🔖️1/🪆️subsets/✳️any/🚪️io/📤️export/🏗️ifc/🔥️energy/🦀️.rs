@@ -1,10 +1,11 @@
 //! 🌡️ The thermal data of the model in the IFC file (IFC 2x3 and IFC4), for readers that know the standard property sets and for the importer that wants the model back.
 //! * a space with conditions gets `Pset_SpaceThermalRequirements`: `SpaceTemperatureMin` and `SpaceTemperatureWinterMin` are the heating set point, `SpaceTemperatureMax` and `SpaceTemperatureSummerMax` the cooling set point (in kelvin: the file
 //!   declares no temperature unit, so the SI base unit applies), `AirConditioning` whether a cooling set point is stated and the outdoor air flow as air changes per hour (`MechanicalVentilationRate` of a conditioned space,
-//!   `NaturalVentilationRate` and `NaturalVentilation` of an unconditioned one); the record itself travels exactly as the `Conditions` row of its `Semio_Authoring` set.
+//!   `NaturalVentilationRate` and `NaturalVentilation` of an unconditioned one); the record itself travels exactly as the `Conditions` row of its `Semio_Authoring` set. The infiltration air change rate travels only in that record: no standard property states it (`AirExchangeRate` and
+//!   `InfiltrationSensible` are powers, `NaturalVentilationRate` holds the outdoor air flow).
 //! * `ThermalTransmittance` of the standard common sets: walls (`Pset_WallCommon`), curtain walls (`Pset_CurtainWallCommon`: the authored U of their type; g-value and frame fraction travel in the `CurtainWallType` record of the element), slabs (`Pset_SlabCommon`) and roofs (`Pset_RoofCommon`, IFC4 only: the 2x3 set has no such property) take the area-weighted U-value of the
-//!   envelope surfaces they hold (see [`holder_of`]); windows (`Pset_WindowCommon`, with `GlazingAreaFraction` = 1 - frame fraction, and `Pset_DoorWindowGlazingType.SolarHeatGainTransmittance`) and doors (`Pset_DoorCommon`) take the value of their
-//!   type, which also keeps `UValue`, `GValue` and `FrameFraction` exactly in its `Semio_Authoring` set.
+//!   envelope surfaces they hold (see [`holder_of`]); windows (`Pset_WindowCommon`, with `GlazingAreaFraction` = 1 - frame fraction, `Pset_DoorWindowGlazingType.SolarHeatGainTransmittance` and in IFC4 `VisibleLightTransmittance`; IFC 2x3 has no such property) and doors (`Pset_DoorCommon`) take the value of their
+//!   type, which also keeps `UValue`, `GValue`, `VisibleTransmittance` and `FrameFraction` exactly in its `Semio_Authoring` set.
 //! An authored property of that name (on the element, or on the type of a window or door) wins and is written as before; every derived row is listed in the `DerivedRows` row of the element so the importer does not read it back as an authored property.
 //! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifckernel/pset/pset_spacethermalrequirements.htm
 
@@ -53,7 +54,7 @@ fn spaces(x: &mut Export<'_>) {
     let model = x.model;
     for (id, conditions) in &model.space_conditions {
         let Some(entity) = x.links.elements.get(id).copied() else {
-            x.skip("conditions", id, "the space is not part of the export");
+            x.skip("conditions", id, "space-not-exported");
             continue;
         };
         x.links.authoring.push((entity, vec![(CONDITIONS_ROW, label(&semio_framework_pack_json::to_json_string(conditions)))]));
@@ -116,8 +117,11 @@ fn frames(x: &mut Export<'_>) {
                 rows.extend(kind.u_value.map(|value| ("ThermalTransmittance", transmittance(value))));
                 rows.extend(kind.frame_fraction.map(|fraction| ("GlazingAreaFraction", typed("IFCPOSITIVERATIOMEASURE", real(1.0 - fraction)))));
                 derive(x, id, &[id.as_str(), window_type.as_str()], "Pset_WindowCommon", rows);
-                let glazing = kind.g_value.map(|value| ("SolarHeatGainTransmittance", typed(x.by("IFCPOSITIVERATIOMEASURE", "IFCNORMALISEDRATIOMEASURE"), real(value))));
-                derive(x, id, &[id.as_str(), window_type.as_str()], "Pset_DoorWindowGlazingType", glazing.into_iter().collect());
+                let mut glazing: Vec<(&'static str, V)> = kind.g_value.map(|value| ("SolarHeatGainTransmittance", typed(x.by("IFCPOSITIVERATIOMEASURE", "IFCNORMALISEDRATIOMEASURE"), real(value)))).into_iter().collect();
+                if x.schema().modern() {
+                    glazing.extend(kind.visible_transmittance.map(|value| ("VisibleLightTransmittance", typed("IFCNORMALISEDRATIOMEASURE", real(value)))));
+                }
+                derive(x, id, &[id.as_str(), window_type.as_str()], "Pset_DoorWindowGlazingType", glazing);
             }
             OpeningKind::Door { door_type } => {
                 let Some(kind) = model.door_types.get(door_type) else { continue };
@@ -161,7 +165,7 @@ fn raw_text(document: &Part21Document, set: &[Part21Value], name: &str) -> Optio
 }
 
 /// 📊️ The canonical JSON report of the thermal data of a written document, the table the IfcOpenShell oracle measures from the file: the thermal sets of every product by model id with the IFC type and value of each property, the `DerivedRows` and `Conditions`
-/// bookkeeping rows, and the `UValue`, `GValue` and `FrameFraction` rows of the window and door types.
+/// bookkeeping rows, and the `UValue`, `GValue`, `VisibleTransmittance` and `FrameFraction` rows of the window and door types.
 pub fn thermal_json(document: &Part21Document) -> String {
     let mut elements: BTreeMap<String, BTreeMap<String, BTreeMap<String, Cell>>> = BTreeMap::new();
     let (mut derived, mut conditions): (BTreeMap<String, String>, BTreeMap<String, String>) = (BTreeMap::new(), BTreeMap::new());
@@ -186,7 +190,7 @@ pub fn thermal_json(document: &Part21Document) -> String {
         let (Some((_, args)), Some(id)) = (instance.primary(), holder_id(instance)) else { continue };
         for set in args[5].as_list().unwrap_or_default().iter().filter_map(|item| document.resolve(item)).filter_map(|set| set.entity("IFCPROPERTYSET")).filter(|set| set[2].as_str() == Some("Semio_Authoring")) {
             let rows = rows_of(document, set);
-            let found: Vec<(String, String)> = ["UValue", "GValue", "FrameFraction"].iter().filter_map(|name| rows.get(*name).map(|(_, json)| (name.to_string(), json.clone()))).collect();
+            let found: Vec<(String, String)> = ["UValue", "GValue", "VisibleTransmittance", "FrameFraction"].iter().filter_map(|name| rows.get(*name).map(|(_, json)| (name.to_string(), json.clone()))).collect();
             if !found.is_empty() {
                 types.insert(id.clone(), found);
             }

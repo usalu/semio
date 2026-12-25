@@ -175,15 +175,15 @@ pub fn structural_table_window_kind() -> semio_plugin::WindowKindDefinition {
     let revision = || ActionArgDef::document_revision("revision", LocalizedLabel::native("Document revision", "Dokumentrevision"));
     let mut definition = revision_addressed_table_window_kind();
     let structural = [
-        ActionDefinition::bounded_catalog(ADD_TABLE_ROW_ACTION_ID, LocalizedLabel::native("Add row", "Zeile hinzufügen"), ActionKind::Mutation).with_args(vec![revision()]).in_palette(false),
-        ActionDefinition::bounded_catalog(REMOVE_TABLE_ROW_ACTION_ID, LocalizedLabel::native("Remove row", "Zeile entfernen"), ActionKind::Mutation)
+        ActionDefinition::bounded_catalog(ADD_TABLE_ROW_ACTION_ID, LocalizedLabel::native("Add row", "Zeile hinzufügen"), ActionKind::Mutation).describe(LocalizedLabel::native("Appends one empty row at the end of the table, provided the document still has the expected revision.", "Hängt eine leere Zeile an das Ende der Tabelle an, sofern das Dokument noch die erwartete Revision hat.")).with_args(vec![revision()]).in_palette(false),
+        ActionDefinition::bounded_catalog(REMOVE_TABLE_ROW_ACTION_ID, LocalizedLabel::native("Remove row", "Zeile entfernen"), ActionKind::Mutation).destructive().describe(LocalizedLabel::native("Deletes the row at the given index together with all values stored in it.", "Löscht die Zeile am angegebenen Index mitsamt allen darin gespeicherten Werten."))
             .with_args(vec![ActionArgDef::number("row", LocalizedLabel::native("Row", "Zeile")).required(), revision()])
             .in_palette(false),
-        ActionDefinition::bounded_catalog(ADD_TABLE_COLUMN_ACTION_ID, LocalizedLabel::native("Add column", "Spalte hinzufügen"), ActionKind::Mutation).with_args(vec![revision()]).in_palette(false),
-        ActionDefinition::bounded_catalog(REMOVE_TABLE_COLUMN_ACTION_ID, LocalizedLabel::native("Remove column", "Spalte entfernen"), ActionKind::Mutation)
+        ActionDefinition::bounded_catalog(ADD_TABLE_COLUMN_ACTION_ID, LocalizedLabel::native("Add column", "Spalte hinzufügen"), ActionKind::Mutation).describe(LocalizedLabel::native("Appends one empty column to every row of the table, provided the document still has the expected revision.", "Hängt an jede Tabellenzeile eine leere Spalte an, sofern das Dokument noch die erwartete Revision hat.")).with_args(vec![revision()]).in_palette(false),
+        ActionDefinition::bounded_catalog(REMOVE_TABLE_COLUMN_ACTION_ID, LocalizedLabel::native("Remove column", "Spalte entfernen"), ActionKind::Mutation).destructive().describe(LocalizedLabel::native("Deletes the column at the given index from every row, including its header and all of its values.", "Löscht die Spalte am angegebenen Index aus jeder Zeile, einschließlich ihres Kopfes und aller ihrer Werte."))
             .with_args(vec![ActionArgDef::number("column", LocalizedLabel::native("Column", "Spalte")).required(), revision()])
             .in_palette(false),
-        ActionDefinition::bounded_catalog(SET_TABLE_HEADER_ACTION_ID, LocalizedLabel::native("Set header", "Spaltenkopf setzen"), ActionKind::Mutation)
+        ActionDefinition::bounded_catalog(SET_TABLE_HEADER_ACTION_ID, LocalizedLabel::native("Set header", "Spaltenkopf setzen"), ActionKind::Mutation).describe(LocalizedLabel::native("Renames the column at the given index by writing a new header value, which may also be empty.", "Benennt die Spalte am angegebenen Index um, indem ein neuer Kopfwert geschrieben wird, der auch leer sein darf."))
             .with_args(vec![ActionArgDef::number("column", LocalizedLabel::native("Column", "Spalte")).required(), revision(), ActionArgDef::text("value", LocalizedLabel::native("Header", "Spaltenkopf")).min_length(0).required()])
             .in_palette(false),
     ];

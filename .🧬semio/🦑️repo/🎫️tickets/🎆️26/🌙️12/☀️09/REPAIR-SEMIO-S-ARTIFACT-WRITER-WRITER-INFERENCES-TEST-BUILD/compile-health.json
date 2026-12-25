@@ -3,9 +3,16 @@
  "crate": "semio-s-artifact-writer-writer-inferences",
  "family": "tests",
  "workspace": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",
- "status": "ok",
- "revision": "tree-20261213T0000",
+ "status": "broken",
+ "revision": "stage-agent-mesh-20261224T044746-973aaa",
  "origin": "g1-server",
- "atMs": 1797148839034,
- "digest": ""
+ "atMs": 1798119793238,
+ "digest": "29f6f0982a865c47",
+ "firstError": {
+  "code": "E0599",
+  "target": "lib:semio_s_artifact_writer_writer_inferences",
+  "message": "no method named `decode` found for struct `BytesText<'_>` in the current scope",
+  "file": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🧪️tests/🔬️unit/🦀️.rs",
+  "line": 104
+ }
 }

@@ -154,16 +154,17 @@ function floatingSurfacePaint(appearance: "light" | "dark"): FloatingSurfacePain
   const theme = cssBlock(ui, "@theme inline {", "--color-popover-foreground:");
   const knobs = cssBlock(styleSheet("palette"), ":root {", "--level-shade-step:");
   const levelStep = Number.parseFloat(declaration(knobs, "--level-shade-step")) / 100;
-  const elementStep = Number.parseFloat(declaration(knobs, "--element-shade-step")) / 100;
   const alphaStep = Number.parseFloat(declaration(knobs, "--glass-alpha-step"));
-  expect(declaration(theme, "--color-popover-foreground")).toBe("var(--border-element-color)");
-  expect(ui).toContain("color: var(--hover-ink, var(--border-element-color))");
+  expect(declaration(theme, "--color-popover-foreground")).toBe("var(--element-ink)");
+  expect(ui).toContain("color: var(--hover-ink, var(--element-ink))");
   expect(ui).toContain("--hover-ink: var(--color-emphasized)");
   const shell = resolveColor(aliases["--base"]!, colors, aliases);
   const foregroundToken = resolveColor(aliases["--foreground"]!, colors, aliases);
   const surface = oklabMix(shell, foregroundToken, stepMultiplier(declaration(menu, "--surface-bg")) * levelStep);
   const background = composite(surface, shell, 1 - stepMultiplier(declaration(menu, "--surface-alpha")) * alphaStep);
-  const foreground = oklabMix(colors["gray"]!, foregroundToken, stepMultiplier(declaration(menu, "--border-element-color")) * elementStep);
+  const inkShare = Number.parseFloat(declaration(base, "--element-ink").match(/var\(--element-paint\) (\d+)%/)![1]!) / 100;
+  const paint = declaration(base, "--element-paint").match(/var\(--color-([a-z0-9-]+)\)/)![1]!;
+  const foreground = composite(colors[paint]!, foregroundToken, inkShare);
   return { appearance, shell, surface, background, foreground, contrast: Color(foreground).contrast(Color(background)) };
 }
 // #endregion 🎨️TokenOracle

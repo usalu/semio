@@ -18,6 +18,7 @@ enum Phase {
 }
 
 pub(crate) struct Isomorphism {
+    counted: u8,
     bound: usize,
     classes: BTreeMap<u64, BTreeSet<String>>,
     levels: Vec<Level>,
@@ -27,15 +28,20 @@ pub(crate) struct Isomorphism {
     phase: Phase,
 }
 
-fn same_node(left: &Node, right: &Node) -> bool {
+/// 👯️ Whether two nodes agree in everything but their id, fields outside the `counted` mask ignored.
+pub(crate) fn same_node(left: &Node, right: &Node, counted: u8) -> bool {
     let sorted = |ports: &[Port]| {
         let mut ports: Vec<&Port> = ports.iter().collect();
         ports.sort_by(|a, b| a.id.cmp(&b.id));
         ports.into_iter().cloned().collect::<Vec<_>>()
     };
+    let skips = |field: u8| counted & (1 << field) == 0;
     left.kind == right.kind
-        && left.name == right.name
-        && (left.x, left.y, left.width, left.height) == (right.x, right.y, right.width, right.height)
+        && (skips(0) || left.name == right.name)
+        && (skips(1) || left.x == right.x)
+        && (skips(2) || left.y == right.y)
+        && (skips(3) || left.width == right.width)
+        && (skips(4) || left.height == right.height)
         && left.properties == right.properties
         && sorted(&left.ports) == sorted(&right.ports)
 }
@@ -51,8 +57,8 @@ fn between<'a>(graph: &'a PortGraph, from: &str, to: &str) -> Vec<&'a Edge> {
 }
 
 impl Isomorphism {
-    pub(crate) fn new(bound: u32) -> Self {
-        Self { bound: bound as usize, classes: BTreeMap::new(), levels: Vec::new(), depth: 0, map: BTreeMap::new(), used: BTreeSet::new(), phase: Phase::Classes(None) }
+    pub(crate) fn new(bound: u32, counted: u8) -> Self {
+        Self { counted, bound: bound as usize, classes: BTreeMap::new(), levels: Vec::new(), depth: 0, map: BTreeMap::new(), used: BTreeSet::new(), phase: Phase::Classes(None) }
     }
 
     /// ⏱️ One unit of work: the answer once known, and the units spent. Running out of the bound answers `false`.
@@ -138,7 +144,7 @@ impl Isomorphism {
         if self.used.contains(&image) || right.node_hash(&image) != hash || left.degree(&node) != right.degree(&image) {
             return (None, 1);
         }
-        if !left.node(&node).zip(right.node(&image)).is_some_and(|(a, b)| same_node(a, b)) {
+        if !left.node(&node).zip(right.node(&image)).is_some_and(|(a, b)| same_node(a, b, self.counted)) {
             return (None, cost);
         }
         self.map.insert(node.clone(), image.clone());

@@ -178,3 +178,76 @@ async fn current_pane_exports_its_real_solids() {
     }
 }
 //#endregion 🔖️PaneSolidExport
+
+/// 🗂️ How many catalogue rows one set of window measures carries.
+fn catalogue_rows(measures: &[semio_plugin::WindowMeasure]) -> usize {
+    measures
+        .iter()
+        .filter_map(|measure| match measure {
+            semio_plugin::WindowMeasure::Group { id, children, .. } if id == semio_plugin::CATALOGUE_MEASURE_ID => Some(children),
+            _ => None,
+        })
+        .flatten()
+        .map(|category| match category {
+            semio_plugin::WindowMeasure::Group { children, .. } => children.len(),
+            _ => 0,
+        })
+        .sum()
+}
+
+/// 🗂️ LAW: the catalogue is published with the window's measures; a pointer move asks for no measures, so 100 moves of a
+/// running tool publish no catalogue row again.
+#[semio_framework_async_macros::async_test]
+async fn a_hundred_pointer_moves_publish_no_catalogue_row_again() {
+    use semio_framework::kernel::UiDirtyScope;
+    let scene = forest_play_scene();
+    let config = CadConfig::default();
+    let published = {
+        let history = empty_history();
+        let doc = ArtifactView::new(&scene, &history);
+        let view = ViewModel {
+            window_id: Some("cad-window-shape".into()),
+            window_instances: vec![semio_plugin::ViewWindowInstance { id: "cad-window-shape".into(), window_kind_id: shape::WINDOW_KIND_ID.into() }],
+            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+        };
+        let app = CadPlayApp::default();
+        window_measures_direct(&app, &doc, &config, &view).values().map(|measures| catalogue_rows(measures)).sum::<usize>()
+    };
+    assert!(published > 12, "the first publication carries the rows: {published}");
+    let app = CadPlayApp::default();
+    let (_, mut transient) = drive_engagement(&app, &scene, "engagementPossibleSelect", Some(json!({ "pane": "shape", "possibleId": "primitive.box" })), &config, &CadWorldWindowTransient::default()).expect("start the box");
+    let mut again = 0;
+    for step in 0..100 {
+        let (emit, next) = drive_engagement(&app, &scene, "worldPointerMove", Some(json!({ "position": [f64::from(step) * 0.1, 0.0, 0.0] })), &config, &transient).expect("move");
+        transient = next;
+        match emit.ui_scope {
+            UiDirtyScope::None => {}
+            UiDirtyScope::Partial { measures: false, .. } => {}
+            _ => again += published,
+        }
+    }
+    assert_eq!(again, 0, "a pointer move asks for no window measures");
+}
+
+/// 🖱️ LAW: a click is never dropped. Three clicks of the cone with no pointer move between them — centre, radius, height,
+/// each still naming revision 0 although the height step draws along its own axis — take the tool to its last step, with
+/// the click's ray from the host and without it.
+#[semio_framework_async_macros::async_test]
+async fn three_clicks_without_a_move_between_them_all_count() {
+    let scene = forest_play_scene();
+    let config = CadConfig::default();
+    let app = CadPlayApp::default();
+    for rayed in [true, false] {
+        let (_, mut transient) = drive_engagement(&app, &scene, "engagementPossibleSelect", Some(json!({ "pane": "shape", "possibleId": "solid.cone" })), &config, &CadWorldWindowTransient::default()).expect("start the cone");
+        for (position, step) in [([0.0, 0.0, 0.0], "radius"), ([2.0, 0.0, 0.0], "height"), ([3.0, 1.0, 0.0], "top")] {
+            let click = if rayed {
+                json!({ "pane": "shape", "position": position, "revision": 0.0, "rayOrigin": [position[0], position[1] - 10.0, position[2] + 4.0], "rayDirection": [0.0, 0.928_476_690_885_259_3, -0.371_390_676_354_103_7] })
+            } else {
+                json!({ "pane": "shape", "position": position, "revision": 0.0 })
+            };
+            let (_, next) = drive_engagement(&app, &scene, "worldPointerDown", Some(click), &config, &transient).expect("click");
+            transient = next;
+            assert_eq!(transient.engagement_step, step, "the click at {position:?} counts, rayed {rayed}");
+        }
+    }
+}

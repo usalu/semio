@@ -205,6 +205,33 @@ pub fn evaluate_document(doc: &Din18599Snapshot) -> CheckReport {
     evaluate_scoped(doc, Scope::All)
 }
 
+/// 🔌 Reports the physical annual export of a PV system whose net production all enters the grid.
+fn check_full_pv_export(doc: &Din18599Snapshot, balance: &BalanceDerived, report: &mut CheckReport, annex: AnnexChoice) {
+    use semio_s_artifact_norm_din18599_model::PvOperatingMode;
+    if !doc.renewables.pv_monthly.as_ref().is_some_and(|evidence| evidence.operating_mode == PvOperatingMode::FullGridExport) {
+        return;
+    }
+    let check = CheckResult::assess(
+        "din18599.9.photovoltaic.full-grid-export", "DIN V 18599-9:2018-09",
+        ClauseId::new("DIN V 18599-9:2018-09", "9", "7.5"),
+        SubjectRef::new("", "renewables.pvMonthly", copy("Photovoltaic evidence", "Photovoltaiknachweis")),
+        copy("Annual PV export to the grid", "Jährliche PV-Einspeisung in das Stromnetz"),
+    ).annex(annex);
+    let output = Quantity::energy_kwh(balance.renewable_electricity_months.iter().map(|month| month.generation_kwh).sum::<f64>());
+    let check = if balance.pv_generation_basis == PvGenerationBasis::ModulePlane && output.value.is_finite() {
+        check.informative(output).explanation(copy(
+            "The declared grid-only system exports all documented net monthly production. The building's statutory electricity assessment is separate.",
+            "Die erfasste Anlage mit Volleinspeisung speist die gesamte monatliche Nettostromerzeugung ein. Die gesetzliche Stromanrechnung des Gebäudes wird separat bewertet.",
+        ))
+    } else {
+        check.status(CheckStatus::UnverifiedBasis).explanation(copy(
+            "Record valid module-plane production inputs for all twelve months before calculating annual export.",
+            "Vor Berechnung der jährlichen Einspeisung gültige Erzeugungsdaten in Modulebene für alle zwölf Monate erfassen.",
+        ))
+    };
+    report.push(check.build());
+}
+
 /// ⚖️ The part of the evaluation `scope` selects, in the exact order of the full one: the integrity part, the volume, climate and area part, the element-zone rows, the envelope part, the lighting rows, the systems part, the cooling-setpoint rows, the cooling-demand part and the energy part. The balance is derived only when a selected part reads it.
 pub fn evaluate_scoped(doc: &Din18599Snapshot, scope: Scope<'_>) -> CheckReport {
     let mut report = CheckReport::default();
@@ -244,6 +271,7 @@ pub fn evaluate_scoped(doc: &Din18599Snapshot, scope: Scope<'_>) -> CheckReport 
     }
     if scope.part("energy") {
         check_photovoltaic_yield(doc, &mut report, annex);
+        check_full_pv_export(doc, &derived, &mut report, annex);
         check_wind_production(doc, &mut report, annex);
         check_cogeneration(doc, &mut report, annex);
         check_automation(doc, &mut report, annex);

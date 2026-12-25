@@ -1,0 +1,204 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🎭️quick-mask/🦀️.rs
+@@ -24,6 +24,16 @@
+     stops.into_iter().map(|(at, [r, g, b, a])| (f64::from(at) / 65536.0, 0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b), f64::from(a) / 255.0)).collect()
+ }
+ 
++/// 📣️ What is said, and read out by screen readers, once Delete cleared the mask; both languages without a view locale.
++pub fn mask_cleared(locale: Option<&str>) -> String {
++    let (english, german) = ("Mask cleared: everything is selected.", "Maske geleert: Alles ist ausgewählt.");
++    match locale {
++        Some("en") => english.to_string(),
++        Some("de") => german.to_string(),
++        _ => format!("{english} {german}"),
++    }
++}
++
+ /// 🌱️ The bucket's seed, inside the image.
+ fn seed((width, height): (u32, u32), x: f64, y: f64) -> Result<(u32, u32), &'static str> {
+     if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🧪️tests/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/🧪️tests/🎭️quick-mask/🦀️.rs
+@@ -1,8 +1,15 @@
+ //! 🧪️ The bucket seeds only inside the image.
+-use super::seed;
++use super::{mask_cleared, seed};
+ 
+ #[test]
+ fn a_seed_outside_the_image_is_refused() {
+     assert_eq!(seed((16_384, 4_096), 16_383.9, 0.0), Ok((16_383, 0)));
+     assert_eq!(seed((16_384, 4_096), 16_384.0, 0.0), Err("raster.fill.seed-invalid"));
+ }
++
++#[test]
++fn clearing_the_mask_is_announced_in_the_view_language_or_in_both() {
++    assert_eq!(mask_cleared(Some("en")), "Mask cleared: everything is selected.");
++    assert_eq!(mask_cleared(Some("de")), "Maske geleert: Alles ist ausgewählt.");
++    assert_eq!(mask_cleared(None), "Mask cleared: everything is selected. Maske geleert: Alles ist ausgewählt.");
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪄️pixel-works/⚙️job/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! port. The emission exists only once every made blob is stored.
+ 
+ use crate::plan::{plan, CropScan, Planned, Publish};
+-use crate::quick_mask::MaskEdit;
++use crate::quick_mask::{mask_cleared, MaskEdit};
+ use semio_framework_job::{OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+ use semio_plugin::host::Host;
+@@ -65,7 +65,13 @@
+         if context.config.paint_tools.quick_mask {
+             return Ok(match self.mask.step(command, context)? {
+                 None => LeafStep::Advanced,
+-                Some(rows) => LeafStep::Done(Box::new(if rows.is_empty() { Emit::default() } else { Emit::config(rows) })),
++                Some(rows) => {
++                    let mut emit = if rows.is_empty() { Emit::default() } else { Emit::config(rows) };
++                    if matches!(command, RasterCommand::DeleteSelection(_)) {
++                        emit.effects.push(semio_plugin::Effect::Notify { message: mask_cleared(context.locale) });
++                    }
++                    LeafStep::Done(Box::new(emit))
++                }
+             });
+         }
+         if let (RasterCommand::TransformImage(payload), None) = (command, self.window) {
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🦀️.rs
+@@ -103,42 +103,56 @@
+ 
+ /// 🧩️ The selection of a `width × height` image after the disjoint `windows` were repainted: the runs outside them are
+ /// those of `before`, the pixels inside them read from the windows.
+-pub fn splice(before: Option<&[Span]>, (width, height): (u32, u32), windows: &[(Rect, Vec<u8>)]) -> Option<Vec<Span>> {
++pub fn splice(before: Option<&[Span]>, extent: (u32, u32), windows: &[(Rect, Vec<u8>)]) -> Option<Vec<Span>> {
++    splice_counting(before, extent, windows).0
++}
++
++/// ➕️ Appends one run, joined to the last when they touch with one coverage.
++fn append(spans: &mut Vec<Span>, start: u32, length: u32, coverage: u8) {
++    if length == 0 || coverage == 0 {
++        return;
++    }
++    match spans.last_mut().filter(|span| span.coverage == coverage && span.start + span.length == start) {
++        Some(span) => span.length += length,
++        None => spans.push(Span { start, length, coverage }),
++    }
++}
++
++/// 🔢️ [`splice`], with how many runs of `before` were looked at one by one: only those a repainted row meets and the
++/// first run after each gap. The runs between two repainted rows are found by bisection and copied as one block.
++pub fn splice_counting(before: Option<&[Span]>, (width, height): (u32, u32), windows: &[(Rect, Vec<u8>)]) -> (Option<Vec<Span>>, usize) {
+     let full = [Span { start: 0, length: width * height, coverage: 255 }];
+     let before = before.unwrap_or(&full);
+     let mut lines: Vec<(u32, &[u8])> = windows.iter().flat_map(|(rect, window)| window.chunks_exact(rect.width as usize).enumerate().map(move |(row, line)| ((rect.y + row as u32) * width + rect.x, line))).collect();
+     lines.sort_unstable_by_key(|(start, _)| *start);
+     let mut spans: Vec<Span> = Vec::new();
+-    let mut push = |start: u32, length: u32, coverage: u8| {
+-        if length == 0 || coverage == 0 {
+-            return;
++    let (mut next, mut from, mut examined) = (0usize, 0u32, 0usize);
++    let mut keep = |spans: &mut Vec<Span>, from: u32, to: u32| {
++        let past = next + before[next..].partition_point(|span| span.start + span.length <= from);
++        let whole = past + before[past..].partition_point(|span| span.start + span.length <= to);
++        next = past;
++        if next < whole {
++            let first = before[next];
++            examined += 1;
++            append(spans, first.start.max(from), first.start + first.length - first.start.max(from), first.coverage);
++            spans.extend_from_slice(&before[next + 1..whole]);
++            next = whole;
+         }
+-        match spans.last_mut().filter(|span| span.coverage == coverage && span.start + span.length == start) {
+-            Some(span) => span.length += length,
+-            None => spans.push(Span { start, length, coverage }),
+-        }
+-    };
+-    let (mut next, mut from) = (0, 0);
+-    let mut keep = |from: u32, to: u32, push: &mut dyn FnMut(u32, u32, u8)| {
+-        while let Some(span) = before.get(next).filter(|span| span.start < to) {
+-            let end = span.start + span.length;
++        if let Some(span) = before.get(next).filter(|span| span.start < to) {
++            examined += 1;
+             let start = span.start.max(from);
+-            push(start, end.min(to).saturating_sub(start), span.coverage);
+-            if end > to {
+-                break;
+-            }
+-            next += 1;
++            append(spans, start, to.min(span.start + span.length).saturating_sub(start), span.coverage);
+         }
+     };
+     for (start, line) in lines {
+-        keep(from, start, &mut push);
++        keep(&mut spans, from, start);
+         for (at, coverage) in line.iter().enumerate() {
+-            push(start + at as u32, 1, *coverage);
++            append(&mut spans, start + at as u32, 1, *coverage);
+         }
+         from = start + line.len() as u32;
+     }
+-    keep(from, width * height, &mut push);
+-    (spans != full).then_some(spans)
++    keep(&mut spans, from, width * height);
++    ((spans != full).then_some(spans), examined)
+ }
+ 
+ /// 🪣️ A bucket click on the quick mask, run in slices: the connected pixels whose coverage lies within `tolerance` of the
+--- a/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs
+@@ -1,4 +1,4 @@
+-use super::{overlay, paint, plane, selection, splice, touched_tiles, Flood, Span};
++use super::{overlay, paint, plane, selection, splice, splice_counting, touched_tiles, Flood, Span};
+ use semio_framework_pixels::editing::{paint_stroke_in_place, PixelAlphaBrush, PixelOperation};
+ use semio_framework_pixels::RasterImage;
+ use semio_framework_pixels_tiles::Rect;
+@@ -112,3 +112,38 @@
+     while !flood.step(2) {}
+     assert_eq!(flood.plane(), bytes(&case["after"]));
+ }
++
++/// 📚️ A mask of 4096 x 4096 pixels made of 8-pixel runs, 512 to a row.
++fn striped() -> Vec<Span> {
++    (0..4_096u32 * 512).map(|run| Span { start: run * 8, length: 4, coverage: 255 }).collect()
++}
++
++#[test]
++fn merging_a_stroke_looks_only_at_the_runs_of_the_touched_rows() {
++    let (width, height) = (4_096u32, 4_096u32);
++    let before = striped();
++    let tile = Rect { x: 256, y: 256, width: 128, height: 128 };
++    let mut window = plane(Some(&before), width, tile);
++    window.iter_mut().for_each(|byte| *byte = 0);
++    let (after, examined) = splice_counting(Some(&before), (width, height), &[(tile, window)]);
++    assert!(examined <= tile.height as usize * (tile.width as usize / 8 + 3), "{examined} of {} runs", before.len());
++    let after = after.expect("a partial mask");
++    assert_eq!(after.len(), before.len() - (tile.height * tile.width / 8) as usize);
++}
++
++#[test]
++fn merging_joins_the_blocks_it_copies_exactly_as_the_whole_plane_does() {
++    let (width, height) = (96u32, 40u32);
++    let rect = Rect { x: 0, y: 0, width, height };
++    let before = vec![Span { start: 0, length: 100, coverage: 255 }, Span { start: 150, length: 1_002, coverage: 9 }, Span { start: 2_000, length: 1_800, coverage: 255 }];
++    for tile in [Rect { x: 0, y: 0, width: 32, height: 8 }, Rect { x: 40, y: 10, width: 30, height: 5 }, Rect { x: 64, y: 32, width: 32, height: 8 }] {
++        for value in [0u8, 9, 255] {
++            let window = vec![value; (tile.width * tile.height) as usize];
++            let mut whole = plane(Some(&before), width, rect);
++            for row in tile.y..tile.y + tile.height {
++                whole[(row * width + tile.x) as usize..(row * width + tile.x + tile.width) as usize].fill(value);
++            }
++            assert_eq!(splice(Some(&before), (width, height), &[(tile, window)]), selection(&whole), "{tile:?} {value}");
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎭️quick-mask/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎭️quick-mask/🦀️.rs
+@@ -135,7 +135,8 @@
+     paint(&mut app, &layer, 40.0).await;
+     let painted = selected(&app).await;
+     for _ in 0..2 {
+-        context::dispatch(&mut app, RasterCommand::DeleteSelection(delete_selection::DeleteSelection {})).await;
++        let cleared = context::dispatch(&mut app, RasterCommand::DeleteSelection(delete_selection::DeleteSelection {})).await;
++        assert!(cleared.requested_effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::Notify { message } if message == "Mask cleared: everything is selected.")), "the clearing is announced");
+         assert_eq!(selected(&app).await, None, "the mask is cleared");
+         let after = app.snapshot().unwrap();
+         assert_eq!(after, before);

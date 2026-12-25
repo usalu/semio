@@ -15,6 +15,7 @@ import {
 import {
   TREE_WINDOW_BODY_NODE_BUDGET,
   TREE_WINDOW_OVERSCAN_ROWS,
+  TREE_WINDOW_ROWS_MAX,
   capTreeWindowRequests,
   interactionMergeFromModifiers,
   TREE_WINDOW_PATH_SEPARATOR,
@@ -434,6 +435,47 @@ export function treeWindowServedRequestsV1(
   return { requests, memory: next };
 }
 
+/** 🌱️ The asks of a report with room for the rows an edit appends: a container whose ask is its whole list asks for up to
+ * {@link TREE_WINDOW_OVERSCAN_ROWS} rows more, as far as the body's node ledger has them spare. The guest clamps an ask past
+ * the end to the list, so the refresh that follows an edit already carries the new rows. Asking exactly `total` left them
+ * out until the host had measured the answer and asked again. */
+export function treeWindowGrowthRequestsV1(requests: readonly TreeWindowRequest[], containers: readonly TreeWindowContainerMeasure[]): readonly TreeWindowRequest[] {
+  const totals = new Map(containers.map((container) => [container.key, Math.max(0, Math.floor(container.total))] as const));
+  let spare = TREE_WINDOW_BODY_NODE_BUDGET - requests.length - requests.reduce((carry, request) => carry + request.rows, 0);
+  return requests.map((request) => {
+    if (request.offset !== 0 || request.rows === 0 || request.rows !== totals.get(request.key)) return request;
+    const added = Math.max(0, Math.min(TREE_WINDOW_OVERSCAN_ROWS, spare, TREE_WINDOW_ROWS_MAX - request.rows));
+    spare -= added;
+    return { ...request, rows: request.rows + added };
+  });
+}
+
+/** 🔦️ Scrolls a selection into view once: after `selected` gained an id, the next `reveal` that finds a selected row under
+ * `root` scrolls the first one into view; a row that arrives with a later paint is still found. Whatever the reader does in
+ * the tree calls `cancel`, so a row that is mounted again by scrolling never pulls the view back. */
+export function createTreeRevealV1(): { selected: (ids: readonly string[] | null) => void; reveal: (root: ParentNode) => void; cancel: () => void } {
+  let known = new Set<string>();
+  let pending = false;
+  return {
+    selected(ids) {
+      if (ids === null) return;
+      if (ids.some((id) => !known.has(id))) pending = true;
+      else if (ids.length === 0) pending = false;
+      known = new Set(ids);
+    },
+    reveal(root) {
+      if (!pending) return;
+      const row = root.querySelector<HTMLElement>('[data-selected="true"], tr[data-active="true"]');
+      if (!row) return;
+      pending = false;
+      row.scrollIntoView?.({ block: "nearest" });
+    },
+    cancel() {
+      pending = false;
+    },
+  };
+}
+
 /** 🔑️ A duplicate `data-tree-window-key` inside one body is an authoring fault, not a host one: two
  * containers would share one open state and one window, and each other's measurements would silently
  * overwrite the other's in the report (📓️s3-review-streaming-loop.md §4). The host cannot repair it — the
@@ -461,7 +503,7 @@ function reportDuplicateTreeWindowKeys(containers: readonly TreeWindowContainerM
  * the last report is what keeps a scroll gesture from firing one partial refresh per frame, and what
  * makes a SETTLED window silent. The scroll viewport is re-resolved for each measure as layout bounds change:
  * the answer is a function of the container geometry alone, and the
- * geometry a window's own answer produces is the geometry that asked for it. */
+ * geometry a window's own answer produces is the geometry that asked for it. A tree that shows only its search hits reports nothing: its shorter list would ask the guest to take the searched rows away. */
 export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>, windows: TreeWindowContextValue | null, revision: unknown, store: unknown, onServed?: (memory: ReadonlyMap<string, TreeWindowServedMemoryV1>) => void): void {
   const windowsRef = useRef<TreeWindowContextValue | null>(windows);
   windowsRef.current = windows;
@@ -489,7 +531,7 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
       frameRef.current = null;
       const channel = windowsRef.current;
       const live = rootRef.current;
-      if (!channel || !live || !live.isConnected) return;
+      if (!channel || !live || !live.isConnected || live.querySelector("[data-tree-filtered]")) return;
       const viewport = treeWindowScrollViewport(live);
       if (!viewport) return;
       const rowHeight = treeWindowRowHeightPx();
@@ -499,7 +541,7 @@ export function useTreeWindowObserver(rootRef: RefObject<HTMLDivElement | null>,
       const served = treeWindowServedRequestsV1(containers, viewportHeight, servedRef.current);
       servedRef.current = served.memory;
       onServedRef.current?.(served.memory);
-      const requests = [...served.requests.map((request) => ({ nodeKey: request.key, offset: request.offset, rows: request.rows })), ...tableColumnWindowRequestsUnder(live)];
+      const requests = [...treeWindowGrowthRequestsV1(served.requests, containers).map((request) => ({ nodeKey: request.key, offset: request.offset, rows: request.rows })), ...tableColumnWindowRequestsUnder(live)];
       const viewportRows = Math.max(1, Math.ceil(viewportHeight / rowHeight));
       const signature = treeWindowReportSignatureV1(requests, viewportRows);
       if (signature === lastReportRef.current) return;

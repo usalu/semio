@@ -587,7 +587,7 @@ pub(super) fn paint_world3d_annotations(ctx: &mut semio_ui_wgpu_widget_kit::Widg
     let at = |points: Vec<[f32; 2]>| -> Vec<[f32; 2]> { points.into_iter().map(|point| [point[0] + inner.x, point[1] + inner.y]).collect() };
     let projected = semio_ui_declaration::ui::project_world3d_annotations(layer, view_proj, inner.w, inner.h);
     for (item, entry) in layer.items.iter().zip(&projected).filter(|(_, entry)| entry.visible) {
-        let color = world3d_overlay_color(theme, entry.tone);
+        let color = item.color().map(parse_color).map_or_else(|| world3d_overlay_color(theme, entry.tone), |[red, green, blue, alpha]| Rgba::new(red, green, blue, alpha));
         for line in &entry.lines {
             ctx.draw.push_line_overlay(inner.x + line[0] as f32, inner.y + line[1] as f32, inner.x + line[2] as f32, inner.y + line[3] as f32, color, stroke);
         }

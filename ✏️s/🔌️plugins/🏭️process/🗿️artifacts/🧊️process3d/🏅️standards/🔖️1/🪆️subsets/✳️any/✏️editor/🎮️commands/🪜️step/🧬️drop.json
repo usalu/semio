@@ -5,15 +5,13 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "documentId",
     "stepId",
     "targetId",
     "dropPosition"
   ],
   "properties": {
     "documentId": {
-      "type": "string",
-      "minLength": 1
+      "type": "string"
     },
     "stepId": {
       "type": "string",

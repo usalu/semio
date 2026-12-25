@@ -84,6 +84,10 @@ About 2 to 3 minutes per Mac and 45 minutes for 15 Macs; an estimate, nothing me
 
 **worker-status on the hub.** The status-bar session confirmed that its stage leaves the agent definition alone, so a full `worker-status install` would start it under the host (its `client` command would not). Nobody has reinstalled it; this can raise a permission window and needs the coordinator or the user.
 
+**One host, 24 Dec.** In source, fleet-host and worker-status already share `SemioFleetHost`; release both holds in the same round and reinstall worker-status. The remaining outsider was the mesh agent: `mesh-host-stage` (on `binary-rollout-stage`) starts it under the host where the `fleet-host` hold is released and the host is installed, with a plain `sh` fallback if the host is missing or fails. Unproven on a real Mac: that macOS holds the host responsible after the `exec`; check on g1-m20 before release.
+
+**Contract facts, 24 Dec.** `contract-facts-stage` (on `binary-rollout-stage`): data such as `adapterScope` is no longer compared, and a difference is judged per command. Python and bun tests pass, type check of all four stages together 0 errors, Rust not compiled. Until the fleet runs the new binary, edits of the seven contract files are held. Order, landing rule and crates: `next-binary-rust-parts-2026-12-24.md`. Date given: 27 December for a green binary on the hub (26 if the first compiles are clean).
+
 **Green binary.** The hub's self-reinstall of 22 Dec 09:59 stopped in the release preflight: `process.source.unresolved-module` for module `active` of `📜️run-record/🦀️.rs`; the file `active.rs` exists now. `repo-cli` and `repo-cache-custody` compiled on 23 Dec 08:23. Still to compile: the Rust parts of history paths, pack check, change groups, remote access and receive-only.
 
 **Order to prove the way back:** land both stages, `binary-keep` on the hub, promote the new binary, `binary-rollback`, measure the time, `binary-unpin`, promote again.

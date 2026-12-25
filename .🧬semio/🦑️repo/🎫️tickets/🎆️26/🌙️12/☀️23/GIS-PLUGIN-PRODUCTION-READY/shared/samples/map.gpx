@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="hand" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="46.6242" lon="8.0340"><ele>1034</ele><name>GPX waypoint</name><desc>Start</desc></wpt>
+  <rte><name>GPX route</name><rtept lat="46.6250" lon="8.0360"/><rtept lat="46.6265" lon="8.0400"/></rte>
+  <trk><name>GPX track</name><trkseg>
+    <trkpt lat="46.6200" lon="8.0300"/><trkpt lat="46.6215" lon="8.0345"/><trkpt lat="46.6230" lon="8.0390"/>
+  </trkseg></trk>
+</gpx>

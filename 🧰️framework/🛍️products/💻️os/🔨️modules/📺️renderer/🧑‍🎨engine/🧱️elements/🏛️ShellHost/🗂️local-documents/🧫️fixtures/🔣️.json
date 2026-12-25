@@ -1,0 +1,73 @@
+{
+  "commands": {
+    "recent": {
+      "id": "os.openRecentDocument",
+      "category": "open",
+      "chord": "mod+o",
+      "label": {
+        "en": "Recent Documents…",
+        "de": "Zuletzt verwendet…"
+      }
+    },
+    "rename": {
+      "id": "os.renameDocument",
+      "category": "artifact",
+      "chord": "shift+f2",
+      "label": {
+        "en": "Rename Document…",
+        "de": "Dokument umbenennen…"
+      }
+    },
+    "save": {
+      "id": "os.saveDocument",
+      "category": "save",
+      "chord": "mod+s",
+      "label": {
+        "en": "Save",
+        "de": "Speichern"
+      }
+    }
+  },
+  "texts": {
+    "title": {
+      "en": "Documents on this device",
+      "de": "Dokumente auf diesem Gerät"
+    },
+    "empty": {
+      "en": "No document is kept yet.",
+      "de": "Noch ist kein Dokument gespeichert."
+    },
+    "changed": {
+      "en": "Changed {time}",
+      "de": "Geändert {time}"
+    },
+    "added": {
+      "en": "Kept since {time}",
+      "de": "Gespeichert seit {time}"
+    },
+    "current": {
+      "en": "Open now",
+      "de": "Jetzt geöffnet"
+    },
+    "rename": {
+      "en": "Rename {name}",
+      "de": "{name} umbenennen"
+    },
+    "newName": {
+      "en": "New name",
+      "de": "Neuer Name"
+    },
+    "apply": {
+      "en": "Rename",
+      "de": "Umbenennen"
+    },
+    "close": {
+      "en": "Close",
+      "de": "Schließen"
+    },
+    "invalid": {
+      "en": "A name needs 1 to 256 bytes.",
+      "de": "Ein Name braucht 1 bis 256 Bytes."
+    }
+  }
+}

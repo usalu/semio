@@ -584,3 +584,9 @@ async fn the_import_commit_asks_the_host_to_keep_the_imported_studio() {
 //#endregion 🗃️LocalCatalogLane
 
 semio_plugin::history_edit_acceptance_law!("space", crate::editor::home::HomeApp, || semio_plugin::App { definition: semio_plugin::app::history_edit_acceptance::block_on_acceptance(crate::editor::home::create_home_app()), examples: Vec::new() }, "../../..");
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<HomeApp>>(|| semio_framework_async::poll::resolve_ready(create_home_app())).await;
+}

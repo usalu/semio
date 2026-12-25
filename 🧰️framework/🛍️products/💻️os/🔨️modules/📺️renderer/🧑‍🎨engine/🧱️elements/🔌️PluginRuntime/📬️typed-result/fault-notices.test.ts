@@ -4,7 +4,7 @@ import { SemioFaultError, type FaultNoticeDefinition } from "@semio-tech/framewo
 import { syncShellLabelLocale } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { dispatchFaultNoticeV1, settledFaultNoticeV1 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-notices.json";
-import { consumeTypedOperationEffects, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
+import { commandIngressFaultError, consumeTypedOperationEffects, quietOperationFaultsV1, operationFaultFanouts, operationFaultSettlers, operationTerminalFanouts, publishOperationFault, isTypedOperationFault, TYPED_OPERATION_UNDECODABLE_FAULT, TypedOperationRouter, typedOperationFaultError, withTypedOperationCall } from "./🟦️.ts";
 import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
 import Ajv2020 from "ajv";
 import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
@@ -99,6 +99,17 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
       await expect(withTypedOperationCall(actorId, "refresh-ui", async (call) => call.observe(token(0)), false)).resolves.toBe(false);
     });
   }
+
+  test("the refusal of an operation the host started itself is logged and not told, once", () => {
+    const published: SemioFaultError[] = [];
+    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => { published.push(error); return true; }, () => true);
+    const refused = () => consumeTypedOperationEffects([page(fixture.faultLane, JSON.stringify(fixture.cases[0]!.page), 0)] as never, router.open("refresh-ui", false));
+    quietOperationFaultsV1(fixture.receiver, BigInt(fixture.operation));
+    refused();
+    expect(published).toEqual([]);
+    refused();
+    expect(published.length).toBe(1);
+  });
 
   test("archive commands deliver a foreign action fault to its subscriber and retain their own reply", async () => {
     const { encodeAppCommand } = await import("@semio-tech/framework/app-channel");
@@ -318,4 +329,12 @@ test("React reports an accounted terminal Poll once for its live instance", asyn
       expect(outcomes).toEqual([{ instanceId: receiver, error: fault }, { instanceId: receiver, error: fault }]);
     } finally { operationFaultFanouts.delete(receiver); }
   }
+});
+
+test("a command refused on its way in keeps the guest's fault, and the notice says its words", () => {
+  syncShellLabelLocale("en");
+  const error = commandIngressFaultError("bim", JSON.stringify({ origin: "app", code: "app.example.unreadable", severity: "error", message: "missing required field 'groups'" }));
+  expect(isTypedOperationFault(error)).toBe(true);
+  expect(dispatchFaultNoticeV1((error as SemioFaultError).fault, app, fixture.terminology, isTypedOperationFault(error))?.text).toContain("missing required field 'groups'");
+  expect(commandIngressFaultError("bim", "unknown fault").message).toBe("plugin bim: command ingress fault: unknown fault");
 });

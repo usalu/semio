@@ -60,15 +60,32 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-/// ✏️ Real `EnergyModelSnapshot -> UiNode`: one row per `crate::model::Zone`, columns `id`/`name`/
-/// `volumeM3`/`multiplier`/`conditioned`/`partOfTotalFloorArea` — every column but `id` is a real
-/// `set-cell` edit target (`EnergyModelEditorCommand::SetZoneCell`, keyed by row index into
-/// `model.zones`).
+/// 🗣️ The column headers in the reader's language, in row order.
+pub fn columns(locale: semio_plugin::Locale) -> Vec<String> {
+    match locale {
+        semio_plugin::Locale::En => ["Id", "Name", "Volume (m³)", "Multiplier", "Conditioned", "Part of total floor area"],
+        semio_plugin::Locale::De => ["Id", "Bezeichnung", "Volumen (m³)", "Multiplikator", "Konditioniert", "Zählt zur Gesamtfläche"],
+    }
+    .map(str::to_string)
+    .to_vec()
+}
+
+fn yes_no(value: bool, locale: semio_plugin::Locale) -> String {
+    match (value, locale) {
+        (true, semio_plugin::Locale::En) => "Yes",
+        (false, semio_plugin::Locale::En) => "No",
+        (true, semio_plugin::Locale::De) => "Ja",
+        (false, semio_plugin::Locale::De) => "Nein",
+    }
+    .to_string()
+}
+
+/// ✏️ Real `EnergyModelSnapshot -> UiNode`: one row per `crate::model::Zone` with its id, name, volume, multiplier,
+/// conditioning and floor area participation, headers and values in the reader's language.
 pub fn render(document: &EnergyModelSnapshot, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let model = document.model.read();
-    let columns = vec!["id".to_string(), "name".to_string(), "volumeM3".to_string(), "multiplier".to_string(), "conditioned".to_string(), "partOfTotalFloorArea".to_string()];
-    let rows = model.zones.iter().map(|zone| vec![zone.id.0.to_string(), zone.name.get().clone(), format!("{}", zone.volume_m3), zone.multiplier.to_string(), zone.conditioned.to_string(), zone.part_of_total_floor_area.to_string()]).collect();
-    TableWindowKit::render(&TableView { columns, rows }, locale)
+    let rows = model.zones.iter().map(|zone| vec![zone.id.0.to_string(), zone.name.get().clone(), crate::editor_results::report::entry(zone.volume_m3, locale), zone.multiplier.to_string(), yes_no(zone.conditioned, locale), yes_no(zone.part_of_total_floor_area, locale)]).collect();
+    TableWindowKit::render(&TableView { columns: columns(locale), rows }, locale)
 }
 //#endregion 🔖️Render
 

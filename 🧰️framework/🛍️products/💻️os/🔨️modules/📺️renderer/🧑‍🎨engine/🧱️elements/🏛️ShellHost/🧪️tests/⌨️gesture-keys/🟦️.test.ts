@@ -1,7 +1,7 @@
 /** ⌨️ The gesture key table, checked against a decision table SQLite evaluates on its own. */
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { cycleWindowV1, drawingSurfaceWindowV1, gestureWindowV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
+import { cycleWindowV1, canvasKeepsEscapeV1, drawingSurfaceWindowV1, gestureWindowV1, registerGestureProbeV1, resolveGestureKeyV1 } from "../../⌨️gesture-keys/🟦️.ts";
 import rows from "../🧫️fixtures/⌨️gesture-keys/🔣️.json";
 
 const vote = new Database(":memory:").query(`
@@ -47,4 +47,11 @@ test("each window answers for its own canvas", () => {
   remove();
   expect(cycleWindowV1("plan")).toBe(false);
   expect(drawingSurfaceWindowV1(null)).toBeNull();
+});
+
+test("keeps Escape on a canvas that runs a gesture or holds an armed tool", () => {
+  expect(canvasKeepsEscapeV1({ running: true, surface: false, utility: "" })).toBe(true);
+  expect(canvasKeepsEscapeV1({ running: false, surface: true, utility: "wall" })).toBe(true);
+  expect(canvasKeepsEscapeV1({ running: false, surface: true, utility: "select" })).toBe(false);
+  expect(canvasKeepsEscapeV1({ running: false, surface: false, utility: "wall" })).toBe(false);
 });

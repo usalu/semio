@@ -1,0 +1,28 @@
+{
+ "version": 1,
+ "id": "stage",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs": "86c7bab0da7a21128641fd3b9acc9b69b2553e2e069a6287e30a53d890f03efb",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs": "3f9e80e187b94cfa0af68b0c5aada3947ad161431c7a18944dc4dc73d5d3b01e",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/🧪️tests/🦀️.rs": "5f662e2faac28b56f6a9e8119601e1e99fd7b2b93edd8cee09210f82f68f4ab6",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs": "7be8d542a56f4d522245fd1d5076d10a1add3cf38d81657efc45f3d8b5edecef",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs": "6c3178cca241ce7bb4a309e278e119d6ddcb7c9d00ca051a9f102a79fae4e937",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/seal-recheck.test.ts": "5b5a1bb2cf643bab70fe6dd7c6e2a3bd1d075caff2275c0a0711f4700da35390",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧬️schema/🔣️.json": "6382585f826ff5c6bb17fda4d6c9978c45d723d48eff6681b801441ae69efc95",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json": "635ada1b770b3cd077add016eea18efb3ac08d5202b1912be49806a4c3914748",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs": "5ef4d33a468014601415d18aa6df5ce8491bf25a273d54dc03ee071e98fa1f2b",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs": "0d87a1978522857fb091a4346355ca0888b9b5c8e9954338904e46ca9328d82b",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs": "071f0f0c039bae115d98af13ef88dce4b80287eb9df6394e4b8956bde73ab27e",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs": "d61066e5b143ac0b9fb2d2b37ad83b21ea0352bbf4bf5a783ba1fda51bf1501f",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts": "77802f1c7600bc556be644e3f345b58804cd3e94fde8ea6dbc7a9211979dc343",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️replay-history.ts": "bcde6a351eae1abf9dec4f7ebe48482dfffcda14f7537b9c474d4c7b6d9b3d33",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json": "3536fbc67c4ea4e8f8ee695125ebcd545c76ffee726b0bafde04686c2dc50f96",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🟦️.ts": "b207a83237c5a03d33b083f18282377af979eeac31da7f8e3b0b3e79663d26e0",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🦀️.rs": "2530f927a127764b3588cd9aec1a7d586fb2f1f444f3423802db2ed149ae3384",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🧪️tests/🧫️fixtures/🔣️.json": "4b732e4a0c69005738784e9e340c056ec0f9c7d21972e32af9be7a12cbbfbfdd",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️trust/🧪️tests/🐍️.py": "a26bf39e418c957bcc53169425d21ac355d663687c476e31e181b65b06b5a057"
+ },
+ "deletes": []
+}

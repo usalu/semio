@@ -29,6 +29,7 @@ pub use semio_s_artifact_gis_gisterrain_inferences::{GISTERRAIN_DIALECT, GIS_3D_
 /// (`s.gis.gisterrain`), so the hub's one open-target rule pairs it with the terrain editor and viewer; the payload
 /// schema stays `gis.terrain`.
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
+    use standards::v1::subsets::any::schema::{GISTERRAIN_EXPORT_STDIO_KINDS, GISTERRAIN_IMPORT_STDIO_KINDS};
     semio_plugin::ArtifactKindSpec {
         id: GISTERRAIN_DIALECT.artifact_kind.into(),
         label: semio_ui_locale::LocalizedLabel::native("3D Terrain", "3D-Gelände"),
@@ -40,8 +41,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: GIS_3D_TERRAIN_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: standards::v1::subsets::any::io::export_stdio_kinds().iter().map(|kind| (*kind).to_owned()).collect(),
-        import_stdio_kinds: standards::v1::subsets::any::io::import_stdio_kinds().iter().map(|kind| (*kind).to_owned()).collect(),
+        export_stdio_kinds: GISTERRAIN_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
+        import_stdio_kinds: GISTERRAIN_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).to_owned()).collect(),
     }
 }
 //#endregion 🔹ArtifactKind
@@ -103,6 +104,26 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.txt")?, ArtifactCapabilityKind::composer())
                 .descriptor(b"s.stdio.txt@utf-8/*")?
                 .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*19:s.stdio.txt@utf-8/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.dwg")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.dwg@ac1024/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*20:s.stdio.dwg@ac1024/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.dxf")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.dxf@r12/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*17:s.stdio.dxf@r12/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.png")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.png@1.2/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*17:s.stdio.png@1.2/*")?)?,
+        )?
+        .capability(
+            ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.composer.json")?, ArtifactCapabilityKind::composer())
+                .descriptor(b"s.stdio.json@rfc8259/*")?
+                .claim(ArtifactIdentityClaim::new(ArtifactIdentityNamespace::composition_route(), "20:s.gis.gisterrain@1/*22:s.stdio.json@rfc8259/*")?)?,
         )?
         .capability(
             ArtifactCapability::new(ArtifactIdentity::parse("s.gis.gisterrain.codec.document")?, ArtifactCapabilityKind::codec())
@@ -205,6 +226,13 @@ pub mod sqlite {
                             pub mod artifacts {
                                 pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::gltf;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::obj;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::stl;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::ply;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::las;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::dwg;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::dxf;
                             }
                         }
                     }
@@ -219,6 +247,9 @@ pub mod sqlite {
                                 pub use semio_s_artifact_gis_gisterrain_schema::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
                                 pub use semio_s_artifact_gis_gisterrain_schema::standards::v1::subsets::any::io::export::serializers::artifacts::json;
                                 pub use semio_s_artifact_gis_gisterrain_schema::standards::v1::subsets::any::io::export::serializers::artifacts::stl;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::dwg;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::dxf;
+                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::png;
                                 pub use semio_s_artifact_gis_gisterrain_relocated_engine_tests::standards::v1::subsets::any::io::export::serializers::artifacts::gltf;
                                 pub use semio_s_artifact_gis_gisterrain_relocated_engine_tests::standards::v1::subsets::any::io::export::serializers::artifacts::obj;
                             }

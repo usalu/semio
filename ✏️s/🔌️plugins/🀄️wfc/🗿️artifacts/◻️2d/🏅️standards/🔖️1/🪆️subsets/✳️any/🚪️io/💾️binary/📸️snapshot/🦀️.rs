@@ -124,4 +124,16 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Wfc2d
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> { Some(<Self as store::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec()) }
 }
+/// 🫴️ Declares this owner's controlled native record factories.
+impl pack::snapshot::ArtifactNativeSnapshot for Wfc2dSnapshot {
+    fn decode_native_snapshot(payload: pack::snapshot::NativeSnapshotInput<'_>, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> {
+        store::decode_native_snapshot_record(payload, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), Wfc2dSnapshotDsl::__dsl_spec_producer(), |record, native| {
+            let maximum = native.maximum_bytes();
+            crate::standards::v1::subsets::any::io::text::snapshot::controlled_native::construct(record, native, maximum)
+        }, control)
+    }
+    fn encode_native_snapshot(&self, encoding: pack::snapshot::NativeSnapshotEncoding, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<store::io_schema::IoPayload, semio_framework_value::ValueError> {
+        store::encode_native_snapshot_record(encoding, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), Wfc2dSnapshotDsl::__dsl_spec_producer(), |native| crate::standards::v1::subsets::any::io::text::snapshot::controlled_native::project(self, native), control)
+    }
+}
 }

@@ -16,11 +16,11 @@ export type World3dText = { readonly en: string; readonly de: string };
 /** 🎨️ A theme colour token: `neutral` is the foreground, the others the palette token of the same name. */
 export type World3dTone = "neutral" | "primary" | "secondary" | "tertiary" | "success" | "warning" | "danger" | "info";
 
-export type World3dDimension = { readonly kind: "dimension"; readonly id: string; readonly from: World3dVec3; readonly to: World3dVec3; readonly offset: World3dVec3; readonly text: World3dText; readonly tone: World3dTone };
-export type World3dAngle = { readonly kind: "angle"; readonly id: string; readonly vertex: World3dVec3; readonly directionA: World3dVec3; readonly directionB: World3dVec3; readonly radiusPx: number; readonly text: World3dText; readonly tone: World3dTone };
+export type World3dDimension = { readonly kind: "dimension"; readonly id: string; readonly from: World3dVec3; readonly to: World3dVec3; readonly offset: World3dVec3; readonly text: World3dText; readonly tone: World3dTone; readonly color?: string };
+export type World3dAngle = { readonly kind: "angle"; readonly id: string; readonly vertex: World3dVec3; readonly directionA: World3dVec3; readonly directionB: World3dVec3; readonly radiusPx: number; readonly text: World3dText; readonly tone: World3dTone; readonly color?: string };
 export type World3dMarkerShape = "dot" | "cross" | "ring";
-export type World3dMarker = { readonly kind: "marker"; readonly id: string; readonly position: World3dVec3; readonly shape: World3dMarkerShape; readonly axis?: World3dVec3; readonly text: World3dText; readonly tone: World3dTone };
-export type World3dLeader = { readonly kind: "leader"; readonly id: string; readonly anchor: World3dVec3; readonly labelOffsetPx: World3dVec2; readonly text: World3dText; readonly tone: World3dTone };
+export type World3dMarker = { readonly kind: "marker"; readonly id: string; readonly position: World3dVec3; readonly shape: World3dMarkerShape; readonly axis?: World3dVec3; readonly text: World3dText; readonly tone: World3dTone; readonly color?: string };
+export type World3dLeader = { readonly kind: "leader"; readonly id: string; readonly anchor: World3dVec3; readonly labelOffsetPx: World3dVec2; readonly text: World3dText; readonly tone: World3dTone; readonly color?: string };
 export type World3dAnnotation = World3dDimension | World3dAngle | World3dMarker | World3dLeader;
 
 /** 📏️ The annotation layer; every item is listed for assistive technology through its text. */
@@ -99,6 +99,12 @@ function tone(value: unknown, fallback?: World3dTone): World3dTone | null {
   return typeof value === "string" && TONES.has(value) ? (value as World3dTone) : null;
 }
 
+/** 🖌️ An authored `#rrggbb`: absent stays absent, anything else refuses. */
+function authored(value: unknown): { readonly color?: string } | null {
+  if (value === undefined) return {};
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? { color: value } : null;
+}
+
 function id(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -106,34 +112,36 @@ function id(value: unknown): string | null {
 function annotation(value: unknown): World3dAnnotation | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const kind = (value as Record<string, unknown>).kind;
+  const paint = authored((value as Record<string, unknown>).color);
+  if (!paint) return null;
   if (kind === "dimension") {
-    const entries = record(value, ["kind", "id", "from", "to", "offset", "text", "tone"]);
+    const entries = record(value, ["kind", "id", "from", "to", "offset", "text", "tone", "color"]);
     const [identity, from, to, offset, label, color] = entries ? [id(entries.id), vec(entries.from, 3), vec(entries.to, 3), vec(entries.offset, 3), text(entries.text), tone(entries.tone, "neutral")] : [];
     if (!identity || !from || !to || !offset || !label || !color) return null;
-    return from[0] === to[0] && from[1] === to[1] && from[2] === to[2] ? null : { kind, id: identity, from, to, offset, text: label, tone: color };
+    return from[0] === to[0] && from[1] === to[1] && from[2] === to[2] ? null : { kind, id: identity, from, to, offset, text: label, tone: color, ...paint };
   }
   if (kind === "angle") {
-    const entries = record(value, ["kind", "id", "vertex", "directionA", "directionB", "radiusPx", "text", "tone"]);
+    const entries = record(value, ["kind", "id", "vertex", "directionA", "directionB", "radiusPx", "text", "tone", "color"]);
     if (!entries) return null;
     const radiusPx = entries.radiusPx === undefined ? WORLD3D_ANGLE_RADIUS_PX_DEFAULT : entries.radiusPx;
     const [identity, vertex, directionA, directionB, label, color] = [id(entries.id), vec(entries.vertex, 3), vec(entries.directionA, 3), vec(entries.directionB, 3), text(entries.text), tone(entries.tone, "neutral")];
     if (!identity || !vertex || !directionA || !directionB || !label || !color || !finite(radiusPx) || radiusPx < 16 || radiusPx > 256) return null;
-    return nonZero(directionA) && nonZero(directionB) ? { kind, id: identity, vertex, directionA, directionB, radiusPx, text: label, tone: color } : null;
+    return nonZero(directionA) && nonZero(directionB) ? { kind, id: identity, vertex, directionA, directionB, radiusPx, text: label, tone: color, ...paint } : null;
   }
   if (kind === "marker") {
-    const entries = record(value, ["kind", "id", "position", "shape", "axis", "text", "tone"]);
+    const entries = record(value, ["kind", "id", "position", "shape", "axis", "text", "tone", "color"]);
     if (!entries) return null;
     const shape = entries.shape === undefined ? "dot" : entries.shape;
     const axis = entries.axis === undefined ? undefined : vec(entries.axis, 3);
     const [identity, position, label, color] = [id(entries.id), vec(entries.position, 3), text(entries.text), tone(entries.tone, "neutral")];
     if (!identity || !position || !label || !color || typeof shape !== "string" || !MARKER_SHAPES.has(shape) || axis === null || (axis && !nonZero(axis))) return null;
-    return { kind, id: identity, position, shape: shape as World3dMarkerShape, ...(axis ? { axis } : {}), text: label, tone: color };
+    return { kind, id: identity, position, shape: shape as World3dMarkerShape, ...(axis ? { axis } : {}), text: label, tone: color, ...paint };
   }
   if (kind === "leader") {
-    const entries = record(value, ["kind", "id", "anchor", "labelOffsetPx", "text", "tone"]);
+    const entries = record(value, ["kind", "id", "anchor", "labelOffsetPx", "text", "tone", "color"]);
     if (!entries) return null;
     const [identity, anchor, labelOffsetPx, label, color] = [id(entries.id), vec(entries.anchor, 3), vec(entries.labelOffsetPx, 2), text(entries.text), tone(entries.tone, "neutral")];
-    return identity && anchor && labelOffsetPx && label && color ? { kind, id: identity, anchor, labelOffsetPx, text: label, tone: color } : null;
+    return identity && anchor && labelOffsetPx && label && color ? { kind, id: identity, anchor, labelOffsetPx, text: label, tone: color, ...paint } : null;
   }
   return null;
 }

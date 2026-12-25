@@ -1,0 +1,15 @@
+[
+  {"keys": "v", "action": "setActiveUtility", "args": {"utilityId": "select"}},
+  {"keys": "r", "action": "setActiveUtility", "args": {"utilityId": "terrainRaise"}},
+  {"keys": "l", "action": "setActiveUtility", "args": {"utilityId": "terrainLower"}},
+  {"keys": "s", "action": "setActiveUtility", "args": {"utilityId": "terrainSmooth"}},
+  {"keys": "t", "action": "setActiveUtility", "args": {"utilityId": "terrainFlatten"}},
+  {"keys": "g", "action": "setActiveUtility", "args": {"utilityId": "terrainGrade"}},
+  {"keys": "m", "action": "setActiveUtility", "args": {"utilityId": "terrainMovePosition"}},
+  {"keys": "d", "action": "setActiveUtility", "args": {"utilityId": "terrainMeasure"}},
+  {"keys": "f", "action": "fitTerrainView", "args": null},
+  {"keys": "1", "action": "configureTerrainDisplay", "args": {"mode": "elevation"}},
+  {"keys": "2", "action": "configureTerrainDisplay", "args": {"mode": "slope"}},
+  {"keys": "3", "action": "configureTerrainDisplay", "args": {"mode": "aspect"}},
+  {"keys": "4", "action": "configureTerrainDisplay", "args": {"mode": "hillshade"}}
+]

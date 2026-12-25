@@ -25,6 +25,47 @@ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
 use crate::children_instance_root::genesis_member_schema;
 
+/// 🪆️ The composed members' share a log entry records, when it is a member transition.
+fn recorded_members(envelope: &protocol::MutationEnvelope) -> Option<Vec<protocol::MemberEvent>> {
+    if semio_framework_value::ByteReadSource::byte_at(&envelope.diff.payload, 0) != Some(protocol::HISTORY_MEMBERS_TAG as u8) {
+        return None;
+    }
+    match protocol::history_transition_from_envelope(envelope) {
+        Ok(Some(protocol::HistoryTransition::Members { members })) => Some(members),
+        _ => None,
+    }
+}
+
+/// 🧩️ Every whole member share the given log entries record, each with the transitions that carried it, in log order of the
+/// entry that completed it. Shares still missing a part are left out, so their transitions stay pending.
+fn recorded_shares<'a>(transitions: impl Iterator<Item = &'a protocol::MutationEnvelope>) -> Vec<(Vec<String>, protocol::MemberEvent)> {
+    let mut shares = Vec::new();
+    let mut parted: std::collections::BTreeMap<Vec<u8>, Vec<(String, protocol::MemberEvent)>> = std::collections::BTreeMap::new();
+    for envelope in transitions {
+        for member in recorded_members(envelope).into_iter().flatten() {
+            let id = envelope.mutation_id.0.clone();
+            if member.parts < 2 {
+                shares.push((vec![id], member));
+                continue;
+            }
+            let digest = member.digest.clone();
+            let held = parted.entry(digest.clone()).or_default();
+            held.push((id, member));
+            if let Some(whole) = protocol::join_member_event(&held.iter().map(|(_, part)| part).collect::<Vec<_>>()) {
+                shares.push((held.iter().map(|(id, _)| id.clone()).collect(), whole));
+                parted.remove(&digest);
+            }
+        }
+    }
+    shares
+}
+
+/// 🌱️ The content the log records a root member was born from.
+fn recorded_genesis<'a>(transitions: impl Iterator<Item = &'a protocol::MutationEnvelope>, slot: &str, child_id: &str) -> Option<Vec<u8>> {
+    let named = transitions.filter(|envelope| recorded_members(envelope).is_some_and(|members| members.iter().any(|member| member.owner.is_empty() && member.slot == slot && member.child_id == child_id)));
+    recorded_shares(named).into_iter().filter(|(_, member)| member.owner.is_empty() && member.slot == slot && member.child_id == child_id).find_map(|(_, member)| member.genesis)
+}
+
 impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
     /// 🌱️ Opens every composed child the initial snapshot declares and the app derives
     /// (`ArtifactApp::genesis_child_pack`) through the ordinary restore path, so `children`, the
@@ -67,7 +108,8 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
     /// the instance stays runnable meanwhile (`child_follow_awaits_retirement`).
     pub async fn follow_derivable_children<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
         let generation = stores.store.generation_now();
-        if generation == self.followed_parent_generation || self.children.has_admission_in_flight() {
+        let logged = stores.store.envelope().transitions.len();
+        if (generation == self.followed_parent_generation && logged == self.followed_member_log) || self.children.has_admission_in_flight() {
             return Ok(());
         }
         let mut genesis = Vec::new();
@@ -83,7 +125,10 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
                 if self.children.get(&key).is_none() {
                     if semio_plugin_child::member_is_retiring(&self.child_member_retirements, fields.artifact_id) {
                         deferred = true;
-                    } else if let Some(initial_pack) = A::genesis_child_pack(snapshot, slot, fields.child_id).map_err(|error| plugin_sdk_fault(error.into_message()))? {
+                    } else if let Some(initial_pack) = match recorded_genesis(stores.store.envelope().transitions.iter(), slot, fields.child_id) {
+                        Some(recorded) => Some(recorded),
+                        None => A::genesis_child_pack(snapshot, slot, fields.child_id).map_err(|error| plugin_sdk_fault(error.into_message()))?,
+                    } {
                         let dialect = ArtifactDialect { artifact_kind: fields.artifact_kind.to_string(), standard: fields.standard.to_string(), subset: fields.subset.to_string() };
                         genesis.push((key.0.clone(), key.1.clone(), ArtifactRef { artifact_id: fields.artifact_id.to_owned(), dialect }, initial_pack));
                     }
@@ -111,10 +156,13 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
             let schema = genesis_member_schema::<M>(&dialect)?;
             let owner = store::OwnerRef { parent: parent.clone(), slot: slot.clone(), child_id: child_id.clone() };
             let envelope_pack = store::os_store::text_format::genesis_member_envelope_pack(schema, &expected, &owner, &initial_pack).await.map_err(|error| plugin_sdk_fault(format!("followed child {slot}/{child_id} envelope: {error}")))?;
+            self.forget_member_events(stores, &slot, &child_id);
             self.open_child(stores, slot, child_id, dialect, &envelope_pack, identity).await?;
         }
+        self.apply_member_events(stores).await?;
         if !deferred {
             self.followed_parent_generation = generation;
+            self.followed_member_log = logged;
         }
         self.child_follow_awaits_retirement = deferred;
         Ok(())
@@ -201,19 +249,6 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         }
         self.child_content_generation = generation;
         Ok(())
-    }
-
-    /// 📮️ Sends one member's events on the document's backbone under that member's lane: the owner-path text of the
-    /// member that owns it (empty for the document itself) and its step there (design §21.9). A member whose owner is
-    /// not live has no lane: its events are refused here, never sent under another lane and never dropped.
-    pub async fn send_member_lane<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, lane: &MemberKey, payload: Vec<u8>) -> Result<(), Fault> {
-        if payload.is_empty() || stores.store.backbone_ref().is_none() {
-            return Ok(());
-        }
-        let Some(owner) = self.children.path_of(lane.borrowed()).map(|path| path.owner_text()) else {
-            return Err(plugin_sdk_fault(format!("the events of member {}/{} of member {} have no lane on the backbone", lane.slot, lane.child_id, lane.owner)));
-        };
-        stores.store.send_member_mutations(&owner, &lane.slot, &lane.child_id, payload).await.map_err(|error| error.into_fault())
     }
 
     pub(crate) async fn admit_child_member<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, slot: String, child_id: String, dialect: ArtifactDialect) -> Result<ChildStoreAdmission, Fault> {
@@ -362,38 +397,112 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         self.children.get(&(slot.to_string(), child_id.to_string())).map(|entry| &entry.member)
     }
 
-    /// 📣️ Announces every live composed member's whole event log on the PARENT's backbone
-    /// under that member's own `(slot, child_id)` lane. A composed document owns exactly one
-    /// replica endpoint — `ArtifactStore::announce_history` covers the parent lane alone, so
-    /// without this a joining replica never learns a single child-lane edit and the two replicas
-    /// diverge on the very content a composing plugin keeps in its children (measured on
-    /// `🌊️flow`'s `content` child, ticket 26/09/19 `📓️flow.md` §5.3).
-    pub async fn announce_member_event_logs<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>) -> Result<(), Fault> {
-        if self.children.is_empty() {
-            return Ok(());
-        }
-        let lanes: Vec<MemberKey> = self.children.keyed_entries().map(|(key, _)| key.to_key()).collect();
-        for lane in lanes {
-            let Some(entry) = self.children.member_mut(lane.borrowed()) else { continue };
-            let payload = ReferenceSpaceMember::event_log_payload(&entry.member).await.map_err(|error| error.into_fault())?;
-            self.send_member_lane(stores, &lane, payload).await?;
+    /// 🪆️ Records what the composed members gained in one gesture in the document's own log, which carries it to every
+    /// replica, a late one included, and queues it for the next announcement. A share marked `edited` takes its member's
+    /// tail edit. One transition per member keeps a gesture over many members inside the per-operation ceiling.
+    pub async fn publish_member_events<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, shares: Vec<(protocol::MemberEvent, bool)>) -> Result<(), Fault> {
+        for (mut member, edited) in shares {
+            let owner = self.children.path_of(MemberKeyRef { owner: &member.owner, slot: &member.slot, child_id: &member.child_id }).map(|path| path.owner_text());
+            if edited {
+                if let Some(entry) = self.children.member_mut(MemberKeyRef { owner: &member.owner, slot: &member.slot, child_id: &member.child_id }) {
+                    member.events = ReferenceSpaceMember::announce_tail_edit_payload(&mut entry.member).await.map_err(|error| error.into_fault())?;
+                }
+            }
+            if let Some(owner) = owner {
+                member.owner = owner;
+            }
+            if member.genesis.is_none() && member.events.is_empty() {
+                continue;
+            }
+            for part in protocol::split_member_event(member) {
+                if let Some(transition) = stores.store.record_member_events(vec![part]).map_err(|error| error.into_fault())? {
+                    self.applied_member_events.insert(transition.0);
+                }
+            }
         }
         Ok(())
     }
 
-    /// 📤️ Announces the tail edit of every member a composite gesture just touched, under
-    /// that member's own lane. Called from the ONE choke point child edits land at
-    /// (`dispatch_emit_group`), so a child-lane edit travels exactly like a parent-lane one.
-    pub async fn announce_member_tail_edits<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, lanes: &[(String, String)]) -> Result<(), Fault> {
-        if stores.store.backbone_ref().is_none() {
-            return Ok(());
+    /// ⏪️ Records the undo or redo transitions the members a group history step moved have authored.
+    pub async fn publish_member_history<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>, moved: &[(ArtifactRef, String)]) -> Result<(), Fault> {
+        let mut shares = Vec::new();
+        for (reference, _) in moved {
+            let Some(key) = self.children.keyed_entries().find(|(_, entry)| entry.reference.artifact_id == reference.artifact_id).map(|(key, _)| key.to_key()) else { continue };
+            if let Some(entry) = self.children.member_mut(key.borrowed()) {
+                let events = ReferenceSpaceMember::take_unsent_events(&mut entry.member).await.map_err(|error| error.into_fault())?;
+                shares.push((protocol::MemberEvent { owner: key.owner.clone(), slot: key.slot.clone(), child_id: key.child_id.clone(), events, ..Default::default() }, false));
+            }
         }
-        for (slot, child_id) in lanes {
-            let Some(entry) = self.children.get_mut(&(slot.clone(), child_id.clone())) else { continue };
-            let payload = ReferenceSpaceMember::announce_tail_edit_payload(&mut entry.member).await.map_err(|error| error.into_fault())?;
-            stores.store.send_member_mutations("", slot, child_id, payload).await.map_err(|error| error.into_fault())?;
+        self.publish_member_events(stores, shares).await
+    }
+
+    /// 📥️ Folds into the live members every member transition of the document's log that is not held yet. One naming a
+    /// member that is not live stays pending for a later follow pass.
+    pub async fn apply_member_events<A: ArtifactApp>(&mut self, stores: &mut InstanceStores<A>) -> Result<(), Fault> {
+        let pending = recorded_shares(stores.store.envelope().transitions.iter().filter(|envelope| !self.applied_member_events.contains(&envelope.mutation_id.0)));
+        let mut moved: Vec<MemberKey> = Vec::new();
+        let mut held = Vec::new();
+        let mut unheld = std::collections::BTreeSet::new();
+        for (transitions, member) in pending {
+            let mut folded = true;
+            if !member.events.is_empty() {
+                let lane = MemberPath::under(&member.owner, member.slot.as_str(), member.child_id.as_str()).and_then(|path| self.children.resolve(&path).map(|(key, _)| key));
+                let entry = match lane.as_ref() {
+                    Some(key) => self.children.member_mut(key.borrowed()),
+                    None => None,
+                };
+                match entry {
+                    Some(entry) => {
+                        let payload = semio_framework_value::paged::PagedBytes::try_from_slice(&member.events).map_err(|error| plugin_sdk_fault(error.into_message()))?;
+                        let before = store::SpaceMember::one_item_publication_identity(&entry.member);
+                        if let Err(error) = ReferenceSpaceMember::ingest_remote_payload(&mut entry.member, &payload).await {
+                            // a member that authored these events holds them as one edit and refuses its own operations back
+                            folded = error.to_string().contains("conflicts with its established payload");
+                            if !folded {
+                                semio_plugin_reactor_app::debug_runtime_line(format_args!("[plugin-runtime] member events of {}/{} not folded: {error}", member.slot, member.child_id));
+                            }
+                        }
+                        if store::SpaceMember::one_item_publication_identity(&entry.member) != before {
+                            if let Some(key) = lane {
+                                if !moved.contains(&key) {
+                                    moved.push(key);
+                                }
+                            }
+                        }
+                    }
+                    None => folded = false,
+                }
+            }
+            if folded { held.extend(transitions) } else { unheld.extend(transitions) }
+        }
+        for transition in held {
+            if !unheld.contains(&transition) {
+                self.applied_member_events.insert(transition);
+            }
+        }
+        for key in moved {
+            let generation = self.admit_child_content_publication()?;
+            self.publish_member_content(generation, key.borrowed()).await?;
         }
         Ok(())
+    }
+
+    /// ⚠️ The report telling people that the document's log records member content this replica does not hold: the parent's
+    /// step is shown without it, and every later follow pass folds it again from the log.
+    pub fn unheld_member_report<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Option<protocol::MergeReport> {
+        let unheld = stores.store.envelope().transitions.iter().find(|envelope| !self.applied_member_events.contains(&envelope.mutation_id.0) && recorded_members(envelope).is_some())?;
+        let messages = vec![protocol::MutationMessage::error("plugin.member-events.unapplied", "EN Part of another person's change has not arrived yet; the document shows it incompletely. / DE Ein Teil der Änderung einer anderen Person ist noch nicht angekommen; das Dokument zeigt sie unvollständig.")];
+        let worst = protocol::worst_level(&messages);
+        Some(protocol::MergeReport { policy: protocol::MergePolicy::LaissezFaire, accepted: false, insertion_index: 0, replayed: vec![protocol::EditMessages { edit_id: unheld.mutation_id.0.clone(), messages }], worst, conflict: None })
+    }
+
+    /// 🔁️ Marks the member transitions naming a root member as pending again, for a member about to be opened afresh.
+    fn forget_member_events<A: ArtifactApp>(&mut self, stores: &InstanceStores<A>, slot: &str, child_id: &str) {
+        for envelope in stores.store.envelope().transitions.iter() {
+            if recorded_members(envelope).is_some_and(|members| members.iter().any(|member| member.owner.is_empty() && member.slot == slot && member.child_id == child_id)) {
+                self.applied_member_events.remove(&envelope.mutation_id.0);
+            }
+        }
     }
 
     /// 📥️ Routes received member envelopes to the exact declared child owner.

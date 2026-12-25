@@ -1,6 +1,6 @@
 {
   "schema": "semio.norm.grip-keyboard-cases/v1",
-  "why": "Language-agnostic law of the keyboard path to the grips: the walk (Tab, Shift+Tab, Ctrl/Cmd+Arrow), the per-artifact focus registry, the key map of the hook, the nudge by the schema step, the value field opened by Enter and the editable marker cell of the diagram table twin. Replayed by Rust (shell-hooks/grip-focus, entity-editing, direct-manipulation) and by the TypeScript twins under the same folder names.",
+  "why": "Language-agnostic law of the keyboard path to the grips: the walk (Tab, Shift+Tab, Ctrl/Cmd+Arrow), the per-artifact focus registry, the key map of the hook, the arrow nudge by the schema step, the rest parameter every slider announces and every nudge starts from, the value field of the drag statechart and the editable marker cell of the diagram table twin. Replayed by Rust (shell-hooks/grip-focus, entity-editing, direct-manipulation) and by the TypeScript twins under the same folder names.",
   "grips": [
     { "id": "a.length", "entity": "a" },
     { "id": "a.height", "entity": "a" },
@@ -42,6 +42,18 @@
     { "op": "focus", "domain": "norm.parity-one", "expect": null },
     { "op": "walk", "domain": "norm.parity-none", "how": "forward", "expect": "nothing" }
   ],
+  "rests": [
+    {"name": "a moved entity", "kind": "translate", "anchor": [0, 0, 0], "base": 4, "k": 1, "quantise": null, "limits": [-1000, 1000], "value": 4, "expect": 0, "why": "relative to its start: the current value is at displacement zero, not at the lower limit"},
+    {"name": "a relative gauge", "kind": "dimensionLine", "anchor": [0, 0, 0], "base": 0.3, "k": 2, "quantise": null, "limits": [-0.1, 2], "value": 0.3, "expect": 0},
+    {"name": "a relative gauge the document moved past", "kind": "dimensionLine", "anchor": [0, 0, 0], "base": 0.3, "k": 2, "quantise": null, "limits": [-0.1, 2], "value": 1.3, "expect": 0.5},
+    {"name": "a count stepper", "kind": "countStepper", "anchor": [0, 0, 0], "base": 0, "k": 1, "quantise": {"kind": "int"}, "limits": [1, 8], "value": 3, "expect": 3},
+    {"name": "a scaled face", "kind": "faceOffset", "anchor": [0, 0, 0], "base": 0, "k": 2, "quantise": null, "limits": [0.5, 10], "value": 5, "expect": 2.5},
+    {"name": "a choice stepper", "kind": "choiceStepper", "anchor": [0, 0, 0], "base": 0, "k": 1, "quantise": {"kind": "token", "tokens": ["steel", "timber", "concrete"]}, "limits": [0, 2], "value": "timber", "expect": 1},
+    {"name": "an along-axis grip rebased on its anchor", "kind": "scalarAlong", "anchor": [3, 0, 0], "base": -1, "k": 1, "quantise": null, "limits": [0, 10], "value": 2, "expect": 3},
+    {"name": "a leaf the document does not hold, along an axis", "kind": "scalarAlong", "anchor": [3, 0, 0], "base": 0, "k": 1, "quantise": null, "limits": [0, 10], "value": null, "expect": 3, "why": "rests where it is drawn"},
+    {"name": "a leaf the document does not hold, about an axis", "kind": "angular", "anchor": [0, 1, 0], "base": 0, "k": 1, "quantise": null, "limits": [-6.3, 6.3], "value": null, "expect": 1.5707963267948966},
+    {"name": "a leaf the document does not hold, relative", "kind": "translate", "anchor": [0, 0, 0], "base": 4, "k": 1, "quantise": null, "limits": [-1000, 1000], "value": null, "expect": 0}
+  ],
   "keys": {
     "scope": "norm-parity-viewport",
     "domain": "norm.parity",
@@ -59,16 +71,16 @@
       { "key": "ArrowDown", "ctrl": true, "expect": "consumed", "focus": "a.length", "why": "Ctrl+Arrow wraps inside the entity and never reaches b" },
       { "key": "ArrowLeft", "ctrl": true, "expect": "consumed", "focus": "a.height" },
       { "key": "ArrowUp", "meta": true, "expect": "consumed", "focus": "a.length", "why": "Command acts as Ctrl" },
-      { "key": "ArrowRight", "expect": "action:norm.handle.arrow-right.normal", "focus": "a.length", "why": "plain arrows stay nudges" },
-      { "key": "ArrowRight", "shift": true, "expect": "action:norm.handle.arrow-right.large", "focus": "a.length" },
-      { "key": "ArrowDown", "alt": true, "expect": "action:norm.handle.arrow-down.fine", "focus": "a.length" },
+      { "key": "ArrowRight", "expect": "verb:setFields handle=a.length nudge=ArrowRight", "focus": "a.length", "why": "a plain arrow moves the field of the grip by one step" },
+      { "key": "ArrowRight", "shift": true, "expect": "verb:setFields handle=a.length nudge=ArrowRight shift=true", "focus": "a.length" },
+      { "key": "ArrowDown", "alt": true, "expect": "verb:setFields alt=true handle=a.length nudge=ArrowDown", "focus": "a.length" },
       { "key": "ArrowUp", "alt": true, "shift": true, "expect": "ignored", "focus": "a.length", "why": "Alt+Shift is no step" },
-      { "key": "Enter", "expect": "action:norm.handle.enter.normal", "focus": "a.length", "why": "Enter on a focused grip opens its value field and applies it" },
+      { "key": "Enter", "expect": "ignored", "focus": "a.length", "why": "Enter on a focused grip does nothing here" },
       { "key": "Tab", "expect": "consumed", "focus": "a.height" },
       { "key": "Tab", "expect": "consumed", "focus": "b.length" },
       { "key": "Tab", "expect": "ignored", "focus": null, "why": "past the last grip the walk ends" },
       { "key": "Enter", "expect": "consumed", "focus": "a.length" },
-      { "key": "Escape", "expect": "action:norm.handle.escape.normal", "focus": null, "why": "Escape still cancels the open change and returns the keyboard to the viewport" }
+      { "key": "Escape", "expect": "action:clearPreview", "focus": null, "why": "Escape still cancels the open change and returns the keyboard to the viewport" }
     ]
   },
   "keyIntents": [

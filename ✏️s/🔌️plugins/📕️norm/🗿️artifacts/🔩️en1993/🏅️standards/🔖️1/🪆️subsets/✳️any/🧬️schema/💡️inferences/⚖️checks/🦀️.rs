@@ -40,6 +40,10 @@ mod norm_wiring_tests;
 mod annex_block_tests;
 
 #[cfg(test)]
+#[path = "🧪️tests/🌡️critical-temperature/🦀️.rs"]
+mod critical_temperature_tests;
+
+#[cfg(test)]
 #[path = "🧮️clauses/🧪️tests/🔭️special-parts/🦀️.rs"]
 mod special_parts_tests;
 

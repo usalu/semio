@@ -1,13 +1,13 @@
 //! 🧮️ Field tables of the BIM entity table: the authored parameter rows and inferred rows of every entity kind. See [`super`].
 
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::OpeningKind;
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, StairFlight, Turn};
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
 use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
 use crate::editor::bim::entities::*;
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::{FieldRow, InferredRow};
-use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{number, parse_number, point, parse_point, parse_int, parse_optional_number, parse_text, axis_text, parse_axis, parse_location, top_text, parse_top, join_text, parse_join, slope_text, loop_text, parse_loop, holes_text, parse_holes, roof_shape_text, parse_roof_shape, opening_text, type_sill, parse_flag, flight_text, parse_flight, stringer_text, parse_stringer, parse_riser, profile_text, parse_profile, baluster_text, parse_baluster, infill_text, parse_infill, parse_category, parse_count, parse_leaves, parse_swing};
+use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::{number, parse_number, point, parse_point, parse_int, parse_optional_number, parse_text, axis_text, parse_axis, parse_location, top_text, parse_top, join_text, parse_join, slope_text, loop_text, parse_loop, holes_text, parse_holes, roof_shape_text, parse_roof_shape, opening_text, type_sill, parse_flag, flight_text, parse_flight, stringer_text, parse_stringer, parse_riser, profile_text, parse_profile, baluster_text, parse_baluster, infill_text, parse_infill, parse_category, parse_count, parse_leaves, parse_swing, color_text, parse_color};
 use semio_s_artifact_bim_model_viewer::editor::bim::entities::{phasing, frame};
 use semio_s_artifact_bim_model_mut_any_79::standards::v1::subsets::any::schema::mutations::move_opening;
 use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_beam;
@@ -69,6 +69,68 @@ pub fn roof_type_choices(snapshot: &ModelSnapshot, _: &BimLabels) -> Vec<(String
     snapshot.roof_types.iter().map(|(id, kind)| (id.clone(), kind.name.clone())).collect()
 }
 //#endregion 🔖️Choices
+
+//#region 🔖️Flight
+fn flight_shape(flight: &StairFlight) -> &'static str {
+    match flight {
+        StairFlight::Straight => "straight",
+        StairFlight::LTurn { .. } => "l-turn",
+        StairFlight::UTurn { .. } => "u-turn",
+        StairFlight::Spiral { .. } => "spiral",
+    }
+}
+
+/// 🪜️ The flight shapes a stair can take.
+pub fn flight_shape_choices(_: &ModelSnapshot, labels: &BimLabels) -> Vec<(String, String)> {
+    [("straight", &labels.choice_straight), ("l-turn", &labels.choice_l_turn), ("u-turn", &labels.choice_u_turn), ("spiral", &labels.choice_spiral)].into_iter().map(|(value, label)| (value.to_string(), label.as_str().to_string())).collect()
+}
+
+/// 🪜️ The sides an L turn can take.
+pub fn turn_choices(_: &ModelSnapshot, labels: &BimLabels) -> Vec<(String, String)> {
+    [("left", &labels.choice_left), ("right", &labels.choice_right)].into_iter().map(|(value, label)| (value.to_string(), label.as_str().to_string())).collect()
+}
+
+fn set_flight(id: &str, flight: StairFlight) -> Option<ModelMutation> {
+    set!(set_stair::SetStair, id, "flight", &flight)
+}
+
+/// 🪜️ The mutation that gives a stair the flight shape `value`, the parameters of the shape it already has kept, else the usual ones.
+pub fn write_flight_shape(snapshot: &ModelSnapshot, id: &str, value: &str) -> Option<ModelMutation> {
+    let stair = snapshot.stairs.get(id)?;
+    let flight = match value.trim() {
+        shape if shape == flight_shape(&stair.flight) => stair.flight.clone(),
+        "straight" => StairFlight::Straight,
+        "l-turn" => StairFlight::LTurn { split: 0.5, turn: Turn::Left },
+        "u-turn" => StairFlight::UTurn { gap: 0.1 },
+        "spiral" => StairFlight::Spiral { radius: 1.5 * stair.width, sweep: std::f64::consts::TAU },
+        _ => return None,
+    };
+    set_flight(id, flight)
+}
+
+/// 🪜️ The mutation that turns the L turn of a stair to the side `value`.
+pub fn write_flight_turn(snapshot: &ModelSnapshot, id: &str, value: &str) -> Option<ModelMutation> {
+    let StairFlight::LTurn { split, .. } = snapshot.stairs.get(id)?.flight else { return None };
+    let turn = match value.trim() {
+        "left" => Turn::Left,
+        "right" => Turn::Right,
+        _ => return None,
+    };
+    set_flight(id, StairFlight::LTurn { split, turn })
+}
+
+/// 🪜️ The mutation that moves the landing of an L turn to the share `value` of the risers.
+pub fn write_flight_split(snapshot: &ModelSnapshot, id: &str, value: &str) -> Option<ModelMutation> {
+    let StairFlight::LTurn { turn, .. } = snapshot.stairs.get(id)?.flight else { return None };
+    set_flight(id, StairFlight::LTurn { split: parse_number(value).filter(|split| *split > 0.0 && *split < 1.0)?, turn })
+}
+
+/// 🪜️ The mutation that gives the U turn of a stair the well `value` in metres.
+pub fn write_flight_gap(snapshot: &ModelSnapshot, id: &str, value: &str) -> Option<ModelMutation> {
+    let StairFlight::UTurn { .. } = snapshot.stairs.get(id)?.flight else { return None };
+    set_flight(id, StairFlight::UTurn { gap: parse_number(value).filter(|gap| *gap >= 0.0)? })
+}
+//#endregion 🔖️Flight
 
 //#region 🔖️Fields
 pub static SITE_FIELDS: &[FieldRow] = &[
@@ -206,6 +268,10 @@ pub static STAIR_FIELDS: &[FieldRow] = &[
     field!("direction", field_rotation, Number, |s, id| s.stairs.get(id).map(|row| number(row.direction)), parse_number => set_stair::SetStair),
     field!("width", field_width, Number, |s, id| s.stairs.get(id).map(|row| number(row.width)), parse_number => set_stair::SetStair),
     field!("flight", field_flight, Text, |s, id| s.stairs.get(id).map(|row| flight_text(&row.flight)), parse_flight => set_stair::SetStair),
+    field!("flight_shape", field_flight_shape, Text, |s, id| s.stairs.get(id).map(|row| flight_shape(&row.flight).to_string()), choices: flight_shape_choices, write: write_flight_shape),
+    field!("flight_turn", field_flight_turn, Text, |s, id| s.stairs.get(id).and_then(|row| match row.flight { StairFlight::LTurn { turn, .. } => Some(if turn == Turn::Left { "left" } else { "right" }.to_string()), _ => None }), choices: turn_choices, write: write_flight_turn),
+    field!("flight_split", field_flight_split, Number, |s, id| s.stairs.get(id).and_then(|row| match row.flight { StairFlight::LTurn { split, .. } => Some(number(split)), _ => None }), |s, id, value| write_flight_split(s, id, value)),
+    field!("flight_gap", field_flight_gap, Number, |s, id| s.stairs.get(id).and_then(|row| match row.flight { StairFlight::UTurn { gap } => Some(number(gap)), _ => None }), |s, id, value| write_flight_gap(s, id, value)),
     field!("top", field_top, Text, |s, id| s.stairs.get(id).map(|row| top_text(&row.top)), parse_top => set_stair::SetStair),
     field!("max_riser", field_max_riser, Number, |s, id| s.stairs.get(id).map(|row| number(row.max_riser)), parse_number => set_stair::SetStair),
     field!("min_tread", field_min_tread, Number, |s, id| s.stairs.get(id).map(|row| number(row.min_tread)), parse_number => set_stair::SetStair),
@@ -258,6 +324,7 @@ pub static SPACE_FIELDS: &[FieldRow] = &[
 pub static MATERIAL_FIELDS: &[FieldRow] = &[
     field!("name", field_name, Text, |s, id| s.materials.get(id).map(|row| row.name.clone()), parse_text => set_material::SetMaterial),
     field!("category", field_category, Text, |s, id| s.materials.get(id).map(|row| format!("{:?}", row.category)), parse_category => set_material::SetMaterial),
+    field!("color", field_color, Color, |s, id| s.materials.get(id).map(|row| color_text(row.color)), parse_color => set_material::SetMaterial),
     field!("density", field_density, Number, |s, id| s.materials.get(id).map(|row| number(row.density)), parse_number => set_material::SetMaterial),
     field!("conductivity", field_conductivity, Number, |s, id| s.materials.get(id).map(|row| number(row.conductivity)), parse_number => set_material::SetMaterial),
     field!("specific_heat", field_specific_heat, Number, |s, id| s.materials.get(id).map(|row| number(row.specific_heat)), parse_number => set_material::SetMaterial),

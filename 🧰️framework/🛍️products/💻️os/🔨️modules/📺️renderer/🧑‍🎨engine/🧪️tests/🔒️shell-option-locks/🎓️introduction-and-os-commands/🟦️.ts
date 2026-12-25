@@ -81,6 +81,12 @@ export function registerIntroductionAndOsCommandTests(): void {
     expect(ids).toContain("os.setTerminology");
     expect(ids).toContain("os.setThemeId");
   });
+  it("starts every preference command from the value in use and leaves a value it does not offer unset", () => {
+    const defaults = (inUse: Parameters<typeof buildOsCommands>[10]) => Object.fromEntries(buildOsCommands([], ["native"], false, undefined, undefined, [], false, "native", "en", false, inUse).flatMap((command) => command.args.map((arg) => [arg.id, arg.default])));
+    expect(defaults({ layout: "tablet", appearance: "dark", locale: "de", terminology: "native" })).toMatchObject({ layout: "tablet", appearance: "dark", locale: "de", terminology: "native" });
+    expect(defaults({ layout: "watch" }).layout).toBeUndefined();
+    expect(defaults({}).layout).toBeUndefined();
+  });
   it("dispatchOsCommand is a no-operation for a locked pref even if invoked directly", () => {
     const dispatch = vi.fn();
     const commit = vi.fn();

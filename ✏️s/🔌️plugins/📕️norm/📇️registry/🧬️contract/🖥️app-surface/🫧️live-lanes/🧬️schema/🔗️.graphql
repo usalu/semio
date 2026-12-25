@@ -37,6 +37,15 @@ type NormTransient {
   view: ViewLane!
 }
 
+type ViewCamera {
+  preset: String
+  yaw: Float!
+  pitch: Float!
+  panX: Float!
+  panY: Float!
+  zoom: Float
+}
+
 type ViewLane {
   activeField: String
   track: String
@@ -49,7 +58,13 @@ type ViewLane {
   check: Int
   group: Int
   menu: Boolean!
-  frame: Boolean!
+  frame: String
+  scenePage: Int!
+  camera: ViewCamera!
+  hiddenLayers: [String!]!
+  colourMap: String
+  section: Float
+  deformationScale: Float
 }
 
 type PeerDrag {

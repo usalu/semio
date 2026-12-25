@@ -24,8 +24,8 @@ use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress,
 use semio_plugin_decl_app::NaturalFileDecodeStep;
 use semio_plugin_decl_app::document_reference_load_emit;
 use semio_plugin_decl_app::natural_file_input_bytes;
+use semio_plugin_decl_app::natural_file_retirement::{admit, close_decoder, decoded, decoder_demands, invariant, settled};
 use semio_plugin_decl_app::app_emission::EphemeralEmit;
-use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_decl_app::tool_contract::ArtifactReservedJob;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
@@ -33,76 +33,16 @@ use semio_plugin_decl_emission::Emit;
 use semio_framework::kernel::UiDirtyScope;
 use crate::ArtifactEditor;
 use crate::EditorApp;
-use semio_framework_value::{ErasedSnapshotRetirement,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll};
-use semio_framework_value::retirement::{RetireOwned,admit_owned_retirement,record_retirement_work};
+use semio_framework_value::{ErasedSnapshotRetirement,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome};
+use semio_framework_value::retirement::record_retirement_work;
 use semio_framework_value::close_factory_ticket;
 use semio_os_kernel::os_store::serialization::{ArtifactStoreSnapshot, OriginalSnapshotPackExport};
 use semio_os_kernel::os_vcs::io::binary::genesis::AdmittedArtifactGenesis;
-use std::mem::{size_of,size_of_val};
-fn invariant(message:&'static str)->ValueError{ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,message)}
-fn settled(result:Result<RetainedCloneStep,ValueError>,work:u128)->OriginalRetirementPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work})}
-fn admit<T:RetireOwned>(slot:&mut Option<T>,ticket:&mut Option<Box<dyn ErasedSnapshotRetirement>>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
- let turn=admit_owned_retirement(slot,effect);
- settled(turn.result.map(|admitted|match admitted{Some((owner,progress))=>{*ticket=Some(owner);RetainedCloneStep::Progress(progress)},None=>RetainedCloneStep::Progress(Default::default())}),turn.work)
-}
-
+use std::mem::size_of;
 /// 🧩️ What a decoder of this job ends in: the document of an opened file, or the mutations of a file action.
 enum Decoded<S, M> {
     Snapshot(S),
     Mutations(Vec<M>),
-}
-
-fn decoded<T, U>(step: Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure>, into: impl FnOnce(T) -> U) -> Result<NaturalFileDecodeStep<U>, NaturalFileDecodeFailure> {
-    step.map(|step| match step {
-        NaturalFileDecodeStep::Yield => NaturalFileDecodeStep::Yield,
-        NaturalFileDecodeStep::Progress(progress) => NaturalFileDecodeStep::Progress(progress),
-        NaturalFileDecodeStep::Complete { snapshot, progress } => NaturalFileDecodeStep::Complete { snapshot: into(snapshot), progress },
-    })
-}
-
-fn decoder_demands<T>(decoder: &NaturalFileDecodeOwner<T>, body: usize) -> Result<RetirementDemand, ValueError> {
-    match decoder {
-        NaturalFileDecodeOwner::Controlled(owner) if owner.terminal_is_empty() => Ok(RetirementDemand { release_bytes: size_of_val(&**owner), depth: 1, ..Default::default() }),
-        NaturalFileDecodeOwner::Controlled(owner) => owner.retirement_demands(body),
-        NaturalFileDecodeOwner::Synchronous(_) => Ok(RetirementDemand { capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<Vec<u8>>(), depth: 1, ..Default::default() }),
-    }
-}
-
-fn close_decoder<T>(slot: &mut Option<NaturalFileDecodeOwner<T>>, retirement: &mut Option<Box<dyn ErasedSnapshotRetirement>>, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
-    let grant = effect.grant();
-    let Some(decoder) = slot.as_mut() else { return settled(Ok(RetainedCloneStep::Complete(Default::default())), 0) };
-    match decoder {
-        NaturalFileDecodeOwner::Controlled(owner) => {
-            if owner.terminal_is_empty() {
-                let released_bytes = size_of_val(&**owner);
-                slot.take();
-                let work = record_retirement_work(effect, 1);
-                return settled(work.map(|_| RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() })).map_err(|(error, _)| error), effect.performed_work());
-            }
-            owner.begin_close();
-            let step = owner.close_chained(effect).map_err(|_| invariant("natural-file decoder close failed while retaining its original owner"));
-            let step = step.and_then(|step| {
-                if step.progress().is_some_and(|progress| !progress.fits(grant)) || matches!(step, PluginLifecycleStep::Complete(_)) && !owner.terminal_is_empty() {
-                    return Err(invariant("natural-file decoder violated its original retirement grant or terminal witness"));
-                }
-                Ok(match step {
-                    PluginLifecycleStep::Progress(progress) | PluginLifecycleStep::Complete(progress) => RetainedCloneStep::Progress(progress),
-                    PluginLifecycleStep::Blocked { .. } | PluginLifecycleStep::AwaitingInput { .. } => RetainedCloneStep::Progress(Default::default()),
-                })
-            });
-            let work = record_retirement_work(effect, 1);
-            settled(work.map_err(|(error, _)| error).and_then(|_| step), effect.performed_work())
-        }
-        NaturalFileDecodeOwner::Synchronous(raw) => {
-            let mut original = Some(std::mem::take(raw));
-            let poll = admit(&mut original, retirement, effect);
-            match original {
-                None => { slot.take(); }
-                Some(original) => *raw = original,
-            }
-            poll
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -651,7 +591,8 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
                 _ => Ok(None),
             };
             match args.and_then(|args| E::file_action_stream(&job.port, args.as_ref(), &request.snapshot).map_err(|error| (error.to_string(), NaturalFileNotice::refusal(&error)))) {
-                Ok(stream) => {
+                Ok(mut stream) => {
+                    if let Some(extent) = request.extent { stream.measured(extent); }
                     if semio_plugin_decl_app::admit_streamed_natural_decode(&mut job.pending_bytes, &mut job.pending_paged, job.contract, move || stream, &mut job.action_decoder, cx)? {
                         job.action_args = None;
                     }

@@ -1,0 +1,29 @@
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs	2026-12-24 16:13:52
++++ b/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs	2026-12-24 16:13:52
+@@ -82,8 +82,11 @@
+ impl<T:Sync+'static,A:OriginalSourceProjection<T>+Send> HoldRetirement<T,A>{
+  fn relay<'r>(&mut self,body:usize,mut original:Option<&mut OriginalRetirementCloseLoan<'_>>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetirementStep,OriginalRetirementFailure>,recover:bool)->Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'r,RetirementStep,OriginalRetirementFailure>,ValueError>{
+   let invalid=||route_fault("source hold retirement lost its retained reply");
+-  if recover{if self.route.is_none(){return Err(invalid());}}else{if self.route.is_some()||self.reply.is_some(){return Err(invalid());}self.route=Some(effect.performed_work());}
+-  if self.reply.is_none(){let done=self.hold.unwind(body,original.take(),effect,OriginalEffectReply::borrow(&mut self.reply)?,recover)?;drop(done);}
++  if recover{if self.route.is_none(){return Err(route_fault("source hold retirement recovered a reply it was not waiting for"));}}else{if self.route.is_some()||self.reply.is_some(){return Err(route_fault("source hold retirement entered anew while its reply is pending"));}self.route=Some(effect.performed_work());}
++  if self.reply.is_none(){
++   let failed=match self.hold.unwind(body,original.take(),effect,OriginalEffectReply::borrow(&mut self.reply)?,recover){Ok(done)=>{drop(done);None},Err(error)=>Some(error)};
++   if let Some(error)=failed{if self.reply.is_none()&&self.hold.route.is_none(){self.route=None;}return Err(error);}
++  }
+   let Some(result)=self.reply.take()else{return Ok(reply.pending());};
+   let start=self.route.take().ok_or_else(invalid)?;let work=effect.performed_work().checked_sub(start).ok_or_else(invalid)?;
+   Ok(reply.complete(result.map(|step|RetirementStep::Progress(step.progress(),work))))
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 16:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2026-12-24 16:13:52
+@@ -60,7 +60,7 @@
+         let mut failure = None;
+         for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
+             let Some(operation)=self.tool_operations.get_mut(operation_id)else{break};
+-            if operation.stage!=MountedTypedCommandFullOperationStage::Worker{break;}
++            if operation.stage!=MountedTypedCommandFullOperationStage::Worker||operation.original_read_parked(){break;}
+             let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,turn.map_or(retained,|(_,g)|semio_plugin_reactor_app::remaining_plugin_turn_grant(g,spent))));
+             if turn.is_some_and(|(kind,_)|kind!=closing){break;}
+             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};

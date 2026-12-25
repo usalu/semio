@@ -25,8 +25,8 @@ use std::sync::Arc;
 //#region 🔖️Build
 /// 🧵️ Builds the fill run (`Run`) or finalize revalidation (`Revalidate`) job for the framework ledger; `None`
 /// for any other tool.
-pub fn build_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig>>>, Fault> {
-    Ok(fill_run_job(request)?.map(|job| Box::new(job) as Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig>>))
+pub fn build_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<A>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig, crate::standards::v1::subsets::any::schema::play_snapshot::Puzzle5dPlaySnapshot, Puzzle5dMutation>>>, Fault> {
+    Ok(fill_run_job(request)?.map(|job| Box::new(job) as Box<dyn semio_plugin::ToolRunRetargetableJob<crate::editor::puzzle5d::config::Puzzle5dConfig, crate::standards::v1::subsets::any::schema::play_snapshot::Puzzle5dPlaySnapshot, Puzzle5dMutation>>))
 }
 
 /// 🧵️ The unboxed job behind [`build_run_job`].
@@ -39,7 +39,7 @@ pub fn fill_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<
     let board = Puzzle5dPlannerBoard::new(&document, request.provisional)?;
     let snapshot = Arc::new(puzzle3d_snapshot(&document, puzzle5d_authored_kind_catalogs(&request.snapshot)?)?);
     let config = Arc::new(puzzle3d_config(&request.config));
-    let inner = fill3d::build_run_job::<semio_s_artifact_puzzle_3d_editor::Puzzle3dPlayApp>(ToolRunJobRequest {
+    let inner = fill3d::fill_run_job::<semio_s_artifact_puzzle_3d_editor::Puzzle3dPlayApp>(ToolRunJobRequest {
         receiving: request.receiving,
         tool_id: semio_s_artifact_puzzle_5d_catalog::editor::puzzle5d::modes::edit::tools::fill::TOOL_ID,
         definition: request.definition,
@@ -60,7 +60,7 @@ pub fn fill_run_job<A: Puzzle5dEditor>(request: ToolRunJobRequest<'_, EditorApp<
         member_ops: request.member_ops,
     })?
     .ok_or_else(|| Fault::from("puzzle5d-fill-run-planner-missing"))?;
-    Ok(Some(Puzzle5dPlannerToolRunJob::retargetable(inner, board)))
+    Ok(Some(Puzzle5dPlannerToolRunJob::fill(inner, board)))
 }
 
 /// 🧬️ A run's provisional 5d ops as the planner's own ops, pair for pair; any other op is not a fill placement.

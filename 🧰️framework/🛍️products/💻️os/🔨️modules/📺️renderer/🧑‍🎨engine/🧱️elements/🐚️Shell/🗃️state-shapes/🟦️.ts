@@ -155,7 +155,8 @@ export type TransientNotice = {
   readonly message: string;
   readonly kind: Severity;
   readonly code?: string;
-  readonly action?: Readonly<{ label: string; run(): void }>;
+  readonly action?: Readonly<{ label: string; run(): void; available?(): boolean }>;
+  readonly details?: Readonly<{ label: string; items: readonly string[] }>;
 };
 
 /** 🎥️ Playback/recording state of the active `TutorialDefinition` — mutually exclusive with `overlays.introductionStepIndex` (see `SET_TUTORIAL`/`SET_INTRODUCTION_STEP` reducer cases). `playing`/`rate`/`muted`/`captionsOn`/`recording`/`deviated` are all UI-only (never persisted into the tutorial data itself). */

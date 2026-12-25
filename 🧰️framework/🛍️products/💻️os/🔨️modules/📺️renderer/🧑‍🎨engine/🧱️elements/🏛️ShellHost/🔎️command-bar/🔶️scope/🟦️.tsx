@@ -15,6 +15,7 @@ import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-r
 import { replayRefusalNoticeTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { type ArtifactKindChoiceDraftDefinitionV1, artifactKindChoiceDraftRetirementsV1, SURFACE_ROLE_ICON_IDS } from "../../🧾️space-artifact-creation/🟦️.ts";
 import type { ShellCoreAfterCheckInAndSync } from "../../✅️check-in-sync/🟦️.tsx";
+import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 
 /** 🔷 Builds scope, hostMode, mobile, locks of useCommandBar. */
 export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAndSync }) {
@@ -65,7 +66,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
           const failed = (reason: string) => showTransientNotice(documentActivationLabel("exampleRefused", uiLocale, { example, reason }), "error", code);
           try {
             const outcome = await onAction(buildActiveExampleAction(focusedApp.controllerId, exampleId));
-            if (outcome.kind === "refused") failed(inputRefusalNoticeTextV1(outcome.reason, uiLocale));
+            if (outcome.kind === "refused") failed(outcome.diagnostic === undefined ? inputRefusalNoticeTextV1(outcome.reason, uiLocale) : settledFaultNoticeV1(outcome.diagnostic, focusedApp, uiTerminology).text);
             return outcome;
           } catch (error) {
             failed(error instanceof Error ? error.message : String(error));

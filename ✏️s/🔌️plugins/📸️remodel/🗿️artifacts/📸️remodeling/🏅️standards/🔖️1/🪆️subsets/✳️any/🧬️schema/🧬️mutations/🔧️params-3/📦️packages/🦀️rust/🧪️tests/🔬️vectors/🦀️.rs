@@ -18,3 +18,19 @@ mod update_motion_tests_enables_motion_2444a3;
 mod update_motion_tests_triples_the_4bb69f;
 #[path = "../../../../../🏎️update-motion-params/🧪️tests/🔁️warns/🦀️.rs"]
 mod update_motion_tests_warns_that_the_83ff67;
+#[path = "../../../../../📍️update-placement/🧪️tests/📍️places/🦀️.rs"]
+mod placement_places;
+#[path = "../../../../../📍️update-placement/🧪️tests/📦️keeps-region/🦀️.rs"]
+mod placement_keeps_region;
+#[path = "../../../../../📍️update-placement/🧪️tests/🔁️warns/🦀️.rs"]
+mod placement_warns;
+#[path = "../../../../../📍️update-placement/🧪️tests/🚫️refuses/🦀️.rs"]
+mod placement_refuses;
+#[path = "../../../../../🔲️update-region/🧪️tests/🔲️sets/🦀️.rs"]
+mod region_sets;
+#[path = "../../../../../🔲️update-region/🧪️tests/🧹️clears/🦀️.rs"]
+mod region_clears;
+#[path = "../../../../../🔲️update-region/🧪️tests/🔁️warns/🦀️.rs"]
+mod region_warns;
+#[path = "../../../../../🔲️update-region/🧪️tests/🚫️refuses/🦀️.rs"]
+mod region_refuses;

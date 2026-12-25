@@ -50,6 +50,7 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
     });
   }, [dropForRetiredInstance, effectiveModeLayout, extraWindowInstances, refreshUi, activeSpawnedEntry]);
 
+  const notedWindowRef = useRef<string | null>(null);
   const handleActiveWindowChange = useCallback(
     (value: string | null) => {
       if (activeSpawnedEntry) {
@@ -60,9 +61,12 @@ export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowI
         spawnedWorkspacesRef.current.replace(activeSpawnedEntry, workspace.generation, workspace.layout, guest, workspace.nextWindowOrdinal);
       }
       dispatch({ type: "SET_ACTIVE_WINDOW_ID", value });
-      if (value) noteShellCommand("shell.windowActivate", shellLabelTextV1("ui.shellCommand.windowActivate"), { windowId: value });
+      const noted = value && `${sessionRef.current?.instanceId}:${value}`;
+      if (!noted || noted === notedWindowRef.current) return;
+      notedWindowRef.current = noted;
+      noteShellCommand("shell.windowActivate", shellLabelTextV1("ui.shellCommand.windowActivate"), { windowId: value });
     },
-    [noteShellCommand, activeSpawnedEntry, spawnedWorkspacesRef],
+    [noteShellCommand, activeSpawnedEntry, spawnedWorkspacesRef, sessionRef],
   );
 
   const layoutChangeSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

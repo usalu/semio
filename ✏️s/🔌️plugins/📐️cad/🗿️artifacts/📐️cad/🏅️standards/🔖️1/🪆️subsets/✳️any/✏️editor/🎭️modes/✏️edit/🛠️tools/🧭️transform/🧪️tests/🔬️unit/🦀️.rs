@@ -193,7 +193,7 @@ fn a_move_interaction_commits_a_relative_drag() {
     assert!(apply_event(session, "pointer.down", Some(&point(0.0, 0.0))));
     assert!(apply_event(session, "pointer.down", Some(&point(3.0, 4.0))));
     let snapshot = session.clone();
-    let entries = try_commit_session_entries(&models, &semio_s_artifact_cad_cad_interaction::CommitScene::default, &mut runtime, CadPaneId::Shape, &snapshot);
+    let entries = try_commit_session_entries(&models, &std::sync::Arc::<semio_s_artifact_cad_cad_interaction::CommitScene>::default, &mut runtime, CadPaneId::Shape, &snapshot);
     assert_eq!(entries, vec![CadToolEntry::Transform(CadTransformRecord::drag(ids(&["object-a"]), [3.0, 4.0, 0.0]))]);
     let (transaction, leaves) = cad_transform_tool_commit("transform.move", "seed-e", &models, entries).expect("the interaction commits");
     assert_eq!(transaction.tool, "s.cad.cad@1/*#editor#transform.move");

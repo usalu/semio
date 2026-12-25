@@ -150,6 +150,10 @@ fn pin_batch_semantics_obey_the_portable_document_cases() {
             continue;
         }
         let after = vcs::apply_mutation(&before, &mutation).unwrap().0;
+        let delta = &outcome.diff().pinned;
+        let absent = |rows: &serde_json::Value, row: &serde_json::Value| !rows.as_array().unwrap().contains(row);
+        let changed = |from: &str, to: &str| case[from].as_array().unwrap().iter().filter(|row| absent(&case[to], row)).count();
+        assert_eq!((delta.removed.len(), delta.inserted.len()), (changed("beforePins", "afterPins"), changed("afterPins", "beforePins")), "{} names only the pins that change", case["id"]);
         let actual = serde_json::Value::from(semio_framework_value::ToValue::to_value(&after.pinned));
         assert_eq!(actual, case["afterPins"], "{}", case["id"]);
         let actual_messages: Vec<&str> = outcome.messages().iter().map(|message| message.code.0.as_str()).collect();
@@ -158,6 +162,20 @@ fn pin_batch_semantics_obey_the_portable_document_cases() {
         let mut restored = after;
         for inverse in <BitmapMutation as ColdMutation<BitmapSnapshot>>::inverse(&mutation, &before).unwrap().iter().rev() { restored = vcs::apply_mutation(&restored, inverse).unwrap().0; }
         assert_eq!(restored, before, "{}", case["id"]);
+    }
+}
+
+/// 🗣️ A reported sentence carries English and German, its places filled in both.
+#[test]
+fn a_reported_sentence_speaks_both_languages() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️messages/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️pin-batch/🔣️.json")).unwrap();
+    let document: BitmapSnapshot = semio_s_artifact_wfc_bitmap_snapshot::standards::v1::subsets::any::io::text::snapshot::bitmap_json_decode(&fixture["document"].to_string()).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mutation: BitmapMutation = semio_framework_pack_json::from_json_str(&case["mutation"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let outcome = <BitmapMutation as ColdMutation<BitmapSnapshot>>::diff(&mutation, &document);
+        let messages: Vec<&str> = outcome.messages().iter().map(|message| message.message.as_str()).collect();
+        assert_eq!(messages, [case["message"].as_str().unwrap()], "{}", case["id"]);
     }
 }
 

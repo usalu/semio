@@ -1,0 +1,1379 @@
+diff -ruN base/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🐍️exif-focal-fixtures.mjs new/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🐍️exif-focal-fixtures.mjs
+--- base/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🐍️exif-focal-fixtures.mjs	1970-01-01 01:00:00
++++ new/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🐍️exif-focal-fixtures.mjs	2026-12-23 20:01:18
+@@ -0,0 +1,85 @@
++/** 🧫️ Writes the focal-ratio fixture: hand-built TIFF blocks in the styles of camera vendors, plus one PNG written by
++ * libvips. Run with Bun: `bun 🐍️exif-focal-fixtures.mjs <fixture.json>`. */
++import { writeFileSync } from "node:fs";
++import sharp from "sharp";
++
++const [ASCII, SHORT, LONG, RATIONAL] = [2, 3, 4, 5];
++const SIZE = { [ASCII]: 1, [SHORT]: 2, [LONG]: 4, [RATIONAL]: 8 };
++const FRAME_DIAGONAL_MM = Math.hypot(36, 24);
++
++/** 🧱️ A TIFF block: header, IFD0, the Exif IFD behind it, then the values that do not fit an entry. */
++function tiff(little, image, exif) {
++  const first = 8;
++  const second = first + 2 + 12 * (image.length + 1) + 4;
++  const data = second + 2 + 12 * exif.length + 4;
++  const tail = [];
++  const u16 = (value) => (little ? [value & 255, (value >> 8) & 255] : [(value >> 8) & 255, value & 255]);
++  const u32 = (value) => (little ? [...u16(value & 65535), ...u16(value >>> 16)] : [...u16(value >>> 16), ...u16(value & 65535)]);
++  const entry = ([tag, type, value]) => {
++    const bytes = type === ASCII ? [...Buffer.from(`${value}\0`)] : type === SHORT ? u16(value) : type === LONG ? u32(value) : [...u32(value[0]), ...u32(value[1])];
++    const count = type === ASCII ? bytes.length : bytes.length / SIZE[type];
++    if (bytes.length <= 4) return [...u16(tag), ...u16(type), ...u32(count), ...bytes, ...Array(4 - bytes.length).fill(0)];
++    const offset = data + tail.length;
++    tail.push(...bytes, ...(bytes.length % 2 ? [0] : []));
++    return [...u16(tag), ...u16(type), ...u32(count), ...u32(offset)];
++  };
++  const directory = (entries) => [...u16(entries.length), ...entries.sort((a, b) => a[0] - b[0]).flatMap(entry), ...u32(0)];
++  const head = [...Buffer.from(little ? "II" : "MM"), ...u16(42), ...u32(first)];
++  return Buffer.from([...head, ...directory([...image, [0x8769, LONG, second]]), ...directory([...exif]), ...tail]);
++}
++
++const make = (value) => [0x010f, ASCII, value];
++const model = (value) => [0x0110, ASCII, value];
++const orientation = (value) => [0x0112, SHORT, value];
++const focal = (numerator, denominator = 1) => [0x920a, RATIONAL, [numerator, denominator]];
++const equivalent = (value) => [0xa405, SHORT, value];
++const zoom = (numerator, denominator = 1) => [0xa404, RATIONAL, [numerator, denominator]];
++const pixels = (width, height) => [[0xa002, LONG, width], [0xa003, LONG, height]];
++const plane = (unit, x, per = 1) => [[0xa20e, RATIONAL, [x, per]], [0xa20f, RATIONAL, [x, per]], [0xa210, SHORT, unit]];
++
++const byEquivalent = (millimetres, [width, height]) => ((millimetres / FRAME_DIAGONAL_MM) * Math.hypot(width, height)) / Math.max(width, height);
++const bySensor = (millimetres, sensorWidthMm, factor = 1) => (millimetres / sensorWidthMm) * factor;
++
++const cases = [];
++function vendor(name, { little, image = [], exif, source, stored = source, ratio = null, turn = 1 }) {
++  cases.push({ name, tiff: tiff(little, image, exif).toString("hex"), source, stored, orientation: turn, ratio });
++}
++
++vendor("apple-main-26mm-big-endian", { little: false, image: [make("Apple"), model("iPhone 14"), orientation(1)], exif: [focal(57, 10), equivalent(26), ...pixels(4032, 3024)], source: [4032, 3024], ratio: byEquivalent(26, [4032, 3024]) });
++vendor("google-main-24mm-little-endian", { little: true, image: [make("Google"), model("Pixel 8")], exif: [focal(69, 10), equivalent(24), ...pixels(4080, 3072)], source: [4080, 3072], ratio: byEquivalent(24, [4080, 3072]) });
++vendor("samsung-ultra-wide-13mm", { little: true, image: [make("samsung"), model("SM-S911B")], exif: [focal(22, 10), equivalent(13), ...pixels(4000, 3000)], source: [4000, 3000], ratio: byEquivalent(13, [4000, 3000]) });
++vendor("apple-telephoto-120mm", { little: false, image: [make("Apple")], exif: [focal(1575, 100), equivalent(120), ...pixels(4032, 3024)], source: [4032, 3024], ratio: byEquivalent(120, [4032, 3024]) });
++vendor("phone-wide-frame-16-by-9", { little: true, image: [make("Acme")], exif: [equivalent(26)], source: [3840, 2160], ratio: byEquivalent(26, [3840, 2160]) });
++vendor("apple-portrait-orientation-6", { little: false, image: [make("Apple"), orientation(6)], exif: [equivalent(26), ...pixels(4032, 3024)], source: [4032, 3024], stored: [3024, 4032], turn: 6, ratio: byEquivalent(26, [3024, 4032]) });
++vendor("phone-resized-35mm", { little: true, image: [make("Acme")], exif: [equivalent(26), ...pixels(4032, 3024)], source: [1600, 1200], ratio: byEquivalent(26, [1600, 1200]) });
++vendor("canon-system-camera-inch", { little: true, image: [make("Canon"), model("Canon EOS 80D")], exif: [focal(18), ...plane(2, 6000 * 254, 223), ...pixels(6000, 4000)], source: [6000, 4000], ratio: bySensor(18, 22.3) });
++vendor("nikon-system-camera-centimetre-big-endian", { little: false, image: [make("NIKON CORPORATION"), model("NIKON D7500")], exif: [focal(35), ...plane(3, 556800, 235), ...pixels(5568, 3712)], source: [5568, 3712], ratio: bySensor(35, 23.5) });
++vendor("system-camera-resized-keeps-capture-size", { little: true, image: [make("Canon")], exif: [focal(18), ...plane(2, 6000 * 254, 223), ...pixels(6000, 4000)], source: [1600, 1066], ratio: bySensor(18, 22.3) });
++vendor("system-camera-portrait", { little: true, image: [make("Canon"), orientation(8)], exif: [focal(50), ...plane(2, 6000 * 254, 223), ...pixels(6000, 4000)], source: [1600, 1066], stored: [1066, 1600], turn: 8, ratio: bySensor(50, 22.3) });
++vendor("compact-digital-zoom", { little: true, image: [make("Acme")], exif: [focal(45, 10), zoom(2), ...plane(3, 4000000, 617), ...pixels(4000, 3000)], source: [4000, 3000], ratio: bySensor(4.5, 6.17, 2) });
++vendor("digital-zoom-unused", { little: true, image: [make("Acme")], exif: [focal(45, 10), zoom(0), ...plane(3, 4000000, 617), ...pixels(4000, 3000)], source: [4000, 3000], ratio: bySensor(4.5, 6.17) });
++vendor("equivalent-already-holds-the-zoom", { little: true, image: [make("Acme")], exif: [equivalent(52), zoom(2), ...pixels(4000, 3000)], source: [4000, 3000], ratio: byEquivalent(52, [4000, 3000]) });
++vendor("absurd-equivalent-falls-back-to-the-sensor", { little: true, image: [make("Acme")], exif: [equivalent(60000), focal(18), ...plane(2, 6000 * 254, 223), ...pixels(6000, 4000)], source: [6000, 4000], ratio: bySensor(18, 22.3) });
++vendor("missing-focal-tags", { little: true, image: [make("Acme"), model("Scanner")], exif: [...pixels(4000, 3000)], source: [4000, 3000] });
++vendor("millimetres-without-a-sensor-size", { little: false, image: [make("Acme")], exif: [focal(4)], source: [4000, 3000] });
++vendor("equivalent-zero", { little: true, exif: [equivalent(0)], source: [4000, 3000] });
++vendor("equivalent-below-the-plausible-ratio", { little: true, exif: [equivalent(5)], source: [4000, 3000] });
++vendor("equivalent-above-the-plausible-ratio", { little: false, exif: [equivalent(1200)], source: [4000, 3000] });
++vendor("zero-denominators", { little: true, exif: [focal(18, 0), ...plane(2, 1, 0)], source: [4000, 3000] });
++
++const whole = tiff(false, [make("Apple")], [focal(57, 10), equivalent(26)]);
++const hostile = (name, bytes) => cases.push({ name, tiff: Buffer.from(bytes).toString("hex"), source: [4032, 3024], stored: [4032, 3024], orientation: 1, ratio: null });
++hostile("truncated-before-the-values", whole.subarray(0, 24));
++hostile("first-directory-out-of-range", [0x49, 0x49, 42, 0, 255, 255, 255, 255]);
++hostile("exif-directory-points-at-itself", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x69, 0x87, 4, 0, 1, 0, 0, 0, 8, 0, 0, 0, 8, 0, 0, 0]);
++hostile("value-offset-out-of-range", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x69, 0x87, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0x0a, 0x92, 5, 0, 1, 0, 0, 0, 0xfc, 255, 255, 255]);
++hostile("endless-entry-count", [0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 255, 255, 0x01, 0x0f, 0, 2, 255, 255, 255, 255, 255, 255, 255, 255]);
++hostile("no-byte-order", [1, 2, 3, 4, 5, 6, 7, 8]);
++
++const png = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#808080" } })
++  .withExif({ IFD0: { Make: "Acme" }, IFD2: { FocalLengthIn35mmFilm: "26" } })
++  .png()
++  .toBuffer();
++
++writeFileSync(process.argv[2], `${JSON.stringify({ frameDiagonalMm: FRAME_DIAGONAL_MM, plausibleRatio: [0.3, 12], cases, libvipsPng: { hex: png.toString("hex"), size: [64, 48], equivalentMm: 26, ratio: byEquivalent(26, [64, 48]) } }, null, 1)}\n`);
++console.log(`${cases.length} cases, PNG ${png.length} bytes, eXIf ${png.includes("eXIf")}`);
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/🦀️.rs	2026-12-23 19:59:28
+@@ -49,7 +49,7 @@
+     fn default() -> Self {
+         Self {
+             ingest: IngestParams::default(),
+-            assumed_focal_ratio: 1.0,
++            assumed_focal_ratio: remodeling_image::ASSUMED_FOCAL_RATIO,
+             distortion: remodeling_camera::Distortion::None,
+             detector: remodeling_feature::BoundedDetector::ORB,
+             upright_descriptors: false,
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🔬️sparse-stages/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🔬️sparse-stages/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🔬️sparse-stages/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🔬️sparse-stages/🦀️.rs	2026-12-23 20:00:26
+@@ -993,7 +993,10 @@
+             .estimates()
+             .into_iter()
+             .map(|estimate| {
+-                let frame = &self.frames[estimate.frame];
++                let stream = self.frames[estimate.frame].capture.stream;
++                let first = self.frames.iter().enumerate().filter(|(_, frame)| frame.capture.stream == stream && frame.capture.refinable_stream().is_some()).min_by_key(|(_, frame)| frame.index).map_or(estimate.frame, |(slot, _)| slot);
++                let estimate = estimate.on_lens(first, &frame_intrinsics(&self.frames[estimate.frame], &self.params), &frame_intrinsics(&self.frames[first], &self.params));
++                let frame = &self.frames[first];
+                 StreamLens { stream: frame.capture.stream, extent: [frame.image.width, frame.image.height], estimate }
+             })
+             .collect());
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📸️sfm/📏️lens-estimates/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📸️sfm/📏️lens-estimates/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📸️sfm/📏️lens-estimates/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📸️sfm/📏️lens-estimates/🦀️.rs	2026-12-23 20:00:26
+@@ -19,6 +19,17 @@
+     pub rms_px: f64,
+ }
+ 
++impl LensEstimate {
++    /// 🔁️ This estimate seen from `frame` of the same group, assumed `to` where the estimate's own frame was assumed `from`:
++    /// a group shares one relative focal correction, so the focal length scales with the assumption and the centre is
++    /// the frame's.
++    pub fn on_lens(self, frame: usize, from: &Intrinsics, to: &Intrinsics) -> Self {
++        let scale = to.fx / from.fx;
++        let intrinsics = Intrinsics { fx: self.intrinsics.fx * scale, fy: self.intrinsics.fy * scale, cx: to.cx, cy: to.cy, ..self.intrinsics };
++        Self { frame, intrinsics, focal_sigma_px: self.focal_sigma_px * scale, ..self }
++    }
++}
++
+ /// ⏱️ Multiply-adds of factor columns that count as one unit of work.
+ const FACTOR_FLOPS_PER_UNIT: usize = 125_000;
+ 
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs	2026-12-23 19:58:40
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📷️photo/🦀️.rs	2026-12-23 19:59:07
+@@ -1,12 +1,17 @@
+-//! 📷️ Ordinary photos at import: the EXIF facts of a JPEG, the focal length they imply in pixels, the upright
++//! 📷️ Ordinary photos at import: the EXIF facts of a JPEG or PNG, the focal length they imply in pixels, the upright
+ //! orientation and an area-averaged resize. <https://www.cipa.jp/std/documents/e/DC-008-2012_E.pdf>
+ 
+ use super::*;
+ 
+-/// 📐️ Diagonal of the 36 × 24 mm frame that `FocalLengthIn35mmFilm` refers to.
++/// 📐️ Diagonal of the 36 × 24 mm frame. `FocalLengthIn35mmFilm` is converted along the diagonals (CIPA DCG-001), not the
++/// 36 mm width: on a 4:3 photo the two conventions differ by 4 %. <https://en.wikipedia.org/wiki/35_mm_equivalent_focal_length>
+ const FULL_FRAME_DIAGONAL_MM: f64 = 43.266_615_305_567_87;
+ /// 🧱️ Entries read per directory; real cameras write a few dozen.
+ const MAX_DIRECTORY_ENTRIES: usize = 512;
++/// 🚧️ Focal ratios a file may state: below lies only a circular fisheye, above a lens no hand-held capture uses.
++const PLAUSIBLE_FOCAL_RATIO: std::ops::RangeInclusive<f64> = 0.3..=12.0;
++/// 🔭️ Focal length over the long edge assumed where nothing states it: phone main cameras lie at about 0.65-0.85.
++pub const ASSUMED_FOCAL_RATIO: f64 = 0.8;
+ 
+ /// 🏷️ EXIF facts of one photo; an absent or unreadable tag stays `None` and the orientation stays `1`.
+ #[derive(Clone, Debug, PartialEq)]
+@@ -18,12 +23,13 @@
+     pub focal_length_35mm: Option<f64>,
+     pub focal_plane_pixels_per_mm: Option<f64>,
+     pub capture_long_edge: Option<u32>,
++    pub digital_zoom: Option<f64>,
+ }
+ 
+ impl Default for PhotoMetadata {
+     #[inline]
+     fn default() -> Self {
+-        Self { orientation: 1, make: None, model: None, focal_length_mm: None, focal_length_35mm: None, focal_plane_pixels_per_mm: None, capture_long_edge: None }
++        Self { orientation: 1, make: None, model: None, focal_length_mm: None, focal_length_35mm: None, focal_plane_pixels_per_mm: None, capture_long_edge: None, digital_zoom: None }
+     }
+ }
+ 
+@@ -38,20 +44,17 @@
+         }
+     }
+ 
+-    /// 🔭️ Focal length in pixels of the stored raster: from the 35 mm equivalent (proportional to the diagonal), else from
+-    /// the focal length and the sensor resolution of a `source` sized capture resized to `stored`. `None` when the file
+-    /// states neither or states an implausible value.
++    /// 🔭️ Focal length in pixels of the stored raster: from the 35 mm equivalent, else from the focal length, the sensor
++    /// resolution of the capture (`ExifImageWidth`/`Height`, else the `source` size) and the digital zoom, which the
++    /// equivalent already includes. `None` when the file states neither or only implausible values.
+     #[inline]
+     pub fn focal_length_pixels(&self, source: (u32, u32), stored: (u32, u32)) -> Option<f64> {
+         let diagonal = f64::from(stored.0).hypot(f64::from(stored.1));
+         let long_edge = f64::from(stored.0.max(stored.1));
+         let from_equivalent = self.focal_length_35mm.map(|millimetres| millimetres / FULL_FRAME_DIAGONAL_MM * diagonal);
+-        let from_sensor = || {
+-            let capture = f64::from(self.capture_long_edge.unwrap_or_else(|| source.0.max(source.1)));
+-            (capture > 0.0).then_some(())?;
+-            Some(self.focal_length_mm? * self.focal_plane_pixels_per_mm? * long_edge / capture)
+-        };
+-        from_equivalent.or_else(from_sensor).filter(|pixels| pixels.is_finite() && *pixels >= 0.2 * long_edge && *pixels <= 20.0 * long_edge)
++        let capture = f64::from(self.capture_long_edge.unwrap_or_else(|| source.0.max(source.1)));
++        let from_sensor = self.focal_length_mm.zip(self.focal_plane_pixels_per_mm).filter(|_| capture > 0.0).map(|(millimetres, per_millimetre)| millimetres * per_millimetre * self.digital_zoom.unwrap_or(1.0) * long_edge / capture);
++        [from_equivalent, from_sensor].into_iter().flatten().find(|pixels| PLAUSIBLE_FOCAL_RATIO.contains(&(pixels / long_edge)))
+     }
+ }
+ 
+@@ -99,7 +102,7 @@
+     fn positive(&self, kind: u16, at: usize) -> Option<f64> {
+         let value = match kind {
+             5 => {
+-                let denominator = self.u32(at + 4)?;
++                let denominator = self.u32(at.checked_add(4)?)?;
+                 (denominator != 0).then_some(())?;
+                 f64::from(self.u32(at)?) / f64::from(denominator)
+             }
+@@ -136,10 +139,26 @@
+     }
+ }
+ 
+-/// 📥️ Reads orientation, camera and focal tags of a JPEG; any other or damaged input yields the default.
+-pub fn read_jpeg_metadata(jpeg: &[u8]) -> PhotoMetadata {
++/// 🔎️ The TIFF structure inside the first `eXIf` chunk of a PNG.
++fn png_exif_payload(png: &[u8]) -> Option<&[u8]> {
++    let mut at = 8usize;
++    png.starts_with(b"\x89PNG\r\n\x1a\n").then_some(())?;
++    loop {
++        let header = png.get(at..at.checked_add(8)?)?;
++        let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
++        let end = (at + 8).checked_add(length)?;
++        match &header[4..] {
++            b"eXIf" => return png.get(at + 8..end),
++            b"IEND" => return None,
++            _ => at = end.checked_add(4)?,
++        }
++    }
++}
++
++/// 📥️ Reads orientation, camera and focal tags of a JPEG or PNG; any other or damaged input yields the default.
++pub fn read_photo_metadata(photo: &[u8]) -> PhotoMetadata {
+     let mut metadata = PhotoMetadata::default();
+-    let Some(bytes) = exif_payload(jpeg) else { return metadata };
++    let Some(bytes) = exif_payload(photo).or_else(|| png_exif_payload(photo)) else { return metadata };
+     let little = match bytes.get(..2) {
+         Some(b"II") => true,
+         Some(b"MM") => false,
+@@ -158,12 +177,14 @@
+         }
+     }
+     let Some(exif_directory) = exif_directory else { return metadata };
+-    let (mut resolution, mut unit, mut width, mut height) = (None, 2, None, None);
++    let (mut resolution, mut vertical_resolution, mut unit, mut width, mut height) = (None, None, 2, None, None);
+     for (tag, kind, _, value) in tiff.directory(exif_directory as usize) {
+         match tag {
+             0x920A => metadata.focal_length_mm = tiff.positive(kind, value),
+             0xA405 => metadata.focal_length_35mm = tiff.positive(kind, value),
+             0xA20E => resolution = tiff.positive(kind, value),
++            0xA20F => vertical_resolution = tiff.positive(kind, value),
++            0xA404 => metadata.digital_zoom = tiff.positive(kind, value),
+             0xA210 => unit = tiff.integer(kind, value).unwrap_or(2),
+             0xA002 => width = tiff.integer(kind, value),
+             0xA003 => height = tiff.integer(kind, value),
+@@ -176,7 +197,7 @@
+         5 => 0.001,
+         _ => 25.4,
+     };
+-    metadata.focal_plane_pixels_per_mm = resolution.map(|pixels| pixels / millimetres_per_unit);
++    metadata.focal_plane_pixels_per_mm = resolution.or(vertical_resolution).map(|pixels| pixels / millimetres_per_unit);
+     metadata.capture_long_edge = width.max(height).filter(|edge| *edge > 0);
+     metadata
+ }
+@@ -288,7 +309,7 @@
+ /// would be stored above that bound is stored as a JPEG.
+ pub fn prepare_photo(bytes: Vec<u8>, mime: &str, long_edge: u32, pixels: usize) -> Result<PreparedPhoto, ImageError> {
+     let jpeg = mime.contains("jpeg") || mime.contains("jpg");
+-    let metadata = if jpeg { read_jpeg_metadata(&bytes) } else { PhotoMetadata::default() };
++    let metadata = read_photo_metadata(&bytes);
+     let png_image = if jpeg { None } else { Some(decode_png(&bytes)?) };
+     let source = match &png_image {
+         Some(image) => (image.width, image.height),
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/📷️focal-ratio/🟦️.ts new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/📷️focal-ratio/🟦️.ts
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/📷️focal-ratio/🟦️.ts	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/📷️focal-ratio/🟦️.ts	2026-12-23 20:01:35
+@@ -0,0 +1,78 @@
++/** 📷️ The focal-ratio fixture against libvips and libexif (through sharp) and mathjs: every block is put into a real
++ * JPEG, libexif parses and rewrites it, and the ratios are recomputed from the rewritten tags. */
++import { expect, test } from "bun:test";
++import { norm } from "mathjs";
++import sharp from "sharp";
++import fixture from "../🧫️fixtures/📷️photos/🔣️focal-ratio.json";
++
++/** 🗂️ Numeric tags of IFD0 and the Exif IFD of a well-formed TIFF block. */
++function numericTags(block: Buffer): Map<number, number> {
++  const little = block.toString("latin1", 0, 2) === "II";
++  const u16 = (at: number) => (little ? block.readUInt16LE(at) : block.readUInt16BE(at));
++  const u32 = (at: number) => (little ? block.readUInt32LE(at) : block.readUInt32BE(at));
++  const tags = new Map<number, number>();
++  const directory = (at: number) => {
++    for (let index = 0; index < u16(at); index += 1) {
++      const entry = at + 2 + index * 12;
++      const [tag, type] = [u16(entry), u16(entry + 2)];
++      if (type === 3) tags.set(tag, u16(entry + 8));
++      if (type === 4) tags.set(tag, u32(entry + 8));
++      if (type === 5) tags.set(tag, u32(u32(entry + 8)) / u32(u32(entry + 8) + 4));
++    }
++  };
++  directory(u32(4));
++  if (tags.has(0x8769)) directory(tags.get(0x8769)!);
++  return tags;
++}
++
++/** 🧮️ The focal length over the long edge the tags imply, computed apart from the Rust reader. */
++function ratioOf(tags: Map<number, number>, capture: number, [width, height]: number[]): number | null {
++  const plausible = (ratio: number) => ratio >= fixture.plausibleRatio[0]! && ratio <= fixture.plausibleRatio[1]!;
++  const equivalent = tags.get(0xa405) ?? 0;
++  const byEquivalent = (equivalent / (norm([36, 24]) as number)) * ((norm([width!, height!]) as number) / Math.max(width!, height!));
++  if (equivalent > 0 && plausible(byEquivalent)) return byEquivalent;
++  const [focal, resolution, unit, zoom] = [tags.get(0x920a), tags.get(0xa20e), tags.get(0xa210) ?? 2, tags.get(0xa404) ?? 0];
++  const bySensor = (((focal ?? 0) * (resolution ?? 0)) / ({ 3: 10, 4: 1, 5: 0.001 }[unit] ?? 25.4) / capture) * (zoom > 0 ? zoom : 1);
++  return Number.isFinite(bySensor) && plausible(bySensor) ? bySensor : null;
++}
++
++async function cameraJpeg(block: Buffer): Promise<Buffer> {
++  const jpeg = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#808080" } }).jpeg().toBuffer();
++  const length = block.length + 8;
++  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1, length >> 8, length & 255]), Buffer.from("Exif\0\0", "latin1"), block, jpeg.subarray(2)]);
++}
++
++const readable = fixture.cases.filter((entry) => entry.ratio !== null || /equivalent|denominators|missing|millimetres/.test(entry.name));
++
++test("libexif reads every vendor block and its tags give the fixture ratios", async () => {
++  expect(readable.length).toBeGreaterThan(18);
++  for (const { name, tiff, source, stored, orientation, ratio } of readable) {
++    const written = Buffer.from(tiff, "hex");
++    const original = numericTags(written);
++    const camera = await cameraJpeg(written);
++    expect((await sharp(camera).metadata()).orientation ?? 1, name).toBe(orientation);
++    const rewritten = (await sharp(await sharp(camera).keepExif().jpeg().toBuffer()).metadata()).exif!;
++    const parsed = numericTags(rewritten.subarray(rewritten.indexOf("Exif\0\0") === 0 ? 6 : 0));
++    const capture = Math.max(original.get(0xa002) ?? 0, original.get(0xa003) ?? 0) || Math.max(...source);
++    const expected = ratioOf(parsed, capture, stored);
++    if (ratio === null) expect(expected, name).toBeNull();
++    else expect(expected, name).toBeCloseTo(ratio, 6);
++  }
++});
++
++test("libvips turns a portrait block upright, so the long edge follows the rotated picture", async () => {
++  for (const { name, tiff, orientation } of fixture.cases.filter((entry) => entry.orientation > 4)) {
++    const { info } = await sharp(await cameraJpeg(Buffer.from(tiff, "hex"))).autoOrient().raw().toBuffer({ resolveWithObject: true });
++    expect([info.width, info.height], `${name} ${orientation}`).toEqual([48, 64]);
++  }
++});
++
++test("the PNG fixture carries the eXIf block libvips wrote", async () => {
++  const { hex, size, equivalentMm, ratio } = fixture.libvipsPng;
++  const metadata = await sharp(Buffer.from(hex, "hex")).metadata();
++  expect([metadata.width, metadata.height]).toEqual(size);
++  const exif = metadata.exif!;
++  const tags = numericTags(exif.subarray(exif.indexOf("Exif\0\0") === 0 ? 6 : 0));
++  expect(tags.get(0xa405)).toBe(equivalentMm);
++  expect(ratioOf(tags, Math.max(...size), size)).toBeCloseTo(ratio, 9);
++});
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:01:48
+@@ -692,7 +692,7 @@
+ fn exif_written_by_libvips_is_read_back() {
+     for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"))["cases"].as_array().unwrap() {
+         let name = case["name"].as_str().unwrap();
+-        let metadata = read_jpeg_metadata(&hex_bytes(&case["jpeg"]));
++        let metadata = read_photo_metadata(&hex_bytes(&case["jpeg"]));
+         assert_eq!(u64::from(metadata.orientation), case["orientation"].as_u64().unwrap(), "{name}");
+         assert_eq!(metadata.make.as_deref(), case["make"].as_str(), "{name}");
+         assert_eq!(metadata.model.as_deref(), case["model"].as_str(), "{name}");
+@@ -713,14 +713,14 @@
+     let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
+     let bytes = hex_bytes(&cases["cases"][0]["jpeg"]);
+     for end in 0..400.min(bytes.len()) {
+-        let _ = read_jpeg_metadata(&bytes[..end]);
++        let _ = read_photo_metadata(&bytes[..end]);
+     }
+     for at in 0..300.min(bytes.len()) {
+         let mut damaged = bytes.clone();
+         damaged[at] ^= 0xFF;
+-        let _ = read_jpeg_metadata(&damaged);
++        let _ = read_photo_metadata(&damaged);
+     }
+-    assert_eq!(read_jpeg_metadata(b"not a photo"), PhotoMetadata::default());
++    assert_eq!(read_photo_metadata(b"not a photo"), PhotoMetadata::default());
+ }
+ 
+ #[test]
+@@ -728,7 +728,7 @@
+     for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️orientation.json"))["cases"].as_array().unwrap() {
+         let orientation = case["orientation"].as_u64().unwrap() as u8;
+         let bytes = hex_bytes(&case["jpeg"]);
+-        assert_eq!(read_jpeg_metadata(&bytes).orientation, orientation);
++        assert_eq!(read_photo_metadata(&bytes).orientation, orientation);
+         let upright = apply_orientation(decode_jpeg(&bytes).unwrap(), orientation);
+         assert_eq!((u64::from(upright.width), u64::from(upright.height)), (case["upright"]["width"].as_u64().unwrap(), case["upright"]["height"].as_u64().unwrap()), "orientation {orientation}");
+         let error = mean_error(&upright, &hex_bytes(&case["upright"]["rgb"]));
+@@ -758,7 +758,7 @@
+     assert_eq!((turned.width, turned.height), (48, 64));
+     assert_eq!(turned.camera_name.as_deref(), Some("Acme Phone 7"));
+     assert!((turned.focal_pixels.unwrap() - 26.0 / 36f64.hypot(24.0) * 80.0).abs() < 1e-6);
+-    assert_eq!(read_jpeg_metadata(&turned.bytes).orientation, 1);
++    assert_eq!(read_photo_metadata(&turned.bytes).orientation, 1);
+     let kept = prepare_photo(by_name("no-exif"), "image/jpeg", 1600, 262_144).unwrap();
+     assert_eq!((kept.bytes.clone(), kept.focal_pixels, kept.camera_name.clone()), (by_name("no-exif"), None, None));
+     let shrunk = prepare_photo(by_name("sensor-resolution"), "image/jpeg", 32, 262_144).unwrap();
+@@ -818,4 +818,65 @@
+     assert!(photo.bytes.len() <= MAX_JPEG_COMPRESSED_BYTES, "stored {} bytes", photo.bytes.len());
+     let decoded = decode_jpeg(&photo.bytes).expect("stored JPEG");
+     assert_eq!((decoded.width, decoded.height), (photo.width, photo.height));
++}
++
++/// 📦️ `tiff` as the `APP1` Exif segment of a JPEG and as the `eXIf` chunk of a PNG.
++fn exif_containers(tiff: &[u8]) -> [Vec<u8>; 2] {
++    let length = u16::try_from(tiff.len() + 8).expect("segment length").to_be_bytes();
++    let jpeg = [&[0xFF, 0xD8, 0xFF, 0xE1][..], &length, b"Exif\0\0", tiff, &[0xFF, 0xD9]].concat();
++    let size = u32::try_from(tiff.len()).expect("chunk length").to_be_bytes();
++    let png = [&b"\x89PNG\r\n\x1a\n"[..], &size, b"eXIf", tiff, &[0; 4], &[0; 4], b"IEND", &[0; 4]].concat();
++    [jpeg, png]
++}
++
++fn extent(value: &serde_json::Value) -> (u32, u32) {
++    (value[0].as_u64().expect("width") as u32, value[1].as_u64().expect("height") as u32)
++}
++
++#[test]
++fn vendor_exif_blocks_give_the_fixture_focal_ratios() {
++    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"))["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let (source, stored) = (extent(&case["source"]), extent(&case["stored"]));
++        for photo in exif_containers(&hex_bytes(&case["tiff"])) {
++            let metadata = read_photo_metadata(&photo);
++            assert_eq!(u64::from(metadata.orientation), case["orientation"].as_u64().unwrap(), "{name}");
++            let ratio = metadata.focal_length_pixels(source, stored).map(|pixels| pixels / f64::from(stored.0.max(stored.1)));
++            match case["ratio"].as_f64() {
++                Some(expected) => assert!((ratio.expect(name) - expected).abs() < 1e-9, "{name}: {ratio:?} != {expected}"),
++                None => assert_eq!(ratio, None, "{name}"),
++            }
++        }
++    }
++}
++
++#[test]
++fn hostile_exif_never_panics() {
++    for case in photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"))["cases"].as_array().unwrap() {
++        for photo in exif_containers(&hex_bytes(&case["tiff"])) {
++            for end in 0..photo.len() {
++                let _ = read_photo_metadata(&photo[..end]).focal_length_pixels((4032, 3024), (1600, 1200));
++            }
++            for at in 0..photo.len() {
++                for mask in [0x01, 0x80, 0xFF] {
++                    let mut damaged = photo.clone();
++                    damaged[at] ^= mask;
++                    let _ = read_photo_metadata(&damaged).focal_length_pixels((0, 0), (1600, 1200));
++                }
++            }
++        }
++    }
++}
++
++#[test]
++fn a_png_keeps_the_focal_length_its_exif_chunk_states() {
++    let fixture = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"));
++    let png = &fixture["libvipsPng"];
++    let ratio = png["ratio"].as_f64().unwrap();
++    let kept = prepare_photo(hex_bytes(&png["hex"]), "image/png", 1600, 262_144).unwrap();
++    assert_eq!((kept.width, kept.height), extent(&png["size"]));
++    assert!((kept.focal_pixels.unwrap() - ratio * 64.0).abs() < 1e-9);
++    let shrunk = prepare_photo(hex_bytes(&png["hex"]), "image/png", 32, 262_144).unwrap();
++    assert_eq!((shrunk.width, shrunk.height), (32, 24));
++    assert!((shrunk.focal_pixels.unwrap() - ratio * 32.0).abs() < 1e-9);
+ }
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️focal-ratio.json new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️focal-ratio.json
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️focal-ratio.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️focal-ratio.json	2026-12-23 20:01:18
+@@ -0,0 +1,396 @@
++{
++ "frameDiagonalMm": 43.266615305567875,
++ "plausibleRatio": [
++  0.3,
++  12
++ ],
++ "cases": [
++  {
++   "name": "apple-main-26mm-big-endian",
++   "tiff": "4d4d002a000000080004010f00020000000600000074011000020000000a0000007a01120003000000010001000087690004000000010000003e000000000004920a00050000000100000084a00200040000000100000fc0a00300040000000100000bd0a405000300000001001a0000000000004170706c65006950686f6e6520313400000000390000000a",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": 0.7511565157216645
++  },
++  {
++   "name": "google-main-24mm-little-endian",
++   "tiff": "49492a000800000003000f01020007000000680000001001020008000000700000006987040001000000320000000000000004000a920500010000007800000002a0040001000000f00f000003a0040001000000000c000005a40300010000001800000000000000476f6f676c650000506978656c203800450000000a000000",
++   "source": [
++    4080,
++    3072
++   ],
++   "stored": [
++    4080,
++    3072
++   ],
++   "orientation": 1,
++   "ratio": 0.6943553546497229
++  },
++  {
++   "name": "samsung-ultra-wide-13mm",
++   "tiff": "49492a000800000003000f01020008000000680000001001020009000000700000006987040001000000320000000000000004000a920500010000007a00000002a0040001000000a00f000003a0040001000000b80b000005a40300010000000d0000000000000073616d73756e6700534d2d53393131420000160000000a000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": 0.3755782578608322
++  },
++  {
++   "name": "apple-telephoto-120mm",
++   "tiff": "4d4d002a000000080002010f0002000000060000005c876900040000000100000026000000000004920a00050000000100000062a00200040000000100000fc0a00300040000000100000bd0a40500030000000100780000000000004170706c65000000062700000064",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": 3.466876226407682
++  },
++  {
++   "name": "phone-wide-frame-16-by-9",
++   "tiff": "49492a000800000002000f010200050000003800000069870400010000002600000000000000010005a40300010000001a0000000000000041636d650000",
++   "source": [
++    3840,
++    2160
++   ],
++   "stored": [
++    3840,
++    2160
++   ],
++   "orientation": 1,
++   "ratio": 0.6894700309738713
++  },
++  {
++   "name": "apple-portrait-orientation-6",
++   "tiff": "4d4d002a000000080003010f0002000000060000005c011200030000000100060000876900040000000100000032000000000003a00200040000000100000fc0a00300040000000100000bd0a405000300000001001a0000000000004170706c6500",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    3024,
++    4032
++   ],
++   "orientation": 6,
++   "ratio": 0.7511565157216645
++  },
++  {
++   "name": "phone-resized-35mm",
++   "tiff": "49492a000800000002000f010200050000005000000069870400010000002600000000000000030002a0040001000000c00f000003a0040001000000d00b000005a40300010000001a0000000000000041636d650000",
++   "source": [
++    1600,
++    1200
++   ],
++   "stored": [
++    1600,
++    1200
++   ],
++   "orientation": 1,
++   "ratio": 0.7511565157216644
++  },
++  {
++   "name": "canon-system-camera-inch",
++   "tiff": "49492a000800000003000f0102000600000080000000100102000e000000860000006987040001000000320000000000000006000a920500010000009400000002a00400010000007017000003a0040001000000a00f00000ea20500010000009c0000000fa2050001000000a400000010a2030001000000020000000000000043616e6f6e0043616e6f6e20454f532038304400120000000100000020411700df00000020411700df000000",
++   "source": [
++    6000,
++    4000
++   ],
++   "stored": [
++    6000,
++    4000
++   ],
++   "orientation": 1,
++   "ratio": 0.8071748878923767
++  },
++  {
++   "name": "nikon-system-camera-centimetre-big-endian",
++   "tiff": "4d4d002a000000080003010f00020000001200000080011000020000000c00000092876900040000000100000032000000000006920a0005000000010000009ea002000400000001000015c0a00300040000000100000e80a20e000500000001000000a6a20f000500000001000000aea21000030000000100030000000000004e494b4f4e20434f52504f524154494f4e004e494b4f4e20443735303000000000230000000100087f00000000eb00087f00000000eb",
++   "source": [
++    5568,
++    3712
++   ],
++   "stored": [
++    5568,
++    3712
++   ],
++   "orientation": 1,
++   "ratio": 1.4893617021276595
++  },
++  {
++   "name": "system-camera-resized-keeps-capture-size",
++   "tiff": "49492a000800000002000f01020006000000740000006987040001000000260000000000000006000a920500010000007a00000002a00400010000007017000003a0040001000000a00f00000ea2050001000000820000000fa20500010000008a00000010a2030001000000020000000000000043616e6f6e00120000000100000020411700df00000020411700df000000",
++   "source": [
++    1600,
++    1066
++   ],
++   "stored": [
++    1600,
++    1066
++   ],
++   "orientation": 1,
++   "ratio": 0.8071748878923767
++  },
++  {
++   "name": "system-camera-portrait",
++   "tiff": "49492a000800000003000f01020006000000800000001201030001000000080000006987040001000000320000000000000006000a920500010000008600000002a00400010000007017000003a0040001000000a00f00000ea20500010000008e0000000fa20500010000009600000010a2030001000000020000000000000043616e6f6e00320000000100000020411700df00000020411700df000000",
++   "source": [
++    1600,
++    1066
++   ],
++   "stored": [
++    1066,
++    1600
++   ],
++   "orientation": 8,
++   "ratio": 2.242152466367713
++  },
++  {
++   "name": "compact-digital-zoom",
++   "tiff": "49492a000800000002000f01020005000000800000006987040001000000260000000000000007000a920500010000008600000002a0040001000000a00f000003a0040001000000b80b00000ea20500010000008e0000000fa20500010000009600000010a20300010000000300000004a40500010000009e0000000000000041636d6500002d0000000a00000000093d006902000000093d00690200000200000001000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": 1.4586709886547813
++  },
++  {
++   "name": "digital-zoom-unused",
++   "tiff": "49492a000800000002000f01020005000000800000006987040001000000260000000000000007000a920500010000008600000002a0040001000000a00f000003a0040001000000b80b00000ea20500010000008e0000000fa20500010000009600000010a20300010000000300000004a40500010000009e0000000000000041636d6500002d0000000a00000000093d006902000000093d00690200000000000001000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": 0.7293354943273906
++  },
++  {
++   "name": "equivalent-already-holds-the-zoom",
++   "tiff": "49492a000800000002000f010200050000005c00000069870400010000002600000000000000040002a0040001000000a00f000003a0040001000000b80b000004a40500010000006200000005a4030001000000340000000000000041636d6500000200000001000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": 1.5023130314433288
++  },
++  {
++   "name": "absurd-equivalent-falls-back-to-the-sensor",
++   "tiff": "49492a000800000002000f01020005000000800000006987040001000000260000000000000007000a920500010000008600000002a00400010000007017000003a0040001000000a00f00000ea20500010000008e0000000fa20500010000009600000010a20300010000000200000005a403000100000060ea00000000000041636d650000120000000100000020411700df00000020411700df000000",
++   "source": [
++    6000,
++    4000
++   ],
++   "stored": [
++    6000,
++    4000
++   ],
++   "orientation": 1,
++   "ratio": 0.8071748878923767
++  },
++  {
++   "name": "missing-focal-tags",
++   "tiff": "49492a000800000003000f010200050000005000000010010200080000005600000069870400010000003200000000000000020002a0040001000000a00f000003a0040001000000b80b00000000000041636d6500005363616e6e657200",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "millimetres-without-a-sensor-size",
++   "tiff": "4d4d002a000000080002010f00020000000500000038876900040000000100000026000000000001920a0005000000010000003e0000000041636d6500000000000400000001",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "equivalent-zero",
++   "tiff": "49492a0008000000010069870400010000001a00000000000000010005a40300010000000000000000000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "equivalent-below-the-plausible-ratio",
++   "tiff": "49492a0008000000010069870400010000001a00000000000000010005a40300010000000500000000000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "equivalent-above-the-plausible-ratio",
++   "tiff": "4d4d002a00000008000187690004000000010000001a000000000001a40500030000000104b0000000000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "zero-denominators",
++   "tiff": "49492a0008000000010069870400010000001a0000000000000004000a92050001000000500000000ea2050001000000580000000fa20500010000006000000010a20300010000000200000000000000120000000000000001000000000000000100000000000000",
++   "source": [
++    4000,
++    3000
++   ],
++   "stored": [
++    4000,
++    3000
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "truncated-before-the-values",
++   "tiff": "4d4d002a000000080002010f000200000006000000448769",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "first-directory-out-of-range",
++   "tiff": "49492a00ffffffff",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "exif-directory-points-at-itself",
++   "tiff": "49492a0008000000010069870400010000000800000008000000",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "value-offset-out-of-range",
++   "tiff": "49492a0008000000010069870400010000001a0000000000000001000a92050001000000fcffffff",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "endless-entry-count",
++   "tiff": "4d4d002a00000008ffff010f0002ffffffffffffffff",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  },
++  {
++   "name": "no-byte-order",
++   "tiff": "0102030405060708",
++   "source": [
++    4032,
++    3024
++   ],
++   "stored": [
++    4032,
++    3024
++   ],
++   "orientation": 1,
++   "ratio": null
++  }
++ ],
++ "libvipsPng": {
++  "hex": "89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000000970485973000003e8000003e801b57b526b000000d26558496649492a000800000007000f01020005000000720000001201030001000000010000001a01050001000000620000001b010500010000006a0000002801030001000000020000001302030001000000010000006987040001000000780000000000000038630000e803000038630000e803000041636d650000070000900700040000003032313001910700040000000102030000a00700040000003031303001a0030001000000ffff000002a00400010000004000000003a00400010000003000000005a40300010000001a00000000000000f8e716220000006249444154789cd5ce411100000c8330a4237d22fad81105c1388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc3388cc338be03ab033a9d010f2e162eb90000000049454e44ae426082",
++  "size": [
++   64,
++   48
++  ],
++  "equivalentMm": 26,
++  "ratio": 0.7511565157216644
++ }
++}
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️calibrate-cameras/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️calibrate-cameras/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️calibrate-cameras/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️calibrate-cameras/🦀️.rs	2026-12-23 19:59:28
+@@ -1,6 +1,7 @@
+ //! 🎯️ 🎯️ Remodeling play app commands command — `calibrate-cameras`.
+ 
+ use semio_plugin::{NoConfig, NoConfigMutation};
++use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::ASSUMED_FOCAL_RATIO;
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{lens_estimates, stream_camera_id, StreamLensEstimate};
+ use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::update_camera_calibration::update_camera_calibration;
+ use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_camera_calibration::create_camera_calibration;
+@@ -41,7 +42,7 @@
+ }
+ 
+ /// 🎯️ Writes the lenses the last reconstruction measured (see [`measured_calibrations`]) and estimates default intrinsics, shown to the user as such and not as a calibration: a pinhole with
+-/// `fx = fy = max(width, height)`, the principal point centred and no distortion, for every camera id a stream
++/// `fx = fy =` [`ASSUMED_FOCAL_RATIO`] `· max(width, height)`, the principal point centred and no distortion, for every camera id a stream
+ /// references that has neither a measurement nor an entry, one `create-camera-calibration` each. A
+ /// reconstruction starts from these and refines them unless the user locks the camera.
+ pub fn handle(_payload: &CalibrateCameras, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
+@@ -58,7 +59,7 @@
+         let Some(frame) = stream.frames.first() else { continue };
+         let Some((width, height)) = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_asset_dimensions(scene, &frame.asset_id) else { continue };
+         let (width, height) = (width.max(1), height.max(1));
+-        let f = f64::from(width.max(height));
++        let f = ASSUMED_FOCAL_RATIO * f64::from(width.max(height));
+         seen.push(camera_id.clone());
+         mutations.push(create_camera_calibration(CameraCalibration {
+             id: camera_id.clone(),
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️import-frame-payload/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️import-frame-payload/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️import-frame-payload/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️import-frame-payload/🦀️.rs	2026-12-23 20:00:14
+@@ -3,7 +3,8 @@
+ //! window's transient (`✏️editor/🫧️transient`): file `0` starts it, the first decodable file mints its stream, every file
+ //! but the last streams its frames into the open edit and the last (`index + 1 == total`) commits it as one edit and one
+ //! history row; `import-abort` (or the window closing) reverts it with zero trace, and a file arriving after that is
+-//! dropped. A still is one frame; a video file contributes its in-process sampled frames to the same stream.
++//! dropped. A still is one frame; a video file contributes its in-process sampled frames to the same stream. The focal
++//! length a photo states becomes its stream's camera, or the frame's own camera where the stream's does not fit it.
+ 
+ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::durable_remodeling_asset;
+ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingContentDigest;
+@@ -20,6 +21,7 @@
+ use semio_s_artifact_remodel_remodeling_mut_calib::standards::v1::subsets::any::schema::mutations::create_camera_calibration::create_camera_calibration;
+ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCalibration;
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::payload_from_data_url;
++use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{frame_camera_id, photo_focal_asset, photo_focal_asset_id, stream_camera_id};
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::remodeling_labels;
+ use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::add_stream_frame::add_stream_frame;
+ use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::create_stream::create_stream;
+@@ -78,19 +80,43 @@
+     CameraCalibration { label: photo.name.clone().unwrap_or_else(|| id.clone()), id, model: "pinhole".into(), fx: photo.focal_pixels, fy: photo.focal_pixels, cx: f64::from(photo.width) / 2.0, cy: f64::from(photo.height) / 2.0, skew: 0.0, distortion: [0.0; 5], rms_reprojection_px: None, locked: false }
+ }
+ 
+-/// 🔍️ Whether `photo` cannot have been taken by `camera`: another raster or a focal length more than 5 % apart.
++/// 🔍️ Whether `camera` does not fit `photo`: another raster, or a focal length apart by more than the rounding of one
++/// lens setting (neighbouring zoom steps are several percent apart).
+ fn differs_from(camera: &CameraCalibration, photo: &PhotoCamera) -> bool {
+-    (camera.cx * 2.0 - f64::from(photo.width)).abs() > 1.0 || (camera.cy * 2.0 - f64::from(photo.height)).abs() > 1.0 || (camera.fx - photo.focal_pixels).abs() > camera.fx * 0.05
++    (camera.cx * 2.0 - f64::from(photo.width)).abs() > 1.0 || (camera.cy * 2.0 - f64::from(photo.height)).abs() > 1.0 || (camera.fx - photo.focal_pixels).abs() > camera.fx * 0.005
+ }
+ 
++/// 🏷️ The mutations recording that the camera `camera_id` holds the focal length its photo stated.
++fn photo_focal_mutations(scene: &RemodelingSnapshot, camera_id: &str, focal_pixels: f64) -> Vec<RemodelingMutation> {
++    stored_asset_mutations(scene, &photo_focal_asset_id(camera_id), &photo_focal_asset(focal_pixels))
++}
++
+ /// 🖼️ Appends `assets` to the image-sequence stream `stream_id` in order, as frames `n, n + 1, …` after its `n` frames —
+-/// creating the stream (named `name`) with the first when `scene` has none, together with the `camera` its photo states.
+-fn append_frames(scene: &RemodelingSnapshot, stream_id: &str, name: &str, assets: Vec<ImageAsset>, camera: Option<CameraCalibration>) -> Vec<RemodelingMutation> {
+-    let existing = scene.streams.iter().find(|stream| stream.id == stream_id).map(|stream| stream.frames.len());
+-    let mut mutations = Vec::with_capacity(assets.len() * 2 + 1);
+-    let camera_id = camera.as_ref().filter(|_| existing.is_none()).map(|camera| camera.id.clone());
+-    if let Some(camera) = camera.filter(|_| existing.is_none() && !assets.is_empty()) {
+-        mutations.push(create_camera_calibration(camera));
++/// creating the stream (named `name`) with the first when `scene` has none. A still's `photo` that states its camera
++/// creates the stream's camera `new_camera` together with the stream, and later the frame's own camera where the stream
++/// has none or it does not fit.
++fn append_frames(scene: &RemodelingSnapshot, stream_id: &str, name: &str, assets: Vec<ImageAsset>, photo: Option<PhotoCamera>, new_camera: Option<String>) -> Vec<RemodelingMutation> {
++    let stream = scene.streams.iter().find(|stream| stream.id == stream_id);
++    let existing = stream.map(|stream| stream.frames.len());
++    let mut mutations = Vec::with_capacity(assets.len() * 2 + 3);
++    let mut camera_id = None;
++    if let Some(photo) = photo.filter(|_| !assets.is_empty()) {
++        match stream {
++            None => {
++                if let Some(id) = new_camera {
++                    mutations.push(create_camera_calibration(photo_calibration(id.clone(), &photo)));
++                    mutations.extend(photo_focal_mutations(scene, &id, photo.focal_pixels));
++                    camera_id = Some(id);
++                }
++            }
++            Some(stream) => {
++                let shared = scene.calibration.cameras.iter().find(|camera| camera.id == stream_camera_id(stream));
++                let id = frame_camera_id(stream, stream.frames.len() as u32);
++                if shared.is_none_or(|camera| differs_from(camera, &photo)) && !scene.calibration.cameras.iter().any(|camera| camera.id == id) {
++                    mutations.push(create_camera_calibration(photo_calibration(id, &photo)));
++                }
++            }
++        }
+     }
+     for (offset, asset) in assets.into_iter().enumerate() {
+         let index = (existing.unwrap_or(0) + offset) as u32;
+@@ -162,14 +188,11 @@
+     if !assets.is_empty() && import.stream_id.is_none() {
+         import.stream_id = Some(mint_remodeling_id(doc.operation_optional(), "stream"));
+     }
+-    let stream = import.stream_id.as_ref().and_then(|stream_id| scene.streams.iter().find(|stream| stream.id == *stream_id));
+-    let calibration = stream.and_then(|stream| stream.camera_id.as_ref()).and_then(|camera_id| scene.calibration.cameras.iter().find(|camera| camera.id == *camera_id));
+-    if calibration.zip(photo.as_ref()).is_some_and(|(camera, photo)| differs_from(camera, photo)) {
+-        effects.extend(view.map(|view| Effect::Notify { message: remodeling_labels(view).import_camera_differs.fill(&[("name", &payload.name)]).into_string() }));
+-    }
+-    let camera = photo.filter(|_| stream.is_none()).map(|photo| photo_calibration(mint_remodeling_id(doc.operation_optional(), "camera"), &photo));
+     let mutations = match &import.stream_id {
+-        Some(stream_id) if !assets.is_empty() => append_frames(scene, stream_id, &payload.name, assets, camera),
++        Some(stream_id) if !assets.is_empty() => {
++            let new_camera = photo.is_some().then(|| mint_remodeling_id(doc.operation_optional(), "camera"));
++            append_frames(scene, stream_id, &payload.name, assets, photo, new_camera)
++        }
+         _ => Vec::new(),
+     };
+     let mut emit = match (&import.stream_id, last) {
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️media/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️media/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️media/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗂️media/🦀️.rs	2026-12-23 20:00:00
+@@ -3,6 +3,7 @@
+ 
+ use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frames::REMODELING_MEDIA_ACCEPT;
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::remodeling_action;
++use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{own_camera_frames, stream_camera_id, stream_focal_source, FocalSource};
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
+ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaStream;
+@@ -57,6 +58,17 @@
+     parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
+ }
+ 
++/// 🔭️ The focal length a stream starts from and where it comes from.
++pub fn focal_line(source: FocalSource, labels: &RemodelingLabels) -> String {
++    let (label, pixels) = match source {
++        FocalSource::Metadata(pixels) => (labels.focal_from_metadata, pixels),
++        FocalSource::Photos(pixels) => (labels.focal_from_photos, pixels),
++        FocalSource::Calibration(pixels) => (labels.focal_from_calibration, pixels),
++        FocalSource::ImageSize => return labels.focal_assumed.as_str().to_string(),
++    };
++    label.fill(&[("pixels", &format!("{pixels:.0}"))]).into_string()
++}
++
+ /// 🪟️ A multi-camera import brings in more streams than one node admits, so the stream list is its
+ /// own windowed section beside the fixed drop zone.
+ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+@@ -73,15 +85,14 @@
+     PanelTreeBuilder::new("remodeling-media")?
+         .section("remodeling-media.streams", None, true, chrome)?
+         .window_section(windows, "remodeling-media.imported", Some(semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::ui_label(labels.panel_media.as_str())?), true, &scene.streams, |stream| {
+-            let camera = stream.camera_id.as_ref().and_then(|camera_id| scene.calibration.cameras.iter().find(|camera| camera.id == *camera_id));
+-            let (focal, camera_name) = match camera {
+-                Some(camera) => (labels.focal_from_camera.fill(&[("pixels", &format!("{:.0}", camera.fx))]).into_string(), Some(camera.label.clone())),
+-                None => (labels.focal_guessed.as_str().to_string(), None),
+-            };
++            let focal = focal_line(stream_focal_source(scene, stream), labels);
++            let camera_name = scene.calibration.cameras.iter().find(|camera| camera.id == stream_camera_id(stream)).map(|camera| camera.label.clone());
++            let own = own_camera_frames(scene, stream);
+             let detail = |part: &str| format!("remodeling-media.stream-detail.{}.{part}", stream.id);
+             let name = (stream.kind == MediaKind::ImageSequence).then(|| tree_item(detail("name"), stream.name.as_str()));
+             let sync = (stream.sync_offset_ms != 0.0).then(|| tree_item(detail("sync"), format!("{}: {:.1} ms", labels.sync_offset.as_str(), stream.sync_offset_ms)));
+-            let rows = semio_plugin::ui_node_list(name.into_iter().chain([tree_item_desc(detail("focal"), focal, camera_name)]).chain(sync))?;
++            let own = (own > 0).then(|| tree_item(detail("own-cameras"), counted(own, labels.focal_own_one, labels.focal_own_other)));
++            let rows = semio_plugin::ui_node_list(name.into_iter().chain([tree_item_desc(detail("focal"), focal, camera_name)]).chain(own).chain(sync))?;
+             let size = stream.frames.first().and_then(|frame| remodeling_asset_dimensions(scene, &frame.asset_id));
+             tree_group(format!("remodeling-media.stream.{}", stream.id), stream_title(stream, size, labels), true, rows)
+         })?
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 20:00:00
+@@ -16,11 +16,14 @@
+         error: native_en "error", native_de "Fehler", reuse_en "error", reuse_de "Fehler";
+         invalid_import: native_en "Cannot import {name}: unsupported or corrupt image or video data.", native_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.", reuse_en "Cannot import {name}: unsupported or corrupt image or video data.", reuse_de "„{name}“ kann nicht importiert werden: nicht unterstützte oder beschädigte Bild- oder Videodaten.";
+         import_reduced: native_en "{name} was reduced from {from} to {to} pixels. The setting Parameters › Ingest › downscale long edge chooses the size; larger photos of this import are reduced the same way.", native_de "„{name}“ wurde von {from} auf {to} Pixel verkleinert. Die Einstellung Parameter › Aufnahme › Verkleinerung lange Kante bestimmt die Grösse; grössere Fotos dieses Imports werden ebenso verkleinert.", reuse_en "{name} was reduced from {from} to {to} pixels. The setting Parameters › Ingest › downscale long edge chooses the size; larger photos of this import are reduced the same way.", reuse_de "„{name}“ wurde von {from} auf {to} Pixel verkleinert. Die Einstellung Parameter › Aufnahme › Verkleinerung lange Kante bestimmt die Grösse; grössere Fotos dieses Imports werden ebenso verkleinert.";
+-        import_camera_differs: native_en "{name} was taken with another camera, zoom or orientation than the first photo; its focal length is used for all.", native_de "„{name}“ wurde mit anderer Kamera, Brennweite oder Ausrichtung als das erste Foto aufgenommen; dessen Brennweite gilt für alle.", reuse_en "{name} was taken with another camera, zoom or orientation than the first photo; its focal length is used for all.", reuse_de "„{name}“ wurde mit anderer Kamera, Brennweite oder Ausrichtung als das erste Foto aufgenommen; dessen Brennweite gilt für alle.";
+         import_photos: native_en "Import photos", native_de "Fotos importieren", reuse_en "Import photos", reuse_de "Fotos importieren";
+         import_video: native_en "Import video", native_de "Video importieren", reuse_en "Import video", reuse_de "Video importieren";
+-        focal_from_camera: native_en "focal length {pixels} px (from the camera)", native_de "Brennweite {pixels} px (aus der Kamera)", reuse_en "focal length {pixels} px (from the camera)", reuse_de "Brennweite {pixels} px (aus der Kamera)";
+-        focal_guessed: native_en "Focal length estimated from the image size", native_de "Brennweite aus der Bildgroesse geschaetzt", reuse_en "Focal length estimated from the image size", reuse_de "Brennweite aus der Bildgroesse geschaetzt";
++        focal_from_metadata: native_en "focal length {pixels} px (from the photo's metadata)", native_de "Brennweite {pixels} px (aus den Metadaten des Fotos)", reuse_en "focal length {pixels} px (from the photo's metadata)", reuse_de "Brennweite {pixels} px (aus den Metadaten des Fotos)";
++        focal_from_photos: native_en "focal length {pixels} px (estimated from the photos)", native_de "Brennweite {pixels} px (aus den Fotos geschaetzt)", reuse_en "focal length {pixels} px (estimated from the photos)", reuse_de "Brennweite {pixels} px (aus den Fotos geschaetzt)";
++        focal_from_calibration: native_en "focal length {pixels} px (from the calibration)", native_de "Brennweite {pixels} px (aus der Kalibrierung)", reuse_en "focal length {pixels} px (from the calibration)", reuse_de "Brennweite {pixels} px (aus der Kalibrierung)";
++        focal_assumed: native_en "Focal length assumed from the image size", native_de "Brennweite aus der Bildgroesse angenommen", reuse_en "Focal length assumed from the image size", reuse_de "Brennweite aus der Bildgroesse angenommen";
++        focal_own_one: native_en "{count} photo has its own focal length or format", native_de "{count} Foto hat eine eigene Brennweite oder ein eigenes Format", reuse_en "{count} photo has its own focal length or format", reuse_de "{count} Foto hat eine eigene Brennweite oder ein eigenes Format";
++        focal_own_other: native_en "{count} photos have their own focal length or format", native_de "{count} Fotos haben eine eigene Brennweite oder ein eigenes Format", reuse_en "{count} photos have their own focal length or format", reuse_de "{count} Fotos haben eine eigene Brennweite oder ein eigenes Format";
+         video_unreadable: native_en "Cannot read the video {name}: {detail}", native_de "Das Video „{name}“ kann nicht gelesen werden: {detail}", reuse_en "Cannot read the video {name}: {detail}", reuse_de "Das Video „{name}“ kann nicht gelesen werden: {detail}";
+         video_codec_unsupported: native_en "Unsupported video codec in {name}: {detail}", native_de "Nicht unterstützter Videocodec in „{name}“: {detail}", reuse_en "Unsupported video codec in {name}: {detail}", reuse_de "Nicht unterstützter Videocodec in „{name}“: {detail}";
+         video_undecodable: native_en "Cannot import {name}: none of its frames could be decoded.", native_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.", reuse_en "Cannot import {name}: none of its frames could be decoded.", reuse_de "„{name}“ kann nicht importiert werden: Kein Frame konnte dekodiert werden.";
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:02:47
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:02:57
+@@ -1326,3 +1326,34 @@
+     let mut reloaded = crate::editor::remodeling::unit_tests::context::app().await;
+     artifact_app_laws::load_document(&mut reloaded.0, &files, &mut artifact_app_laws::fixture_identity(), reloaded.1.cx()).await.unwrap_or_else(|fault| panic!("load of {size}: {fault:?}"));
+ }
++
++/// 📷️ Photos appended to a stream whose lens or format does not fit its camera get their own camera; the stream keeps
++/// the one its first photo stated, and a photo stating nothing adds none.
++#[test]
++fn a_photo_set_with_two_lenses_keeps_one_camera_per_frame_that_differs() {
++    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{frame_calibration, own_camera_frames, stream_focal_source, FocalSource};
++    use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../⚙️engine/🖼️images/🧪️tests/🧫️fixtures/📷️photos/🔣️exif.json")).expect("photo vectors");
++    let photo = |name: &str| {
++        let hex = fixture["cases"].as_array().unwrap().iter().find(|case| case["name"] == name).unwrap()["jpeg"].as_str().unwrap();
++        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex byte")).collect();
++        format!("data:image/jpeg;base64,{}", base64_codec::base64_standard_encode(&bytes))
++    };
++    let order = ["sensor-resolution", "phone", "sensor-resolution", "no-exif"];
++    let history = HistoryView::empty();
++    let mut scene = RemodelingSnapshot::default();
++    let mut window = RemodelingWindowTransient::default();
++    for (index, name) in order.into_iter().enumerate() {
++        let payload = import_frame_payload::ImportFramePayload { payload: photo(name), name: format!("{name}.jpg"), index: index as u32, total: order.len() as u32 };
++        let (emit, next) = import_frame_payload::handle_in_window(&payload, &ArtifactView::new(&scene, &history), &ConfigView { snapshot: &NoConfig {}, window: None }, &window, None).expect("imports");
++        scene = emit.artifact_mutations.iter().fold(scene, |scene, operation| semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::apply_remodeling_mutation(&scene, operation).expect("valid import mutation"));
++        window = next;
++    }
++    let stream = &scene.streams[0];
++    assert_eq!((scene.streams.len(), stream.frames.len(), scene.calibration.cameras.len()), (1, 4, 2));
++    let focal = |frame: u32| frame_calibration(&scene, stream, frame).expect("a camera").fx;
++    let phone = 26.0 / 36f64.hypot(24.0) * 80.0;
++    assert!((focal(0) - 128.0).abs() < 1e-9 && (focal(1) - phone).abs() < 1e-9);
++    assert_eq!((focal(2), focal(3)), (focal(0), focal(0)));
++    assert_eq!((stream_focal_source(&scene, stream), own_camera_frames(&scene, stream)), (FocalSource::Metadata(focal(0)), 1));
++}
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🦀️.rs	2026-12-23 20:00:14
+@@ -1,8 +1,10 @@
+-//! 🔭️ What a reconstruction learned about the lenses it refined (the `lens-estimates` asset, schema beside this file),
+-//! and the calibration "Calibrate cameras" writes from it.
++//! 🔭️ What is known about the lenses: what a reconstruction learned (the `lens-estimates` asset), what a photo stated
++//! about itself (the `photo-focal-*` assets), both with their schema beside this file, which calibration a frame reads,
++//! where a stream's focal length comes from and the calibration "Calibrate cameras" writes.
+ 
+ use semio_framework_value_derive::{FromValue, ToValue};
+-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_asset, remodeling_asset_dimensions, CameraCalibration, MediaStream, RemodelingSnapshot};
++pub use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::ASSUMED_FOCAL_RATIO;
++use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_asset, remodeling_asset_dimensions, CameraCalibration, ImageAsset, MediaStream, RemodelingSnapshot};
+ 
+ pub const LENS_ESTIMATES_ASSET_ID: &str = "lens-estimates";
+ pub const LENS_ESTIMATES_MIME: &str = "application/json";
+@@ -42,6 +44,84 @@
+     stream.camera_id.as_deref().unwrap_or(&stream.id)
+ }
+ 
++/// 🖼️ The camera of a frame whose photo was taken with another lens, zoom or orientation than its stream's camera.
++pub fn frame_camera_id(stream: &MediaStream, frame: u32) -> String {
++    format!("{}.{frame}", stream_camera_id(stream))
++}
++
++fn camera<'a>(scene: &'a RemodelingSnapshot, id: &str) -> Option<&'a CameraCalibration> {
++    scene.calibration.cameras.iter().find(|camera| camera.id == id)
++}
++
++/// 🎞️ The calibration `frame` of `stream` reads: its own, else the stream's; a locked stream camera holds for every frame.
++pub fn frame_calibration<'a>(scene: &'a RemodelingSnapshot, stream: &MediaStream, frame: u32) -> Option<&'a CameraCalibration> {
++    let shared = camera(scene, stream_camera_id(stream));
++    if shared.is_some_and(|camera| camera.locked) {
++        return shared;
++    }
++    camera(scene, &frame_camera_id(stream, frame)).or(shared)
++}
++
++/// 🏷️ The asset recording that the focal length of the camera `camera_id` was read from a photo.
++pub fn photo_focal_asset_id(camera_id: &str) -> String {
++    format!("photo-focal-{camera_id}")
++}
++
++/// 📷️ The focal length in pixels a photo stated; a camera that no longer holds it was changed since.
++#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
++#[value(rename_all = "camelCase")]
++pub struct PhotoFocal {
++    pub focal_pixels: f64,
++}
++
++/// 📦️ The asset content recording `focal_pixels`.
++pub fn photo_focal_asset(focal_pixels: f64) -> ImageAsset {
++    let data = base64_codec::base64_standard_encode(semio_framework_pack_json::to_json_string(&PhotoFocal { focal_pixels }).as_bytes());
++    ImageAsset { mime: LENS_ESTIMATES_MIME.into(), data, width: 0, height: 0 }
++}
++
++/// 🧭️ Where the focal length of a stream comes from, with its value in pixels.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum FocalSource {
++    /// 🏷️ Read from the metadata of the photo.
++    Metadata(f64),
++    /// 🔭️ Estimated from the photos themselves; whatever measures a lens from its pictures reports it here.
++    Photos(f64),
++    /// 🎚️ Entered into the calibration.
++    Calibration(f64),
++    /// 📐️ Nothing states it: [`ASSUMED_FOCAL_RATIO`] of the long edge.
++    ImageSize,
++}
++
++fn decoded_asset<T: semio_framework_value::FromValue>(scene: &RemodelingSnapshot, id: &str) -> Option<T> {
++    let bytes = base64_codec::base64_standard_decode(remodeling_asset(scene, id)?.data.as_bytes()).ok()?;
++    semio_framework_pack_json::from_json_str::<T>(&String::from_utf8(bytes).ok()?, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()
++}
++
++/// 🧮️ Whether `camera` is what "Calibrate cameras" assumes for a lens nothing is known about.
++fn assumed_from_the_image_size(camera: &CameraCalibration) -> bool {
++    let assumed = ASSUMED_FOCAL_RATIO * 2.0 * camera.cx.max(camera.cy);
++    !camera.locked && camera.distortion == [0.0; 5] && camera.fx == camera.fy && (camera.fx - assumed).abs() <= assumed * 1e-9
++}
++
++/// 🧭️ The source of the focal length `stream` starts from.
++pub fn stream_focal_source(scene: &RemodelingSnapshot, stream: &MediaStream) -> FocalSource {
++    let measured = || lens_estimates(scene).into_iter().find(|lens| lens.stream_id == stream.id).map(|lens| FocalSource::Photos(lens.focal[0]));
++    let id = stream_camera_id(stream);
++    match camera(scene, id) {
++        Some(camera) if decoded_asset::<PhotoFocal>(scene, &photo_focal_asset_id(id)).is_some_and(|stated| (stated.focal_pixels - camera.fx).abs() <= camera.fx * 1e-9) => FocalSource::Metadata(camera.fx),
++        Some(camera) if camera.rms_reprojection_px.is_some() => FocalSource::Photos(camera.fx),
++        Some(camera) if assumed_from_the_image_size(camera) => measured().unwrap_or(FocalSource::ImageSize),
++        Some(camera) => FocalSource::Calibration(camera.fx),
++        None => stream.frames.iter().find_map(|frame| camera(scene, &frame_camera_id(stream, frame.index))).map(|own| FocalSource::Metadata(own.fx)).or_else(measured).unwrap_or(FocalSource::ImageSize),
++    }
++}
++
++/// 🔢️ The frames of `stream` that read a camera of their own.
++pub fn own_camera_frames(scene: &RemodelingSnapshot, stream: &MediaStream) -> usize {
++    stream.frames.iter().filter(|frame| camera(scene, &frame_camera_id(stream, frame.index)).is_some()).count()
++}
++
+ impl StreamLensEstimate {
+     /// 📏️ This estimate on a raster of `width` by `height`.
+     pub fn on_raster(&self, width: u32, height: u32) -> Self {
+@@ -81,12 +161,8 @@
+ 
+ /// 🔭️ The stored estimates of the document's streams, each on the raster of its stream's stored frames.
+ pub fn lens_estimates(scene: &RemodelingSnapshot) -> Vec<StreamLensEstimate> {
+-    let decoded = remodeling_asset(scene, LENS_ESTIMATES_ASSET_ID)
+-        .and_then(|asset| base64_codec::base64_standard_decode(asset.data.as_bytes()).ok())
+-        .and_then(|bytes| String::from_utf8(bytes).ok())
+-        .and_then(|text| semio_framework_pack_json::from_json_str::<LensEstimates>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok())
+-        .unwrap_or_default();
+-    decoded
++    decoded_asset::<LensEstimates>(scene, LENS_ESTIMATES_ASSET_ID)
++        .unwrap_or_default()
+         .lenses
+         .into_iter()
+         .filter_map(|lens| {
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 20:02:21
+@@ -1,4 +1,5 @@
+ use super::*;
++use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{durable_remodeling_asset, store_remodeling_asset, FrameRef, MediaKind};
+ 
+ const FIXTURE: &str = include_str!("../🧫️fixtures/🔣️.json");
+ 
+@@ -30,4 +31,44 @@
+     let expected = &fixture["calibration"];
+     assert_eq!((written.model, written.label, written.distortion), (text(&expected["model"]), text(&expected["label"]), numbers(&expected["distortion"])));
+     assert_eq!((written.fx, written.rms_reprojection_px), (lens().focal[0], Some(0.5)));
++}
++
++#[test]
++fn a_stream_names_the_source_of_its_focal_length_and_each_frame_the_camera_it_reads() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧭️focal-sources.json")).expect("fixture parses");
++    let (width, height) = (fixture["frame"][0].as_f64().unwrap(), fixture["frame"][1].as_f64().unwrap());
++    assert_eq!(fixture["assumedFocalRatio"].as_f64(), Some(ASSUMED_FOCAL_RATIO));
++    let stream = MediaStream { id: "cam".into(), name: "Photos".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 30.0, frames: (0..2).map(|index| FrameRef { index, timestamp_ms: f64::from(index), asset_id: format!("cam-frame-{index}") }).collect(), source: None };
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut scene = RemodelingSnapshot::default();
++        scene.streams.push(stream.clone());
++        for camera in case["cameras"].as_array().unwrap() {
++            let fx = camera["fx"].as_f64().unwrap();
++            let rms_reprojection_px = camera["rms"].as_f64().map(|rms| rms as f32);
++            let id = camera["id"].as_str().unwrap().to_string();
++            scene.calibration.cameras.push(CameraCalibration { label: id.clone(), id, model: "pinhole".into(), fx, fy: fx, cx: width / 2.0, cy: height / 2.0, skew: 0.0, distortion: [0.0; 5], rms_reprojection_px, locked: camera["locked"].as_bool().unwrap() });
++        }
++        if let Some(focal_pixels) = case["stated"]["focalPixels"].as_f64() {
++            let key = photo_focal_asset_id("cam");
++            let asset = photo_focal_asset(focal_pixels);
++            let handle = store_remodeling_asset(&key, &asset);
++            scene.durable_artifacts.cold_insert(handle.child_id.clone(), durable_remodeling_asset(&asset).expect("content"));
++            scene.assets.cold_insert(key, handle);
++        }
++        let pixels = || case["pixels"].as_f64().expect("pixels");
++        let expected = match case["source"].as_str().unwrap() {
++            "metadata" => FocalSource::Metadata(pixels()),
++            "photos" => FocalSource::Photos(pixels()),
++            "calibration" => FocalSource::Calibration(pixels()),
++            _ => FocalSource::ImageSize,
++        };
++        assert_eq!(stream_focal_source(&scene, &stream), expected, "{name}");
++        assert_eq!(own_camera_frames(&scene, &stream) as u64, case["own"].as_u64().unwrap(), "{name}");
++        if let Some(reads) = case["reads"].as_array() {
++            for (frame, read) in (0u32..).zip(reads) {
++                assert_eq!(frame_calibration(&scene, &stream, frame).map(|camera| camera.id.as_str()), read.as_str(), "{name}: frame {frame}");
++            }
++        }
++    }
+ }
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧫️fixtures/🧭️focal-sources.json new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧫️fixtures/🧭️focal-sources.json
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧫️fixtures/🧭️focal-sources.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧫️fixtures/🧭️focal-sources.json	2026-12-23 20:02:21
+@@ -0,0 +1,15 @@
++{
++  "frame": [640, 480],
++  "assumedFocalRatio": 0.8,
++  "cases": [
++    { "name": "nothing-is-known", "cameras": [], "stated": null, "source": "imageSize", "pixels": null, "own": 0 },
++    { "name": "stated-by-the-photo", "cameras": [{ "id": "cam", "fx": 455.5, "rms": null, "locked": false }], "stated": { "focalPixels": 455.5 }, "source": "metadata", "pixels": 455.5, "own": 0 },
++    { "name": "changed-after-the-import", "cameras": [{ "id": "cam", "fx": 600, "rms": null, "locked": false }], "stated": { "focalPixels": 455.5 }, "source": "calibration", "pixels": 600, "own": 0 },
++    { "name": "measured-by-a-reconstruction", "cameras": [{ "id": "cam", "fx": 470, "rms": 0.4, "locked": false }], "stated": { "focalPixels": 455.5 }, "source": "photos", "pixels": 470, "own": 0 },
++    { "name": "assumed-by-calibrate-cameras", "cameras": [{ "id": "cam", "fx": 512, "rms": null, "locked": false }], "stated": null, "source": "imageSize", "pixels": null, "own": 0 },
++    { "name": "entered-by-hand", "cameras": [{ "id": "cam", "fx": 512, "rms": null, "locked": true }], "stated": null, "source": "calibration", "pixels": 512, "own": 0 },
++    { "name": "only-a-later-photo-states-it", "cameras": [{ "id": "cam.1", "fx": 455.5, "rms": null, "locked": false }], "stated": null, "source": "metadata", "pixels": 455.5, "own": 1, "reads": [null, "cam.1"] },
++    { "name": "a-later-photo-with-another-lens", "cameras": [{ "id": "cam", "fx": 455.5, "rms": null, "locked": false }, { "id": "cam.1", "fx": 250, "rms": null, "locked": false }], "stated": { "focalPixels": 455.5 }, "source": "metadata", "pixels": 455.5, "own": 1, "reads": ["cam", "cam.1"] },
++    { "name": "a-locked-stream-camera-holds-for-every-photo", "cameras": [{ "id": "cam", "fx": 500, "rms": null, "locked": true }, { "id": "cam.1", "fx": 250, "rms": null, "locked": false }], "stated": null, "source": "calibration", "pixels": 500, "own": 1, "reads": ["cam", "cam"] }
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧭️focal-sources/🟦️.ts new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧭️focal-sources/🟦️.ts
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧭️focal-sources/🟦️.ts	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧪️tests/🧭️focal-sources/🟦️.ts	2026-12-23 20:02:21
+@@ -0,0 +1,18 @@
++/** 🧭️ The focal-source fixture against Ajv and mathjs: every recorded asset fits its schema, and the calibration a case
++ * expects to be assumed is the stated ratio of the long edge. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import { max, multiply } from "mathjs";
++import schema from "../../🧬️schema/🔣️.json";
++import fixture from "../🧫️fixtures/🧭️focal-sources.json";
++
++test("every recorded photo focal length fits the schema", () => {
++  const valid = new Ajv().compile(schema.$defs.PhotoFocal);
++  for (const { name, stated } of fixture.cases) if (stated) expect(valid(stated), name).toBe(true);
++  expect(valid({ focalPixels: 0 })).toBe(false);
++});
++
++test("the assumed camera is the assumed ratio of the long edge", () => {
++  const assumed = fixture.cases.find((entry) => entry.name === "assumed-by-calibrate-cameras")!;
++  expect(assumed.cameras[0]!.fx).toBe(multiply(fixture.assumedFocalRatio, max(fixture.frame)) as number);
++});
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🔭️lens-estimates/🧬️schema/🔣️.json	2026-12-23 19:59:28
+@@ -2,6 +2,15 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/lens-estimates.json",
+   "title": "LensEstimates",
++  "$defs": {
++    "PhotoFocal": {
++      "description": "The application/json asset \"photo-focal-<camera id>\": the focal length a photo stated, in pixels of the stored raster.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["focalPixels"],
++      "properties": { "focalPixels": { "type": "number", "exclusiveMinimum": 0 } }
++    }
++  },
+   "description": "What one reconstruction learned about the lenses it refined, stored as the application/json asset \"lens-estimates\".",
+   "type": "object",
+   "additionalProperties": false,
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🏃️run-job/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🏃️run-job/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🏃️run-job/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🏃️run-job/🦀️.rs	2026-12-23 20:00:00
+@@ -441,7 +441,8 @@
+         let sharpness = if pixels == 0 { 0.0 } else { (done.sharpness_sum / pixels as f64) as f32 };
+         let engine = self.engine.as_mut().ok_or(())?;
+         let stream_ref = &scene.streams[*stream];
+-        let mut intrinsics = stream_intrinsics(&scene.calibration, Some(stream_camera_id(stream_ref)));
++        let camera = frame_calibration(scene, stream_ref, done.frame.index);
++        let mut intrinsics = stream_intrinsics(&scene.calibration, camera.map(|camera| camera.id.as_str()));
+         if let Some(camera) = intrinsics.as_mut().filter(|_| [image.width, image.height] != done.source_extent) {
+             let sx = f64::from(image.width) / f64::from(done.source_extent[0]);
+             let sy = f64::from(image.height) / f64::from(done.source_extent[1]);
+@@ -451,7 +452,7 @@
+             camera.cx = (camera.cx + 0.5) * sx - 0.5;
+             camera.cy = (camera.cy + 0.5) * sy - 0.5;
+         }
+-        let locked = scene.calibration.cameras.iter().any(|camera| camera.locked && camera.id == stream_camera_id(stream_ref));
++        let locked = camera.is_some_and(|camera| camera.locked);
+         let capture = FrameCapture { stream: stream_ordinal, intrinsics, locked };
+         let setting = scene.params.ingest.downscale_long_edge_px;
+         let [source_width, source_height] = done.source_extent;
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🦀️.rs	2026-12-23 19:58:41
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🦀️.rs	2026-12-23 20:00:00
+@@ -8,7 +8,7 @@
+ //! finalize. Source of record: `🔣️.json` beside this file.
+ 
+ use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
+-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{stream_camera_id, LensEstimates, RadialEstimate, StreamLensEstimate, LENS_ESTIMATES_ASSET_ID, LENS_ESTIMATES_MIME};
++use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::lens_estimates::{frame_calibration, LensEstimates, RadialEstimate, StreamLensEstimate, LENS_ESTIMATES_ASSET_ID, LENS_ESTIMATES_MIME};
+ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::{MotionPath, MotionPathSample, MotionPaths, MOTION_PATHS_ASSET_ID, MOTION_PATHS_MIME};
+ use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::BoundedDecodeProgress;
+ use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::BoundedStillDecoder;
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🧪️tests/🧩️example/🦀️.rs new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🧪️tests/🧩️example/🦀️.rs
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🧪️tests/🧩️example/🦀️.rs	2026-12-23 20:03:04
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🧪️tests/🧩️example/🦀️.rs	2026-12-23 20:03:04
+@@ -75,7 +75,7 @@
+ /// 🕳️ Tolerance multiplier applied to the two constants above at APP level. It is `1.0` because
+ /// calibration is now a wired stage: `build_engine_params` (`✏️editor/⚙️engine/🦀️.rs`) reads the
+ /// document's `calibration.cameras` through `assumed_focal_ratio`, so an app-level run reconstructs
+-/// this fixture at the true `0.85 · width` focal instead of the engine's `fx = fy = max(w, h)` guess,
++/// this fixture at the true `0.85 · width` focal instead of the engine's assumed focal ratio,
+ /// and the app-level bounds are the strict engine-level ones.
+ const UNCALIBRATED_GAUGE_SLACK: f64 = 1.0;
+ /// 📐️ Mesh accuracy bounds, in cube half-sizes: a fused surface of the textured cube, not a shell

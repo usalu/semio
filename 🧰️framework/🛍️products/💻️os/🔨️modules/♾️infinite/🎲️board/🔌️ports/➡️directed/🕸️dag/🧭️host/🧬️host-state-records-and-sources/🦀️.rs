@@ -72,6 +72,7 @@ pub struct DagPointerState {
     pub pending_export_click: Option<String>,
     pub pending_open_instance_id: Option<String>,
     pub pending_wire_drop: Option<DagWireDrop>,
+    pub drop_rows: DagDropRows,
     pub last_pointer_down_at_ms: f64,
     pub last_pointer_down_world: (f64, f64),
     pub last_pointer_down_node_id: Option<String>,
@@ -87,6 +88,7 @@ pub struct DagPaintState {
     pub computing_stale_anim_phase: Cell<f64>,
     pub node_eval_status: NumericIndex<NodeId, DagNodeEvalStatusKind>,
     pub unresolved_input_ports: NumericSet<(NodeId,usize)>,
+    pub marks: DagMarks,
 }
 
 /// 🧩️ DagHost minimap component: the minimap widget state.

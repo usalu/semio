@@ -700,7 +700,7 @@ pub fn mesh_style_paint(theme: &semio_ui_theme::Theme, kind: MeshStyleKind) -> M
     let rgba = |color: Rgba| [color.r, color.g, color.b, color.a];
     let (primary, secondary, tertiary) = (rgba(theme.celebrate[0]), rgba(theme.celebrate[1]), rgba(theme.celebrate[2]));
     match kind {
-        MeshStyleKind::Neutral => MeshStylePaint { fill: rgba(theme.panel), line: rgba(theme.border_normal), emissive_intensity: 0.0, opacity: 1.0, conic: None },
+        MeshStyleKind::Neutral => MeshStylePaint { fill: ui_styling::color::oklab_mix(rgba(theme.text), rgba(theme.panel), 0.55), line: rgba(theme.border_normal), emissive_intensity: 0.0, opacity: 1.0, conic: None },
         MeshStyleKind::Hovered => MeshStylePaint { fill: rgba(theme.row_hover), line: rgba(theme.border_emphasized), emissive_intensity: 0.08, opacity: 1.0, conic: None },
         MeshStyleKind::Selected => MeshStylePaint { fill: primary, line: primary, emissive_intensity: 0.35, opacity: 1.0, conic: None },
         MeshStyleKind::Highlighted => MeshStylePaint { fill: secondary, line: secondary, emissive_intensity: 0.2, opacity: 1.0, conic: None },

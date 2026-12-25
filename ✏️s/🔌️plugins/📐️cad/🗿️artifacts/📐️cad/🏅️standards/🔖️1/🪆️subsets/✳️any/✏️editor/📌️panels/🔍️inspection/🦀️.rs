@@ -2,10 +2,12 @@
 //! (object multi-selection, a primitive slot, a reference overlay, a node), or a schema summary.
 
 use semio_s_artifact_cad_cad_picking as picking;
+use std::hash::{Hash, Hasher};
 use semio_s_artifact_cad_cad_modes::annotations::{annotation_caption, annotation_kind_label};
-use semio_s_artifact_cad_cad_interaction::{parameters, value_title};
+use semio_s_artifact_cad_cad_interaction::{exact_measures, parameters, surface_area, value_title, CommitScene};
+use semio_s_artifact_cad_cad_interaction::operands::{ComponentFacts, Element};
 use semio_s_artifact_cad_cad_kit::{editor::cad::terminology::object_name, editor::cad::terminology::typology_label, editor::cad::terminology::node_name, editor::cad::terminology::layer_name, editor::cad::terminology::material_name, editor::cad::terminology::CadLabels};
-use semio_s_artifact_cad_cad_kit::{cad_pane_suffix, ui_label, ui_value_map, ui_value_text, CadPlayView};
+use semio_s_artifact_cad_cad_kit::{cad_pane_suffix, entry_text, euler_degrees, CAD_MIXED, ui_label, ui_value_map, ui_value_text, CadPlayView};
 use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadObject};
 use semio_s_artifact_cad_cad_model::snapshot::{CadLayer, CAD_MATERIALS};
 use semio_plugin::plugin_app_close_prelude::{Buildable, HasBase, HasChildren, InputKind};
@@ -72,10 +74,6 @@ fn vec3(value: [f64; 3]) -> String {
     format!("{}, {}, {}", value[0], value[1], value[2])
 }
 
-fn vec4(value: [f64; 4]) -> String {
-    format!("{}, {}, {}, {}", value[0], value[1], value[2], value[3])
-}
-
 /// 🎨️ What a colour input shows while nothing sets a colour.
 const UNSET_COLOR: &str = "#8da0af";
 /// 🚫️ The picker value that clears an assignment.
@@ -130,21 +128,53 @@ fn material_options(labels: &CadLabels) -> Vec<(String, String)> {
     std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(CAD_MATERIALS.iter().map(|material| (material.id.to_string(), material_name(material, labels).to_string()))).collect()
 }
 
-/// 🎨️ The layer, node, colour and material pickers of the selected objects, showing what the first one records and, for the colour, what it is shown in; each edit reaches every selected object through `patchSelection`.
-fn object_styling_fields(envelope: &CadPlayView, labels: &CadLabels, object: &CadObject) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+/// 🤝️ The one value all of `values` show, `None` where they differ.
+fn shared<T: PartialEq>(values: impl IntoIterator<Item = T>) -> Option<T> {
+    let mut values = values.into_iter();
+    let first = values.next()?;
+    values.all(|value| value == first).then_some(first)
+}
+
+/// 🔢️ One text row of a number shown with its unit; a mixed selection shows an empty row that says so.
+fn number_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str, name: &str, shown: Option<String>, field: &str) -> UiAssemblyResult<()> {
+    let mut control = ui::input(InputKind::Text).value(text(shown.as_deref().unwrap_or(""))?).commit(text("blur")?).try_id(format!("{ROOT}.{id}.input")).map_err(|_| control_error())?;
+    if shown.is_none() {
+        control = control.placeholder(ui_label(labels.mixed.as_str())?);
+    }
+    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+    control_row(fields, id, name, control)
+}
+
+/// 🔘️ One switch over a flag of every selected object; a mixed selection shows it off and says so.
+fn switch_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str, name: &str, shown: Option<bool>, field: &str) -> UiAssemblyResult<()> {
+    let name = if shown.is_some() { name.to_string() } else { format!("{name} ({})", labels.mixed.as_str()) };
+    let control = ui::toggle(shown.unwrap_or(false)).try_id(format!("{ROOT}.{id}.toggle")).map_err(|_| control_error())?;
+    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+    control_row(fields, id, &name, control)
+}
+
+/// 🎨️ The layer, node, colour and material pickers of the selected objects, showing what they share; each edit reaches
+/// every selected object through `patchSelection`.
+fn object_styling_fields(envelope: &CadPlayView, labels: &CadLabels, objects: &[CadObject]) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut fields = UiFixedList::default();
     let field = |name: &str| -> UiAssemblyResult<Vec<(&'static str, UiValue)>> { Ok(vec![("field", ui_value_text(name)?)]) };
     let unassigned = || (NONE.to_string(), labels.unassigned.as_str().to_string());
+    let picker = |fields: &mut UiFixedList<BuiltNode>, id: &str, name: &str, shown: Option<Option<&str>>, mut options: Vec<(String, String)>, edit: &str| -> UiAssemblyResult<()> {
+        if shown.is_none() {
+            options.insert(0, (CAD_MIXED.to_string(), labels.mixed.as_str().to_string()));
+        }
+        select_row(fields, id, name, shown.map_or(CAD_MIXED, |value| value.unwrap_or(NONE)), options, "patchSelection", field(edit)?)
+    };
     let layers = std::iter::once(unassigned()).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
-    select_row(&mut fields, "object.layer", labels.layer.as_str(), object.styling.layer.as_deref().unwrap_or(NONE), layers, "patchSelection", field("layer")?)?;
+    picker(&mut fields, "object.layer", labels.layer.as_str(), shared(objects.iter().map(|object| object.styling.layer.as_deref())), layers, "layer")?;
     let nodes = std::iter::once(unassigned()).chain(envelope.document.nodes.iter().map(|node| (node.id.clone(), node_name(node, labels)))).collect();
-    select_row(&mut fields, "object.node", labels.node.as_str(), object.styling.node.as_deref().unwrap_or(NONE), nodes, "patchSelection", field("node")?)?;
-    let shown = cad_presented_objects(std::slice::from_ref(object), &envelope.document.layers).pop().and_then(|shown| shown.styling.color);
-    input_row(&mut fields, "object.color", labels.color.as_str(), InputKind::Color, shown.as_deref().unwrap_or(UNSET_COLOR), "patchSelection", field("color")?)?;
-    if object.styling.color.is_some() {
+    picker(&mut fields, "object.node", labels.node.as_str(), shared(objects.iter().map(|object| object.styling.node.as_deref())), nodes, "node")?;
+    let shown = shared(cad_presented_objects(objects, &envelope.document.layers).into_iter().map(|shown| shown.styling.color));
+    input_row(&mut fields, "object.color", labels.color.as_str(), InputKind::Color, shown.flatten().as_deref().unwrap_or(UNSET_COLOR), "patchSelection", field("color")?)?;
+    if objects.iter().any(|object| object.styling.color.is_some()) {
         action_row(&mut fields, "object.color.inherit", labels.inherit_color.as_str(), "patchSelection", vec![("field", ui_value_text("color")?), ("value", ui_value_text(NONE)?)])?;
     }
-    select_row(&mut fields, "object.material", labels.material.as_str(), object.styling.material.as_deref().unwrap_or(NONE), material_options(labels), "patchSelection", field("material")?)?;
+    picker(&mut fields, "object.material", labels.material.as_str(), shared(objects.iter().map(|object| object.styling.material.as_deref())), material_options(labels), "material")?;
     Ok(fields)
 }
 
@@ -187,44 +217,233 @@ pub(crate) fn selected_objects(envelope: &CadPlayView) -> Vec<(CadPaneId, CadObj
     selected
 }
 
-/// 🎛️ One number row per parameter of a parametric object, each edit one reshaping of it.
-fn parameter_fields(envelope: &CadPlayView, pane: CadPaneId, object: &CadObject) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+/// 🎛️ One row per parameter every selected object has, in the order of the first one.
+fn parameter_fields(envelope: &CadPlayView, labels: &CadLabels, selected: &[(CadPaneId, CadObject)]) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut fields = UiFixedList::default();
-    let computed = object.solid_handle.as_ref().is_some_and(|handle| envelope.panes.pane(pane).geometry(pane).is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
-    let Some((terminology, locale)) = envelope.axes else { return Ok(fields) };
-    for (key, value) in parameters(object, envelope.shapes.get(&object.id).map(String::as_str), computed) {
-        let name = value_title(&format!("set.{key}"), terminology, locale);
-        input_row(&mut fields, &format!("object.shape.{key}"), &name, InputKind::Number, &value.to_string(), "patchSelection", vec![("field", ui_value_text(&format!("shape.{key}"))?)])?;
+    let Some((terminology, _)) = envelope.axes else { return Ok(fields) };
+    let held: Vec<Vec<(&str, f64)>> = selected
+        .iter()
+        .map(|(pane, object)| {
+            let computed = object.solid_handle.as_ref().is_some_and(|handle| envelope.panes.pane(*pane).geometry(*pane).is_some_and(|geometry| geometry.owned_breps.contains_key(handle)));
+            parameters(object, envelope.shapes.get(&object.id).map(String::as_str), computed)
+        })
+        .collect();
+    let locale = labels.locale();
+    for (key, _) in held.first().into_iter().flatten() {
+        let values: Vec<String> = held.iter().filter_map(|own| own.iter().find(|(name, _)| name == key)).map(|(_, value)| if *key == "sides" { entry_text(*value, 0, "", locale) } else { entry_text(*value, 3, "m", locale) }).collect();
+        if values.len() == held.len() {
+            number_row(&mut fields, labels, &format!("object.shape.{key}"), &value_title(&format!("set.{key}"), terminology, locale), shared(values), &format!("shape.{key}"))?;
+        }
     }
     Ok(fields)
 }
 
-/// 🔍️ The selected object's field group (the first selected object carries the fields, the ids row
-/// lists every selected id), or `None` when the `"cad"` selection resolves to no object in this
-/// document.
+/// 🧭️ Position, rotation in degrees and scale, one field per axis.
+fn placement_fields(labels: &CadLabels, objects: &[CadObject]) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+    let mut fields = UiFixedList::default();
+    let locale = labels.locale();
+    let rows: [(&str, &str, &str, usize, &str, fn(&CadObject) -> [f64; 3]); 3] = [
+        ("origin", "object.origin", labels.position.as_str(), 3, "m", |object| object.origin),
+        ("rotation", "object.orientation", labels.rotation.as_str(), 2, "°", |object| euler_degrees(object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]))),
+        ("scale", "object.scale", labels.scale.as_str(), 3, "", object_scale_json),
+    ];
+    for (field, id, name, decimals, unit, read) in rows {
+        for (axis, letter) in ["x", "y", "z"].into_iter().enumerate() {
+            let shown = shared(objects.iter().map(|object| entry_text(read(object)[axis], decimals, unit, locale)));
+            number_row(&mut fields, labels, &format!("{id}.{letter}"), &format!("{name} {}", letter.to_ascii_uppercase()), shown, &format!("{field}.{letter}"))?;
+        }
+    }
+    Ok(fields)
+}
+
+/// 🗄️ How many objects' measures are kept.
+const MEASURES_CAPACITY: usize = 64;
+
+/// 🗄️ What one geometry measures, and what keeps the address its key names from being reused.
+struct Measured {
+    key: u64,
+    _held: Box<dyn std::any::Any>,
+    measures: Vec<(&'static str, f64)>,
+    surface: Option<f64>,
+    size: Option<[f64; 3]>,
+}
+
+thread_local! {
+    static MEASURES: std::cell::RefCell<Vec<std::rc::Rc<Measured>>> = const { std::cell::RefCell::new(Vec::new()) };
+    static MEASURES_COMPUTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 🔢️ How many times this thread measured a geometry.
+pub fn cad_measures_computed() -> usize {
+    MEASURES_COMPUTED.get()
+}
+
+/// 📏️ The measures of `object` by the identity of its geometry: its shape fields and the topology it owns, or, for a
+/// primitive read out of raw geometry, the composed pane. Where it stands is no part of the key, so a move measures nothing.
+fn measured(envelope: &CadPlayView, pane: CadPaneId, object: &CadObject) -> std::rc::Rc<Measured> {
+    let composed = envelope.panes.shared(pane);
+    let owned = object.solid_handle.as_ref().and_then(|handle| composed.geometry(pane)?.owned_meshes.get(handle));
+    let raw = owned.is_none() && !object.primitives.is_empty();
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    (&object.id, &object.typology, &object.mesh_url, &object.solid_handle).hash(&mut hasher);
+    object.extent.map(|extent| extent.map(f64::to_bits)).hash(&mut hasher);
+    object.scale.map(|scale| scale.map(f64::to_bits)).hash(&mut hasher);
+    object.orientation.map(|turn| turn.map(f64::to_bits)).hash(&mut hasher);
+    for primitive in &object.primitives {
+        (&primitive.slot, &primitive.primitive_id, &primitive.kind).hash(&mut hasher);
+    }
+    owned.map(|lease| lease.addr()).hash(&mut hasher);
+    raw.then(|| std::sync::Arc::as_ptr(composed).addr()).hash(&mut hasher);
+    let key = hasher.finish();
+    MEASURES.with_borrow_mut(|cache| {
+        if let Some(at) = cache.iter().position(|entry| entry.key == key) {
+            let entry = cache.remove(at);
+            cache.push(entry.clone());
+            return entry;
+        }
+        MEASURES_COMPUTED.set(MEASURES_COMPUTED.get() + 1);
+        let scene = CommitScene::new(composed.objects.clone(), composed.geometry(pane).cloned());
+        let held: Box<dyn std::any::Any> = match owned {
+            Some(lease) => Box::new(lease.clone()),
+            None => Box::new(raw.then(|| composed.clone())),
+        };
+        let size = scene.bounds(&object.id).map(|(low, high)| [0, 1, 2].map(|axis| high[axis] - low[axis]));
+        let entry = std::rc::Rc::new(Measured { key, _held: held, measures: exact_measures(&scene, &object.id), surface: surface_area(&scene, &object.id), size });
+        if cache.len() >= MEASURES_CAPACITY {
+            cache.remove(0);
+        }
+        cache.push(entry.clone());
+        entry
+    })
+}
+
+/// 📏️ The measures of one object: length or area of a curve or sheet, volume and surface area of a solid, and the box it spans.
+fn measured_fields(envelope: &CadPlayView, labels: &CadLabels, pane: CadPaneId, object: &CadObject) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+    let mut fields = UiFixedList::default();
+    let entry = measured(envelope, pane, object);
+    let locale = labels.locale();
+    for (name, value) in &entry.measures {
+        let (id, label, unit) = match *name {
+            "volume" => ("object.volume", labels.step_volume.as_str(), "m³"),
+            "area" => ("object.area", labels.step_area.as_str(), "m²"),
+            _ => ("object.length", labels.curve_length.as_str(), "m"),
+        };
+        read_only(&mut fields, id, label, entry_text(*value, 3, unit, locale))?;
+    }
+    if let Some(area) = entry.surface {
+        read_only(&mut fields, "object.surface", labels.surface_area.as_str(), entry_text(area, 3, "m²", locale))?;
+    }
+    if let Some(size) = entry.size {
+        read_only(&mut fields, "object.bounds", labels.bounds.as_str(), size.map(|side| entry_text(side, 3, "m", locale)).join(" × "))?;
+    }
+    Ok(fields)
+}
+
+/// 🧩️ The selected faces, edges and vertices with the object each belongs to and its measures, in selection order.
+pub(crate) fn selected_components(envelope: &CadPlayView) -> Vec<(Element, CadObject, ComponentFacts)> {
+    let ids: Vec<&String> = envelope.interaction.ids.iter().filter(|id| id.contains('.')).collect();
+    if ids.is_empty() {
+        return Vec::new();
+    }
+    let scenes: Vec<CommitScene> = CadPaneId::all().into_iter().map(|pane| {
+        let composed = envelope.panes.pane(pane);
+        CommitScene::new(composed.objects.clone(), composed.geometry(pane).cloned())
+    }).collect();
+    ids.into_iter().filter_map(|id| scenes.iter().find_map(|scene| scene.component(id).map(|component| (component.element, component.object.clone(), component.facts())))).collect()
+}
+
+/// 🧩️ What is selected below the object: each component's kind, owner and measures. `None` when the selection names no
+/// component.
+fn selected_component_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<UiAssemblyResult<BuiltNode>> {
+    let selected = selected_components(envelope);
+    if selected.is_empty() {
+        return None;
+    }
+    let locale = labels.locale();
+    let kind = |element: Element| match element {
+        Element::Face => labels.component_face.as_str(),
+        Element::Edge => labels.component_edge.as_str(),
+        Element::Vertex => labels.component_vertex.as_str(),
+    };
+    let build = || -> UiAssemblyResult<BuiltNode> {
+        let mut fields = UiFixedList::default();
+        if let [(element, object, facts)] = selected.as_slice() {
+            read_only(&mut fields, "component.kind", labels.typology.as_str(), kind(*element))?;
+            read_only(&mut fields, "component.object", labels.object.as_str(), object_name(object, envelope.axes))?;
+            let position = facts.position.map(|side| entry_text(side, 3, "m", locale));
+            read_only(&mut fields, "component.position", labels.position.as_str(), position.join(" · "))?;
+            for (id, label, value, unit) in [("component.length", labels.curve_length.as_str(), facts.length, "m"), ("component.area", labels.surface_area.as_str(), facts.area, "m²"), ("component.radius", labels.component_radius.as_str(), facts.radius, "m")] {
+                if let Some(value) = value {
+                    read_only(&mut fields, id, label, entry_text(value, 3, unit, locale))?;
+                }
+            }
+        } else {
+            for element in [Element::Face, Element::Edge, Element::Vertex] {
+                let count = selected.iter().filter(|(held, ..)| *held == element).count();
+                if count > 0 {
+                    read_only(&mut fields, &format!("component.count.{}", element.name()), kind(element), count.to_string())?;
+                }
+            }
+            for (id, label, total, unit) in [
+                ("component.length", labels.curve_length.as_str(), selected.iter().filter_map(|(.., facts)| facts.length).reduce(|sum, value| sum + value), "m"),
+                ("component.area", labels.surface_area.as_str(), selected.iter().filter_map(|(.., facts)| facts.area).reduce(|sum, value| sum + value), "m²"),
+            ] {
+                if let Some(total) = total {
+                    read_only(&mut fields, id, label, entry_text(total, 3, unit, locale))?;
+                }
+            }
+        }
+        let title = match selected.as_slice() {
+            [(element, ..)] => kind(*element).to_string(),
+            _ => format!("{} {}", selected.len(), labels.objects.as_str()),
+        };
+        PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.component"), Some(ui_label(&title)?), true, fields)?.build()
+    };
+    Some(build())
+}
+
+/// 🔍️ The selected objects' fields in the order a person asks for them: name and type, dimensions, placement, layer and
+/// look, state, measures, and folded away the internal rows. Every field shows what the selection shares and edits all of
+/// it. `None` when the `"cad"` selection resolves to no object in this document.
 fn selected_object_section(envelope: &CadPlayView, labels: &CadLabels, windows: &TreeWindows<'_>) -> Option<UiAssemblyResult<BuiltNode>> {
     let selected = selected_objects(envelope);
     let (pane, object) = selected.first()?;
     let build = || -> UiAssemblyResult<BuiltNode> {
         let ids: Vec<String> = selected.iter().map(|(_, selected)| selected.id.clone()).collect();
+        let objects: Vec<CadObject> = selected.iter().map(|(_, object)| object.clone()).collect();
         let mut fields = UiFixedList::default();
-        read_only(&mut fields, "object.label", labels.label.as_str(), object_name(object, envelope.axes))?;
-        read_only(&mut fields, "object.typology", labels.typology.as_str(), typology_label(&object.typology, labels))?;
-        read_only(&mut fields, "object.pane", labels.slot.as_str(), cad_pane_suffix(*pane))?;
-        read_only(&mut fields, "object.origin", labels.position.as_str(), vec3(object.origin))?;
-        read_only(&mut fields, "object.orientation", labels.rotation.as_str(), vec4(object.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0])))?;
-        read_only(&mut fields, "object.scale", labels.scale.as_str(), vec3(object_scale_json(object)))?;
-        read_only(&mut fields, "object.primitives", labels.primitive.as_str(), object.primitives.iter().map(|primitive| format!("{} ({})", primitive.slot, primitive.kind)).collect::<Vec<_>>().join(", "))?;
-        read_only(&mut fields, "object.hidden", labels.hidden.as_str(), !object.visible)?;
-        read_only(&mut fields, "object.locked", labels.locked.as_str(), object.locked)?;
+        let name = shared(objects.iter().map(|object| object_name(object, envelope.axes)));
+        number_row(&mut fields, labels, "object.label", labels.label.as_str(), name, "label")?;
+        let kind = shared(objects.iter().map(|object| typology_label(&object.typology, labels).to_string()));
+        read_only(&mut fields, "object.typology", labels.typology.as_str(), kind.as_deref().unwrap_or_else(|| labels.mixed.as_str()))?;
+        let mut state = UiFixedList::default();
+        switch_row(&mut state, labels, "object.hidden", labels.hidden.as_str(), shared(objects.iter().map(|object| !object.visible)), "hidden")?;
+        switch_row(&mut state, labels, "object.locked", labels.locked.as_str(), shared(objects.iter().map(|object| object.locked)), "locked")?;
+        let mut details = UiFixedList::default();
+        if let [only] = ids.as_slice() {
+            read_only(&mut details, "object.id", labels.id.as_str(), only)?;
+        }
+        read_only(&mut details, "object.pane", labels.slot.as_str(), cad_pane_suffix(*pane))?;
+        read_only(&mut details, "object.primitives", labels.primitive.as_str(), object.primitives.iter().map(|primitive| format!("{} ({})", primitive.slot, primitive.kind)).collect::<Vec<_>>().join(", "))?;
         let title = if selected.len() == 1 { labels.object.as_str().to_string() } else { format!("{} {}", selected.len(), labels.objects.as_str()) };
-        let shape = parameter_fields(envelope, *pane, object)?;
-        let mut panel = PanelTreeBuilder::new(ROOT)?
-            .window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), true, &ids, |id| read_only_row(&format!("ids.{id}"), labels.id.as_str(), id))?
-            .section(format!("{ROOT}.object"), Some(ui_label(&title)?), true, fields)?
-            .section(format!("{ROOT}.styling"), Some(ui_label(labels.layer.as_str())?), true, object_styling_fields(envelope, labels, object)?)?;
+        let mut panel = PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.object"), Some(ui_label(&title)?), true, fields)?;
+        let shape = parameter_fields(envelope, labels, &selected)?;
         if !shape.is_empty() {
             panel = panel.section(format!("{ROOT}.parameters"), Some(ui_label(typology_label(&object.typology, labels))?), true, shape)?;
+        }
+        panel = panel
+            .section(format!("{ROOT}.placement"), Some(ui_label(labels.placement.as_str())?), true, placement_fields(labels, &objects)?)?
+            .section(format!("{ROOT}.styling"), Some(ui_label(labels.layer.as_str())?), true, object_styling_fields(envelope, labels, &objects)?)?
+            .section(format!("{ROOT}.state"), Some(ui_label(labels.state.as_str())?), true, state)?;
+        if selected.len() == 1 {
+            let measured = measured_fields(envelope, labels, *pane, object)?;
+            if !measured.is_empty() {
+                panel = panel.section(format!("{ROOT}.measured"), Some(ui_label(labels.measured.as_str())?), true, measured)?;
+            }
+        }
+        panel = panel.section(format!("{ROOT}.details"), Some(ui_label(labels.details.as_str())?), false, details)?;
+        if ids.len() > 1 {
+            panel = panel.window_section(windows, IDS_SECTION, Some(ui_label(labels.id.as_str())?), false, &ids, |id| read_only_row(&format!("ids.{id}"), labels.id.as_str(), id))?;
         }
         panel.build()
     };
@@ -380,7 +599,7 @@ fn push_geometry_census(fields: &mut UiFixedList<BuiltNode>, envelope: &CadPlayV
 }
 
 pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active_utility: Option<&str>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
+    if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_component_section(envelope, labels)).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
         return section;
     }
     let objects = CadPaneId::all().into_iter().map(|pane| envelope.panes.pane(pane).objects.len()).sum::<usize>();

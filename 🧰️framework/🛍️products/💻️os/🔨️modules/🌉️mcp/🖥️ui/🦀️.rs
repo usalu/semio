@@ -16,6 +16,8 @@ use semio_os_mcp_tools_inference::inference::{InferenceExecutionSiteV1, Inferenc
 use semio_os_mcp_port::policy::{AgentPrincipal, PolicyEngine, authorize_capability_scopes};
 use semio_os_mcp_schema::schema::{conversation_reply_input_schema, conversation_reply_output_schema, job_cancel_input_schema, capability_generic_output_schema, job_get_input_schema, job_snapshot_output_schema, ui_command_input_schema, ui_command_output_schema, ui_dialog_open_tool_input_schema, ui_focus_input_schema, ui_focus_output_schema, ui_reveal_input_schema, ui_reveal_output_schema, ui_state_input_schema, ui_state_output_schema, untrusted_capability_output};
 use semio_os_mcp_wire::job_registry::{job_registry, no_such_job_error};
+use semio_os_mcp_wire::notify::{CallDeferral, capture_call_context};
+use semio_os_mcp_wire::tool_shapes::deferred_call_shape;
 use semio_os_mcp_wire::protocol::{CallToolResult, ContentBlock, InMemoryToolRegistry, Resource, ResourceContent, ResourceTemplate, Tool};
 use semio_os_mcp_workspace::headless_workspace_state::HeadlessWorkspace;
 
@@ -295,6 +297,90 @@ fn job_cancel_handler(access: &JobAccess, arguments: serde_json::Value) -> CallT
     match job_registry().request_cancel(&job_id) {
         Ok(snapshot) => CallToolResult::ok(vec![ContentBlock::Text { text: format!("job {handle} cancellation requested ({:?})", snapshot.status) }], Some(access.paged(snapshot.to_json()))),
         Err(error) => CallToolResult::tool_error(&error),
+    }
+}
+
+/// ⏳️ How long a deferrable call is waited for before it is answered with its job handle.
+pub const DEFERRABLE_CALL_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// 🎫️ Lets the calls of `tools` outlive their answer: one that is not done after `wait`, and is not waiting for a human,
+/// answers with a job handle and keeps running under the same request; `job_get` reads its result and `job_cancel` stops
+/// it through the cancellation the call already polls.
+pub fn defer_long_calls(registry: &mut InMemoryToolRegistry, jobs: &JobAccess, tools: &[&str], wait: std::time::Duration) {
+    for &name in tools {
+        let Some(handler) = registry.handlers.get(name).cloned() else { continue };
+        if let Some(branches) = registry.tools.get_mut(name).and_then(|tool| tool.output_schema.as_mut()).and_then(|schema| schema.get_mut("anyOf")).and_then(serde_json::Value::as_array_mut) {
+            branches.push(deferred_call_shape());
+        }
+        let (access, tool) = (jobs.clone(), name.to_string());
+        let run: Arc<dyn Fn(serde_json::Value) -> CallToolResult + Send + Sync> = Arc::new(move |arguments| run_deferrable(&access, &tool, Arc::clone(&handler), arguments, wait));
+        registry.handlers.insert(name.to_string(), run);
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn run_deferrable(_access: &JobAccess, _tool: &str, handler: Arc<dyn Fn(serde_json::Value) -> CallToolResult + Send + Sync>, arguments: serde_json::Value, _wait: std::time::Duration) -> CallToolResult {
+    handler(arguments)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn run_deferrable(access: &JobAccess, tool: &str, handler: Arc<dyn Fn(serde_json::Value) -> CallToolResult + Send + Sync>, arguments: serde_json::Value, wait: std::time::Duration) -> CallToolResult {
+    let internal = |message: String| CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, message));
+    let deferral = Arc::new(CallDeferral::default());
+    let context = capture_call_context(Arc::clone(&deferral));
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    let (shared, handles) = (Arc::clone(&deferral), Arc::clone(&access.handles));
+    let spawned = std::thread::Builder::new().name(format!("mcp-{tool}")).spawn(move || {
+        context.bind();
+        semio_os_mcp_port::channel_port::mark_call_deferrable();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(arguments))).unwrap_or_else(|_| CallToolResult::tool_error(&GatewayError::new(GatewayErrorCode::Internal, "the call ended without an answer")));
+        let slot = shared.job_slot();
+        match slot.as_deref() {
+            Some(job_id) => {
+                settle_deferred(job_id, result);
+                handles.renew_job(job_id, job_now_ms());
+            }
+            None => {
+                let _ = sender.send(result);
+            }
+        }
+    });
+    if let Err(error) = spawned {
+        return internal(format!("could not start the call: {error}"));
+    }
+    loop {
+        match receiver.recv_timeout(wait) {
+            Ok(result) => return result,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return internal("the call ended without an answer".to_string()),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                let mut slot = deferral.job_slot();
+                if let Ok(result) = receiver.try_recv() {
+                    return result;
+                }
+                if deferral.awaiting_human() {
+                    continue;
+                }
+                let job_id = job_registry().begin_worker_owned("tool.call");
+                job_registry().report_progress(&job_id, 0.0, Some(format!("`{tool}` is running")));
+                let handle = access.handles.mint(HandleKind::Job, access.session.clone(), Attachment::Capability { capability_id: tool.to_string() }, serde_json::json!({ "version": 1, "kind": "follow-up", "jobId": job_id }), job_now_ms());
+                *slot = Some(job_id);
+                return CallToolResult::ok(vec![ContentBlock::Text { text: format!("{tool} is still running — read it with job_get, stop it with job_cancel") }], Some(serde_json::json!({ "status": "RUNNING", "jobHandle": handle, "tool": tool })));
+            }
+        }
+    }
+}
+
+/// 🏁️ Records the answer of a deferred call on its job: its data, the caller's cancel, or its typed error.
+#[cfg(not(target_arch = "wasm32"))]
+fn settle_deferred(job_id: &str, result: CallToolResult) {
+    let jobs = job_registry();
+    if !result.is_error {
+        jobs.succeed(job_id, result.structured_content.unwrap_or(serde_json::Value::Null));
+    } else if jobs.is_cancel_requested(job_id) {
+        jobs.mark_cancelled(job_id);
+    } else {
+        let error = result.structured_content.and_then(|payload| serde_json::from_value(payload).ok()).unwrap_or_else(|| GatewayError::new(GatewayErrorCode::Internal, "the call failed without a typed error"));
+        jobs.fail(job_id, error);
     }
 }
 

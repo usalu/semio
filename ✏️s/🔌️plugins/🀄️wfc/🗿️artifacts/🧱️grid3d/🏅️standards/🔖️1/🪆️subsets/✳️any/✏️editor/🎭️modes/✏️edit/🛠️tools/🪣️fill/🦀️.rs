@@ -18,18 +18,16 @@ use semio_plugin::ToolRunJobPurpose;
 use semio_plugin::ToolRunJobRequest;
 use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunRebasePolicy, ToolRunReasonDefinition, ToolRunReconfigurePolicy, ToolRunSettingsReads,
-    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
+    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_RESUME_ACTION_ID, TOOL_RUN_START_ACTION_ID,
 };
 use crate::host::inferences::{refusal_index, restrict_domain, REFUSALS};
 use semio_s_plugin_wfc_engine as wfc;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 //#region 🔖️Constants
 pub const TOOL_ID: &str = "fill";
-/// 🎯️ The fill run that decides only the cells the dispatching window names.
-pub const COLLAPSE_TOOL_ID: &str = "collapse";
 pub const RUN_JOB_KIND: &str = "s.wfc.grid3d.fill.run";
 pub const PAYLOAD_SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
 //#endregion 🔖️Constants
@@ -268,11 +266,6 @@ pub fn definition(windows: &[&str]) -> ToolDefinition {
     ToolDefinition { run: Some(run_definition(windows)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Fill", "Füllen"), "paint-bucket")) }
 }
 
-/// 📋️ The partial run over the selected cells.
-pub fn collapse_definition(windows: &[&str]) -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition(windows)), ..::semio_framework_async::poll::resolve_ready(ToolDefinition::new(COLLAPSE_TOOL_ID, LocalizedLabel::native("Collapse Selected", "Auswahl kollabieren"), "target")) }
-}
-
 /// ▶️ Non-mutating collapse: pause/resume/step/abort are the framework panel's; each tick dirties the preview.
 pub fn run_definition(windows: &[&str]) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
@@ -295,9 +288,9 @@ pub fn run_definition(windows: &[&str]) -> ToolRunDefinition {
 }
 
 
-/// 🎬 `toolRunStart` effect that arms one of the fill tools, configured by the given window.
-pub fn start_effect(tool_id: &str, window_id: Option<&str>) -> semio_framework::kernel::Effect {
-    let mut args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: tool_id });
+/// 🎬 `toolRunStart` effect that arms the fill tool in the given window.
+pub fn start_effect(window_id: Option<&str>) -> semio_framework::kernel::Effect {
+    let mut args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID });
     if let (Some(window), semio_framework_value::DslValue::Object(fields)) = (window_id, &mut args) {
         fields.push((TOOL_RUN_ARG_WINDOW_ID.to_string(), semio_framework_value::DslValue::String(window.to_string())));
     }
@@ -308,7 +301,43 @@ pub fn start_effect(tool_id: &str, window_id: Option<&str>) -> semio_framework::
         delay_ms: 0,
     }
 }
+
+/// ▶️ Lets the run a new request found live or paused go on; the start beside it is refused as busy.
+pub fn resume_effect() -> semio_framework::kernel::Effect {
+    semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0), action: TOOL_RUN_RESUME_ACTION_ID.into(), args: None, delay_ms: 0 }
+}
 //#endregion 🔖️Definition
+
+//#region 🔔️Requests
+type Scope = Option<Vec<u32>>;
+static REQUESTS: Mutex<BTreeMap<(u32, u64), Scope>> = Mutex::new(BTreeMap::new());
+static PLANNED: Mutex<BTreeMap<u32, Scope>> = Mutex::new(BTreeMap::new());
+
+/// 🗓️ Names what the next run of an app instance searches, `None` for every cell; a start without a plan searches every cell.
+pub fn plan_scope(instance: u32, scope: Scope) {
+    if let Ok(mut planned) = PLANNED.lock() {
+        planned.insert(instance, scope);
+    }
+}
+
+/// 🤝️ The scope of a run: what it was asked for, else what was planned for it, which a rebuilt job keeps.
+fn run_scope(instance: u32, run: u64) -> Scope {
+    let planned = || PLANNED.lock().ok().and_then(|mut planned| planned.remove(&instance)).flatten();
+    REQUESTS.lock().ok().and_then(|mut requests| requests.entry((instance, run)).or_insert_with(planned).clone())
+}
+
+/// 🔔️ Asks the live or paused run of an app instance to decide `scope` from now on, `None` for every cell. Ephemeral local-only.
+pub fn request_scope(instance: u32, run: u64, scope: Scope) {
+    if let Ok(mut requests) = REQUESTS.lock() {
+        requests.insert((instance, run), scope);
+    }
+}
+
+/// 📨️ The scope asked of a run since `current`, if it differs.
+fn requested(instance: u32, run: u64, current: &Scope) -> Option<Scope> {
+    REQUESTS.lock().ok()?.get(&(instance, run)).filter(|scope| *scope != current).cloned()
+}
+//#endregion 🔔️Requests
 
 //#region 🏷️Stages
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -435,10 +464,11 @@ pub enum FillReason {
     Contradiction,
     Cancelled,
     Fault,
+    HeldContradiction,
 }
 
 impl FillReason {
-    pub const ALL: [Self; 4] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault];
+    pub const ALL: [Self; 5] = [Self::Collapsed, Self::Contradiction, Self::Cancelled, Self::Fault, Self::HeldContradiction];
 
     pub fn code(self) -> u16 {
         self as u16
@@ -450,12 +480,13 @@ impl FillReason {
             Self::Contradiction => "contradiction",
             Self::Cancelled => "cancelled",
             Self::Fault => "fault",
+            Self::HeldContradiction => "held-contradiction",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
-            Self::Collapsed | Self::Contradiction => ToolRunVerdict::Success,
+            Self::Collapsed | Self::Contradiction | Self::HeldContradiction => ToolRunVerdict::Success,
             Self::Cancelled => ToolRunVerdict::Warning,
             Self::Fault => ToolRunVerdict::Danger,
         }
@@ -467,6 +498,7 @@ impl FillReason {
             Self::Contradiction => LocalizedLabel::native("Contradiction: the grid is unsatisfiable", "Widerspruch: das Raster ist unerfüllbar"),
             Self::Cancelled => LocalizedLabel::native("Cancelled", "Abgebrochen"),
             Self::Fault => LocalizedLabel::native("Fault: {0}", "Fehler: {0}"),
+            Self::HeldContradiction => LocalizedLabel::native("No solution keeps the shown cells. Keeping them may be the reason; solve again to search from the start.", "Mit den angezeigten Zellen gibt es keine Lösung. Das kann an den beibehaltenen Zellen liegen; erneut lösen, um von vorn zu suchen."),
         }
     }
 }
@@ -540,6 +572,8 @@ pub struct Grid3dFillRunJob {
     publication: Option<Box<wfc::job::Publication>>,
     closing: bool,
     committed: bool,
+    held: Vec<(u32, u32)>,
+    retired: Vec<wfc::job::WfcJob<wfc::grid3d::Grid3dTopology>>,
 }
 
 impl Grid3dFillRunJob {
@@ -587,7 +621,39 @@ impl Grid3dFillRunJob {
             publication: None,
             closing: false,
             committed: false,
+            held: Vec::new(),
+            retired: Vec::new(),
         }
+    }
+
+    /// 🔁️ Drops the search of the live run and prepares the cells asked for since, keeping every cell shown as decided.
+    /// The old engine job is closed with the run, and the last picture stays until the new search publishes.
+    fn restart(&mut self, scope: Option<Vec<u32>>) {
+        if let Some(codes) = self.codes.as_ref() {
+            let tiles = self.tile_ids.len();
+            self.held = (0..Self::cell_count(&self.snapshot))
+                .filter_map(|index| match code_state(tiles, codes.get(index)) {
+                    CellState::Decided(tile) => Some((index as u32, tile as u32)),
+                    _ => None,
+                })
+                .collect();
+        }
+        if let Some(mut child) = self.child.take() {
+            InteractiveJob::begin_close(&mut child);
+            self.retired.push(child);
+        }
+        (self.prep, self.cursor, self.stage) = (PrepStage::Tiles, 0, FillStage::InitializeDomains);
+        (self.builder, self.model, self.topology, self.codes) = (Some(wfc::tiled::TiledModelBuilder::new()), None, None, None);
+        self.tile_of.clear();
+        self.tile_ids.clear();
+        self.relations.clear();
+        self.mask.clear();
+        self.domains.clear();
+        self.fixed.clear();
+        self.drained.clear();
+        self.marked.clear();
+        (self.observations, self.backtracks, self.decided, self.committed) = (0, 0, 0, false);
+        self.scope = scope;
     }
 
     fn cell_count(snapshot: &Grid3dSnapshot) -> usize {
@@ -629,6 +695,8 @@ impl Grid3dFillRunJob {
             let count = Self::cell_count(&self.snapshot);
             let mut codes = CellCodes::filled(code_width(tiles), count, cell_code(tiles, CellState::Open(tiles as u32)));
             (0..count).filter(|index| self.masked_bits[index / 64] & (1 << (index % 64)) != 0).for_each(|index| codes.set(index, cell_code(tiles, CellState::Masked)));
+            self.held.iter().for_each(|&(index, tile)| codes.set(index as usize, cell_code(tiles, CellState::Decided(tile as usize))));
+            self.decided = self.held.len() as u32;
             self.codes = Some(codes);
         }
         self.drained.clear();
@@ -848,7 +916,11 @@ impl Grid3dFillRunJob {
 
     fn finish_success(&mut self, contradiction: bool, payload: Option<Grid3dFillPayload>) -> FillRun {
         self.last_payload = payload.unwrap_or_else(|| self.payload(contradiction, true));
-        let reason = if contradiction || self.last_payload.contradiction { FillReason::Contradiction } else { FillReason::Collapsed };
+        let reason = match (contradiction || self.last_payload.contradiction, self.held.is_empty()) {
+            (false, _) => FillReason::Collapsed,
+            (true, true) => FillReason::Contradiction,
+            (true, false) => FillReason::HeldContradiction,
+        };
         let decided = ToolRunStepArg::Unsigned(u64::from(self.last_payload.decided));
                 self.stage = FillStage::Complete;
         let run=self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
@@ -964,7 +1036,9 @@ impl Grid3dFillRunJob {
                     let initial = (!self.domains.is_empty()).then(|| std::mem::take(&mut self.domains));
                     let model = self.model.take().ok_or("wfc-grid3d-fill-missing-model")?;
                     let topology = self.topology.take().ok_or("wfc-grid3d-fill-missing-topology")?;
-                    let fixed = std::mem::take(&mut self.fixed);
+                    let mut fixed = std::mem::take(&mut self.fixed);
+                    let pinned: std::collections::BTreeSet<usize> = fixed.iter().map(|(node, _)| node.index()).collect();
+                    fixed.extend(self.held.iter().filter(|(index, _)| !pinned.contains(&(*index as usize))).map(|&(index, tile)| (wfc::ids::NodeId::from_index(index as usize), wfc::ids::PatternId::from_index(tile as usize))));
                     self.child = Some(wfc::job::WfcJob::new(operation, model, topology, self.snapshot.solver.job_config(), initial, fixed).with_scope(self.scope.as_ref().map(|cells| cells.iter().map(|index| wfc::ids::NodeId::from_index(*index as usize)).collect())));
                     self.prep = PrepStage::Solve;
                 }
@@ -987,6 +1061,9 @@ impl Grid3dFillRunJob {
             self.last_payload = self.payload(false, false);
             context.consume_fuel(1);
             return self.publish_tick(ToolRunState::Running, None, None);
+        }
+        if let Some(scope) = requested(self.identity.id.app_instance_id, self.identity.id.run, &self.scope) {
+            self.restart(scope);
         }
         while self.prep != PrepStage::Solve {
             if context.is_cancelled() {
@@ -1079,6 +1156,9 @@ impl InteractiveJob for Grid3dFillRunJob {
 
     fn begin_close(&mut self) {
         self.closing = true;
+        if self.child.is_none() {
+            self.child = self.retired.pop();
+        }
         if let Some(child) = self.child.as_mut() {
             InteractiveJob::begin_close(child);
         }
@@ -1136,18 +1216,18 @@ impl InteractiveJob for Grid3dFillRunJob {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.settled.is_none() && self.publication.is_none() && self.child.is_none()
+        self.settled.is_none() && self.publication.is_none() && self.child.is_none() && self.retired.is_empty()
     }
 }
 
-/// 🏭 Builds the fill run job for the framework ledger; the partial tool decides only the `scope` cells, given by linear index.
-pub fn build_run_job<A: semio_plugin::ArtifactApp<Snapshot = Grid3dSnapshot>>(request: ToolRunJobRequest<'_, A>, scope: Option<Vec<u32>>) -> Result<Option<ToolRunJob>, Fault> {
-    if (request.tool_id != TOOL_ID && request.tool_id != COLLAPSE_TOOL_ID) || request.purpose != ToolRunJobPurpose::Run {
+/// 🏭 Builds the fill run job for the framework ledger; it searches the cells planned or asked for its run.
+pub fn build_run_job<A: semio_plugin::ArtifactApp<Snapshot = Grid3dSnapshot>>(request: ToolRunJobRequest<'_, A>) -> Result<Option<ToolRunJob>, Fault> {
+    if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
         return Ok(None);
     }
     let mut job = Grid3dFillRunJob::new(request.identity, request.snapshot.clone(), request.port.clone());
-    if request.tool_id == COLLAPSE_TOOL_ID {
-        job = job.with_scope(scope.unwrap_or_default());
+    if let Some(scope) = run_scope(request.identity.id.app_instance_id, request.identity.id.run) {
+        job = job.with_scope(scope);
     }
     Ok(Some(Box::new(job)))
 }

@@ -377,9 +377,7 @@ impl ModelInferenceSession {
         if !self.stale && self.nodes > 0 && stamp.is_some() && stamp == self.settled && self.pending.is_none() && (self.open.is_none() || self.ready.covers(demand)) {
             return Ok(true);
         }
-        if self.nodes > 0 && self.engine.field_values::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>().is_none() {
-            self.stale = true;
-        }
+        self.forget_lost_values();
         let mut run = self.begin_sync_at(stamp, snapshot);
         run.demand = Some(demand.clone());
         self.step_cold(&mut run, snapshot, fuel)?;
@@ -436,6 +434,13 @@ impl ModelInferenceSession {
         }
     }
 
+    /// 🕳️ Marks the session stale when the engine no longer holds the node values: a run that took them and the recorded change over was dropped, or is still walking.
+    fn forget_lost_values(&mut self) {
+        if self.nodes > 0 && self.engine.field_values::<ModelSnapshot, ModelGraph<{ kinds::ALL }>>().is_none() {
+            self.stale = true;
+        }
+    }
+
     /// 🚪️ Opens a run whose diff is `diff`: a diff that touches none of the graph's reads on a settled session is gated, the stored result stands and the plan is not walked.
     pub fn begin(&self, diff: &impl DiffRegions) -> SessionRun {
         take_computed();
@@ -463,15 +468,16 @@ impl ModelInferenceSession {
             run.changed = false;
             return run;
         }
-        let pending = self.pending.take();
+        self.forget_lost_values();
+        let pending = self.pending.as_ref();
         let (mut run, compared, held, changed) = match self.previous.as_ref() {
             Some(previous) if !self.stale && previous == snapshot => {
                 let changed = pending.is_some();
-                (self.begin(&pending.unwrap_or_default()), 1, true, changed)
+                (self.begin(&Touches(TouchedPaths::new(pending.into_iter().flat_map(|diff| diff.touches().paths).collect()))), 1, true, changed)
             }
             Some(previous) if !self.stale => {
                 let mut paths = touched_between(previous, snapshot);
-                paths.extend(pending.iter().flat_map(|diff| diff.touches().paths));
+                paths.extend(pending.into_iter().flat_map(|diff| diff.touches().paths));
                 (self.begin(&Touches(TouchedPaths::new(paths))), 1, false, true)
             }
             _ => (self.begin_full(), 0, false, true),
@@ -494,7 +500,6 @@ impl ModelInferenceSession {
             run.stamp=stamp;run.held=true;run.changed=false;
             return Ok(Some(run))
         }
-        self.pending=None;
         let mut run=self.begin_full();
         run.stamp=stamp;
         Ok(Some(run))
@@ -524,6 +529,12 @@ impl ModelInferenceSession {
         }
         if run.gated {
             return Ok(run.progress());
+        }
+        if let Some(pending) = run.update.is_none().then(|| self.pending.take()).flatten() {
+            let mut paths = std::mem::take(&mut run.touches.0.paths);
+            paths.extend(pending.touches().paths);
+            run.touches = Touches(TouchedPaths::new(paths));
+            run.changed = true;
         }
         let update = run.update.get_or_insert_with(|| {
             let mut update = self.engine.begin_update::<ModelSnapshot, ModelGraph<{ kinds::ALL }>, _>(&run.touches, self.cache.enabled());
@@ -582,6 +593,8 @@ impl ModelInferenceSession {
         }
         if !gated {
             self.epoch += 1;
+        } else if self.pending.as_ref().is_some_and(|diff| !diff.touches().intersects_any(READS)) {
+            self.pending = None;
         }
         let was_open = self.open.is_some();
         let open = update.as_ref().filter(|update| !update.is_done()).map(|update| RunProgress { completed: update.completed(), total: update.total(), fraction: update.fraction(), done: false });

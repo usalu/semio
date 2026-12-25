@@ -14,6 +14,7 @@ const { createSpaceCommandV1 } = await import(Bun.resolveSync("@semio-tech/frame
 const results: { name: string; pass: boolean; detail: unknown }[] = [];
 const check = (name: string, pass: boolean, detail: unknown = null): void => { results.push({ name, pass, detail }); console.log(`${pass ? "PASS" : "FAIL"} ${name}${pass ? "" : " " + JSON.stringify(detail)?.slice(0, 600)}`); };
 const guarded = async (name: string, body: () => Promise<void>): Promise<void> => { try { await body(); } catch (error) { check(name, false, String(error).slice(0, 500)); } };
+const exact = (row: any) => ({ ...row, diff: { ...row.diff, payload: Uint8Array.from(row.diff.payload) }, inverse: { ...row.inverse, payload: Uint8Array.from(row.inverse.payload) } });
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const blob = (space: string, hash: string, token: string | undefined, method: string, body?: Uint8Array) => fetch(`${origin}/spaces/${encodeURIComponent(space)}/blobs/${hash}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { "content-type": "application/octet-stream" } : {}) }, ...(body ? { body } : {}) });
 const [userA, userB] = people as readonly { email: string; password: string }[];
@@ -41,10 +42,11 @@ if (phase === "before") {
   const schema = left.plan.artifact.schema as string;
   const rows = Array.from({ length: 17 }, (_, index) => ({ ...envelope, mutation_id: `${envelope!.mutation_id}-${index}`, dependencies: index === 0 ? [] : [`${envelope!.mutation_id}-${index - 1}`], diff: { schema, payload: new Uint8Array(randomBytes(240_000)) }, inverse: { schema, payload: new Uint8Array() } }));
   const total = rows.reduce((sum, row) => sum + row.diff.payload.length, 0), { envelopes, blobs } = referencePayloads(rows, total);
+  const lone = { ...envelopes[0], mutation_id: `${envelope!.mutation_id}-early` };
   check("the 4 MB edit is cut into references", blobs.size === rows.length && total > 4_000_000, { blobs: blobs.size, total });
   const [first] = [...blobs.entries()] as [string, Uint8Array][];
   check("a missing blob is reported as absent", (await blob(space, first![0], a, "HEAD")).status === 404);
-  const early = await left.submitEnvelopes(900, envelopes.slice(0, 1));
+  const early = await left.submitEnvelopes(900, [lone]);
   check("an edit whose blob is missing is refused", !early.accepted, early.ack);
   check("a spectator may not upload", (await blob(space, first![0], b, "PUT", first![1])).status === 403);
   check("nobody uploads without signing in", [401, 403].includes((await blob(space, first![0], undefined, "PUT", first![1])).status));
@@ -58,11 +60,11 @@ if (phase === "before") {
   check("the Hub accepts the 4 MB edit", accepted.accepted, accepted.ack);
   await guarded("the 4 MB edit reaches B byte for byte", async () => {
     await right.relayed(rows.at(-1)!.mutation_id);
-    const arrived = right.relayedEnvelopes().filter((row: { mutation_id: string }) => row.mutation_id.startsWith(envelope!.mutation_id));
+    const arrived = right.relayedEnvelopes().filter((row: { mutation_id: string }) => row.mutation_id.startsWith(envelope!.mutation_id)).map(exact);
     const loaded = new Map<string, Uint8Array>();
     for (const reference of payloadReferences(arrived)) loaded.set(reference.hash, new Uint8Array(await (await blob(space, reference.hash, b, "GET")).arrayBuffer()));
     const restored = arrived.map((row: unknown) => restorePayloads(row, loaded));
-    check("the 4 MB edit reaches B byte for byte", restored.length === rows.length && restored.every((row: any, index: number) => sha(Uint8Array.from(row.diff.payload)) === sha(rows[index]!.diff.payload)), { restored: restored.length, milliseconds: Date.now() - started });
+    check("the 4 MB edit reaches B byte for byte", restored.length === rows.length && restored.every((row: any, index: number) => sha(row.diff.payload) === sha(rows[index]!.diff.payload)), { restored: restored.length, milliseconds: Date.now() - started });
   });
   const refused = await right.submit(0, "");
   check("the Hub refuses the spectator's own write", !refused.accepted, refused.ack);

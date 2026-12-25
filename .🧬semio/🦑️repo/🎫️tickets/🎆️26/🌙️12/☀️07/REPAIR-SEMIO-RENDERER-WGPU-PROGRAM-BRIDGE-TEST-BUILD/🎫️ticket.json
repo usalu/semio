@@ -1,9 +1,12 @@
 {
   "title": "Repair Semio Renderer Wgpu Program Bridge Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-renderer-wgpu-program-bridge` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0063 missing field `loan` in initializer of `TurnGrant` (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/../../🧪️tests/📦️frame/🦀️.rs:24). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-renderer-wgpu-kernel-runtime -p semio-renderer-wgpu-component -p semio-renderer-wgpu-scene-tables -p semio-renderer-wgpu-test-support -p semio-renderer-wgpu-fixtures -p semio-renderer-wgpu-shell-plugins -p semio-renderer-wgpu-scene-ink-tests -p semio-renderer-wgpu-engine-attach-tests -p semio-renderer-wgpu-frame-transaction -p semio-renderer-wgpu-ui-engine-tests -p semio-renderer-wgpu-shell-view-panels -p semio-renderer-wgpu-engine-attach-tests-2 -p semio-renderer-wgpu-shell-window-actions -p semio-renderer-wgpu-scene-render -p semio-renderer-wgpu-program-bridge -p semio-renderer-wgpu-runtime-mailbox-tests -p semio-renderer-wgpu-shell-view-chrome-overlays -p semio-renderer-wgpu-shell-surfaces -p semio-renderer-wgpu-hub-first-run -p semio-renderer-camera -p semio-os-node-graph -p semio-os-node-graph-component -p semio-renderer-projected-linework -p semio-renderer-wgpu-dock-laws`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-renderer-wgpu-program-bridge` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2859"
+  },
   "goal": "🎯runningframework",
   "sessions": [
     "328bbcbb-f834-4220-ad63-dccf8bf122f6"
@@ -31,6 +34,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-RENDERER-WGPU-PROGRAM-BRIDGE-TEST-BUILD/compile-health.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-24 10:10:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "`semio-renderer-wgpu-program-bridge` broke its tests check again at revision stage-agent-mesh-20261224T044746-973aaa: E0432 unresolved import `super::gateway_exchange` (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/../../../🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📖️reads.rs:4). The first errors are in first-errors.md."
     }
   ]
 }

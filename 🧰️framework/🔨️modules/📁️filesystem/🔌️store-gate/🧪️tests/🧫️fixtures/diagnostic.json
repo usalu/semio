@@ -1,5 +1,5 @@
 {
-  "access": "waiting-for-consent",
+  "access": "slow",
   "en": "the shared fleet store directory listing did not answer after its metadata was read; the fleet is skipped",
   "de": "die Verzeichnisauflistung des gemeinsamen Flottenspeichers antwortete nach dem Lesen der Metadaten nicht; die Flotte wird übersprungen"
 }

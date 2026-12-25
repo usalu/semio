@@ -1,0 +1,162 @@
+{
+ "name": "cycle-3-rotate",
+ "hand": "(1,0,0) (0,0,1) (0,1,0) (1,0,0).",
+ "ambiguities": [],
+ "graph": {
+  "nodes": [
+   {
+    "id": "a",
+    "kind": "T",
+    "name": "",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "ports": [],
+    "properties": {
+     "u": 1,
+     "v": 0,
+     "w": 0
+    }
+   }
+  ],
+  "edges": []
+ },
+ "rule": {
+  "left": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "forbidden": [],
+  "right": {
+   "nodes": [
+    {
+     "var": "x",
+     "kind": "T",
+     "ports": [],
+     "ensure": false
+    }
+   ],
+   "edges": []
+  },
+  "assignments": [
+   {
+    "var": "x",
+    "property": "u",
+    "value": {
+     "property": {
+      "var": "x",
+      "property": "v"
+     }
+    },
+    "text": "x.v"
+   },
+   {
+    "var": "x",
+    "property": "v",
+    "value": {
+     "property": {
+      "var": "x",
+      "property": "w"
+     }
+    },
+    "text": "x.w"
+   },
+   {
+    "var": "x",
+    "property": "w",
+    "value": {
+     "property": {
+      "var": "x",
+      "property": "u"
+     }
+    },
+    "text": "x.u"
+   }
+  ],
+  "strategy": {
+   "mode": "exhaustive",
+   "dangling": "delete",
+   "injective": true,
+   "limits": {
+    "steps": 1000,
+    "elements": 16384,
+    "matches": 4096
+   }
+  }
+ },
+ "bindings": {},
+ "expect": {
+  "truncated": false,
+  "matches": [
+   {
+    "nodes": {
+     "x": "a"
+    },
+    "edges": {}
+   }
+  ],
+  "result": {
+   "outcome": {
+    "kind": "cycle",
+    "start": 0,
+    "period": 3
+   },
+   "steps": 3,
+   "stepMatches": [
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ],
+    [
+     {
+      "nodes": {
+       "x": "a"
+      },
+      "edges": {}
+     }
+    ]
+   ],
+   "warnings": [],
+   "graph": {
+    "nodes": [
+     {
+      "id": "a",
+      "kind": "T",
+      "name": "",
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "ports": [],
+      "properties": {
+       "u": 1.0,
+       "v": 0.0,
+       "w": 0.0
+      }
+     }
+    ],
+    "edges": []
+   }
+  }
+ }
+}

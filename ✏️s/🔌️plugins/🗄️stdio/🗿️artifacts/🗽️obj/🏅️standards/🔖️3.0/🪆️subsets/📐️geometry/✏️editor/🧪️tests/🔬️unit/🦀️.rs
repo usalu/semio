@@ -123,3 +123,9 @@ fn natural_obj_decodes_to_what_the_independent_reference_parser_read() {
     assert_eq!(snapshot.faces.iter().map(|face| face.vertices.iter().map(|corner| corner.vertex as f64).collect::<Vec<_>>()).collect::<Vec<_>>(), rows(expected.get("faces").unwrap()));
     assert_eq!(snapshot.objects.iter().map(|object| object.name.as_str()).collect::<Vec<_>>(), ["tri"]);
 }
+
+/// 🚧️ No declared action of this editor leads nowhere.
+#[semio_framework_async_macros::async_test]
+async fn every_declared_action_has_a_handler() {
+    semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<ObjAnyEditor>>(create_obj_any_editor).await;
+}

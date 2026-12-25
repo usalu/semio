@@ -19,6 +19,8 @@ mod modelling_tools;
 mod vocabulary;
 #[path = "../🧲️richness/🦀️.rs"]
 mod richness;
+#[path = "../🚪️tool-exit/🦀️.rs"]
+mod tool_exit_laws;
 #[path = "../🎯️tool-picks/🦀️.rs"]
 mod tool_picks_laws;
 #[path = "../🔢️typed-values/🦀️.rs"]
@@ -414,7 +416,9 @@ async fn move_interaction_commits_the_selection_delta() {
     let mut session = start_session("transform.move", CadPaneId::Building).expect("session");
     assert!(apply_event(&mut session, "start", None));
     assert!(!apply_event(&mut session, "confirm", None), "confirm is guarded on a non-empty selection");
-    assert!(inject_selection(&mut session, &CommitScene::default(), &["bim-1".to_string()]));
+    let wall = CadObject { id: "bim-1".into(), label: CadObjectName::literal("bim-1"), typology: "building.building.wall".into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: Some([4.0, 0.3, 3.0]), solid_handle: None, primitives: Vec::new(), styling: Default::default() };
+    assert!(!inject_selection(&mut session, &CommitScene::default(), &["bim-1".to_string()]), "a pick of nothing that stands in the scene is not taken");
+    assert!(inject_selection(&mut session, &CommitScene::new(vec![wall], None), &["bim-1".to_string()]));
     assert!(apply_event(&mut session, "confirm", None));
     assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([1.0, 1.0, 0.0]))));
     assert!(apply_event(&mut session, "pointer.down", Some(&vec3_json([3.0, 2.0, 0.0]))));
@@ -540,4 +544,30 @@ async fn a_window_grid_step_is_what_the_grid_snap_rounds_to() {
     let snapped = |off: SnapOff| index.snap_from([0.26, 0.49, 0.0], 0.25, None, off).get("point").and_then(parse_vec3);
     assert_eq!(snapped(SnapOff::default().with_grid_step(0.25)), Some([0.25, 0.5, 0.0]));
     assert_eq!(snapped(SnapOff::default().with_grid_step(0.5)), Some([0.5, 0.5, 0.0]));
+}
+
+/// 🖱️ Every last step that takes no point and no operand of its own is finished by a click: the box's height first.
+#[semio_framework_async_macros::async_test]
+async fn a_click_finishes_the_height_step_of_the_box_and_commits() {
+    let at = |x: f64, y: f64, z: f64| Pointer { point: Some([x, y, z]), ..Pointer::default() };
+    let mut session = start_session("primitive.box", CadPaneId::Shape).expect("box");
+    assert!(apply_event(&mut session, "start", None));
+    assert!(press(&mut session, &at(0.0, 0.0, 0.0)));
+    assert!(press(&mut session, &at(2.0, 3.0, 0.0)));
+    assert_eq!(session.state, "first_corner_height");
+    assert!(click_confirms(&session));
+    assert!(press(&mut session, &at(2.0, 3.0, 2.5)));
+    assert!(can_commit(&session), "one click sets the height and commits: {}", session.state);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_step_that_takes_points_or_operands_is_not_finished_by_the_click_itself() {
+    for (interaction, events) in [("primitive.box", 0), ("curve.polyline", 1)] {
+        let mut session = start_session(interaction, CadPaneId::Shape).expect(interaction);
+        assert!(apply_event(&mut session, "start", None));
+        for _ in 0..events {
+            assert!(press(&mut session, &Pointer { point: Some([0.0; 3]), ..Pointer::default() }));
+        }
+        assert!(!click_confirms(&session), "{interaction} {}", session.state);
+    }
 }

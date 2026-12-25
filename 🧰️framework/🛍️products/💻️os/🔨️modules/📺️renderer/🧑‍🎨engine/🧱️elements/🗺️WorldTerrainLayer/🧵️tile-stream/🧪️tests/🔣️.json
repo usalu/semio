@@ -1,0 +1,144 @@
+{
+ "tiles": [
+  {
+   "id": "all-ok",
+   "responses": {
+    "a": 200,
+    "b": 200
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 2,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "missing",
+   "responses": {
+    "a": 200,
+    "b": 404
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 1,
+    "failed": 1,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "undecodable",
+   "responses": {
+    "a": 200,
+    "b": "undecodable"
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 1,
+    "failed": 1,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "no-mesh",
+   "responses": {
+    "a": 200,
+    "b": "no-mesh"
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 1,
+    "failed": 1,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "server-error",
+   "responses": {
+    "a": 200,
+    "b": 503
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 1,
+    "failed": 0,
+    "retrying": 1,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "offline",
+   "responses": {
+    "a": "offline",
+    "b": "offline"
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 0,
+    "failed": 0,
+    "retrying": 2,
+    "stopped": false,
+    "pick": false
+   }
+  },
+  {
+   "id": "pending",
+   "responses": {
+    "a": 200,
+    "b": "never"
+   },
+   "status": {
+    "kind": "tiles",
+    "total": 2,
+    "loaded": 1,
+    "failed": 0,
+    "retrying": 0,
+    "stopped": false,
+    "pick": false
+   }
+  }
+ ],
+ "setups": [
+  {
+   "id": "engine-fails",
+   "session": "throws",
+   "failure": "engine"
+  },
+  {
+   "id": "grid-rejected",
+   "session": "rejects-grid",
+   "grid": "{}",
+   "failure": "grid"
+  },
+  {
+   "id": "no-source",
+   "template": "",
+   "failure": "source"
+  },
+  {
+   "id": "blank-source",
+   "template": "  ",
+   "failure": "source"
+  },
+  {
+   "id": "visible-tiles-unreadable",
+   "session": "bad-visible",
+   "failure": "engine"
+  }
+ ]
+}

@@ -8,7 +8,7 @@ use super::checks::{na_de, part_1_2, part_1_3, part_1_4_1_5, part_en1990};
 use super::facts;
 use super::checks;
 use super::model::{AluminiumMaterial, AluminiumMember, AluminiumSection, AluminiumShell, En1999Snapshot, FatigueDetail, FireScenario, PatchLoad, WeldRun};
-use super::norm::{CheckReport, CheckResult};
+use super::norm::{CheckReport, CheckResult, UnitId};
 use super::scene::diagram_kit::{curves, interaction_polygon, Xy};
 use super::scene::*;
 use super::scene::projection_kit::diagram_parts::{column, stroke, axis};
@@ -441,7 +441,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
     let metal: Vec<Vec2> = times.iter().map(|t| Vec2::new(*t, part_1_2::member_temperature_c(fire.theta_a, a_m_v, t * 60.0, cover.as_ref()))).collect();
     let theta_end = part_1_2::member_temperature_c(fire.theta_a, a_m_v, fire.duration_s.max(0.0), cover.as_ref());
     let check = exact(report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id));
-    let theta_cr = check.map_or(550.0, |c| c.limit.value);
+    let theta_cr = check.map_or(550.0, |c| UnitId::Celsius.from_si(c.limit.value));
     let focus = Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id)));
     let tone = if theta_end > theta_cr { Tone::Error } else { Tone::Info };
     let mut binding = FieldBinding::new(format!("fireScenarios[id={}].durationS", fire.id), Affine { base: 0.0, k: 60.0 }, "s");
@@ -456,7 +456,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
             Series::Polyline { id: "aluminium".into(), label: loc("Aluminium θ_a", "Aluminium θ_a"), points: metal.clone(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_cr", "Kritisch θ_cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "duration".into(), at: Vec2::new((fire.duration_s / 60.0).clamp(0.0, end_min), theta_end.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone, label: loc(&format!("θ_a = {theta_end:.0} °C after {:.0} min", fire.duration_s / 60.0), &format!("θ_a = {theta_end:.0} °C nach {:.0} min", fire.duration_s / 60.0)), utilisation: Some(theta_end / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
+        markers: vec![Marker { id: "duration".into(), at: Vec2::new((fire.duration_s / 60.0).clamp(0.0, end_min), theta_end.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone, label: loc(&format!("θ_a = {theta_end:.0} °C after {:.0} min", fire.duration_s / 60.0), &format!("θ_a = {theta_end:.0} °C nach {:.0} min", fire.duration_s / 60.0)), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
@@ -497,7 +497,7 @@ fn fire(d: &En1999Snapshot, report: &CheckReport, fire: &FireScenario) -> Option
                     Series::Polyline { id: "strips".into(), label: loc("Strip temperature", "Streifentemperatur"), points: strips.iter().map(|s| Vec2::new(s.0, s.1)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
                     Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_cr", "Kritisch θ_cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
                 ],
-                markers: vec![Marker { id: "hottest".into(), at: Vec2::new(strips.iter().find(|s| s.1 == hottest).map_or(z_lo, |s| s.0), hottest.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone: if hottest > theta_cr { Tone::Error } else { Tone::Info }, label: loc(&format!("Hottest strip {hottest:.0} °C"), &format!("Heißester Streifen {hottest:.0} °C")), utilisation: Some(hottest / theta_cr.max(1.0)), bound_check: check.map(|c| c.id.clone()), binding: None }],
+                markers: vec![Marker { id: "hottest".into(), at: Vec2::new(strips.iter().find(|s| s.1 == hottest).map_or(z_lo, |s| s.0), hottest.clamp(0.0, 1100.0)), shape: MarkerShape::Circle, tone: if hottest > theta_cr { Tone::Error } else { Tone::Info }, label: loc(&format!("Hottest strip {hottest:.0} °C"), &format!("Heißester Streifen {hottest:.0} °C")), utilisation: Some(UnitId::Celsius.to_si(hottest) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }],
                 annotations: Vec::new(),
                 focus: Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id))),
                 legend: true,

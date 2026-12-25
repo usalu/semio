@@ -78,7 +78,7 @@
     "standard": "",
     "subset": "dialect\u0000"
   },
-  "tableCount": 39,
+  "tableCount": 46,
   "control": {
     "largeCharacters": 65537,
     "maximumOwnedBytes": 200000,
@@ -407,6 +407,108 @@
           "bits": "7ff0000000000000"
         }
       }
+    },
+    "framePriors": [
+      {
+        "assetId": "unresolved",
+        "fileName": "first\u0000😀.jpg",
+        "capturedAtMs": {
+          "bits": "7ff0000000000001"
+        },
+        "pose": {
+          "position": [
+            {
+              "bits": "8000000000000000"
+            },
+            1,
+            2
+          ],
+          "rotationWxyz": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "positionFixed": true,
+          "rotationFixed": false,
+          "positionSigmaM": 0.5,
+          "rotationSigmaDeg": null
+        },
+        "geo": {
+          "latitudeDeg": 47.5,
+          "longitudeDeg": 8.25,
+          "altitudeM": 500,
+          "horizontalSigmaM": null,
+          "verticalSigmaM": null,
+          "yawDeg": {
+            "bits": "fff0000000000000"
+          },
+          "pitchDeg": null,
+          "rollDeg": null
+        },
+        "depth": {
+          "assetId": "unresolved",
+          "width": 4294967295,
+          "height": 1,
+          "metresPerUnit": 0.001,
+          "confidenceAssetId": null
+        },
+        "mask": {
+          "assetId": "unresolved",
+          "width": 1,
+          "height": 4294967295
+        }
+      },
+      {
+        "assetId": "second",
+        "fileName": ""
+      },
+      {
+        "assetId": "third",
+        "fileName": "c",
+        "pose": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotationWxyz": null,
+          "positionFixed": false,
+          "rotationFixed": false
+        }
+      }
+    ],
+    "placement": {
+      "scale": 2,
+      "rotationWxyz": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        1,
+        2,
+        3
+      ]
+    },
+    "region": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "rotationWxyz": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "halfExtents": [
+        1,
+        2,
+        3
+      ]
     }
   },
   "nativeTextWordCases": [
@@ -502,6 +604,26 @@
         8
       ],
       [
+        "remodel_frame_depth",
+        9
+      ],
+      [
+        "remodel_frame_geo",
+        26
+      ],
+      [
+        "remodel_frame_mask",
+        5
+      ],
+      [
+        "remodel_frame_pose",
+        31
+      ],
+      [
+        "remodel_frame_prior",
+        8
+      ],
+      [
         "remodel_geo_parameters",
         22
       ],
@@ -546,12 +668,20 @@
         2
       ],
       [
+        "remodel_placement",
+        26
+      ],
+      [
         "remodel_qc_report",
         17
       ],
       [
         "remodel_qc_warning",
         4
+      ],
+      [
+        "remodel_region",
+        32
       ],
       [
         "remodel_results",

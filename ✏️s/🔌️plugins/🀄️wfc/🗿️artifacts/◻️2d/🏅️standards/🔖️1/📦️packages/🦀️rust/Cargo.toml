@@ -76,6 +76,7 @@ dxf = "0.6"
 image = { version = "0.25", default-features = false, features = ["png"] }
 lopdf = "0.44"
 roxmltree = "0.20"
+usvg = { version = "0.46", default-features = false }
 semio-s-artifact-wfc-2d-inferences = { path = "../../🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" , features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

@@ -256,6 +256,7 @@ impl EnergyJobAuthority {
             self.sizing_builder = None;
             return Ok(energy_one());
         }
+        if self.run_hours.take().is_some() || self.final_resilience.take().is_some() || self.output_fault.take().is_some() || self.weather_fault.take().is_some() {
             return Ok(energy_one());
         }
         Ok(energy_done())

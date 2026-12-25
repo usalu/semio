@@ -55,6 +55,8 @@ semio-s-artifact-stdio-txt = { workspace = true }
 semio-s-artifact-trinity-jack = { workspace = true }
 semio-s-artifact-trinity-jack-semio-content = { workspace = true }
 
+semio-s-trinity-port-graph-rewriting = { path = "../../../../../../🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust" }
+
 [features]
 testkit = []
 

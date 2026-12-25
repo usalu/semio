@@ -34,6 +34,10 @@ pub mod editor {
             pub use semio_s_artifact_fem_2d_editor_result_commands::editor::fem2d::commands::{result_animation_tick, set_result_animation, set_result_display};
             #[path = "../../🎮️commands/🎥️set-camera/🦀️.rs"]
             pub mod set_camera;
+            #[path = "../../🎮️commands/🎚️reset-window-settings/🦀️.rs"]
+            pub mod reset_window_settings;
+            #[path = "../../🎮️commands/🤝️commit-canvas-boundary/🦀️.rs"]
+            pub mod commit_canvas_boundary;
             #[path = "../../🎮️commands/🖱️canvas-pointer-down/🦀️.rs"]
             pub mod canvas_pointer_down;
             #[path = "../../🎮️commands/🖱️canvas-pointer-move/🦀️.rs"]

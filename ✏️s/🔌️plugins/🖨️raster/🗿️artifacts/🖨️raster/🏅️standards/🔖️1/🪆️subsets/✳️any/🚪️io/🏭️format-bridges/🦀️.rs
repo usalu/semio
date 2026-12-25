@@ -16,6 +16,14 @@ use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioColorspace, Semi
 mod vector_and_gif_bridge;
 pub use vector_and_gif_bridge::*;
 
+#[path = "🧾️losses/🦀️.rs"]
+mod losses;
+pub use losses::*;
+
+#[path = "🧩️append/🦀️.rs"]
+mod append;
+pub use append::*;
+
 #[path = "../🏗️derived-construction-and-analysis/🦀️.rs"]
 mod derived_construction_and_analysis;
 pub use derived_construction_and_analysis::*;
@@ -28,17 +36,14 @@ pub use derived_composition_and_registry::*;
 mod taxonomy_mounts;
 pub use taxonomy_mounts::{export, import};
 
-#[path = "../🧿️image-hub/🦀️.rs"]
-pub mod image_hub;
-
 //#region 🧪️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 #[cfg(test)]
+#[path = "🧪️tests/🔀️mesh/🦀️.rs"]
+mod mesh_tests;
+#[cfg(test)]
 #[path = "../🧪️tests/🔬️dwg-import/🦀️.rs"]
 mod dwg_import_tests;
-#[cfg(test)]
-#[path = "../🧿️image-hub/🧪️tests/🦀️.rs"]
-mod image_hub_tests;
 //#endregion 🧪️Tests

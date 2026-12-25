@@ -135,6 +135,7 @@ pub const SKIPPED: &[(&str, &str, &str)] = &[
     ("area-member", "an area load requires a wall or slab", "eine Flächenlast braucht eine Wand oder Decke"),
     ("load-case-missing", "its load case does not exist", "der Lastfall fehlt"),
     ("load-values-invalid", "its name or vectors are not valid", "Name oder Vektoren sind ungültig"),
+    ("support-member-no-geometry", "the member it supports has no analytical geometry", "das gelagerte Tragwerksteil hat keine Berechnungsgeometrie"),
     ("load-member-no-geometry", "its member has no analytical geometry", "das Tragwerksteil hat keine Berechnungsgeometrie"),
 ];
 /// 📝️ The notes that are whole sentences: code, English, German.

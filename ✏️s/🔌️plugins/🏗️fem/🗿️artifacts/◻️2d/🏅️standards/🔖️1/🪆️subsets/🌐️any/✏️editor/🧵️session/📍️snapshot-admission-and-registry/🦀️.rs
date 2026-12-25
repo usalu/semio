@@ -193,7 +193,7 @@ impl SnapshotAdmissionCursor {
                     return Err(b"fem2d.session-support-capacity");
                 }
                 match snapshot.supports.get(self.outer) {
-                    Some(support) => Some(bounded_string_capacities(&[&support.id, &support.node_id])? + support.fixed.capacity() * size_of::<semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof>()),
+                    Some(support) => Some(bounded_string_capacities(&[&support.id, &support.node_id, &support.edge.region_id, &support.edge.end_node_id])? + support.fixed.capacity() * size_of::<semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof>()),
                     None => None,
                 }
             }
@@ -218,9 +218,9 @@ impl SnapshotAdmissionCursor {
                     }
                     self.inner += 1;
                     Some(match load {
-                        FemLoad::Nodal { id, node_id, .. } => bounded_string_capacities(&[id, node_id])?,
-                        FemLoad::MemberUdl { id, element_id, .. } => bounded_string_capacities(&[id, element_id])?,
-                        FemLoad::Area { id, region_id, .. } => bounded_string_capacities(&[id, region_id])?,
+                        FemLoad::Nodal { id, node_id, .. } | FemLoad::Prescribed { id, node_id, .. } => bounded_string_capacities(&[id, node_id])?,
+                        FemLoad::MemberUdl { id, element_id, .. } | FemLoad::MemberThermal { id, element_id, .. } => bounded_string_capacities(&[id, element_id])?,
+                        FemLoad::Area { id, region_id, .. } | FemLoad::Edge { id, region_id, .. } | FemLoad::Point { id, region_id, .. } | FemLoad::Thermal { id, region_id, .. } => bounded_string_capacities(&[id, region_id])?,
                     })
                 } else {
                     self.outer += 1;

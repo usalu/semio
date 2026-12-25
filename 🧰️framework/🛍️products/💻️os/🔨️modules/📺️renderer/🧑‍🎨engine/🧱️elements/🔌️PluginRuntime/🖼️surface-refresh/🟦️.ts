@@ -272,7 +272,7 @@ export const SURFACE_RENDER_FAULT = "ui.surface-render";
  * stays at 36–40 of 100 provisional objects 20 s later — ticket
  * 26/09/13/INTERACTIVE-TOOLS-VISIBLE-PROCESS, `🔍️w5-fill-timeline-probe.ts --settle=20000`). A frame
  * is the channel's to route, whichever settle produced it. */
-export function retainedUiRefreshEffects(instanceId: number, effects: readonly WireVariant[], publishShellFrames: (frames: readonly Uint8Array[]) => void = () => {}): Effect[] {
+export function retainedUiRefreshEffects(instanceId: number, effects: readonly WireVariant[], publishShellFrames: (frames: readonly Uint8Array[]) => void = () => {}, onRenderFault: (message: string) => void = () => {}): Effect[] {
   const requestedEffects: Effect[] = [];
   const shellFrames: Uint8Array[] = [];
   for (const effect of effects) {
@@ -284,6 +284,7 @@ export function retainedUiRefreshEffects(instanceId: number, effects: readonly W
         const fault = decodeFaultFromWire(frame.Error.fault, decodePackValue);
         if (fault?.code === SURFACE_RENDER_FAULT) {
           console.error(`retained surface render fault, scoped to that surface: ${fault.message}`);
+          onRenderFault(fault.message);
           continue;
         }
         if (fault) throw new SemioFaultError(fault);

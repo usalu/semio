@@ -2,7 +2,7 @@
   "schema": "spatial.interaction",
   "id": "feature.extrudeWire",
   "version": "1.0.0",
-  "label": {"native": {"en": "ExtrudeWire", "de": "Drahtkurve extrudieren"}, "reuse": {"en": "ExtrudeWire", "de": "Drahtkurve extrudieren"}},
+  "label": {"native": {"en": "Extrude Wire", "de": "Drahtkurve extrudieren"}, "reuse": {"en": "Extrude Wire", "de": "Drahtkurve extrudieren"}},
   "key": "e",
   "produces": {"typology": "spatial.shape.feature.extrude-wire"},
   "definitions": [

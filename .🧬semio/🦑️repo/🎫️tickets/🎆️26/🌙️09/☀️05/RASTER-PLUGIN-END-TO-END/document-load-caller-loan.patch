@@ -1,0 +1,107 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+@@ -28,6 +28,23 @@
+     let work = cx.native_encoder_work();
+     let mut settlement = ForwardedIdentityWorkSettlement { context: cx, work };
+     identity.with_forwarded_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)), operation).await
++}
++
++/// 🎟️ Runs `operation` under an authoring identity admitted here, with the turn's Work lent to it. The identity a guest
++/// turn is handed holds no Work loan, so whatever authors through it is refused; this one works for any caller.
++pub async fn with_turn_identity<R>(
++    cx: &mut semio_framework_job::StepContext<'_>,
++    operation: impl AsyncFnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> R,
++) -> Result<R, semio_framework_value::ValueError> {
++    use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority, Observer};
++
++    let mut admit = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
++    let receipt = semio_framework_value::NativeEncodeControl::new(cx.retained_grant().maximum_capacity_bytes, &mut admit).pause().map_err(|(error, _)| error)?;
++    let mut observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
++    let work = cx.native_encoder_work();
++    let mut settlement = ForwardedIdentityWorkSettlement { context: cx, work };
++    let mut identity = EntityIdentityAuthority::resume(receipt, &mut observer as &mut Observer<'_>).with_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)));
++    Ok(operation(&mut identity).await)
+ }
+ 
+ /// 🧭️ Why one publication unit could not advance: a static cause, the `phase` of the settlement that waited and the `resource` of its quote that was short (both empty when the cause says it all), and the three figures it was measured against. A funding shortfall reads `[stage, demand, grant]`.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1103,9 +1103,9 @@
+         self.ladder_ref().document_archive_maintenance_is_runnable(stock)
+     }
+ 
+-    async fn poll_document_archive_load(&mut self, operation: u64, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
++    async fn poll_document_archive_load(&mut self, operation: u64, _identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<protocol::DocumentArchiveLoadStatus, Fault> {
+         if self.ingest.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::awaits_merge) {
+-            self.command_ctx().merge_document_archive(operation, identity, cx).await?;
++            self.command_ctx().merge_document_archive(operation, cx).await?;
+         }
+         let status = |app: &Self| app.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
+         let seen = status(self)?;
+@@ -1119,11 +1119,7 @@
+         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
+             && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.merge)
+         {
+-            if identity.needs_forwarded_work_lender() {
+-                semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| self.render_ctx().initialize_document_interaction(scoped, true).await).await.map_err(|error| error.into_fault())??;
+-            } else {
+-                self.render_ctx().initialize_document_interaction(identity, true).await?;
+-            }
++            semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.render_ctx().initialize_document_interaction(identity, true).await).await.map_err(|error| error.into_fault())??;
+         }
+         Ok(seen)
+     }
+@@ -1242,13 +1238,13 @@
+         Ok(())
+     }
+ 
+-    async fn tick_backbone(&mut self, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
++    async fn tick_backbone(&mut self, _identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
+         let generation = self.stores.store.generation();
+         let reports = self.stores.store.tick_backbone_reports().await.map_err(|error| error.into_fault())?;
+         if self.stores.store.generation() != generation {
+             self.dispatch_ctx().queue_base_moved();
+         }
+-        self.child_composition.follow_derivable_children(&mut self.stores, identity).await?;
++        semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.child_composition.follow_derivable_children(&mut self.stores, identity).await).await.map_err(|error| error.into_fault())??;
+         let folded_member_lanes = self.child_composition.fold_member_inbound(&mut self.stores, &mut self.history).await?;
+         if !reports.is_empty() || folded_member_lanes != 0 {
+             self.history.invalidate_cache();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs
+@@ -19,8 +19,8 @@
+     /// 🔀️ Merges a decoded read-back into the live document (design §22.22) in the host's own poll turn and requests the
+     /// operation's terminal: `Ready` with what it took (`completed == total`) and is ahead by, or the fault that
+     /// refused it. Nothing is replaced.
+-    pub async fn merge_document_archive(&mut self, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), Fault> {
+-        let merged = self.merge_decoded_document_archive(operation, identity, cx).await;
++    pub async fn merge_document_archive(&mut self, operation: u64, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), Fault> {
++        let merged = self.merge_decoded_document_archive(operation, cx).await;
+         let active = self.ingest.document_archive_loads.get_mut(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive merge authority changed during its merge"))?;
+         match merged {
+             Ok((taken, ahead)) => {
+@@ -38,7 +38,7 @@
+     /// archive's members must be the live ones (a member merge is the member's own, not yet available), its decoded
+     /// log joins the store's in one store call — an archive of another document is refused — and an open history edit
+     /// hears the base move like after any remote edit.
+-    async fn merge_decoded_document_archive(&mut self, operation: u64, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(u64, u64), Fault> {
++    async fn merge_decoded_document_archive(&mut self, operation: u64, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(u64, u64), Fault> {
+         let live = self.child_composition.archive_member_entries().await?;
+         let active = self.ingest.document_archive_loads.get_mut(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive merge authority changed before its merge"))?;
+         let archive = active.archive.as_mut().ok_or_else(|| document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "recursive document archive merge input owner is absent"))?;
+@@ -57,11 +57,7 @@
+         if self.stores.store.generation() != generation {
+             self.as_dispatch().queue_base_moved();
+         }
+-        if identity.needs_forwarded_work_lender() {
+-            semio_plugin_retained_command_operation::typed_operation::with_forwarded_identity_work(identity, cx, async |scoped| self.child_composition.follow_derivable_children(&mut *self.stores, scoped).await).await.map_err(|error| error.into_fault())??;
+-        } else {
+-            self.child_composition.follow_derivable_children(&mut *self.stores, identity).await?;
+-        }
++        semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.child_composition.follow_derivable_children(&mut *self.stores, identity).await).await.map_err(|error| error.into_fault())??;
+         Ok((u64::try_from(merge.merged).unwrap_or(u64::MAX), u64::try_from(merge.ahead).unwrap_or(u64::MAX)))
+     }
+ }

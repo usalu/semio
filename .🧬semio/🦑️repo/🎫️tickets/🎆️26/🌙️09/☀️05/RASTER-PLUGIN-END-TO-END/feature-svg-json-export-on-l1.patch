@@ -1,0 +1,1895 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -10656,6 +10656,8 @@
+  "semio-os-kernel",
+  "semio-os-store-test-support",
+  "semio-plugin",
++ "semio-s-artifact-raster-raster-content",
++ "semio-s-artifact-raster-raster-content-render",
+  "semio-s-artifact-raster-raster-diff",
+  "semio-s-artifact-raster-raster-io-media-bridge",
+  "semio-s-artifact-raster-raster-model",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📤️ Export the visible layer composition as BMP, TIFF, GIF or WebP through cancellable download jobs. None of them edits the document, so none has an undo.
++//! 📤️ Export the visible layer composition as BMP, TIFF, GIF or WebP, or the layer document as SVG or JSON, through cancellable download jobs. None of them edits the document, so none has an undo.
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ use crate::config::{RasterConfig, RasterConfigMutation};
+@@ -6,7 +6,9 @@
+ use semio_framework_value_derive::{FromValue,ToValue};
+ 
+ /// 🗂️ Action id, [English, German] name and [English, German] description of each command.
+-pub const EXPORT_FORMAT_COMMANDS:[(&str,[&str;2],[&str;2]);4]=[
++pub const EXPORT_FORMAT_COMMANDS:[(&str,[&str;2],[&str;2]);6]=[
++    ("exportSvg",["Export SVG","SVG exportieren"],["Downloads the layers as SVG: shapes and text stay elements, pixel layers are embedded as PNG. Masks, layer styles, clipping groups and adjustments become pixels; the inspector lists them when nothing is selected.","Lädt die Ebenen als SVG herunter: Formen und Text bleiben Elemente, Pixelebenen werden als PNG eingebettet. Masken, Ebenenstile, Schnittmaskengruppen und Einstellungen werden zu Pixeln; der Inspektor zählt sie auf, wenn nichts ausgewählt ist."]),
++    ("exportJson",["Export JSON","JSON exportieren"],["Downloads the document as JSON in its schema form. Images are references to their own documents, so their pixels are not in the file.","Lädt das Dokument als JSON in der Form seines Schemas herunter. Bilder sind Verweise auf eigene Dokumente, ihre Pixel stehen also nicht in der Datei."]),
+     ("exportBmp",["Export BMP","BMP exportieren"],["Downloads the visible image as an uncompressed 32-bit BMP with transparency. The file grows with the canvas alone. Optionally scaled by a percentage or to a width or height; the aspect ratio is kept.","Lädt das sichtbare Bild als unkomprimiertes 32-Bit-BMP mit Transparenz herunter. Die Dateigröße hängt nur von der Leinwand ab. Wahlweise um einen Prozentwert oder auf eine Breite oder Höhe skaliert; das Seitenverhältnis bleibt erhalten."]),
+     ("exportTiff",["Export TIFF","TIFF exportieren"],["Downloads the visible image as an uncompressed TIFF with transparency. The file grows with the canvas alone. Optionally scaled by a percentage or to a width or height; the aspect ratio is kept.","Lädt das sichtbare Bild als unkomprimiertes TIFF mit Transparenz herunter. Die Dateigröße hängt nur von der Leinwand ab. Wahlweise um einen Prozentwert oder auf eine Breite oder Höhe skaliert; das Seitenverhältnis bleibt erhalten."]),
+     ("exportGif",["Export GIF","GIF exportieren"],["Downloads the visible image as a GIF with 252 fixed colours and dithering. Pixels less than half opaque become transparent. Optionally scaled by a percentage or to a width or height; the aspect ratio is kept.","Lädt das sichtbare Bild als GIF mit 252 festen Farben und Rasterung herunter. Weniger als halb deckende Pixel werden transparent. Wahlweise um einen Prozentwert oder auf eine Breite oder Höhe skaliert; das Seitenverhältnis bleibt erhalten."]),
+@@ -45,3 +47,19 @@
+     pub struct ExportWebp {pub percent:Option<u32>,pub width:Option<u32>,pub height:Option<u32>,pub pixelated:Option<bool>}
+     pub fn handle(_: &ExportWebp,_: &ArtifactView<'_,RasterSnapshot>,_: &ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault> {Err(Fault::from("raster.export-job-required"))}
+ }
++/// 🖋️ Export the layer document as SVG.
++pub mod export_svg {
++    use super::*;
++    #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword="export-svg")]
++    pub struct ExportSvg {}
++    pub fn handle(_: &ExportSvg,_: &ArtifactView<'_,RasterSnapshot>,_: &ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault> {Err(Fault::from("raster.export-job-required"))}
++}
++/// 🧾️ Export the layer document as JSON.
++pub mod export_json {
++    use super::*;
++    #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++    #[dsl(keyword="export-json")]
++    pub struct ExportJson {}
++    pub fn handle(_: &ExportJson,_: &ArtifactView<'_,RasterSnapshot>,_: &ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault> {Err(Fault::from("raster.export-job-required"))}
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -120,6 +120,8 @@
+         "exportTiff" as "export-tiff" => export_tiff::ExportTiff,
+         "exportGif" as "export-gif" => export_gif::ExportGif,
+         "exportWebp" as "export-webp" => export_webp::ExportWebp,
++        "exportSvg" as "export-svg" => export_svg::ExportSvg,
++        "exportJson" as "export-json" => export_json::ExportJson,
+         "transformLayer" as "transform-layer" => transform_layer::TransformLayer,
+         "transformSelection" as "transform-selection" => transform_selection::TransformSelection,
+         "nudgeLayer" as "nudge-layer" => nudge_layer::NudgeLayer,
+@@ -180,7 +182,7 @@
+ use crate::commands::import_png;
+ use crate::commands::import_png::file as import_png_file;
+ use crate::commands::merge_layers;
+-use crate::commands::{export_bmp, export_tiff, export_gif, export_webp};
++use crate::commands::{export_bmp, export_tiff, export_gif, export_webp, export_svg, export_json};
+ use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_layer, transform_selection};
+ use crate::commands::{stroke_selection, stroke_shape};
+ use crate::commands::{edit_layer_style, toggle_drop_shadow, toggle_outline, select_opaque_pixels};
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs
+@@ -71,7 +71,7 @@
+     pub mod export_jpeg;
+     #[path = "../📤️export-formats/🦀️.rs"]
+     pub mod export_formats;
+-    pub use export_formats::{export_bmp, export_gif, export_tiff, export_webp};
++    pub use export_formats::{export_bmp, export_gif, export_json, export_svg, export_tiff, export_webp};
+     #[path = "../📥️import-png/🦀️.rs"]
+     pub mod import_png;
+     #[path = "../🚚️move-layer/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml
+@@ -32,6 +32,7 @@
+ semio-s-artifact-raster-raster-editor-session = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-content = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true }
+ semio-s-artifact-stdio-semio-image = { workspace = true }
+ 
+ [dev-dependencies]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/📤️export/🦀️.rs
+@@ -0,0 +1,51 @@
++//! 📤️ Inspector rows of the document export: what the SVG will hold as pixels, told before exporting, and the two downloads.
++
++use crate::terminology::RasterPlayLabels;
++use crate::{raster_action, ui_label};
++use semio_plugin::{activation_target, Buildable, BuiltNode, HasBase, PluginAssemblyError, UiAssemblyResult};
++use semio_s_artifact_raster_raster_io::document_export::{svg_pixel_list, PixelReason};
++use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_ui_contract as ui;
++
++const ROOT: &str = "raster-inspector.export";
++/// 📏️ Layers named one by one; the rest are counted in a last row.
++const NAMED_ROWS: usize = 8;
++
++fn capacity() -> PluginAssemblyError {
++    PluginAssemblyError::new("raster.inspector.capacity", "Raster inspection exceeds its UI capacity")
++}
++
++fn statement(id: &str, label: &str) -> UiAssemblyResult<BuiltNode> {
++    ui::tree_item(ui_label(label)?).try_id(format!("{ROOT}.{id}")).map_err(|_| capacity())?.try_build().map_err(|_| capacity())
++}
++
++/// 🧱️ The export section of the document: the list of layers that become pixels, the two hints and the two actions.
++pub fn rows(document: &RasterSnapshot, labels: &RasterPlayLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
++    let mut rows = Vec::new();
++    let list = svg_pixel_list(document);
++    if list.is_empty() {
++        rows.push(statement("vector", labels.export_svg_vector.as_str())?);
++    }
++    for (index, item) in list.iter().take(NAMED_ROWS).enumerate() {
++        let reason = match item.reason {
++            PixelReason::Adjustment => labels.export_reason_adjustment,
++            PixelReason::Clipping => labels.export_reason_clipping,
++            PixelReason::Mask => labels.export_reason_mask,
++            PixelReason::Style => labels.export_reason_style,
++            PixelReason::Group => labels.export_reason_group,
++        };
++        let name: String = item.name.chars().take(64).collect();
++        rows.push(statement(&format!("pixels-{index}"), &format!("{name}: {}", reason.as_str()))?);
++    }
++    if list.len() > NAMED_ROWS {
++        rows.push(statement("pixels-more", &format!("+{}", list.len() - NAMED_ROWS))?);
++    }
++    rows.push(statement("fonts", labels.export_svg_fonts.as_str())?);
++    rows.push(statement("json-hint", labels.export_json_hint.as_str())?);
++    for (id, command, label) in [("svg", "exportSvg", labels.export_svg), ("json", "exportJson", labels.export_json)] {
++        let (action, args) = raster_action(command, None)?;
++        let row = ui::tree_item(ui_label(label.as_str())?).try_id(format!("{ROOT}.{id}")).map_err(|_| capacity())?;
++        rows.push(row.target(activation_target((action, args))?).try_build().map_err(|_| capacity())?);
++    }
++    Ok(rows)
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -39,6 +39,8 @@
+ mod content;
+ #[path = "🖊️stroke/🦀️.rs"]
+ mod stroke;
++#[path = "📤️export/🦀️.rs"]
++mod export;
+ 
+ pub fn definition() -> PanelTabDefinition {
+     PanelTabDefinition { kind: PanelTabKind::App(FRAMEWORK_PANEL_TAB_INSPECTION_ID.into()), label: LocalizedLabel::native("Inspection", "Inspektion"), group: PanelGroup::Details, body_key: Some(RASTER_PLAY_BODY_PROPERTIES.into()), children: Vec::new() }
+@@ -281,11 +283,13 @@
+     let colored = selected.is_empty() || !painting_mask;
+     let mut color_rows = if colored { colors::rows(runtime, labels)? } else { Vec::new() };
+     let mut document_rows = [Vec::new(), Vec::new(), Vec::new()];
++    let mut export_rows = Vec::new();
+     if selected.is_empty() {
+         let [canvas_rows, image_rows] = size::render(document, runtime, labels)?;
+         document_rows = [view_aids::render(document, runtime, labels)?, canvas_rows, image_rows];
++        export_rows = export::rows(document, labels)?;
+     }
+-    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
++    let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().chain(&document_rows).chain([&export_rows]).filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+     let mut room = ui::UI_DOCUMENT_NODES.saturating_sub(used);
+     if let Some(first) = move_source {
+         for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
+@@ -313,6 +317,7 @@
+         ("view", labels.view_aids, false, view_rows),
+         ("canvas-size", labels.canvas_size, false, canvas_rows),
+         ("image-size", labels.image_size, false, image_rows),
++        ("export", labels.export_section, false, export_rows),
+     ] {
+         if !section.is_empty() {
+             tree = tree.section(format!("{ROOT}.{key}"), Some(ui_label(label.as_str())?), open, semio_plugin::ui_node_list(section.into_iter().map(Ok))?)?;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
+@@ -5,6 +5,7 @@
+ mod original_work;
+ pub use original_work::ImageExportWork;
+ pub use semio_framework_pixels_export::ImageExportFormat;
++use semio_s_artifact_raster_raster_io::document_export::DocumentExportFormat;
+ use semio_framework_pixels_export::stage_labels;
+ use crate::{RasterPlayApp, RasterCommand};
+ use semio_framework_action_bus::RetainedToolWireInput;
+@@ -109,7 +110,7 @@
+         }
+         if !self.chunks.as_ref().unwrap().is_sealed(){self.chunks.as_ref().unwrap().seal_original(cx)?;return Ok(())}
+         if self.metadata_phase<3{
+-            let format=self.work.format();let values=if self.download.is_some(){[format.filename(),format.mime_type(),"base64"]}else{[MEDIA_SCHEMA,"image/png",""]};let text=values[self.metadata_phase as usize];let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<text.len()+size_of::<String>()||grant.maximum_capacity_bytes<text.len(){return Ok(())}
++            let values=if self.download.is_some(){[self.work.filename(),self.work.mime_type(),"base64"]}else{[MEDIA_SCHEMA,"image/png",""]};let text=values[self.metadata_phase as usize];let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<text.len()+size_of::<String>()||grant.maximum_capacity_bytes<text.len(){return Ok(())}
+             if self.output_metadata.is_none(){*self.output_metadata=Some((String::new(),String::new(),String::new()));}let metadata=self.output_metadata.as_mut().unwrap();let field=match self.metadata_phase{0=>&mut metadata.0,1=>&mut metadata.1,_=>&mut metadata.2};let before=field.capacity();field.try_reserve_exact(text.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original export metadata backing refused"))?;field.push_str(text);self.metadata_phase+=1;cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:text.len()+size_of::<String>(),retained_capacity_bytes:field.capacity()-before,..Default::default()})?;cx.consume_fuel(1);return Ok(())
+         }
+         let grant=cx.retained_grant();let bytes=if self.download.is_some(){size_of::<ArtifactDownloadOutput>()}else{size_of::<ArtifactMediaExportResult>()};if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(())}
+@@ -310,6 +311,11 @@
+     if !original.source_binding.matches(cx)||original.checkpoint.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Raster download requires its initiating source and no checkpoint").into())}
+     let mismatch=||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"raster.export-command-mismatch");
+     macro_rules! size{($command:ident)=>{semio_framework_pixels_export_scale::ScaleRequest{percent:$command.percent,width:$command.width,height:$command.height,pixelated:$command.pixelated==Some(true)}}}
++    let written=match &*original.command{
++        RasterCommand::ExportSvg(_) if original.tool_id=="exportSvg"=>Some(DocumentExportFormat::Svg),
++        RasterCommand::ExportJson(_) if original.tool_id=="exportJson"=>Some(DocumentExportFormat::Json),
++        _=>None,
++    };
+     let(format,scale)=match &*original.command{
+         RasterCommand::ExportPng(command) if original.tool_id=="exportPng"=>(ImageExportFormat::Png,size!(command)),
+         RasterCommand::ExportJpeg(command) if original.tool_id=="exportJpeg"=>{let(quality,background)=command.settings().map_err(|code|semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvalidValue,code))?;(ImageExportFormat::Jpeg{quality,background},size!(command))}
+@@ -317,13 +323,14 @@
+         RasterCommand::ExportTiff(command) if original.tool_id=="exportTiff"=>(ImageExportFormat::Tiff,size!(command)),
+         RasterCommand::ExportGif(command) if original.tool_id=="exportGif"=>(ImageExportFormat::Gif,size!(command)),
+         RasterCommand::ExportWebp(command) if original.tool_id=="exportWebp"=>(ImageExportFormat::Webp,size!(command)),
++        _ if written.is_some()=>(ImageExportFormat::Png,Default::default()),
+         _=>return Err(mismatch().into()),
+     };
+     let demand=semio_framework::action_bus::ToolJobAdmissionDemand{items:1,copy_bytes:std::mem::size_of::<RasterImageExportJob>()+std::mem::size_of::<ArtifactOwnedToolJobRequest<EditorApp<RasterPlayApp>>>(),capacity_bytes:std::mem::size_of::<RasterImageExportJob>(),release_bytes:0,depth:1};
+     semio_framework::action_bus::admit_original_tool_construction_settled(cx,construction,output,demand,|_|{
+         let mut retained=request.take().ok_or_else(||semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated,"original raster export request is absent"))?;
+         let taken=&mut retained;
+-        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:ImageExportWork::scaled(format,scale),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
++        let mut job=RasterImageExportJob {source_identity:(taken.operation.operation,taken.operation.generation),request_metadata:std::mem::ManuallyDrop::new(None),metadata_retirement:Default::default(),operation:taken.operation.clone(),snapshot:Some(taken.snapshot.clone()),snapshot_close:None,work:written.map_or_else(||ImageExportWork::scaled(format,scale),ImageExportWork::document_of),chunks:None,credit:None,completion:None,publication:RetainedJobPublication::new(),publishing:None,source:Vec::new(),delivered:false,pending_result:std::mem::ManuallyDrop::new(None),result_published:false,completed:false,closing:false,units:0,progress_pending:None,download:Some(taken.completion.clone()),request_owner:std::mem::ManuallyDrop::new(None),raw_input:None,rejected_download:None,active:None,pending_page:std::mem::ManuallyDrop::new(None),page_published:false,credited:0,output_metadata:std::mem::ManuallyDrop::new(None),metadata_phase:0};
+         job.raw_input=taken.input.take();
+         *job.request_owner=Some(retained);
+         Ok((semio_framework::ErasedToolJob::from_owned(Box::new(job)),semio_plugin::__value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:std::mem::size_of::<RasterImageExportJob>(),..Default::default()}))
+@@ -333,10 +340,10 @@
+ /// 📮️ The host-only publication of one download command.
+ const fn download(tool_id:&'static str)->ArtifactToolPublicationContract{ArtifactToolPublicationContract{tool_id,lanes:&[ArtifactToolPublicationLane::HostOnly]}}
+ 
+-/// 🗂️ The commands that download the composed image.
+-pub const RASTER_DOWNLOAD_TOOL_IDS:[&str;6]=["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp"];
++/// 🗂️ The commands that download the composed image or the document.
++pub const RASTER_DOWNLOAD_TOOL_IDS:[&str;8]=["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportJson"];
+ 
+-pub struct RasterDownloadJobFactory {keys:[ToolFactoryKey;6]}
++pub struct RasterDownloadJobFactory {keys:[ToolFactoryKey;8]}
+ impl RasterDownloadJobFactory {pub fn new(controller:&str)->Self {Self {keys:RASTER_DOWNLOAD_TOOL_IDS.map(|tool|ToolFactoryKey::new(controller,tool))}}}
+ impl ToolJobFactory for RasterDownloadJobFactory {
+     type Payload=RasterImageExportJob;type Job=RasterImageExportJob;
+@@ -362,5 +369,5 @@
+     type Owner=EditorApp<RasterPlayApp>;
+     const TOOL_IDS:&'static [&'static str]=&RASTER_DOWNLOAD_TOOL_IDS;
+     const DOCUMENT_SCHEMA:&'static str=semio_s_artifact_raster_raster_model::RASTER_DOCUMENT_SCHEMA;
+-    const PUBLICATION_CONTRACTS:&'static [ArtifactToolPublicationContract]=&[download("exportPng"),download("exportJpeg"),download("exportBmp"),download("exportTiff"),download("exportGif"),download("exportWebp")];
++    const PUBLICATION_CONTRACTS:&'static [ArtifactToolPublicationContract]=&[download("exportPng"),download("exportJpeg"),download("exportBmp"),download("exportTiff"),download("exportGif"),download("exportWebp"),download("exportSvg"),download("exportJson")];
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json
+@@ -126,6 +126,14 @@
+     6147
+   ],
+   "labels": {
++    "encode-svg": {
++      "en": "Writing SVG",
++      "de": "SVG wird geschrieben"
++    },
++    "encode-json": {
++      "en": "Writing JSON",
++      "de": "JSON wird geschrieben"
++    },
+     "prepare": {
+       "en": "Preparing layers",
+       "de": "Ebenen werden vorbereitet"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧬️schema/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+-  "title": "Raster Image Export Progress",
++  "title": "Raster Image and Document Export Progress",
+   "description": "Each granted step prepares at most 32768 source pixels, spends at most 4096 compositing units, encodes at most 4096 bytes of pixels or emits at most 4096 base64 bytes. The canvas is composited one 256-row tile band at a time and streamed into the PNG, JPEG, BMP, TIFF, GIF or WebP file. No output is published before completion.",
+   "type": "object",
+   "additionalProperties": false,
+@@ -22,6 +22,8 @@
+         "encode-tiff",
+         "encode-gif",
+         "encode-webp",
++        "encode-svg",
++        "encode-json",
+         "output"
+       ]
+     },
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 📤️ Original export custody covers banded composition, streamed file rows, bounded base64 pages and funded close.
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_io::RasterCompositeWork;
++use semio_s_artifact_raster_raster_io::document_export::{DocumentExportFormat,DocumentExportWork};
+ use semio_framework_pixels_export::{ImageExportFormat,ImageRowEncoder};
+ use semio_framework_pixels_export_scale::{ScaleRequest,ScaledBands};
+ #[path="📏️scale/🦀️.rs"]
+@@ -11,8 +12,8 @@
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
+ struct ExportData{pending:Vec<u8>,page:Option<Vec<u8>>,held:Vec<u8>,scaled:Vec<u8>}
+-pub struct ImageExportWork{composite:ManuallyDrop<Option<RasterCompositeWork>>,format:ImageExportFormat,encoder:Option<ImageRowEncoder>,data:ManuallyDrop<Option<ExportData>>,retirement:RetainedCloneClose,phase:u8,emitted:usize,document:usize,pub done:bool,pub closing:bool,failed:bool,request:ScaleRequest,scale:Option<ScaledBands>}
+-impl Default for ImageExportWork{fn default()->Self{Self{composite:ManuallyDrop::new(None),format:ImageExportFormat::Png,encoder:None,data:ManuallyDrop::new(Some(ExportData{pending:Vec::new(),page:None,held:Vec::new(),scaled:Vec::new()})),retirement:Default::default(),phase:0,emitted:0,document:0,done:false,closing:false,failed:false,request:Default::default(),scale:None}}}
++pub struct ImageExportWork{composite:ManuallyDrop<Option<RasterCompositeWork>>,format:ImageExportFormat,encoder:Option<ImageRowEncoder>,data:ManuallyDrop<Option<ExportData>>,retirement:RetainedCloneClose,phase:u8,emitted:usize,document:usize,pub done:bool,pub closing:bool,failed:bool,request:ScaleRequest,scale:Option<ScaledBands>,writer:Option<Box<DocumentExportWork>>}
++impl Default for ImageExportWork{fn default()->Self{Self{composite:ManuallyDrop::new(None),format:ImageExportFormat::Png,encoder:None,data:ManuallyDrop::new(Some(ExportData{pending:Vec::new(),page:None,held:Vec::new(),scaled:Vec::new()})),retirement:Default::default(),phase:0,emitted:0,document:0,done:false,closing:false,failed:false,request:Default::default(),scale:None,writer:None}}}
+ fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+ /// 🗜️ Filtered bytes one encode step consumes at most.
+ const ENCODE_BLOCK_BYTES:usize=4096;
+@@ -25,8 +26,13 @@
+ impl ImageExportWork{
+  /// 🗂️ Work for an export to `format`.
+  pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}
++ /// 🖋️ Work for an export of the layer document as SVG or JSON; it shares the paged base64 output of the image formats.
++ pub fn document_of(format:DocumentExportFormat)->Self{let mut work=Self::default();work.writer=Some(Box::new(DocumentExportWork::new(format)));work}
++ pub fn filename(&self)->&'static str{self.writer.as_ref().map_or_else(||self.format.filename(),|writer|writer.format().filename())}
++ pub fn mime_type(&self)->&'static str{self.writer.as_ref().map_or_else(||self.format.mime_type(),|writer|writer.format().mime_type())}
++ fn encoded(&self)->bool{self.writer.as_ref().map_or_else(||self.encoder.as_ref().is_some_and(ImageRowEncoder::done),|writer|writer.done())}
+  pub fn format(&self)->ImageExportFormat{self.format}
+- pub fn stage(&self)->&'static str{let encoded=self.encoder.as_ref().is_some_and(ImageRowEncoder::done);match self.phase{0|1=>"prepare",8|9=>"scale",2 if self.encoder.is_none()=>"composite",2..=6 if !encoded=>self.format.encode_stage(),_=>"output"}}
++ pub fn stage(&self)->&'static str{if let Some(writer)=self.writer.as_ref(){return match self.phase{0|1=>"prepare",2..=6 if !writer.done()=>writer.format().stage(),_=>"output"}}let encoded=self.encoder.as_ref().is_some_and(ImageRowEncoder::done);match self.phase{0|1=>"prepare",8|9=>"scale",2 if self.encoder.is_none()=>"composite",2..=6 if !encoded=>self.format.encode_stage(),_=>"output"}}
+  pub fn page_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==6}
+  fn page_input(&self)->usize{self.data.as_ref().unwrap().pending.len().min(super::BASE64_INPUT_BYTES)}
+  pub fn demands(&self) -> Result<RetirementDemand, ValueError> {
+@@ -65,9 +71,11 @@
+     match self.phase {
+         0 => {
+             super::pay_export_work(effect, 1)?;
+-            let composite = RasterCompositeWork::new(document)?.banded();
++            if self.writer.is_none() {
++                let composite = RasterCompositeWork::new(document)?.banded();
++                *self.composite = Some(composite);
++            }
+             self.document = document as *const RasterSnapshot as usize;
+-            *self.composite = Some(composite);
+             self.phase = 1;
+         }
+         1 | 4 => {
+@@ -82,7 +90,7 @@
+             *effect.actual() = Some(buffer.capacity());
+             progress.retained_capacity_bytes = buffer.capacity();
+             let data = self.data.as_mut().unwrap();
+-            if self.phase == 1 { data.pending = buffer; self.phase = 2; } else { data.page = Some(buffer); self.phase = 5; }
++            if self.phase == 1 { data.pending = buffer; self.phase = if self.writer.is_some() { 3 } else { 2 }; } else { data.page = Some(buffer); self.phase = 5; }
+         }
+         2 => {
+             let composite = self.composite.as_mut().unwrap();
+@@ -93,6 +101,19 @@
+             if composite.is_empty_stack() { return Err(fault("raster.export-no-visible-pixels").into()); }
+             if self.encoder.is_none() && self.scale.is_none() && self.plan_scale()? { self.phase = 8; } else { self.phase = if self.scale.is_some() { 9 } else { 3 }; }
+         }
++        3 if self.writer.is_some() => {
++            if u128::from(remaining) < ENCODE_BLOCK_BYTES as u128 / 4 { return Ok(idle); }
++            let writer = self.writer.as_mut().unwrap();
++            let pending = &mut self.data.as_mut().unwrap().pending;
++            let before = pending.len();
++            let limit = ENCODE_BLOCK_BYTES.min(pending.capacity() - before);
++            let done = writer.step(document, limit, pending).map_err(fault)?;
++            let count = pending.len() - before;
++            super::pay_export_work(effect, count.div_ceil(4).max(1) as u128)?;
++            progress.copied_bytes = count;
++            if done && pending.is_empty() { return Err(fault("raster.export-phase").into()); }
++            if pending.len() >= super::BASE64_INPUT_BYTES || done { self.phase = 4; }
++        }
+         3 => {
+             if u128::from(remaining) < ENCODE_BLOCK_BYTES as u128 / 4 { return Ok(idle); }
+             let composite = self.composite.as_mut().unwrap();
+@@ -161,8 +182,8 @@
+     }
+     Ok(RetainedCloneStep::Progress(progress))
+  }
+- pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let data=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoder.as_ref().is_some_and(ImageRowEncoder::done);self.done=encoded&&data.pending.is_empty();self.phase=if self.done{7}else if encoded||data.pending.len()>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
+- pub fn cancel(&mut self){self.closing=true;if let Some(scale)=self.scale.as_mut(){scale.cancel()}if let Some(composite)=self.composite.as_mut(){composite.cancel()}}
++ pub fn take_page(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Vec<u8>,RetainedCloneProgress)>>{if !self.page_ready(){return RetainedWorkOutcome{result:Err(fault("raster.export-page-unavailable")),work:0}}let bytes=size_of::<Vec<u8>>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return RetainedWorkOutcome{result:Ok(None),work:0}}let encoded=self.encoded();let data=self.data.as_mut().unwrap();let page=data.page.take().unwrap();self.done=encoded&&data.pending.is_empty();self.phase=if self.done{7}else if encoded||data.pending.len()>=super::BASE64_INPUT_BYTES{4}else{3};RetainedWorkOutcome{result:Ok(Some((page,RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))),work:1}}
++ pub fn cancel(&mut self){self.closing=true;self.writer=None;if let Some(scale)=self.scale.as_mut(){scale.cancel()}if let Some(composite)=self.composite.as_mut(){composite.cancel()}}
+  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(composite)=self.composite.as_ref(){return composite.close_demands(body)}self.retirement.next_owner_demands::<ExportData>(self.data.is_some(),&None,body)}
+  pub fn close_step(&mut self, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
+     let result = (|| -> Result<RetainedCloneStep, RetirementPollExit> {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
+@@ -180,6 +180,8 @@
+         "exportTiff" => RasterCommand::ExportTiff(decode(action, plain())?),
+         "exportGif" => RasterCommand::ExportGif(decode(action, plain())?),
+         "exportWebp" => RasterCommand::ExportWebp(decode(action, plain())?),
++        "exportSvg" => RasterCommand::ExportSvg(decode(action, plain())?),
++        "exportJson" => RasterCommand::ExportJson(decode(action, plain())?),
+         "importPng" => RasterCommand::ImportPng(decode(action, plain())?),
+         "addLayer" => RasterCommand::AddLayer(decode(action, plain())?),
+         "flattenLayers" => RasterCommand::FlattenLayers(decode(action, plain())?),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -157,7 +157,7 @@
+         artifact_schema: "raster.document",
+         factory: "RasterDownloadJobFactory",
+         factory_type: media_export::RasterDownloadJobFactory,
+-        tools: {"exportPng" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJpeg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportBmp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportTiff" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportGif" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportWebp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT}
++        tools: {"exportPng" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJpeg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportBmp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportTiff" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportGif" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportWebp" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportSvg" => media_export::RASTER_IMAGE_EXPORT_CONTRACT, "exportJson" => media_export::RASTER_IMAGE_EXPORT_CONTRACT}
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -44,6 +44,17 @@
+         style_outline_outside: native_en "Outside", native_de "Außen", reuse_en "Outside", reuse_de "Außen";
+         style_outline_center: native_en "Center", native_de "Mitte", reuse_en "Center", reuse_de "Mitte";
+         style_outline_inside: native_en "Inside", native_de "Innen", reuse_en "Inside", reuse_de "Innen";
++        export_section: native_en "Export document", native_de "Dokument exportieren", reuse_en "Export document", reuse_de "Dokument exportieren";
++        export_svg: native_en "Export SVG", native_de "SVG exportieren", reuse_en "Export SVG", reuse_de "SVG exportieren";
++        export_json: native_en "Export JSON", native_de "JSON exportieren", reuse_en "Export JSON", reuse_de "JSON exportieren";
++        export_svg_vector: native_en "Everything stays vector or embedded pixels in the SVG.", native_de "Alles bleibt im SVG als Vektor oder eingebettete Pixel erhalten.", reuse_en "Everything stays vector or embedded pixels in the SVG.", reuse_de "Alles bleibt im SVG als Vektor oder eingebettete Pixel erhalten.";
++        export_svg_fonts: native_en "Text in the SVG needs its font to look the same elsewhere.", native_de "Text im SVG braucht seine Schriftart, um anderswo gleich auszusehen.", reuse_en "Text in the SVG needs its font to look the same elsewhere.", reuse_de "Text im SVG braucht seine Schriftart, um anderswo gleich auszusehen.";
++        export_json_hint: native_en "The JSON holds the layers; the pixels of images are not in it.", native_de "Das JSON enthält die Ebenen; die Pixel der Bilder sind nicht darin.", reuse_en "The JSON holds the layers; the pixels of images are not in it.", reuse_de "Das JSON enthält die Ebenen; die Pixel der Bilder sind nicht darin.";
++        export_reason_adjustment: native_en "becomes pixels: adjustment", native_de "wird zu Pixeln: Einstellung", reuse_en "becomes pixels: adjustment", reuse_de "wird zu Pixeln: Einstellung";
++        export_reason_clipping: native_en "becomes pixels: clipping group", native_de "wird zu Pixeln: Schnittmaske", reuse_en "becomes pixels: clipping group", reuse_de "wird zu Pixeln: Schnittmaske";
++        export_reason_mask: native_en "becomes pixels: mask", native_de "wird zu Pixeln: Maske", reuse_en "becomes pixels: mask", reuse_de "wird zu Pixeln: Maske";
++        export_reason_style: native_en "becomes pixels: layer style", native_de "wird zu Pixeln: Ebenenstil", reuse_en "becomes pixels: layer style", reuse_de "wird zu Pixeln: Ebenenstil";
++        export_reason_group: native_en "becomes pixels: group with effects", native_de "wird zu Pixeln: Gruppe mit Effekten", reuse_en "becomes pixels: group with effects", reuse_de "wird zu Pixeln: Gruppe mit Effekten";
+         style_panel: native_en "Layer Style", native_de "Ebenenstil", reuse_en "Layer Style", reuse_de "Ebenenstil";
+         style_panel_hint: native_en "Select one pixel or group layer to style it.", native_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.", reuse_en "Select one pixel or group layer to style it.", reuse_de "Wähle eine Pixel- oder Gruppenebene, um ihr einen Stil zu geben.";
+         style_inner_shadow: native_en "Inner shadow", native_de "Schatten nach innen", reuse_en "Inner shadow", reuse_de "Schatten nach innen";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -89,6 +89,8 @@
+         RasterCommand::ExportTiff(semio_s_artifact_raster_raster_editor::commands::export_tiff::ExportTiff::default()),
+         RasterCommand::ExportGif(semio_s_artifact_raster_raster_editor::commands::export_gif::ExportGif::default()),
+         RasterCommand::ExportWebp(semio_s_artifact_raster_raster_editor::commands::export_webp::ExportWebp::default()),
++        RasterCommand::ExportSvg(semio_s_artifact_raster_raster_editor::commands::export_svg::ExportSvg::default()),
++        RasterCommand::ExportJson(semio_s_artifact_raster_raster_editor::commands::export_json::ExportJson::default()),
+         RasterCommand::TransformLayer(semio_s_artifact_raster_raster_editor::commands::transform_layer::TransformLayer { layer_id: "l1".into(), controls: transform_controls() }),
+         RasterCommand::TransformSelection(semio_s_artifact_raster_raster_editor::commands::transform_selection::TransformSelection { layer_id: "l1".into(), target: "pixels".into(), controls: transform_controls(), filter: "bicubic".into() }),
+         RasterCommand::NudgeLayer(semio_s_artifact_raster_raster_editor::commands::nudge_layer::NudgeLayer { dx: 1.0, dy: -10.0 }),
+@@ -143,7 +145,7 @@
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+-    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(RASTER_STROKE_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportPdf","exportJson","selectPixels","maskFromSelection","importPngFile"]).collect();
++    let retained: BTreeSet<&str> = RASTER_RETAINED_TOOL_IDS.iter().copied().chain(RASTER_PIXEL_EDIT_TOOL_IDS.iter().copied()).chain(RASTER_LAYER_BAKE_TOOL_IDS.iter().copied()).chain(RASTER_GEOMETRY_TOOL_IDS.iter().copied()).chain(RASTER_STROKE_TOOL_IDS.iter().copied()).chain(["exportPng","exportJpeg","exportBmp","exportTiff","exportGif","exportWebp","exportSvg","exportJson","exportSvg","exportPdf","exportJson","selectPixels","maskFromSelection","importPngFile"]).collect();
+     let pixels=RasterPixelEditJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();assert_eq!(pixels.shape,ToolExecutionShape::Resumable);assert_eq!(pixels,raster_pixel_edit_contract());assert_eq!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.len(),5);for id in RASTER_PIXEL_EDIT_TOOL_IDS{assert!(!RASTER_RETAINED_TOOL_IDS.contains(id));let lanes=match *id{"paintStroke"=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config,ArtifactToolPublicationLane::WindowTransient][..],_=>&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config][..]};assert!(RasterPixelEditJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract|contract.tool_id==*id&&contract.lanes==lanes));}
+     let bake_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎮️commands/🥞️flatten-layers/🧪️tests/execution.json")).unwrap();let bake=RasterLayerBakeJobFactory::new(RASTER_PLAY_CONTROLLER_ID).execution_contract();
+     assert_eq!(bake.shape,ToolExecutionShape::Resumable);assert_eq!(bake.max_raw_wire_bytes,bake_fixture["maximumRawBytes"].as_u64().unwrap() as usize);assert_eq!(bake.max_work_units_per_step,bake_fixture["maximumWorkUnitsPerStep"].as_u64().unwrap());assert_eq!(bake.max_output_bytes,bake_fixture["maximumOutputBytes"].as_u64().unwrap() as usize);
+@@ -249,6 +251,8 @@
+                 RasterCommand::ExportTiff(_) => "export-tiff",
+                 RasterCommand::ExportGif(_) => "export-gif",
+                 RasterCommand::ExportWebp(_) => "export-webp",
++                RasterCommand::ExportSvg(_) => "export-svg",
++                RasterCommand::ExportJson(_) => "export-json",
+                 RasterCommand::ImportPng(_) => "import-png",
+                 RasterCommand::ImportPngFile(_) => "import-png-file",
+                 RasterCommand::PaintStroke(_) => "paint-stroke",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs
+@@ -39,6 +39,14 @@
+     pub image: RasterImage,
+ }
+ 
++/// 🔤️ One laid out line of a text: where its baseline starts, in content pixels, and what it reads.
++#[derive(Clone, Debug, PartialEq)]
++pub struct RasterTextLine {
++    pub x: f64,
++    pub y: f64,
++    pub text: String,
++}
++
+ /// 🚦️ What the job is doing.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum RasterContentPhase {
+@@ -160,6 +168,7 @@
+     paint: usize,
+     fault: Option<RasterContentFault>,
+     position: RasterStrokePosition,
++    lines: Vec<RasterTextLine>,
+ }
+ 
+ fn rectangle_segments([x, y, width, height]: [f64; 4], radius: f64) -> Vec<PathSegment> {
+@@ -241,9 +250,14 @@
+                 Stage::Outline
+             }
+         };
+-        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None, position })
++        Ok(Self { content: content.clone(), text, face, fonts: None, paints, items, outlines: Vec::new(), canvas: None, stage: Some(stage), item: 0, outline: 0, paint: 0, fault: None, position, lines: Vec::new() })
+     }
+ 
++    /// 🔤️ The laid out lines of a text once its glyphs are placed; empty for a shape.
++    pub fn text_lines(&self) -> &[RasterTextLine] {
++        &self.lines
++    }
++
+     /// ⏭️ Runs at most `budget` bounded turns.
+     pub fn advance(&mut self, budget: usize) -> Result<RasterContentProgress, RasterContentFault> {
+         if let Some(fault) = self.fault {
+@@ -348,6 +362,19 @@
+             }
+             Stage::Paragraph(None) => return Err(RasterContentFault::Render),
+             Stage::Glyphs(paragraph, at) => {
++                if at == 0 {
++                    let shift = self.bold().map_or(0.0, |width| width / 2.0);
++                    let glyphs: Vec<_> = (0..).map_while(|index| paragraph.glyphs.get(index).copied()).collect();
++                    let rows = (0..).map_while(|index| paragraph.lines.get(index).copied()).enumerate();
++                    self.lines = rows
++                        .filter_map(|(line, row)| {
++                            let mut held = glyphs.iter().filter(|glyph| glyph.line == line);
++                            let first = held.next()?;
++                            let x = held.fold(first.origin[0], |left, glyph| left.min(glyph.origin[0]));
++                            Some(RasterTextLine { x: x + shift, y: first.origin[1], text: self.text.get(row.start..row.trim_end)?.to_string() })
++                        })
++                        .collect();
++                }
+                 let Some(glyph) = paragraph.glyphs.get(at).copied() else { return Ok(Stage::Outline) };
+                 if glyph.segment_count > 0 {
+                     let segments = (glyph.segment_start..glyph.segment_start + glyph.segment_count).map(|index| paragraph.segments.get(index).cloned().ok_or(RasterContentFault::Render)).collect::<Result<Vec<_>, _>>()?;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,8 @@
+ semio-framework-pixels-layer-style = { workspace = true }
+ semio-framework-pixels-colour = { workspace = true }
+ semio-s-artifact-raster-raster-io-media-bridge = { workspace = true }
++semio-s-artifact-raster-raster-content = { workspace = true }
++semio-s-artifact-raster-raster-content-render = { workspace = true }
+ semio-framework-io-base64 = { workspace = true }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-async = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖋️document-export/🟦️.ts
+@@ -0,0 +1,142 @@
++/** 🖋️ TypeScript twin of the SVG writer (`🦀️.rs`): the same elements for the same document. Compositing and PNG encoding
++ * are handed in, as is the line layout of a text. */
++
++export type Transform = { x: number; y: number; a: number; b: number; c: number; d: number };
++export type Shape =
++  | { kind: "rectangle" | "ellipse"; x: number; y: number; width: number; height: number }
++  | { kind: "roundedRectangle"; x: number; y: number; width: number; height: number; radius: number }
++  | { kind: "line"; x1: number; y1: number; x2: number; y2: number }
++  | { kind: "polygon"; points: { x: number; y: number }[] };
++export type Content =
++  | { kind: "shape"; shape: Shape; fill?: string; stroke?: { color: string; width: number; position: "inside" | "center" | "outside" } }
++  | { kind: "text"; fontFamily: string; size: number; weight: number; italic: boolean; color: string };
++export type TextLine = { x: number; y: number; text: string };
++export type Layer = {
++  kind: "pixel" | "group" | "adjustment"; name: string; visible?: boolean; clipping?: boolean; opacity?: number; blendMode?: string; transform?: Transform;
++  mask?: { enabled: boolean }; style?: object; width?: number; height?: number; imageKey?: string; content?: Content; children?: Layer[];
++};
++export type Picture = { canvas: { x: number; y: number; width: number; height: number }; title?: string; layers: Layer[] };
++export type Rendered = { offsetX: number; offsetY: number; width: number; height: number; lines: TextLine[] };
++export type Sources = {
++  image: (key: string) => { width: number; height: number; base64: string } | undefined;
++  composite: (from: number, to: number) => string;
++  content: (layer: Layer) => Rendered;
++};
++export type PixelReason = "adjustment" | "clipping" | "mask" | "style" | "group";
++type Unit = { pixels: [number, number]; reason: PixelReason } | { elements: number };
++
++const FONT_FAMILIES: Record<string, string> = { anta: "Anta", kellySlab: "Kelly Slab", shareTechMono: "Share Tech Mono", notoEmoji: "Noto Emoji", libertinusSerif: "Libertinus Serif" };
++const visible = (layer: Layer) => layer.visible !== false;
++const identity: Transform = { x: 0, y: 0, a: 1, b: 0, c: 0, d: 1 };
++
++function ownReason(layer: Layer): PixelReason | undefined {
++  if (layer.kind === "adjustment") return "adjustment";
++  if (layer.mask?.enabled) return "mask";
++  if (layer.style && Object.keys(layer.style).length > 0) return "style";
++  if (layer.kind === "group" && layer.children!.some((child, index) => visible(child) && (ownReason(child) !== undefined || (child.clipping && index > 0)))) return "group";
++  return undefined;
++}
++
++function units(layers: Layer[]): Unit[] {
++  const groups: [number, number][] = [];
++  layers.forEach((layer, index) => {
++    const last = groups.at(-1);
++    if (last && layer.clipping) last[1] = index + 1;
++    else groups.push([index, index + 1]);
++  });
++  const shown = groups.filter(([from]) => visible(layers[from]!));
++  const backdrop = shown.findLastIndex(([from]) => layers[from]!.kind === "adjustment");
++  const result: Unit[] = backdrop < 0 ? [] : [{ pixels: [0, shown[backdrop]![1]], reason: "adjustment" }];
++  for (const [from, to] of shown.slice(backdrop + 1)) {
++    const reason = ownReason(layers[from]!);
++    if (layers.slice(from + 1, to).some(visible)) result.push({ pixels: [from, to], reason: "clipping" });
++    else result.push(reason ? { pixels: [from, from + 1], reason } : { elements: from });
++  }
++  return result;
++}
++
++/** 📋️ What an SVG export holds as pixels, told before exporting. */
++export const svgPixelList = (layers: Layer[]) =>
++  units(layers).flatMap((unit) => ("pixels" in unit ? layers.slice(...unit.pixels).filter(visible).map((layer) => ({ name: layer.name, reason: unit.reason })) : []));
++
++const escape = (text: string) => Array.from(text.replace(/[\t\n\r]/g, " ")).filter((c) => !/[\p{Cc}\ufffe\uffff]/u.test(c)).join("").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
++const blendName = (mode = "normal") => mode.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
++const blendStyle = (layer: Layer) => (blendName(layer.blendMode) === "normal" ? "" : `mix-blend-mode:${blendName(layer.blendMode)}`);
++const appearance = (layer: Layer) => `${(layer.opacity ?? 1) < 1 ? ` opacity="${layer.opacity}"` : ""}${blendStyle(layer) ? ` style="${blendStyle(layer)}"` : ""}`;
++const matrix = ({ a, b, c, d, x, y }: Transform = identity) => `matrix(${a} ${b} ${c} ${d} ${x} ${y})`;
++
++function paint(attribute: string, color: string): string {
++  const alpha = Number.parseInt(color.slice(7, 9), 16);
++  return `${attribute}="${color.slice(0, 7).toLowerCase()}"${alpha < 255 ? ` ${attribute}-opacity="${Math.round((alpha / 255) * 10000) / 10000}"` : ""}`;
++}
++
++function geometry(shape: Shape): string {
++  switch (shape.kind) {
++    case "rectangle": return `<rect x="${shape.x}" y="${shape.y}" width="${shape.width}" height="${shape.height}"`;
++    case "roundedRectangle": {
++      const radius = Math.min(shape.radius, shape.width / 2, shape.height / 2);
++      return `<rect x="${shape.x}" y="${shape.y}" width="${shape.width}" height="${shape.height}" rx="${radius}" ry="${radius}"`;
++    }
++    case "ellipse": return `<ellipse cx="${shape.x + shape.width / 2}" cy="${shape.y + shape.height / 2}" rx="${shape.width / 2}" ry="${shape.height / 2}"`;
++    case "line": return `<line x1="${shape.x1}" y1="${shape.y1}" x2="${shape.x2}" y2="${shape.y2}"`;
++    case "polygon": return `<polygon points="${shape.points.map((p) => `${p.x},${p.y}`).join(" ")}"`;
++  }
++}
++
++function bounds(shape: Shape): [number, number, number, number] {
++  if (shape.kind === "line") return [Math.min(shape.x1, shape.x2), Math.min(shape.y1, shape.y2), Math.max(shape.x1, shape.x2), Math.max(shape.y1, shape.y2)];
++  if (shape.kind === "polygon") {
++    const xs = shape.points.map((p) => p.x), ys = shape.points.map((p) => p.y);
++    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
++  }
++  return [shape.x, shape.y, shape.x + shape.width, shape.y + shape.height];
++}
++
++export function contentElements(content: Content, lines: TextLine[], id: number): string {
++  if (content.kind === "text") {
++    const style = content.italic ? ' font-style="italic"' : "";
++    return lines.map((line) => `<text x="${line.x}" y="${line.y}" font-family="${FONT_FAMILIES[content.fontFamily]}" font-size="${content.size}" font-weight="${content.weight}"${style} ${paint("fill", content.color)} xml:space="preserve">${escape(line.text)}</text>`).join("");
++  }
++  const { shape, stroke } = content;
++  const outline = geometry(shape);
++  const fill = content.fill && shape.kind !== "line" ? paint("fill", content.fill) : 'fill="none"';
++  if (!stroke) return `${outline} ${fill}/>`;
++  if (stroke.position === "center") return `${outline} ${fill} ${paint("stroke", stroke.color)} stroke-width="${stroke.width}"/>`;
++  const line = `fill="none" ${paint("stroke", stroke.color)} stroke-width="${2 * stroke.width}"`;
++  if (stroke.position === "inside") return `${outline} ${fill}/><clipPath id="inside-${id}">${outline}/></clipPath>${outline} ${line} clip-path="url(#inside-${id})"/>`;
++  const [left, top, right, bottom] = bounds(shape);
++  const margin = 8 * stroke.width;
++  const frame = `x="${left - margin}" y="${top - margin}" width="${right - left + 2 * margin}" height="${bottom - top + 2 * margin}"`;
++  return `${outline} ${fill}/><mask id="outside-${id}" maskUnits="userSpaceOnUse" ${frame}><rect ${frame} fill="#ffffff"/>${outline} fill="#000000"/></mask>${outline} ${line} mask="url(#outside-${id})"/>`;
++}
++
++export function svgDocument(picture: Picture, sources: Sources): string {
++  const { canvas, layers } = picture;
++  let next = 0;
++  const elements = (layer: Layer): string => {
++    const title = escape(layer.name);
++    if (layer.kind === "group") {
++      const style = blendStyle(layer) ? `isolation:isolate;${blendStyle(layer)}` : "isolation:isolate";
++      const opacity = (layer.opacity ?? 1) < 1 ? ` opacity="${layer.opacity}"` : "";
++      return `<g transform="${matrix(layer.transform)}"${opacity} style="${style}"><title>${title}</title>${layer.children!.filter(visible).map(elements).join("")}</g>`;
++    }
++    if (layer.content) {
++      const id = ++next;
++      const rendered = sources.content(layer);
++      const across = layer.width ?? rendered.width, down = layer.height ?? rendered.height;
++      return `<g transform="${matrix(layer.transform)} translate(${-across / 2} ${-down / 2}) scale(${across / rendered.width} ${down / rendered.height}) translate(${-rendered.offsetX} ${-rendered.offsetY})"${appearance(layer)}><title>${title}</title>${contentElements(layer.content, rendered.lines, id)}</g>`;
++    }
++    const image = layer.imageKey === undefined ? undefined : sources.image(layer.imageKey);
++    if (!image) return "";
++    const across = layer.width ?? image.width, down = layer.height ?? image.height;
++    return `<image x="${-across / 2}" y="${-down / 2}" width="${across}" height="${down}" preserveAspectRatio="none" transform="${matrix(layer.transform)}"${appearance(layer)} href="data:image/png;base64,${image.base64}"><title>${title}</title></image>`;
++  };
++  const body = units(layers).map((unit) => {
++    if ("elements" in unit) return elements(layers[unit.elements]!);
++    const [from, to] = unit.pixels;
++    const style = from === 0 ? "" : blendStyle(layers[from]!);
++    const names = layers.slice(from, to).filter(visible).map((layer) => escape(layer.name)).join(", ");
++    return `<image x="${canvas.x}" y="${canvas.y}" width="${canvas.width}" height="${canvas.height}"${style ? ` style="${style}"` : ""} href="data:image/png;base64,${sources.composite(from, to)}"><title>${names}</title></image>`;
++  });
++  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${canvas.width}" height="${canvas.height}" viewBox="${canvas.x} ${canvas.y} ${canvas.width} ${canvas.height}" style="isolation:isolate"><title>${escape(picture.title ?? "")}</title>${body.join("")}</svg>\n`;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖋️document-export/🦀️.rs
+@@ -0,0 +1,514 @@
++//! 🖋️ The layer document as SVG or as the JSON document form of its schema, produced a bounded step at a time.
++//!
++//! SVG keeps what SVG can say: groups, placement, opacity and all sixteen blend modes, shape layers as shape elements and
++//! text layers as `<text>` at the lines the layout places. Pixel layers are embedded PNG. Masks, layer styles, clipping
++//! groups and adjustment layers have no faithful SVG form, so they are composited into PNG images; [`svg_pixel_list`] names
++//! them before the export. See [SVG 1.1](https://www.w3.org/TR/SVG11/) and [compositing](https://www.w3.org/TR/compositing-1/).
++//!
++//! JSON is the snapshot of `🧬️schema/📸️snapshot`: images are references to child documents, so their pixels are not in it.
++
++use crate::{advance_stack, RasterStackPreparation};
++use semio_framework_pixels::png_encoding::PngRowEncoder;
++use semio_framework_pixels::compositing::layers::RasterStackJob;
++use semio_framework_pixels::BlockingTurns;
++use semio_framework_value::ToValue;
++use semio_s_artifact_raster_raster_content::parse_content_color;
++use semio_s_artifact_raster_raster_content_render::{RasterContentImage, RasterContentRenderJob, RasterTextLine};
++use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
++use semio_s_artifact_raster_raster_model::{layer_blend_mode, layer_clipping, layer_name, layer_opacity, layer_style, layer_transform, layer_visible, RasterBlendMode, RasterFontFamily, RasterLayerContent, RasterLayerNode, RasterShape, RasterStrokePosition, SemioImageSnapshot};
++use std::collections::VecDeque;
++use std::fmt::Write;
++
++/// 🧱️ Source pixels, composite units or content turns one step spends at most.
++const STEP_WORK: usize = 65_536;
++
++/// 🗂️ The two document forms.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DocumentExportFormat {
++    Svg,
++    Json,
++}
++
++impl DocumentExportFormat {
++    pub fn filename(self) -> &'static str {
++        match self {
++            Self::Svg => "image.svg",
++            Self::Json => "raster.json",
++        }
++    }
++
++    pub fn mime_type(self) -> &'static str {
++        match self {
++            Self::Svg => "image/svg+xml",
++            Self::Json => "application/json",
++        }
++    }
++
++    /// 🚦️ Progress stage name of this format's writing.
++    pub fn stage(self) -> &'static str {
++        match self {
++            Self::Svg => "encode-svg",
++            Self::Json => "encode-json",
++        }
++    }
++}
++
++/// 🔍️ Why a layer is written as pixels.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PixelReason {
++    Adjustment,
++    Clipping,
++    Mask,
++    Style,
++    Group,
++}
++
++impl PixelReason {
++    /// 🏷️ The stable name shared with the fixtures.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Adjustment => "adjustment",
++            Self::Clipping => "clipping",
++            Self::Mask => "mask",
++            Self::Style => "style",
++            Self::Group => "group",
++        }
++    }
++}
++
++/// 🧾️ One layer the SVG holds as pixels.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PixelItem {
++    pub name: String,
++    pub reason: PixelReason,
++}
++
++/// 🧩️ One piece of the top level: a run of siblings written as one composite, or one layer written as elements.
++enum Unit {
++    Pixels(std::ops::Range<usize>, PixelReason),
++    Elements(usize),
++}
++
++fn own_reason(layer: &RasterLayerNode) -> Option<PixelReason> {
++    if matches!(layer, RasterLayerNode::Adjustment { .. }) {
++        return Some(PixelReason::Adjustment);
++    }
++    if matches!(layer, RasterLayerNode::Pixel { mask: Some(mask), .. } | RasterLayerNode::Group { mask: Some(mask), .. } if mask.enabled) {
++        return Some(PixelReason::Mask);
++    }
++    if layer_style(layer).is_some_and(|style| !style.is_empty()) {
++        return Some(PixelReason::Style);
++    }
++    match layer {
++        RasterLayerNode::Group { children, .. } if children.iter().enumerate().any(|(index, child)| layer_visible(child) && (own_reason(child).is_some() || layer_clipping(child) && index > 0)) => Some(PixelReason::Group),
++        _ => None,
++    }
++}
++
++/// 📋️ The visible top level in painting order: a visible unclipped adjustment folds everything up to it into one image.
++fn units(layers: &[RasterLayerNode]) -> Vec<Unit> {
++    let mut groups: Vec<std::ops::Range<usize>> = Vec::new();
++    for (index, layer) in layers.iter().enumerate() {
++        match groups.last_mut() {
++            Some(last) if layer_clipping(layer) => last.end = index + 1,
++            _ => groups.push(index..index + 1),
++        }
++    }
++    groups.retain(|range| layer_visible(&layers[range.start]));
++    let backdrop = groups.iter().rposition(|range| matches!(layers[range.start], RasterLayerNode::Adjustment { .. }));
++    let mut units = Vec::new();
++    if let Some(last) = backdrop {
++        units.push(Unit::Pixels(0..groups[last].end, PixelReason::Adjustment));
++    }
++    for range in groups.into_iter().skip(backdrop.map_or(0, |last| last + 1)) {
++        let clipped = layers[range.clone()].iter().skip(1).any(layer_visible);
++        units.push(match own_reason(&layers[range.start]) {
++            _ if clipped => Unit::Pixels(range, PixelReason::Clipping),
++            Some(reason) => Unit::Pixels(range.start..range.start + 1, reason),
++            None => Unit::Elements(range.start),
++        });
++    }
++    units
++}
++
++/// 📋️ What an SVG export of `document` holds as pixels, told before exporting.
++pub fn svg_pixel_list(document: &RasterSnapshot) -> Vec<PixelItem> {
++    units(&document.layers)
++        .into_iter()
++        .filter_map(|unit| match unit {
++            Unit::Pixels(range, reason) => Some(document.layers[range].iter().filter(|layer| layer_visible(layer)).map(move |layer| PixelItem { name: layer_name(layer).to_string(), reason })),
++            Unit::Elements(_) => None,
++        })
++        .flatten()
++        .collect()
++}
++
++fn escape(text: &str) -> String {
++    let mut escaped = String::with_capacity(text.len());
++    for character in text.chars() {
++        match character {
++            '&' => escaped.push_str("&amp;"),
++            '<' => escaped.push_str("&lt;"),
++            '>' => escaped.push_str("&gt;"),
++            '"' => escaped.push_str("&quot;"),
++            '\t' | '\n' | '\r' => escaped.push(' '),
++            other if other.is_control() || other == '\u{fffe}' || other == '\u{ffff}' => {}
++            other => escaped.push(other),
++        }
++    }
++    escaped
++}
++
++/// 🎨️ The CSS name of a blend mode.
++fn blend_name(mode: RasterBlendMode) -> &'static str {
++    match mode {
++        RasterBlendMode::Normal => "normal",
++        RasterBlendMode::Multiply => "multiply",
++        RasterBlendMode::Screen => "screen",
++        RasterBlendMode::Overlay => "overlay",
++        RasterBlendMode::Darken => "darken",
++        RasterBlendMode::Lighten => "lighten",
++        RasterBlendMode::ColorDodge => "color-dodge",
++        RasterBlendMode::ColorBurn => "color-burn",
++        RasterBlendMode::HardLight => "hard-light",
++        RasterBlendMode::SoftLight => "soft-light",
++        RasterBlendMode::Difference => "difference",
++        RasterBlendMode::Exclusion => "exclusion",
++        RasterBlendMode::Hue => "hue",
++        RasterBlendMode::Saturation => "saturation",
++        RasterBlendMode::Color => "color",
++        RasterBlendMode::Luminosity => "luminosity",
++    }
++}
++
++fn blend_style(layer: &RasterLayerNode) -> String {
++    match layer_blend_mode(layer) {
++        RasterBlendMode::Normal => String::new(),
++        mode => format!("mix-blend-mode:{}", blend_name(mode)),
++    }
++}
++
++/// 🫥️ The attributes of a layer's opacity and blend mode, empty for an opaque normal layer.
++fn appearance(layer: &RasterLayerNode) -> String {
++    let mut attributes = String::new();
++    if layer_opacity(layer) < 1.0 {
++        let _ = write!(attributes, " opacity=\"{}\"", layer_opacity(layer));
++    }
++    let style = blend_style(layer);
++    if !style.is_empty() {
++        let _ = write!(attributes, " style=\"{style}\"");
++    }
++    attributes
++}
++
++fn matrix(layer: &RasterLayerNode) -> String {
++    let transform = layer_transform(layer);
++    format!("matrix({} {} {} {} {} {})", transform.a, transform.b, transform.c, transform.d, transform.x, transform.y)
++}
++
++/// 🖌️ `fill` or `stroke` with its opacity from `#rrggbbaa`.
++fn paint(attribute: &str, color: &str) -> String {
++    let [red, green, blue, alpha] = parse_content_color(color).unwrap_or([0, 0, 0, 255]);
++    let mut text = format!("{attribute}=\"#{red:02x}{green:02x}{blue:02x}\"");
++    if alpha < 255 {
++        let _ = write!(text, " {attribute}-opacity=\"{}\"", (f64::from(alpha) / 255.0 * 10_000.0).round() / 10_000.0);
++    }
++    text
++}
++
++fn geometry(shape: &RasterShape) -> String {
++    match shape {
++        RasterShape::Rectangle { x, y, width, height } => format!("<rect x=\"{x}\" y=\"{y}\" width=\"{width}\" height=\"{height}\""),
++        RasterShape::RoundedRectangle { x, y, width, height, radius } => {
++            let radius = radius.min(width / 2.0).min(height / 2.0);
++            format!("<rect x=\"{x}\" y=\"{y}\" width=\"{width}\" height=\"{height}\" rx=\"{radius}\" ry=\"{radius}\"")
++        }
++        RasterShape::Ellipse { x, y, width, height } => format!("<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"", x + width / 2.0, y + height / 2.0, width / 2.0, height / 2.0),
++        RasterShape::Line { x1, y1, x2, y2 } => format!("<line x1=\"{x1}\" y1=\"{y1}\" x2=\"{x2}\" y2=\"{y2}\""),
++        RasterShape::Polygon { points } => format!("<polygon points=\"{}\"", points.iter().map(|point| format!("{},{}", point.x, point.y)).collect::<Vec<_>>().join(" ")),
++    }
++}
++
++/// 🔷️ The elements of one content in its own coordinates; `id` keeps clip and mask names unique in the file.
++pub fn content_elements(content: &RasterLayerContent, lines: &[RasterTextLine], id: usize) -> String {
++    let mut svg = String::new();
++    match content {
++        RasterLayerContent::Shape { shape, fill, stroke } => {
++            let geometry = geometry(shape);
++            let fill = fill.as_ref().filter(|_| !matches!(shape, RasterShape::Line { .. })).map_or_else(|| "fill=\"none\"".to_string(), |color| paint("fill", color));
++            match stroke {
++                None => {
++                    let _ = write!(svg, "{geometry} {fill}/>");
++                }
++                Some(stroke) if stroke.position == RasterStrokePosition::Center => {
++                    let _ = write!(svg, "{geometry} {fill} {} stroke-width=\"{}\"/>", paint("stroke", &stroke.color), stroke.width);
++                }
++                Some(stroke) => {
++                    let line = format!("fill=\"none\" {} stroke-width=\"{}\"", paint("stroke", &stroke.color), 2.0 * stroke.width);
++                    let _ = write!(svg, "{geometry} {fill}/>");
++                    if stroke.position == RasterStrokePosition::Inside {
++                        let _ = write!(svg, "<clipPath id=\"inside-{id}\">{geometry}/></clipPath>{geometry} {line} clip-path=\"url(#inside-{id})\"/>");
++                    } else {
++                        let [left, top, right, bottom] = shape.bounds();
++                        let margin = 8.0 * stroke.width;
++                        let frame = format!("x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"", left - margin, top - margin, right - left + 2.0 * margin, bottom - top + 2.0 * margin);
++                        let _ = write!(svg, "<mask id=\"outside-{id}\" maskUnits=\"userSpaceOnUse\" {frame}><rect {frame} fill=\"#ffffff\"/>{geometry} fill=\"#000000\"/></mask>{geometry} {line} mask=\"url(#outside-{id})\"/>");
++                    }
++                }
++            }
++        }
++        RasterLayerContent::Text { font_family, size, weight, italic, color, .. } => {
++            let family = font_family_name(*font_family);
++            let style = if *italic { " font-style=\"italic\"" } else { "" };
++            for line in lines {
++                let _ = write!(svg, "<text x=\"{}\" y=\"{}\" font-family=\"{family}\" font-size=\"{size}\" font-weight=\"{weight}\"{style} {} xml:space=\"preserve\">{}</text>", line.x, line.y, paint("fill", color), escape(&line.text));
++            }
++        }
++    }
++    svg
++}
++
++/// 🔤️ The family name a viewer looks the shipped font up by.
++fn font_family_name(family: RasterFontFamily) -> &'static str {
++    family.face(false)
++}
++
++/// 🖼️ Where the pixels of one PNG come from.
++enum Source {
++    Asset(String),
++    Composite(std::ops::Range<usize>),
++}
++
++enum Piece {
++    Text(String),
++    Png(Source),
++    Content { path: Vec<usize>, id: usize },
++}
++
++/// 📸️ Base64 of a byte stream that arrives in parts.
++#[derive(Default)]
++struct Base64Stream {
++    carry: Vec<u8>,
++}
++
++impl Base64Stream {
++    fn push(&mut self, bytes: &[u8], last: bool, output: &mut VecDeque<u8>) {
++        self.carry.extend_from_slice(bytes);
++        let whole = if last { self.carry.len() } else { self.carry.len() / 3 * 3 };
++        output.extend(semio_framework_io_base64::base64_standard_encode(&self.carry[..whole]).into_bytes());
++        self.carry.drain(..whole);
++    }
++}
++
++enum Running {
++    Idle,
++    Preparing(Box<RasterStackPreparation>),
++    Compositing(Box<RasterStackJob>),
++    Encoding { image: Option<std::sync::Arc<SemioImageSnapshot>>, composite: Option<semio_framework_pixels::RasterImage>, rows: Box<PngRowEncoder>, base64: Base64Stream },
++    Rendering(Box<RasterContentRenderJob>),
++}
++
++/// 📤️ One export in progress: call [`Self::step`] until it answers `true`. Dropping it cancels.
++pub struct DocumentExportWork {
++    format: DocumentExportFormat,
++    pieces: Option<VecDeque<Piece>>,
++    running: Running,
++    pending: VecDeque<u8>,
++}
++
++/// 🧱️ Plans the elements of one layer that SVG can say.
++fn plan_layer(document: &RasterSnapshot, layer: &RasterLayerNode, path: &mut Vec<usize>, next: &mut usize, pieces: &mut VecDeque<Piece>) {
++    let title = escape(layer_name(layer));
++    match layer {
++        RasterLayerNode::Group { children, .. } => {
++            let blend = blend_style(layer);
++            let style = if blend.is_empty() { "isolation:isolate".to_string() } else { format!("isolation:isolate;{blend}") };
++            let opacity = if layer_opacity(layer) < 1.0 { format!(" opacity=\"{}\"", layer_opacity(layer)) } else { String::new() };
++            pieces.push_back(Piece::Text(format!("<g transform=\"{}\"{opacity} style=\"{style}\"><title>{title}</title>", matrix(layer))));
++            for (index, child) in children.iter().enumerate().filter(|(_, child)| layer_visible(child)) {
++                path.push(index);
++                plan_layer(document, child, path, next, pieces);
++                path.pop();
++            }
++            pieces.push_back(Piece::Text("</g>".into()));
++        }
++        RasterLayerNode::Pixel { content: Some(_), .. } => {
++            *next += 1;
++            pieces.push_back(Piece::Content { path: path.clone(), id: *next });
++        }
++        RasterLayerNode::Pixel { image_key: Some(key), width, height, .. } => {
++            let Some(image) = document.assets.get(key).and_then(|asset| asset.local_owner::<SemioImageSnapshot>()) else { return };
++            let (across, down) = (width.unwrap_or(image.width), height.unwrap_or(image.height));
++            pieces.push_back(Piece::Text(format!("<image x=\"{}\" y=\"{}\" width=\"{across}\" height=\"{down}\" preserveAspectRatio=\"none\" transform=\"{}\"{} href=\"data:image/png;base64,", -f64::from(across) / 2.0, -f64::from(down) / 2.0, matrix(layer), appearance(layer))));
++            pieces.push_back(Piece::Png(Source::Asset(key.clone())));
++            pieces.push_back(Piece::Text(format!("\"><title>{title}</title></image>")));
++        }
++        _ => {}
++    }
++}
++
++fn plan_svg(document: &RasterSnapshot) -> VecDeque<Piece> {
++    let canvas = &document.canvas;
++    let mut pieces = VecDeque::new();
++    pieces.push_back(Piece::Text(format!(
++        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{0}\" height=\"{1}\" viewBox=\"{2} {3} {0} {1}\" style=\"isolation:isolate\"><title>{4}</title>",
++        canvas.width,
++        canvas.height,
++        canvas.x,
++        canvas.y,
++        escape(document.title.as_deref().unwrap_or_default())
++    )));
++    let mut next = 0;
++    for unit in units(&document.layers) {
++        match unit {
++            Unit::Elements(index) => plan_layer(document, &document.layers[index], &mut vec![index], &mut next, &mut pieces),
++            Unit::Pixels(range, _) => {
++                let layer = &document.layers[range.start];
++                let style = if range.start == 0 { String::new() } else { blend_style(layer) };
++                let style = if style.is_empty() { style } else { format!(" style=\"{style}\"") };
++                let names = document.layers[range.clone()].iter().filter(|layer| layer_visible(layer)).map(|layer| escape(layer_name(layer))).collect::<Vec<_>>().join(", ");
++                pieces.push_back(Piece::Text(format!("<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{style} href=\"data:image/png;base64,", canvas.x, canvas.y, canvas.width, canvas.height)));
++                pieces.push_back(Piece::Png(Source::Composite(range)));
++                pieces.push_back(Piece::Text(format!("\"><title>{names}</title></image>")));
++            }
++        }
++    }
++    pieces.push_back(Piece::Text("</svg>\n".into()));
++    pieces
++}
++
++/// 🔎️ The layer at a path of child indices.
++fn layer_at<'a>(layers: &'a [RasterLayerNode], path: &[usize]) -> Option<&'a RasterLayerNode> {
++    let layer = layers.get(*path.first()?)?;
++    match (layer, &path[1..]) {
++        (_, []) => Some(layer),
++        (RasterLayerNode::Group { children, .. }, rest) => layer_at(children, rest),
++        _ => None,
++    }
++}
++
++/// 🔷️ The group that places one content layer: its image is centred on the layer, and its pixel (0, 0) is the content point the render states.
++fn content_group(layer: &RasterLayerNode, rendered: &RasterContentImage, lines: &[RasterTextLine], id: usize) -> Option<String> {
++    let RasterLayerNode::Pixel { content: Some(content), width, height, .. } = layer else { return None };
++    let (own_width, own_height) = (rendered.image.width, rendered.image.height);
++    let (across, down) = (width.unwrap_or(own_width), height.unwrap_or(own_height));
++    Some(format!(
++        "<g transform=\"{} translate({} {}) scale({} {}) translate({} {})\"{}><title>{}</title>{}</g>",
++        matrix(layer),
++        -f64::from(across) / 2.0,
++        -f64::from(down) / 2.0,
++        f64::from(across) / f64::from(own_width),
++        f64::from(down) / f64::from(own_height),
++        -rendered.offset_x,
++        -rendered.offset_y,
++        appearance(layer),
++        escape(layer_name(layer)),
++        content_elements(content, lines, id)
++    ))
++}
++
++impl DocumentExportWork {
++    pub fn new(format: DocumentExportFormat) -> Self {
++        Self { format, pieces: None, running: Running::Idle, pending: VecDeque::new() }
++    }
++
++    pub fn format(&self) -> DocumentExportFormat {
++        self.format
++    }
++
++    pub fn done(&self) -> bool {
++        self.pieces.as_ref().is_some_and(VecDeque::is_empty) && matches!(self.running, Running::Idle) && self.pending.is_empty()
++    }
++
++    /// ⏳️ Does one bounded piece of work and appends at most `limit` bytes of the file to `output`; `true` once all of it is out.
++    /// The document must be the same on every call.
++    pub fn step(&mut self, document: &RasterSnapshot, limit: usize, output: &mut Vec<u8>) -> Result<bool, &'static str> {
++        if self.pending.is_empty() {
++            self.advance(document)?;
++        }
++        let count = self.pending.len().min(limit);
++        output.extend(self.pending.drain(..count));
++        Ok(self.done())
++    }
++
++    fn advance(&mut self, document: &RasterSnapshot) -> Result<(), &'static str> {
++        let failed = |_: String| "raster.export-phase";
++        if self.pieces.is_none() {
++            self.pieces = Some(match self.format {
++                DocumentExportFormat::Svg => plan_svg(document),
++                DocumentExportFormat::Json => VecDeque::from([Piece::Text(semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&document.to_value())))]),
++            });
++            return Ok(());
++        }
++        let pieces = self.pieces.as_mut().ok_or("raster.export-phase")?;
++        match std::mem::replace(&mut self.running, Running::Idle) {
++            Running::Idle => match pieces.pop_front() {
++                None => {}
++                Some(Piece::Text(text)) => self.pending.extend(text.into_bytes()),
++                Some(Piece::Png(Source::Composite(range))) => {
++                    let preparation = RasterStackPreparation::from_layers(document, &document.layers[range.clone()]).map_err(failed)?;
++                    self.running = Running::Preparing(Box::new(preparation));
++                }
++                Some(Piece::Png(Source::Asset(key))) => {
++                    let image = document.assets.get(&key).and_then(|asset| asset.local_owner::<SemioImageSnapshot>()).ok_or("raster.export-phase")?;
++                    let rows = PngRowEncoder::new(image.width, image.height).map_err(|_| "raster.export-phase")?;
++                    self.running = Running::Encoding { image: Some(image), composite: None, rows: Box::new(rows), base64: Base64Stream::default() };
++                }
++                Some(Piece::Content { path, id }) => {
++                    let Some(RasterLayerNode::Pixel { content: Some(content), .. }) = layer_at(&document.layers, &path) else { return Err("raster.export-phase") };
++                    let job = RasterContentRenderJob::new(content).map_err(|_| "raster.export-phase")?;
++                    pieces.push_front(Piece::Content { path, id });
++                    self.running = Running::Rendering(Box::new(job));
++                }
++            },
++            Running::Rendering(mut job) => {
++                if !job.advance(256).map_err(|_| "raster.export-phase")?.done {
++                    self.running = Running::Rendering(job);
++                    return Ok(());
++                }
++                let lines = job.text_lines().to_vec();
++                let rendered = job.take_result().map_err(|_| "raster.export-phase")?;
++                let Some(Piece::Content { path, id }) = pieces.pop_front() else { return Err("raster.export-phase") };
++                let group = layer_at(&document.layers, &path).and_then(|layer| content_group(layer, &rendered, &lines, id)).ok_or("raster.export-phase")?;
++                self.pending.extend(group.into_bytes());
++            }
++            Running::Preparing(mut preparation) => {
++                if !preparation.advance(document, STEP_WORK).map_err(failed)? {
++                    self.running = Running::Preparing(preparation);
++                    return Ok(());
++                }
++                let canvas = &document.canvas;
++                let mut job = preparation.into_job(Some([canvas.x, canvas.y])).map_err(failed)?;
++                job.frame([canvas.x, canvas.y], [canvas.width, canvas.height]);
++                self.running = Running::Compositing(Box::new(job));
++            }
++            Running::Compositing(mut job) => {
++                if !advance_stack(&mut job, STEP_WORK).map_err(failed)?.done {
++                    self.running = Running::Compositing(job);
++                    return Ok(());
++                }
++                let image = (*job).into_result(&mut BlockingTurns::new(65536)).map_err(|_| "raster.export-phase")?.image;
++                let rows = PngRowEncoder::new(image.width, image.height).map_err(|_| "raster.export-phase")?;
++                self.running = Running::Encoding { image: None, composite: Some(image), rows: Box::new(rows), base64: Base64Stream::default() };
++            }
++            Running::Encoding { image, composite, mut rows, mut base64 } => {
++                let pixels: &[u8] = match (&image, &composite) {
++                    (Some(image), _) => &image.frames.first().ok_or("raster.export-phase")?.rgba8,
++                    (None, Some(composite)) => &composite.pixels,
++                    (None, None) => return Err("raster.export-phase"),
++                };
++                let mut page = Vec::with_capacity(PngRowEncoder::MAXIMUM_APPEND_BYTES);
++                rows.encode(pixels, 0, &mut page).map_err(|_| "raster.export-phase")?;
++                base64.push(&page, rows.done(), &mut self.pending);
++                if !rows.done() {
++                    self.running = Running::Encoding { image, composite, rows, base64 };
++                }
++            }
++        }
++        Ok(())
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖋️document-export/🧪️tests/🟦️.ts
+@@ -0,0 +1,42 @@
++/** 🧪️ The SVG writer against the shared pictures, rendered by librsvg through `sharp`. */
++import { describe, expect, test } from "bun:test";
++import sharp from "sharp";
++import { svgDocument, svgPixelList, type Layer, type Picture, type Rendered } from "../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Row = (typeof fixture.pictures)[number];
++const png = async ({ width, height, color }: { width: number; height: number; color: number[] }) =>
++  (await sharp({ create: { width, height, channels: 4, background: { r: color[0]!, g: color[1]!, b: color[2]!, alpha: color[3]! / 255 } } }).png().toBuffer()).toString("base64");
++
++async function write(row: Row, composite = "PNG") {
++  const images = Object.fromEntries(await Promise.all(Object.entries(row.images).map(async ([key, image]) => [key, { width: image.width, height: image.height, base64: await png(image) }] as const)));
++  return svgDocument(row.picture as unknown as Picture, { image: (key) => images[key], composite: () => composite, content: (layer: Layer) => (row.rendered as Record<string, Rendered>)[layer.name]! });
++}
++export const masked = (svg: string) => svg.replace(/base64,[A-Za-z0-9+/=]*/g, "base64,PNG");
++
++describe("SVG export", () => {
++  test.each(fixture.pictures)("$name: names what becomes pixels and writes the shared elements", async (row) => {
++    expect(svgPixelList(row.picture.layers as unknown as Layer[])).toEqual(row.pixelList as never);
++    expect(masked(await write(row))).toBe(row.svg);
++  });
++
++  test("librsvg draws placement, blend mode, group opacity and both stroke positions", async () => {
++    const row = fixture.pictures[0]!;
++    const { data, info } = await sharp(Buffer.from(await write(row)), { failOn: "warning" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
++    expect([info.width, info.height]).toEqual([64, 48]);
++    const at = (x: number, y: number) => [...data.subarray(((y + 24) * 64 + x + 32) * 4, ((y + 24) * 64 + x + 32) * 4 + 3)];
++    const near = (actual: number[], expected: number[]) => actual.forEach((v, i) => expect(Math.abs(v - expected[i]!), `${actual} ${expected}`).toBeLessThanOrEqual(2));
++    near(at(-30, 0), [200, 200, 200]);
++    near(at(-16, 0), [200, 100, 0]);
++    near(at(4, -10), [228, 100, 100]);
++    near(at(-5, -10), [100, 100, 228]);
++    near(at(-7, -10), [200, 200, 200]);
++    near(at(4, 10), [150, 214, 150]);
++    near(at(-3, 10), [100, 100, 100]);
++    near(at(-6, 10), [200, 200, 200]);
++  });
++
++  test("text is a text element with its family, place and escaped words", async () => {
++    expect(await write(fixture.pictures[0]!)).toContain('<text x="0" y="0" font-family="Anta" font-size="10" font-weight="400" fill="#000000" xml:space="preserve">Hi &lt;there&gt;</text>');
++  });
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖋️document-export/🧪️tests/🦀️.rs
+@@ -0,0 +1,78 @@
++//! 🧪️ The shared pictures through the Rust writer: the same pixel list, the same shape elements and, where no font is
++//! involved, the same file as the TypeScript twin that librsvg renders.
++use super::*;
++use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++use semio_s_artifact_raster_raster_model::{RasterCanvas, RasterOwnedMap};
++use serde_json::Value;
++use std::sync::Arc;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture parses")
++}
++
++fn document(row: &Value) -> RasterSnapshot {
++    let picture = &row["picture"];
++    let layers: Vec<RasterLayerNode> = picture["layers"].as_array().expect("layers").iter().map(|layer| semio_framework_pack_json::from_json_str(&layer.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("layer decodes")).collect();
++    let mut assets = RasterOwnedMap::new();
++    for (key, image) in row["images"].as_object().expect("images") {
++        let number = |name: &str| image[name].as_u64().expect("extent") as u32;
++        let color: Vec<u8> = image["color"].as_array().expect("color").iter().map(|value| value.as_u64().expect("channel") as u8).collect();
++        let held = semio_s_artifact_raster_raster_model::semio_image_from_rgba8(number("width"), number("height"), color.repeat((number("width") * number("height")) as usize));
++        let handle = semio_s_artifact_raster_raster_model::image_content_child_handle(key, &held).with_local_owner(Arc::new(held));
++        assets.insert(key.clone(), handle).map_err(|rejected| rejected.reason.to_string()).expect("asset admitted");
++    }
++    let canvas = &picture["canvas"];
++    let canvas = RasterCanvas { x: canvas["x"].as_f64().expect("x"), y: canvas["y"].as_f64().expect("y"), width: canvas["width"].as_u64().expect("width") as u32, height: canvas["height"].as_u64().expect("height") as u32 };
++    RasterSnapshot { title: picture["title"].as_str().map(str::to_string), canvas, layers, assets, ..Default::default() }
++}
++
++fn written(document: &RasterSnapshot, format: DocumentExportFormat) -> String {
++    let mut work = DocumentExportWork::new(format);
++    let mut file = Vec::new();
++    while !work.step(document, 512, &mut file).expect("export advances") {}
++    String::from_utf8(file).expect("utf-8")
++}
++
++fn masked(svg: &str) -> String {
++    let mut parts = svg.split("base64,");
++    let mut text = parts.next().unwrap_or_default().to_string();
++    for part in parts {
++        text.push_str("base64,PNG");
++        text.push_str(&part[part.find('"').expect("closing quote")..]);
++    }
++    text
++}
++
++#[test]
++fn every_picture_names_what_becomes_pixels() {
++    for row in fixture()["pictures"].as_array().expect("pictures") {
++        let document = document(row);
++        let list: Vec<Value> = svg_pixel_list(&document).into_iter().map(|item| serde_json::json!({ "name": item.name, "reason": item.reason.name() })).collect();
++        assert_eq!(Value::Array(list), row["pixelList"], "{}", row["name"]);
++        retire_raster_snapshot(document);
++    }
++}
++
++#[test]
++fn composited_layers_are_written_like_the_shared_file() {
++    let data = fixture();
++    let row = &data["pictures"][1];
++    let document = document(row);
++    assert_eq!(masked(&written(&document, DocumentExportFormat::Svg)), row["svg"].as_str().expect("svg"));
++    let json: Value = serde_json::from_str(&written(&document, DocumentExportFormat::Json)).expect("json");
++    assert_eq!(json["layers"].as_array().expect("layers").len(), document.layers.len());
++    retire_raster_snapshot(document);
++}
++
++#[test]
++fn shapes_are_the_shared_elements() {
++    let data = fixture();
++    let row = &data["pictures"][0];
++    let document = document(row);
++    let RasterLayerNode::Group { children, .. } = &document.layers[2] else { panic!("shape group") };
++    for (index, layer) in children.iter().enumerate() {
++        let RasterLayerNode::Pixel { content: Some(content), .. } = layer else { panic!("shape layer") };
++        assert!(row["svg"].as_str().expect("svg").contains(&content_elements(content, &[], index + 1)));
++    }
++    retire_raster_snapshot(document);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖋️document-export/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,525 @@
++{
++ "description": "Documents, the layers an SVG of them holds as pixels, and the SVG with every PNG written as PNG. Images are one colour; content renders and text lines are stated.",
++ "pictures": [
++  {
++   "name": "groups, blend modes, shapes and text",
++   "picture": {
++    "canvas": {
++     "x": -32,
++     "y": -24,
++     "width": 64,
++     "height": 48
++    },
++    "title": "A & B",
++    "layers": [
++     {
++      "kind": "pixel",
++      "id": "ground",
++      "name": "Ground",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "ground",
++      "width": 64,
++      "height": 48
++     },
++     {
++      "kind": "pixel",
++      "id": "stripe",
++      "name": "Stripe",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "multiply",
++      "transform": {
++       "x": -16,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "stripe",
++      "width": 16,
++      "height": 48
++     },
++     {
++      "kind": "group",
++      "id": "shapes-lt1>",
++      "name": "Shapes <1>",
++      "visible": true,
++      "locked": false,
++      "opacity": 0.5,
++      "blendMode": "normal",
++      "transform": {
++       "x": 4,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "children": [
++       {
++        "kind": "pixel",
++        "id": "card",
++        "name": "Card",
++        "visible": true,
++        "locked": false,
++        "opacity": 1,
++        "blendMode": "normal",
++        "transform": {
++         "x": 0,
++         "y": -10,
++         "a": 1,
++         "b": 0,
++         "c": 0,
++         "d": 1
++        },
++        "content": {
++         "kind": "shape",
++         "shape": {
++          "kind": "rectangle",
++          "x": 0,
++          "y": 0,
++          "width": 20,
++          "height": 12
++         },
++         "fill": "#ff0000ff",
++         "stroke": {
++          "color": "#0000ffff",
++          "width": 2,
++          "position": "inside"
++         }
++        },
++        "width": 20,
++        "height": 12
++       },
++       {
++        "kind": "pixel",
++        "id": "dot",
++        "name": "Dot",
++        "visible": true,
++        "locked": false,
++        "opacity": 1,
++        "blendMode": "normal",
++        "transform": {
++         "x": 0,
++         "y": 10,
++         "a": 1,
++         "b": 0,
++         "c": 0,
++         "d": 1
++        },
++        "content": {
++         "kind": "shape",
++         "shape": {
++          "kind": "ellipse",
++          "x": 0,
++          "y": 0,
++          "width": 12,
++          "height": 12
++         },
++         "fill": "#00ff0080",
++         "stroke": {
++          "color": "#000000ff",
++          "width": 2,
++          "position": "outside"
++         }
++        },
++        "width": 16,
++        "height": 16
++       }
++      ]
++     },
++     {
++      "kind": "pixel",
++      "id": "hidden",
++      "name": "Hidden",
++      "visible": false,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "stripe"
++     },
++     {
++      "kind": "pixel",
++      "id": "words",
++      "name": "Words",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 16,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "content": {
++       "kind": "text",
++       "text": "Hi <there>",
++       "fontFamily": "anta",
++       "size": 10,
++       "weight": 400,
++       "italic": false,
++       "alignment": "left",
++       "color": "#000000ff",
++       "lineHeight": 1.2
++      },
++      "width": 40,
++      "height": 12
++     }
++    ]
++   },
++   "images": {
++    "ground": {
++     "width": 64,
++     "height": 48,
++     "color": [
++      200,
++      200,
++      200,
++      255
++     ]
++    },
++    "stripe": {
++     "width": 16,
++     "height": 48,
++     "color": [
++      255,
++      128,
++      0,
++      255
++     ]
++    }
++   },
++   "rendered": {
++    "Card": {
++     "offsetX": 0,
++     "offsetY": 0,
++     "width": 20,
++     "height": 12,
++     "lines": []
++    },
++    "Dot": {
++     "offsetX": -2,
++     "offsetY": -2,
++     "width": 16,
++     "height": 16,
++     "lines": []
++    },
++    "Words": {
++     "offsetX": 0,
++     "offsetY": -10,
++     "width": 40,
++     "height": 12,
++     "lines": [
++      {
++       "x": 0,
++       "y": 0,
++       "text": "Hi <there>"
++      }
++     ]
++    }
++   },
++   "pixelList": [],
++   "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"48\" viewBox=\"-32 -24 64 48\" style=\"isolation:isolate\"><title>A &amp; B</title><image x=\"-32\" y=\"-24\" width=\"64\" height=\"48\" preserveAspectRatio=\"none\" transform=\"matrix(1 0 0 1 0 0)\" href=\"data:image/png;base64,PNG\"><title>Ground</title></image><image x=\"-8\" y=\"-24\" width=\"16\" height=\"48\" preserveAspectRatio=\"none\" transform=\"matrix(1 0 0 1 -16 0)\" style=\"mix-blend-mode:multiply\" href=\"data:image/png;base64,PNG\"><title>Stripe</title></image><g transform=\"matrix(1 0 0 1 4 0)\" opacity=\"0.5\" style=\"isolation:isolate\"><title>Shapes &lt;1&gt;</title><g transform=\"matrix(1 0 0 1 0 -10) translate(-10 -6) scale(1 1) translate(0 0)\"><title>Card</title><rect x=\"0\" y=\"0\" width=\"20\" height=\"12\" fill=\"#ff0000\"/><clipPath id=\"inside-1\"><rect x=\"0\" y=\"0\" width=\"20\" height=\"12\"/></clipPath><rect x=\"0\" y=\"0\" width=\"20\" height=\"12\" fill=\"none\" stroke=\"#0000ff\" stroke-width=\"4\" clip-path=\"url(#inside-1)\"/></g><g transform=\"matrix(1 0 0 1 0 10) translate(-8 -8) scale(1 1) translate(2 2)\"><title>Dot</title><ellipse cx=\"6\" cy=\"6\" rx=\"6\" ry=\"6\" fill=\"#00ff00\" fill-opacity=\"0.502\"/><mask id=\"outside-2\" maskUnits=\"userSpaceOnUse\" x=\"-16\" y=\"-16\" width=\"44\" height=\"44\"><rect x=\"-16\" y=\"-16\" width=\"44\" height=\"44\" fill=\"#ffffff\"/><ellipse cx=\"6\" cy=\"6\" rx=\"6\" ry=\"6\" fill=\"#000000\"/></mask><ellipse cx=\"6\" cy=\"6\" rx=\"6\" ry=\"6\" fill=\"none\" stroke=\"#000000\" stroke-width=\"4\" mask=\"url(#outside-2)\"/></g></g><g transform=\"matrix(1 0 0 1 0 16) translate(-20 -6) scale(1 1) translate(0 10)\"><title>Words</title><text x=\"0\" y=\"0\" font-family=\"Anta\" font-size=\"10\" font-weight=\"400\" fill=\"#000000\" xml:space=\"preserve\">Hi &lt;there&gt;</text></g></svg>\n"
++  },
++  {
++   "name": "what becomes pixels",
++   "picture": {
++    "canvas": {
++     "x": 0,
++     "y": 0,
++     "width": 8,
++     "height": 8
++    },
++    "layers": [
++     {
++      "kind": "pixel",
++      "id": "base",
++      "name": "Base",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "a"
++     },
++     {
++      "kind": "adjustment",
++      "id": "invert",
++      "name": "Invert",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "adjustmentKind": "invert",
++      "params": {}
++     },
++     {
++      "kind": "pixel",
++      "id": "masked",
++      "name": "Masked",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "a",
++      "mask": {
++       "enabled": true,
++       "linked": true,
++       "invert": false,
++       "transform": {
++        "x": 0,
++        "y": 0,
++        "a": 1,
++        "b": 0,
++        "c": 0,
++        "d": 1
++       }
++      }
++     },
++     {
++      "kind": "pixel",
++      "id": "shadowed",
++      "name": "Shadowed",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "screen",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "a",
++      "style": {
++       "dropShadow": {
++        "color": "#000000",
++        "opacity": 0.5,
++        "offsetX": 1,
++        "offsetY": 1,
++        "blur": 0
++       }
++      }
++     },
++     {
++      "kind": "pixel",
++      "id": "holder",
++      "name": "Holder",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "a"
++     },
++     {
++      "kind": "pixel",
++      "id": "clipped",
++      "name": "Clipped",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "imageKey": "a",
++      "clipping": true
++     },
++     {
++      "kind": "group",
++      "id": "folder",
++      "name": "Folder",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "children": [
++       {
++        "kind": "pixel",
++        "id": "inner",
++        "name": "Inner",
++        "visible": true,
++        "locked": false,
++        "opacity": 1,
++        "blendMode": "normal",
++        "transform": {
++         "x": 0,
++         "y": 0,
++         "a": 1,
++         "b": 0,
++         "c": 0,
++         "d": 1
++        },
++        "imageKey": "a",
++        "mask": {
++         "enabled": true,
++         "linked": true,
++         "invert": false,
++         "transform": {
++          "x": 0,
++          "y": 0,
++          "a": 1,
++          "b": 0,
++          "c": 0,
++          "d": 1
++         }
++        }
++       }
++      ]
++     },
++     {
++      "kind": "group",
++      "id": "plain",
++      "name": "Plain",
++      "visible": true,
++      "locked": false,
++      "opacity": 1,
++      "blendMode": "normal",
++      "transform": {
++       "x": 0,
++       "y": 0,
++       "a": 1,
++       "b": 0,
++       "c": 0,
++       "d": 1
++      },
++      "children": [
++       {
++        "kind": "pixel",
++        "id": "leaf",
++        "name": "Leaf",
++        "visible": true,
++        "locked": false,
++        "opacity": 1,
++        "blendMode": "normal",
++        "transform": {
++         "x": 0,
++         "y": 0,
++         "a": 1,
++         "b": 0,
++         "c": 0,
++         "d": 1
++        },
++        "imageKey": "a"
++       }
++      ]
++     }
++    ]
++   },
++   "images": {
++    "a": {
++     "width": 8,
++     "height": 8,
++     "color": [
++      10,
++      20,
++      30,
++      255
++     ]
++    }
++   },
++   "rendered": {},
++   "pixelList": [
++    {
++     "name": "Base",
++     "reason": "adjustment"
++    },
++    {
++     "name": "Invert",
++     "reason": "adjustment"
++    },
++    {
++     "name": "Masked",
++     "reason": "mask"
++    },
++    {
++     "name": "Shadowed",
++     "reason": "style"
++    },
++    {
++     "name": "Holder",
++     "reason": "clipping"
++    },
++    {
++     "name": "Clipped",
++     "reason": "clipping"
++    },
++    {
++     "name": "Folder",
++     "reason": "group"
++    }
++   ],
++   "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\" viewBox=\"0 0 8 8\" style=\"isolation:isolate\"><title></title><image x=\"0\" y=\"0\" width=\"8\" height=\"8\" href=\"data:image/png;base64,PNG\"><title>Base, Invert</title></image><image x=\"0\" y=\"0\" width=\"8\" height=\"8\" href=\"data:image/png;base64,PNG\"><title>Masked</title></image><image x=\"0\" y=\"0\" width=\"8\" height=\"8\" style=\"mix-blend-mode:screen\" href=\"data:image/png;base64,PNG\"><title>Shadowed</title></image><image x=\"0\" y=\"0\" width=\"8\" height=\"8\" href=\"data:image/png;base64,PNG\"><title>Holder, Clipped</title></image><image x=\"0\" y=\"0\" width=\"8\" height=\"8\" href=\"data:image/png;base64,PNG\"><title>Folder</title></image><g transform=\"matrix(1 0 0 1 0 0)\" style=\"isolation:isolate\"><title>Plain</title><image x=\"-4\" y=\"-4\" width=\"8\" height=\"8\" preserveAspectRatio=\"none\" transform=\"matrix(1 0 0 1 0 0)\" href=\"data:image/png;base64,PNG\"><title>Leaf</title></image></g></svg>\n"
++  }
++ ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -43,6 +43,9 @@
+ #[cfg(any(test, feature = "testkit"))]
+ pub use semio_s_artifact_raster_raster_io_media_bridge::testing;
+ 
++#[path = "🖋️document-export/🦀️.rs"]
++pub mod document_export;
++
+ #[path = "🎞️scene-projection/🦀️.rs"]
+ mod scene_projection;
+ pub use scene_projection::{document_sync_json, assets_json_from_document, publish_raster_scene, raster_readonly_scene, raster_readonly_spine};
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -109,6 +109,7 @@
+     "raster-gradient-shape",
+     "raster-gradient-stops",
+     "raster-layer-style",
++    "raster-inspector.export",
+     "raster.panel.layer-style",
+     "raster.play.layer-style",
+     "raster-pencil-color",
+--- a/✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json
+@@ -86,7 +86,7 @@
+           ],
+           "routes": [
+             "selectOpaquePixels",
+-            "exportPng", "exportJpeg", "exportBmp", "exportTiff", "exportGif", "exportWebp", "selectAllPixels", "deselectPixels", "invertPixelSelection", "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow"
++            "exportPng", "exportJpeg", "exportBmp", "exportTiff", "exportGif", "exportWebp", "exportSvg", "exportJson", "selectAllPixels", "deselectPixels", "invertPixelSelection", "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow"
+           ]
+         }
+       ]
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -74939,6 +74939,7 @@
+  "semio-s-artifact-raster-raster-content",
+  "semio-s-artifact-raster-raster-editor-controls",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-io",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-stdio-semio-image",
+  "semio-ui-contract",
+@@ -75144,6 +75145,8 @@
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin",
++ "semio-s-artifact-raster-raster-content",
++ "semio-s-artifact-raster-raster-content-render",
+  "semio-s-artifact-raster-raster-diff",
+  "semio-s-artifact-raster-raster-io-media-bridge",
+  "semio-s-artifact-raster-raster-model",
+--- a/🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs
+@@ -69,6 +69,8 @@
+         "encode-gif"=>("Encoding GIF","GIF wird kodiert"),
+         "encode-webp"=>("Encoding WebP","WebP wird kodiert"),
+         "scale"=>("Scaling image","Bild wird skaliert"),
++        "encode-svg"=>("Writing SVG","SVG wird geschrieben"),
++        "encode-json"=>("Writing JSON","JSON wird geschrieben"),
+         _=>("Preparing download","Download wird vorbereitet"),
+     }
+ }

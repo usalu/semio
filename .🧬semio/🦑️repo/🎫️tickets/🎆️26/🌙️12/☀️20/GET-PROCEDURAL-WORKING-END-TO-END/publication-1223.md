@@ -552,3 +552,10 @@ So the 500 pending new code files will **not** be through at 16:30, and probably
 **How it gets out** (fleet release, not a step of this Mac's session): a release build of the native `repo` from the current source for `darwin-aarch64` is installed on the machine that publishes releases (g1-server so far), which puts it under `<store>/v1/native/<target>/` with its sealed code snapshot and promotes it. The daemons take a promoted record over by themselves (looked for every 5 minutes) and restart; no hand restart. Before that restart: check that the snapshot holds the binary (else it starts receive-only). The build of `be2ef157` (12-22) is withdrawn and will not be taken.
 
 Until then other machines have our changed files without the 500 new ones, so their builds of these crates fail.
+
+## Evening (17:55–18:36)
+
+- Diverged code files settled: kernel `📜️history` and `🏷️notice-labels` merged with g1-m14 (their `history.redo-not-shown`, our fuller `file-import.size`); untouched `Cargo.lock` files fast-forwarded; root `Cargo.toml` left (g1-m17's newer one names `🫙️blob-port`, not yet here); the sync `📥️lifted` manifest is g1-m21's again, as new content (their bytes alone are held as "earlier" than our stand-in).
+- Ticket files: `publish-portions.py` with `publish-quiet.py`. The query succeeds in some turns (207 of 2591 equal by 18:27); publications of the hot set are not logged as `Published`, so count with the journals. Turns took 4–9 minutes.
+- **18:32 restart came up unsealed** (receive-only) until the next one at 18:35, which is sealed. In that window the two merged kernel files were replaced by g1-m14's version; both restored from `.cache/f/lost`. The other replaced entries held nothing unpublished of ours.
+- **Portions paused** (queued puts grow the daemon) at 1000 of 2582 handed over, until the build has passed describe. Resume: `python3 -I publish-portions.py 🗑️generated/ticket-pending.txt 250 1000`.

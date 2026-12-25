@@ -22,7 +22,7 @@ pub struct ImportAbort {
 /// user cancel from a window without one); with nothing open the runtime answers an empty emission.
 pub fn handle_in_window(payload: &ImportAbort, doc: &ArtifactView<'_, RemodelingSnapshot>, window: &RemodelingWindowTransient) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, RemodelingWindowTransient), Fault> {
     Ok(match (&window.import, &payload.reason) {
-        (Some(import), _) => (import.stream_id.as_deref().map_or_else(Emit::default, |stream_id| Emit::abort_transaction(import_transaction(stream_id))), RemodelingWindowTransient::default()),
+        (Some(import), _) => (import.reserved_stream_id.as_deref().or(import.stream_id.as_deref()).map_or_else(Emit::default, |stream_id| Emit::abort_transaction(import_transaction(stream_id))), RemodelingWindowTransient::default()),
         (None, Some(_)) => (Emit::default(), window.clone()),
         (None, None) => (doc.snapshot.streams.last().map_or_else(Emit::default, |stream| Emit::abort_transaction(import_transaction(&stream.id))), window.clone()),
     })

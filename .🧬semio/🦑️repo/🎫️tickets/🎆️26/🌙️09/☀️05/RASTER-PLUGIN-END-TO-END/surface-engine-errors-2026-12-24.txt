@@ -1,0 +1,144 @@
+error[E0425]: cannot find function `layer_pixel_buffer_key` in this scope
+  --> 🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs:17:109
+   |
+17 | ...>Some(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))),
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing one of these functions
+   |
+ 3 + use crate::layer_pixel_buffer_key;
+   |
+ 3 + use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+   |
+
+error[E0425]: cannot find function `layer_pixel_buffer_key` in this scope
+  --> 🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs:94:96
+   |
+94 | ...:from(image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(id))==key)+usize::from(mask.as_ref().and_then(|mask|mask.descript...
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing one of these functions
+   |
+ 6 + use crate::layer_pixel_buffer_key;
+   |
+ 6 + use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+   |
+
+error[E0425]: cannot find function `layer_pixel_buffer_key` in this scope
+  --> 🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs:77:34
+   |
+77 | ...   let fallback=layer_pixel_buffer_key(id);let extent=host.buffers.paint.get(image_key.as_deref().unwrap_or(&fallback)).map(|imag...
+   |                    ^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing one of these functions
+   |
+ 9 + use crate::layer_pixel_buffer_key;
+   |
+ 9 + use semio_framework_surface_paint_compositing::layer_pixel_buffer_key;
+   |
+
+error[E0433]: cannot find type `EditParams` in this scope
+   --> 🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs:169:28
+    |
+169 |                     if let EditParams::Retouch { offset: target, .. } = &mut pending.params {
+    |                            ^^^^^^^^^^ use of undeclared type `EditParams`
+    |
+help: consider importing one of these enums
+    |
+  3 + use crate::EditParams;
+    |
+  3 + use semio_framework_surface_paint_stroke::EditParams;
+    |
+
+error[E0433]: cannot find type `EditParams` in this scope
+   --> 🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs:206:20
+    |
+206 |             if let EditParams::Retouch { offset: target, .. } = &mut stroke.command.params {
+    |                    ^^^^^^^^^^ use of undeclared type `EditParams`
+    |
+help: consider importing one of these enums
+    |
+  3 + use crate::EditParams;
+    |
+  3 + use semio_framework_surface_paint_stroke::EditParams;
+    |
+
+error[E0425]: cannot find type `PaintEditCommand` in this scope
+   --> 🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs:217:52
+    |
+217 |     fn queue_keyboard_edit(&mut self, edit: Option<PaintEditCommand>) -> PixelKeyOutcome {
+    |                                                    ^^^^^^^^^^^^^^^^ not found in this scope
+    |
+help: consider importing one of these structs
+    |
+  3 + use crate::PaintEditCommand;
+    |
+  3 + use semio_framework_surface_paint_stroke::PaintEditCommand;
+    |
+
+error[E0433]: cannot find type `EditParams` in this scope
+   --> 🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs:225:99
+    |
+225 |         let dragged = self.paint_gesture.as_ref().is_some_and(|gesture| gesture.command.params != EditParams::None);
+    |                                                                                                   ^^^^^^^^^^ use of undeclared type `EditParams`
+    |
+help: consider importing one of these enums
+    |
+  3 + use crate::EditParams;
+    |
+  3 + use semio_framework_surface_paint_stroke::EditParams;
+    |
+
+error[E0599]: no method named `inverse` found for struct `semio_framework_canvas::Affine` in the current scope
+  --> 🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs:91:28
+   |
+91 |         let to = placement.inverse() * self.pixel_tools.hover?;
+   |                            ^^^^^^^ method not found in `semio_framework_canvas::Affine`
+
+error[E0599]: no method named `inverse` found for struct `semio_framework_canvas::Affine` in the current scope
+   --> 🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs:165:43
+    |
+165 |                     let local = placement.inverse() * end;
+    |                                           ^^^^^^^ method not found in `semio_framework_canvas::Affine`
+
+error[E0616]: field `modifiers` of struct `TransformTool` is private
+   --> 🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs:110:54
+    |
+110 |         if !aids.settings.snapping || self.transform.modifiers.ctrl {
+    |                                                      ^^^^^^^^^ private field
+    |
+help: a method `modifiers` also exists, call it with parentheses
+    |
+110 |         if !aids.settings.snapping || self.transform.modifiers().ctrl {
+    |                                                               ++
+
+error[E0616]: field `modifiers` of struct `TransformTool` is private
+   --> 🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs:143:68
+    |
+143 |             if self.view_aids.settings.snapping && !self.transform.modifiers.ctrl {
+    |                                                                    ^^^^^^^^^ private field
+    |
+help: a method `modifiers` also exists, call it with parentheses
+    |
+143 |             if self.view_aids.settings.snapping && !self.transform.modifiers().ctrl {
+    |                                                                             ++
+
+error: could not compile `semio-framework-surface-paint` (lib) due to 11 previous errors; 12 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+Error: `cargo build` failed, see the output above for details
+Caused by: `cargo build` failed, see the output above for details
+277 |     if (stopped&&stopped!=="output delivery refused") throw stopRefusal ?? new Error(`${label} stopped: ${stopped}`);
+278 |     if(stopped==="output delivery refused"&&(settlement.signal!==null||settlement.kind==="lost"))throw deliveryFailure;
+279 |     if(options.deadline!==undefined)try{checkResourceLeaseControl(options.deadline);}catch(reason){throw deadlineRefusalV1(label,options.deadline,reason);}
+280 |     const status = requireOwnedChildTerminalV1(settlement, label, child.pid);
+281 |     const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=(child.pid
+282 |     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal }, stderrTail);
+                                                                 ^
+OwnedCommandFailure: framework/surface/rs failed (1)
+   label: "framework/surface/rs",
+ outcome: {
+  version: 1,
+  status: 1,
+  signal: null,
+},
+    tail: "                      ++\n\n\nerror[E0616]: field `modifiers` of struct `TransformTool` is private\n   --> 🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs:143:68\n    |\n143 |             if 

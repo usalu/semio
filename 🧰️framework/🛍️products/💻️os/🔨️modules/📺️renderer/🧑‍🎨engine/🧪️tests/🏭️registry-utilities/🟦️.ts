@@ -8,6 +8,7 @@ import { raycastWorldPlanePoint } from "../../🧱️elements/🌐️World3dHost
 import { type ReactElement } from "react";
 import { hostArmedViewContext, windowViewContext } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
 import Ajv2020 from "ajv";
+import utilityGroupLabelFixture from "../../../../../../../🔨️modules/🛂️manifest/🧫️fixtures/🧰️utility-group-label.json";
 import labelResolutionFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🔣️label-resolution.json";
 import * as THREE from "three";
 import { readModuleTreeSource } from "@semio-tech/framework-compiler-ts/syntax/module-tree";
@@ -26,6 +27,13 @@ describe("registry-derived utilities and activation (P5)", () => {
     { id: "erase", label: "Erase", iconId: "eraser", group: "paint", category: "utilities", allowsActionsWhileActive: false },
   ];
   const app = { controllerId: "draw", utilities } satisfies Pick<AppDefinition, "controllerId" | "utilities">;
+
+  it.each(["en", "de"] as const)("names a utility group by the declared group label in %s", (locale) => {
+    const declared = utilityGroupLabelFixture.utilities as unknown as UtilityDefinition[];
+    const nodes = resolveUtilityNodes({ controllerId: "draw", utilities: declared }, { utilities: [] } as unknown as Pick<AppWindowKindDefinition, "utilities">, null, "w1", undefined, "native", locale);
+    const group = nodes.find((node) => node.id === "group:shapes");
+    expect(group && group.kind === "collection" ? group.label : undefined).toBe(utilityGroupLabelFixture.groupLabel[locale]);
+  });
 
   it("resolveUtilities scopes to the window kind's refs, falling back to all app utilities when unset", () => {
     expect(resolveUtilities(app, { utilities: ["brush"] } as Pick<AppWindowKindDefinition, "utilities">).map((t) => t.id)).toEqual(["brush"]);

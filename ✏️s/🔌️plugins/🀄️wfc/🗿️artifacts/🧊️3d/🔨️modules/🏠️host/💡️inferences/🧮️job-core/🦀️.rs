@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// 📏️ A chunk takes further entries while it is shorter than this, so few retained chunks carry the whole result.
+const CHUNK_FILL_BYTES: usize = 12 * 1024;
+
 impl Wfc3dInferenceJob {
     pub fn new(mut operation: semio_framework_job::Operation, request: Wfc3dInferenceRequest) -> Result<Self, String> {
         let snapshot = request.resolve_snapshot()?;
@@ -132,9 +135,14 @@ impl Wfc3dInferenceJob {
         Wfc3dInferenceJobRun::Staged
     }
 
-    /// 👁️ A preview is due after the time interval, or after enough units once the turn is spent, so a large turn keeps working.
+    /// 📣️ Turns over to the next stage: with a preview of it for a caller that reads intermediate results, else by working on.
+    pub(crate) fn announce_stage(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Wfc3dInferenceJobRun {
+        if self.publish_intermediate { self.stage_preview(context) } else { self.run(context) }
+    }
+
+    /// 👁️ A preview is due after the time interval, or after enough units once the turn is spent, so a large turn keeps working; never for a caller that reads no intermediate results.
     pub(crate) fn preview_due(&self, now_ms: u64, spent: bool) -> bool {
-        self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS) || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL)
+        self.publish_intermediate && (self.last_preview_ms.is_none_or(|last| now_ms.saturating_sub(last) >= PARENT_PREVIEW_TIME_INTERVAL_MS) || (spent && self.preview_units >= PARENT_PREVIEW_UNIT_INTERVAL))
     }
 
     pub(crate) fn advance_compile(&mut self) -> Result<(), String> {
@@ -321,7 +329,7 @@ impl Wfc3dInferenceJob {
         }
     }
 
-    /// 📄️ Advances the output by one part; a step grants a single payload page, and a part that needs a second one makes no progress until the next step.
+    /// 📄️ Advances the output by one chunk of entries; a step grants a single payload page, and a part that needs a second one makes no progress until the next step.
     pub(crate) fn encode_one(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         use semio_framework_job::receive_original_retained_work;
         if !self.output.as_ref().expect("output builder").is_initialized() {
@@ -336,7 +344,8 @@ impl Wfc3dInferenceJob {
                 let released_bytes = self.output_chunk.as_ref().unwrap().capacity();
                 if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_release_bytes < released_bytes { return semio_framework_value::RetainedWorkOutcome::<_, semio_framework_value::ValueError> { result: Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: Default::default() }), work: 0 }; }
                 self.output_chunk = None;
-                match self.output_next { 0 => self.output_started = true, 1 => self.encoded_entries += 1, _ => self.output_complete = true }
+                self.output_started = true;
+                self.output_complete = self.output_next == 1;
                 semio_framework_value::RetainedWorkOutcome { result: Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: semio_framework_job::RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() } }), work: 1 }
             })?;
             return Ok(());
@@ -350,12 +359,22 @@ impl Wfc3dInferenceJob {
         }
         let grant = context.retained_grant();
         if context.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_capacity_bytes < 32768 { return Ok(()); }
-        let (chunk, next) = if !self.output_started { (br#"{"assignments":{"#.to_vec(), 0) }
-        else if let Some((slot, tile)) = self.assignments.pop_first() {
+        let mut text = String::new();
+        if !self.output_started {
+            text.push_str(r#"{"assignments":{"#);
+        }
+        while text.len() < CHUNK_FILL_BYTES {
+            let Some((slot, tile)) = self.assignments.pop_first() else { break };
             let slot = crate::standards::v1::subsets::any::io::text::inferences::encode_inference_value(&slot);
             let tile = crate::standards::v1::subsets::any::io::text::inferences::encode_inference_value(&tile);
-            (format!("{}{}:{}", if self.encoded_entries == 0 { "" } else { "," }, slot, tile).into_bytes(), 1)
-        } else { (b"}}".to_vec(), 2) };
+            text.push_str(&format!("{}{}:{}", if self.encoded_entries == 0 { "" } else { "," }, slot, tile));
+            self.encoded_entries += 1;
+        }
+        let last = self.assignments.is_empty();
+        if last {
+            text.push_str("}}");
+        }
+        let (chunk, next) = (text.into_bytes(), u8::from(last));
         self.output_chunk = Some(chunk); self.output_cursor = 0; self.output_next = next;
         let capacity = self.output_chunk.as_ref().unwrap().capacity();
         context.consume_fuel(1);

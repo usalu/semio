@@ -26,6 +26,7 @@ extern crate semio_s_artifact_energy_model_mut_shading_device as shading_device_
 extern crate semio_s_artifact_energy_model_mut_surface as surface_mutations;
 extern crate semio_s_artifact_energy_model_mut_surface_properties as surface_properties_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer as window_layer_mutations;
+extern crate semio_s_artifact_energy_model_mut_window_layer_gas as window_layer_gas_mutations;
 extern crate semio_s_artifact_energy_model_mut_window_layer_optics as window_layer_optics_mutations;
 extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_layer_optics_visible_mutations;
 extern crate semio_s_artifact_energy_model_mut_zone as zone_mutations;
@@ -73,7 +74,12 @@ pub fn surface_class_from_id(id: &str) -> Option<SurfaceClass> {
 }
 
 pub fn target_missing(entity: &str, id: u32) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("mutation.target-missing"), format!("the energy model has no {entity} with id {id} / das Energiemodell enthält kein Element „{entity}“ mit der ID {id}"))
+    refusal("mutation.target-missing", format!("the energy model has no {entity} with id {id}"), format!("das Energiemodell enthält kein Element „{entity}“ mit der ID {id}"))
+}
+
+/// 🗣️ A refusal worded in both authored languages, the shape the editor's reducer localizes for its reader.
+fn refusal(code: &str, en: String, de: String) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new(code), code).with_param("en", en).with_param("de", de)
 }
 
 /// 🗓️ A thermostat setpoint reference must resolve inside the model's own `ScheduleSet` — the five
@@ -92,12 +98,12 @@ pub fn schedule_exists(schedules: &crate::snapshot::state::StateScheduleSet, id:
 //#region 🔍️InspectorProperties
 /// ⛔️ `'{property}'` is not a field of `{entity}`.
 fn unknown_property(entity: &str, property: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{property}' is not a {entity} property / „{property}“ ist keine Eigenschaft von „{entity}“"))
+    refusal("app.command.invalid-payload", format!("'{property}' is not a {entity} property"), format!("„{property}“ ist keine Eigenschaft von „{entity}“"))
 }
 
 /// ↔️ `'{value}'` cannot be read as `{property}`, or lies outside its SI range.
 fn invalid_value(property: &str, value: &str) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("app.command.invalid-payload"), format!("'{value}' is outside the admissible range of property '{property}' / „{value}“ liegt außerhalb des zulässigen Bereichs der Eigenschaft „{property}“"))
+    refusal("app.command.invalid-payload", format!("'{value}' is outside the admissible range of property '{property}'"), format!("„{value}“ liegt außerhalb des zulässigen Bereichs der Eigenschaft „{property}“"))
 }
 
 pub fn as_f64(property: &str, value: &str, admits: impl Fn(f64) -> bool) -> Result<f64, Fault> {
@@ -389,14 +395,14 @@ pub fn set_glazing_material_property(material: &crate::model::GlazingMaterial, p
 pub fn set_gas_material_property(material: &crate::model::GasMaterial, property: &str, value: &str) -> Result<Vec<EnergyModelMutation>, Fault> {
     let id = material.id;
     Ok(match property {
-        "name" => step_if(material.name != value, || crate::window_layer_mutations::rename_gas_material(id, value.to_string())),
+        "name" => step_if(material.name != value, || crate::window_layer_gas_mutations::rename_gas_material(id, value.to_string())),
         "thicknessM" => {
             let parsed = as_f64(property, value, |parsed| parsed > 0.0)?;
-            step_if(material.thickness_m != parsed, || crate::window_layer_mutations::change_gas_material_thickness(id, parsed))
+            step_if(material.thickness_m != parsed, || crate::window_layer_gas_mutations::change_gas_material_thickness(id, parsed))
         }
         "gas" => {
             let gas = gas_kind_from_id(value.trim()).ok_or_else(|| invalid_value(property, value))?;
-            step_if(material.gas != gas, || crate::window_layer_mutations::change_gas_material_gas(id, gas))
+            step_if(material.gas != gas, || crate::window_layer_gas_mutations::change_gas_material_gas(id, gas))
         }
         _ => return Err(unknown_property("gas material", property)),
     })
@@ -503,11 +509,7 @@ pub fn set_construction_property(model: &crate::snapshot::state::EnergyRowsView<
     let layer_material = |raw: &str| -> Result<EntityId, Fault> {
         let id = EntityId(as_u32(property, raw, |_| true)?);
         if !known.contains(&id) {
-            return Err(Fault::new(
-                FaultOrigin::App,
-                FaultCode::new("app.command.invalid-payload"),
-                format!("layer {} is neither a material, a glazing pane nor a gas gap / Schicht {} ist weder Material noch Glasscheibe noch Gasfüllung", id.0, id.0),
-            ));
+            return Err(refusal("app.command.invalid-payload", format!("layer {} is neither a material, a glazing pane nor a gas gap", id.0), format!("Schicht {} ist weder Material noch Glasscheibe noch Gasfüllung", id.0)));
         }
         Ok(id)
     };

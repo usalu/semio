@@ -143,7 +143,9 @@ pub fn fem3d_solid_label(solid: &FemSolid, labels: &Fem3dLabels) -> String {
 pub fn fem3d_support_label(support: &FemSupport, labels: &Fem3dLabels) -> String {
     let dofs = support.fixed.iter().map(|dof| dof_symbol(*dof)).collect::<Vec<_>>().join(" ");
     let dofs = if dofs.is_empty() { labels.none.as_str().to_string() } else { dofs };
-    format!("{} · {} · {dofs}", support.id, support.node_id)
+    let target = if support.face.is_none() { support.node_id.clone() } else { format!("{} {} {}", support.face.solid_id, labels.face.as_str(), support.face.index) };
+    let spring = if support.spring.is_zero() { String::new() } else { format!(" · {}", labels.spring.as_str()) };
+    format!("{} · {target} · {dofs}{spring}", support.id)
 }
 
 pub fn fem3d_load_label(load: &FemLoad, labels: &Fem3dLabels) -> String {
@@ -155,6 +157,11 @@ pub fn fem3d_load_label(load: &FemLoad, labels: &Fem3dLabels) -> String {
             format!("{spelled} N/m @ {element_id}")
         }
         FemLoad::Area { solid_id, pressure, .. } => format!("{} Pa @ {solid_id}", fem3d_scalar(*pressure)),
+        FemLoad::Face { solid_id, face, fx, fy, fz, .. } => format!("{} / {} / {} Pa @ {solid_id} {} {face}", fem3d_scalar(*fx), fem3d_scalar(*fy), fem3d_scalar(*fz), labels.face.as_str()),
+        FemLoad::Point { solid_id, x, y, z, fx, fy, fz, .. } => format!("{} / {} / {} N @ {solid_id} ({}, {}, {})", fem3d_scalar(*fx), fem3d_scalar(*fy), fem3d_scalar(*fz), fem3d_scalar(*x), fem3d_scalar(*y), fem3d_scalar(*z)),
+        FemLoad::Thermal { solid_id, delta_t, .. } => format!("{} K @ {solid_id}", fem3d_scalar(*delta_t)),
+        FemLoad::MemberThermal { element_id, delta_t, .. } => format!("{} K @ {element_id}", fem3d_scalar(*delta_t)),
+        FemLoad::Prescribed { node_id, dof, value, .. } => format!("{} {} @ {node_id}", dof_symbol(*dof), fem3d_scalar(*value)),
     }
 }
 
@@ -240,9 +247,9 @@ fn element_is_dangling(document: &Fem3dSnapshot, element: &FemElement) -> bool {
 
 fn load_is_dangling(document: &Fem3dSnapshot, load: &FemLoad) -> bool {
     match load {
-        FemLoad::Nodal { node_id, .. } => !has_node(document, node_id),
-        FemLoad::MemberUdl { element_id: target, .. } => !document.elements.iter().any(|element| element_id(element) == target),
-        FemLoad::Area { solid_id, .. } => !document.solids.iter().any(|solid| &solid.id == solid_id),
+        FemLoad::Nodal { node_id, .. } | FemLoad::Prescribed { node_id, .. } => !has_node(document, node_id),
+        FemLoad::MemberUdl { element_id: target, .. } | FemLoad::MemberThermal { element_id: target, .. } => !document.elements.iter().any(|element| element_id(element) == target),
+        FemLoad::Area { solid_id, .. } | FemLoad::Face { solid_id, .. } | FemLoad::Point { solid_id, .. } | FemLoad::Thermal { solid_id, .. } => !document.solids.iter().any(|solid| &solid.id == solid_id),
     }
 }
 //#endregion 🔖️Predicates

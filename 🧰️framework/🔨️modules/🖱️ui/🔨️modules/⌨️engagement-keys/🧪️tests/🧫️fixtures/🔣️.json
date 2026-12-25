@@ -1,4 +1,9 @@
 {
+  "contextOptions": [
+    { "name": "steps back where the tool can", "options": [{ "id": "cancel", "label": "Cancel", "detail": "x", "shortcut": "x,escape" }, { "id": "undo.pick", "label": "Back", "detail": "u", "shortcut": "u,backspace" }], "expect": "undo.pick" },
+    { "name": "the right button a tool binds wins", "options": [{ "id": "undo.pick", "label": "Back", "detail": "u", "shortcut": "u,backspace" }, { "id": "contextmenu", "label": "Done", "detail": "rightclick" }], "expect": "contextmenu" },
+    { "name": "ends a tool that cannot step back", "options": [{ "id": "cancel", "label": "Cancel", "detail": "x", "shortcut": "x,escape" }], "expect": null }
+  ],
   "numbers": [
     { "text": "2", "value": 2 },
     { "text": "2.5", "value": 2.5 },
@@ -44,6 +49,11 @@
     { "id": "mode.more", "label": "More", "shortcut": "]" }
   ],
   "keys": [
+    { "name": "cmd+z steps a running tool back", "key": "z", "metaKey": true, "surface": "viewport", "command": { "kind": "select", "id": "undo.pick" } },
+    { "name": "ctrl+z steps a running tool back from the empty line", "key": "z", "ctrlKey": true, "surface": "window", "command": { "kind": "select", "id": "undo.pick" } },
+    { "name": "ctrl+z in typed text undoes the text", "key": "z", "ctrlKey": true, "surface": "typing", "command": null },
+    { "name": "ctrl+shift+z stays redo", "key": "z", "ctrlKey": true, "shiftKey": true, "surface": "viewport", "command": null },
+    { "name": "ctrl+z without a step to take back reaches the document", "key": "z", "ctrlKey": true, "surface": "viewport", "options": [{ "id": "cancel", "label": "Cancel", "shortcut": "x,escape" }], "command": null },
     { "name": "a key acts at once", "key": "u", "surface": "viewport", "command": { "kind": "select", "id": "undo.pick" } },
     { "name": "caps lock does not matter", "key": "U", "surface": "viewport", "command": { "kind": "select", "id": "undo.pick" } },
     { "name": "a key acts from window chrome", "key": "f", "surface": "window", "command": { "kind": "select", "id": "confirm" } },

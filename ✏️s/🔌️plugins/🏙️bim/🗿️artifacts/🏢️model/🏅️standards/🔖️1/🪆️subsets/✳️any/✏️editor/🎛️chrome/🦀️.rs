@@ -6,7 +6,7 @@ use crate::editor::bim::tool_options::{self, ToolGroup};
 use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
 use semio_s_artifact_bim_model_kit::editor::bim::utilities;
 use semio_s_artifact_bim_model_authored::editor::bim::entities::field_codecs::ordered_storeys;
-use semio_s_artifact_bim_model_entities::editor::bim::entities::{storey_of, ENTITIES};
+use semio_s_artifact_bim_model_entities::editor::bim::entities::{storey_of_row, ENTITIES};
 use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_window_action, Shown};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
 use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
@@ -33,7 +33,7 @@ pub fn addressed_kind(view_state: &ViewModel) -> Option<&str> {
 
 //#region 🔖️Status
 fn count_on(snapshot: &ModelSnapshot, storey: &str) -> usize {
-    ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "view" | "curtain-panel-override")).map(|row| (row.ids)(snapshot).iter().filter(|id| storey_of(snapshot, id).as_deref() == Some(storey)).count()).sum()
+    ENTITIES.iter().filter(|row| !row.library && !matches!(row.kind, "site" | "building" | "storey" | "grid" | "view" | "curtain-panel-override")).map(|row| (row.ids)(snapshot).iter().filter(|id| storey_of_row(snapshot, row, id).as_deref() == Some(storey)).count()).sum()
 }
 
 /// 🧾️ What the status line reads beside the model: the storey of a plan, the numbers of selected and hidden elements, the step of the armed gesture, the selected library entries and the
@@ -109,7 +109,7 @@ fn family_label(labels: &BimLabels, family: tool_options::Family) -> &str {
 /// 🧱️ The line that names the type the armed tool draws with, or says that the library has none.
 pub fn type_in_use(snapshot: &ModelSnapshot, labels: &BimLabels, group: ToolGroup, facts: &Facts) -> String {
     let kind = family_label(labels, group.family);
-    tool_options::in_use(&group.family.types(snapshot), &facts.options, group, &facts.library).map_or_else(|| BimLabels::named(labels.option_no_type, kind), |(_, name)| format!("{kind}: {name}"))
+    tool_options::in_use(&group.family.types(snapshot), &facts.options, group, &facts.library).map_or_else(|| BimLabels::named(if matches!(group.family, tool_options::Family::Component) { labels.option_create_type } else { labels.option_no_type }, kind), |(_, name)| format!("{kind}: {name}"))
 }
 
 /// 📟️ The status line of the addressed window: the storey it shows (or all), how many elements that is, how many are selected and how many are hidden.
@@ -210,8 +210,14 @@ fn view_items(snapshot: &ModelSnapshot, ids: Vec<String>) -> Vec<(String, String
 fn plan_measures(snapshot: &ModelSnapshot, config: &semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::config::BimPlanWindowConfig, labels: &BimLabels) -> Vec<WindowMeasure> {
     let view = semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan::active_view(snapshot, config).unwrap_or_default();
     let mut measures = vec![select("bim.measure.plan.view", labels.measure_view.as_str(), &view, view_items(snapshot, plan::plan_views(snapshot)), "view")];
+    measures.push(storey_button("plan", if snapshot.storeys.is_empty() { labels.action_start_ground_floor.as_str() } else { labels.action_add_storey_above.as_str() }));
     measures.extend(show_all("plan", &config.hidden_elements, &config.isolated_elements, labels));
     measures
+}
+
+/// 🏢️ The button that adds a storey above the top one; in an empty model it brings the site, the building, the ground floor and its plan.
+fn storey_button(window: &str, label: &str) -> WindowMeasure {
+    WindowMeasure::Toggle { id: format!("bim.measure.{window}.storey"), icon_id: "plus".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("createEntity", Some(DslValue::object([("kind".to_string(), DslValue::String("storey".to_string()))]))) }
 }
 
 /// 👁️ The way back from hiding and isolating, offered by a window only while it hides something.
@@ -224,7 +230,6 @@ fn export_toggles(labels: &BimLabels) -> Vec<WindowMeasure> {
     [("ifc2x3", labels.export_ifc2x3.as_str()), ("ifc4", labels.export_ifc4.as_str()), ("ifc4x3", labels.export_ifc4x3.as_str()), ("energy", labels.export_energy.as_str()), ("dxf", labels.export_dxf.as_str()), ("dwg", labels.export_dwg.as_str()), ("xlsx", labels.export_xlsx.as_str()), ("bcf", labels.export_bcf.as_str()), ("json", labels.export_json.as_str()), ("gbxml", labels.export_gbxml.as_str()), ("glb", labels.export_glb.as_str()), ("svg", labels.export_svg.as_str()), ("csv", labels.export_csv.as_str())]
         .into_iter()
         .map(|(format, label)| WindowMeasure::Toggle { id: format!("bim.measure.world.export.{format}"), icon_id: "download".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("exportModel", Some(DslValue::object([("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))]))) })
-        .chain([WindowMeasure::Toggle { id: "bim.measure.world.import".into(), icon_id: "import".into(), label: Some(labels.cmd_import_model.as_str().to_string()), pressed: false, text: None, on_change: bim_window_action("importModel", None) }])
         .collect()
 }
 
@@ -315,9 +320,41 @@ fn option_length(group: ToolGroup, option: &str, label: &str, entries: &[(String
     WindowMeasure::Number { id: format!("bim.option.{}.{option}", group.id), label: Some(label.to_string()), value, min: None, max: None, step: Some(0.05), ready: None, loading: None, waiting: None, disabled: None, on_change: option_action(group, option) }
 }
 
+/// 🪜️ The options of the fillet and stair tools, which draw with no library type.
+fn shaping_options(labels: &BimLabels, tool: &str, entries: &[(String, String)]) -> WindowMeasure {
+    let action = |option: &str| bim_window_action("setToolOption", Some(DslValue::object([("tool".to_string(), DslValue::String(tool.to_string())), ("option".to_string(), DslValue::String(option.to_string()))])));
+    let number = |option: &str, label: &str, fallback: f64| {
+        let value = tool_options::chosen(entries, tool, option).and_then(|value| value.parse().ok()).unwrap_or(fallback);
+        WindowMeasure::Number { id: format!("bim.option.{tool}.{option}"), label: Some(label.to_string()), value, min: None, max: None, step: Some(0.05), ready: None, loading: None, waiting: None, disabled: None, on_change: action(option) }
+    };
+    let select = |option: &str, label: &str, items: &[(&str, &str)]| {
+        let value = tool_options::chosen(entries, tool, option).unwrap_or(items[0].0).to_string();
+        WindowMeasure::Select { id: format!("bim.option.{tool}.{option}"), label: Some(label.to_string()), value, items: items.iter().map(|(value, label)| MeasureSelectItem { id: value.to_string(), value: value.to_string(), label: label.to_string() }).collect(), on_change: action(option) }
+    };
+    let children = if tool == "fillet" {
+        vec![number("radius", labels.option_radius.as_str(), 0.5)]
+    } else {
+        vec![
+            select("shape", labels.field_flight_shape.as_str(), &[("straight", labels.choice_straight.as_str()), ("l-turn", labels.choice_l_turn.as_str()), ("u-turn", labels.choice_u_turn.as_str())]),
+            select("turn", labels.field_flight_turn.as_str(), &[("left", labels.choice_left.as_str()), ("right", labels.choice_right.as_str())]),
+            number("split", labels.field_flight_split.as_str(), 0.5),
+            number("gap", labels.field_flight_gap.as_str(), 0.1),
+            number("landing", labels.field_landing_depth.as_str(), 1.0),
+        ]
+    };
+    let mut measure = WindowMeasure::measure_group(format!("bim.option.{tool}"), labels.option_group.as_str(), children);
+    if let WindowMeasure::Group { active_utility_id, .. } = &mut measure {
+        *active_utility_id = Some(tool.to_string());
+    }
+    measure
+}
+
 /// 🧰️ The options of the armed tool for the framework's Utility Options rail: the type (or the offer to create one when the library has none) and, for walls, the location line, the height
 /// and the base offset.
 pub fn tool_option_measures(snapshot: &ModelSnapshot, labels: &BimLabels, utility: &str, entries: &[(String, String)]) -> Option<WindowMeasure> {
+    if matches!(utility, "fillet" | "stair") {
+        return Some(shaping_options(labels, utility, entries));
+    }
     let group = tool_options::group_of(utility)?;
     let types = group.family.types(snapshot);
     let kind = family_label(labels, group.family);
@@ -376,6 +413,9 @@ pub fn measures(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_
         _ => Vec::new(),
     };
     let mut measures = measures;
+    if snapshot.storeys.is_empty() && matches!(kind, world::WINDOW_KIND_ID | section::WINDOW_KIND_ID) {
+        measures.insert(0, storey_button(if kind == world::WINDOW_KIND_ID { "world" } else { "section" }, labels.action_start_ground_floor.as_str()));
+    }
     if matches!(kind, plan::WINDOW_KIND_ID | world::WINDOW_KIND_ID) {
         measures.push(snap_group(labels, &cfg.snapshot.entries()));
     }

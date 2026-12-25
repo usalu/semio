@@ -1245,6 +1245,7 @@ fn photovoltaic_balance_sources_match_neutral_vectors() {
         let c: Vec<_> = line.split('\t').collect();
         let number = |at: usize| c[at].parse::<f64>().unwrap();
         let evidence = (c[4] != "-").then(|| PvMonthlyEvidence {
+            operating_mode: semio_s_artifact_norm_din18599_model::PvOperatingMode::SiteUse,
             mean_peak_power_kw: number(4),
             performance_factor: number(5),
             plane_irradiation_kwh_m2: [number(6); 12],
@@ -1270,7 +1271,7 @@ fn monthly_photovoltaic_evidence_drives_the_indicative_balance_but_keeps_statuto
     let missing_rows: Vec<_> = missing.checks.iter().filter(|c| c.id.starts_with("din18599.9.photovoltaic-yield.")).collect();
     assert_eq!(missing_rows.len(), 1);
     assert_eq!(missing_rows[0].status, if doc.renewables.pv_area_m2 > 0.0 { CheckStatus::UnverifiedBasis } else { CheckStatus::NotApplicable });
-    doc.renewables.pv_monthly = Some(PvMonthlyEvidence { mean_peak_power_kw: 5.0, performance_factor: 0.8, plane_irradiation_kwh_m2: [100.0; 12] });
+    doc.renewables.pv_monthly = Some(PvMonthlyEvidence { operating_mode: semio_s_artifact_norm_din18599_model::PvOperatingMode::SiteUse, mean_peak_power_kw: 5.0, performance_factor: 0.8, plane_irradiation_kwh_m2: [100.0; 12] });
     let report = evaluate_document(&doc);
     for month in 1..=12 {
         let check = report.checks.iter().find(|c| c.id == format!("din18599.9.photovoltaic-yield.{month}")).unwrap();

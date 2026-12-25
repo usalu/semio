@@ -1,3 +1,4 @@
+import { Locale } from "@semio-tech/ui-locale-rs/index";
 import { BrowserInteractiveJobPort } from "../🔌️browser-interactive-job-port/🟦️.ts";
 import { type BrowserFrameDiagnostic, type BrowserFrameDirectives, type BrowserFrameFallbackState, type BrowserFrameIntrospectionProbe, type BrowserFrameLosslessEvent, type BrowserFrameDroppedFile, type BrowserFrameReplaceableEvent, type BrowserFrameTransportOptions, type BrowserFrameWireEvent, type BrowserFrameWireLosslessEvent, type BrowserFrameWireReplaceableEvent, type BrowserFrameWorkerFaultCode, type BrowserFrameWorkerMessage, type BrowserFrameWorkerPort, type BrowserFrameWorkerStatus, type BrowserFrameWorkerStepReport, type BrowserHubDocumentRemote, FRAME_WORKER_ACCESSIBILITY_ID_BYTES, FRAME_WORKER_BYTE_CAPACITY, FRAME_WORKER_CONTINUOUS_PAGE_CAPACITY, FRAME_WORKER_HUB_DOCUMENT_CAPACITY, FRAME_WORKER_IMAGE_DECODE_BYTE_CAPACITY, FRAME_WORKER_INTROSPECTION_CAPACITY, FRAME_WORKER_INTROSPECTION_TIMEOUT_MS, FRAME_WORKER_LOSSLESS_ITEM_CAPACITY, FRAME_WORKER_LOSSLESS_PAGE_CAPACITY, FRAME_WORKER_MESSAGE_BYTE_CAPACITY, FRAME_WORKER_PENDING_REPLACEABLE_CAPACITY, FRAME_WORKER_POINTER_CAPACITY, FRAME_WORKER_TEXT_CHUNK_CODE_UNITS, type QueuedLossless } from "./📋️contract/🟦️.ts";
 import { TurnClock, TurnLedger, type TurnOutcome } from "../⏱️turn-budget/🟦️.ts";
@@ -83,7 +84,7 @@ export class BrowserFrameTransport {
     this.#originalWork = new OriginalBootstrapRootPort(options.originalWorkStock, response => this.worker.postMessage(response));
     this.worker = options.worker;
     this.now = options.now ?? (() => performance.now());
-    this.locale = options.boot.locale === "de" ? "de" : "en";
+    this.locale = Locale.parse(options.boot.locale).id as "en" | "de";
     this.bootStartedAtMs = this.now();
     const setTimer = options.setTimer ?? ((callback, delayMs) => window.setTimeout(callback, delayMs));
     this.setTimer = setTimer;

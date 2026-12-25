@@ -1,0 +1,36 @@
+{
+  "id": "demo",
+  "label": {
+    "en": "Reuse Map",
+    "de": "Wiederverwendungskarte"
+  },
+  "icon": "file",
+  "counts": {
+    "positions": 152,
+    "routes": 149,
+    "regions": 4
+  },
+  "first": {
+    "positions": "p_institut_de_botanique_ulg_liege",
+    "routes": "bg_holz_fassade_botanique:bw_institut_botanique_ulg:0",
+    "regions": "g_brussels_pentagon"
+  },
+  "contains": {
+    "g_brussels_pentagon": [
+      "p_multi_brussels_reuse_in_multi",
+      "bw_multi_brouckere_tower",
+      "bw_generale_de_banque_brussels"
+    ],
+    "g_sart_tilman_campus": [
+      "bw_institut_botanique_ulg"
+    ],
+    "g_marzahn_donor_estate": [
+      "bw_marzahn_wbs70_eleven_storey_donor",
+      "bw_berlin_marzahn_wbs70_plattenbau"
+    ],
+    "g_colombelles_plateau": [
+      "p_grande_halle_de_colombelles",
+      "bw_colombelles_regional_donor_sources"
+    ]
+  }
+}

@@ -11,6 +11,7 @@ fn idle_pointer() -> DagPointerState {
         pending_cluster_explode: None,
         pending_export_click: None,
         pending_wire_drop: None,
+        drop_rows: DagDropRows::default(),
         pending_open_instance_id: None,
         last_pointer_down_at_ms: 0.0,
         last_pointer_down_world: (0.0, 0.0),
@@ -101,6 +102,7 @@ impl DagHost {
                 computing_stale_anim_phase: Cell::new(0.0),
                 node_eval_status: NumericIndex::new(),
                 unresolved_input_ports: NumericSet::new(),
+                marks: DagMarks::default(),
             },
             minimap: DagMinimapState {
                 minimap_widget_visible: false,

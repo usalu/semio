@@ -59,7 +59,7 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | unpin-slot                   | unpin-slot           | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                           |
       | create-tile                  | create-tile          | 🀄️create-tile/🀄️adds-the-window-tile                             |
       | delete-tile                  | delete-tile          | 🗑️delete-tile/🚫️removes                                          |
-      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
+      | narrows-restrictions         | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
       | change-tile-weight           | change-tile-weight   | ⚖️change-tile-weight/⚖️raises                                    |
       | change-tile-media            | change-tile-media    | 🎨️change-tile-media/🎨️repaints                                   |
       | create-rule                  | create-rule          | 🚦️create-rule/⛔️forbids-roof-over-roof                           |
@@ -107,7 +107,7 @@ Feature: Apply every typed wfc2d mutation twice — once in Rust, once in Python
       | unpin-slot                   | unpin-slot           | 🔓️unpin-slot/🔓️releases-the-slot-c-pin                           |
       | create-tile                  | create-tile          | 🀄️create-tile/🀄️adds-the-window-tile                             |
       | delete-tile                  | delete-tile          | 🗑️delete-tile/🚫️removes                                          |
-      | delete-tile                  | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
+      | narrows-restrictions         | delete-tile          | 🗑️delete-tile/🚧️narrows-restrictions                             |
       | change-tile-weight           | change-tile-weight   | ⚖️change-tile-weight/⚖️raises                                    |
       | change-tile-media            | change-tile-media    | 🎨️change-tile-media/🎨️repaints                                   |
       | create-rule                  | create-rule          | 🚦️create-rule/⛔️forbids-roof-over-roof                           |

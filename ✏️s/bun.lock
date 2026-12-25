@@ -2320,6 +2320,14 @@
         "vitest": "^4.0.17"
       }
     },
+    "🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/nest-2d",
+      "version": "0.1.0"
+    },
+    "🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/nest-3d",
+      "version": "0.1.0"
+    },
     "🔨️modules/🌐️spatial-kernel/⚙️engine/📦️packages/🟦️typescript": {
       "name": "@semio-tech/s-spatial-kernel-ts",
       "dependencies": {
@@ -2398,6 +2406,31 @@
         "@semio-tech/process": "workspace:*"
       }
     },
+    "../🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust": {
+      "name": "@semio-tech/framework-time-travel-rs",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@semio-tech/framework-replication": "workspace:*",
+        "@semio-tech/process": "workspace:*"
+      }
+    },
+    "../🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript": {
+      "name": "@semio-tech/framework-actor",
+      "version": "0.1.0",
+      "dependencies": {
+        "@semio-tech/framework-effect": "workspace:*",
+        "@semio-tech/framework-trace": "workspace:*",
+        "@semio-tech/ui-contract": "workspace:*",
+        "@semio-tech/value-ts": "workspace:*"
+      },
+      "devDependencies": {
+        "@semio-tech/framework": "workspace:*",
+        "@semio-tech/process": "workspace:*",
+        "@semio-tech/schema-ts": "workspace:*",
+        "immer": "10.1.1",
+        "tree-sitter-wasms": "0.1.13"
+      }
+    },
     "🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript": {
       "name": "@semio-tech/stdio-js",
       "version": "0.1.0",
@@ -2454,31 +2487,6 @@
       "version": "0.1.0",
       "devDependencies": {
         "@semio-tech/process": "workspace:*"
-      }
-    },
-    "../🧰️framework/🔨️modules/⏪️time-travel/📦️packages/🦀️rust": {
-      "name": "@semio-tech/framework-time-travel-rs",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@semio-tech/framework-replication": "workspace:*",
-        "@semio-tech/process": "workspace:*"
-      }
-    },
-    "../🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript": {
-      "name": "@semio-tech/framework-actor",
-      "version": "0.1.0",
-      "dependencies": {
-        "@semio-tech/framework-effect": "workspace:*",
-        "@semio-tech/framework-trace": "workspace:*",
-        "@semio-tech/ui-contract": "workspace:*",
-        "@semio-tech/value-ts": "workspace:*"
-      },
-      "devDependencies": {
-        "@semio-tech/framework": "workspace:*",
-        "@semio-tech/process": "workspace:*",
-        "@semio-tech/schema-ts": "workspace:*",
-        "immer": "10.1.1",
-        "tree-sitter-wasms": "0.1.13"
       }
     },
     "🧑‍💻dev/🧩️catalog/📦️packages/🟦️typescript": {
@@ -8273,6 +8281,12 @@
     ],
     "@semio-tech/mathematical-js": [
       "@semio-tech/mathematical-js@workspace:🔌️plugins/➗️mathematical/📦️packages/🟦️typescript"
+    ],
+    "@semio-tech/nest-2d": [
+      "@semio-tech/nest-2d@workspace:🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/📦️packages/🟦️typescript"
+    ],
+    "@semio-tech/nest-3d": [
+      "@semio-tech/nest-3d@workspace:🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/📦️packages/🟦️typescript"
     ],
     "@semio-tech/neural-engine-rs": [
       "@semio-tech/neural-engine-rs@workspace:../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust"

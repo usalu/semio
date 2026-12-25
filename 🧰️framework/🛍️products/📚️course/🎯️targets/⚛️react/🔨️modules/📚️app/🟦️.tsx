@@ -1,7 +1,8 @@
 /** 📚️ The course application shell, without the package's task and view reexports. */
 import { usePreload } from "../💤️idle-preload/🟦️.ts";
 import { AccessGate, useReleaseClock, useShownCourse } from "../🔓️access/🟦️.tsx";
-import { bindIntrinsicScrollport } from "../🪟️chrome/📏️scrollport/🟦️.ts";
+import { bindIntrinsicScrollport, watchScrollEdges } from "../🪟️chrome/📏️scrollport/🟦️.ts";
+import { bindBars, type BarsBinding } from "./🫥️bars/🟦️.ts";
 import { Component, StrictMode, Suspense, cloneElement, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { presenceProfile, type PresencePreferences, type PresencePresentation } from "@semio-tech/course";
@@ -40,7 +41,7 @@ import { NavigationControls, placeName, useAddress } from "../🚏️navigation/
 import type { RunScreen } from "../▶️run/🟦️.tsx";
 import type { ResultsScreen } from "../🏁️results/🟦️.tsx";
 import { LegalFooter, type CourseLegal } from "../⚖️legal/🟦️.tsx";
-import { ClipPostersProvider, type ClipPosters } from "../🎬️clips/🟦️.tsx";
+import { ClipPostersProvider, type ClipPosters } from "../🎬️clips/🖼️posters/🟦️.tsx";
 import { BodyButton, CELL, CardIcon, ProblemNote, CourseCard, cn, playTappedIcons, useCourseClass, useMeasuredDevice } from "../🪟️chrome/🟦️.tsx";
 import { PresenceFooter, PresenceOverlay, PresenceProvider, useDocumentVisible, usePresencePointer } from "../👥️presence/🟦️.tsx";
 import { presencePlace, presenceDrafts, sheetItemLabels, type PresenceChannel } from "../👥️presence/🧭️places/🟦️.ts";
@@ -222,7 +223,7 @@ function publishBandHeights(root: HTMLDivElement | null): void {
 /** 🖼️ A screen other than home: it scrolls on its own and its cards are as wide as the client, so their edges are the client's; running text keeps its reading width inside its card. */
 function Page(props: { readonly children: ReactNode }): ReactElement {
   return (
-    <Scrollable className="flex-1" viewportClassName="course-page-scroll overscroll-contain">
+    <Scrollable className="flex-1 overscroll-contain" viewportClassName="course-page-scroll">
       <CardStack className="course-page">
         {props.children}
       </CardStack>
@@ -335,6 +336,8 @@ export type ConnectionChipKind = "saved" | "saving" | "connecting" | "offline" |
 
 const loadPopoverMenu = (): Promise<{ default: typeof import("./🫧️popover-menu/🟦️.tsx").PopoverMenu }> => import("./🫧️popover-menu/🟦️.tsx").then(({ PopoverMenu }) => ({ default: PopoverMenu }));
 const LazyPopoverMenu = lazy(loadPopoverMenu);
+const loadMoreItems = () => import("./🫧️popover-menu/📋️more/🟦️.tsx").then(({ MoreItems }) => ({ default: MoreItems }));
+const LazyMoreItems = lazy(loadMoreItems);
 
 /** 🫧️ `PopoverMenu` once its chunk is in; until then the `trigger`, so the bar never waits for the popover: a press on it meanwhile opens the menu the moment it has arrived. */
 function Menu(props: ComponentProps<typeof LazyPopoverMenu>): ReactElement {
@@ -407,8 +410,8 @@ function LanguageCells(props: { readonly locale: CourseLocale; readonly text: Co
 }
 
 /** ⋯ The menu of a phone: the introduction and the language in one popover of cells, so the bar keeps its other cells at 320 px. */
-function MoreMenu(props: { readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly onInfo: () => void }): ReactElement {
-  const { locale, text, onChange, onInfo } = props;
+function MoreMenu(props: { readonly session: CourseSession; readonly state: CourseState; readonly legal?: CourseLegal; readonly locale: CourseLocale; readonly text: CourseText; readonly onChange: (locale: CourseLocale) => void; readonly onInfo: () => void }): ReactElement {
+  const { session, state, legal, locale, text, onChange, onInfo } = props;
   const [open, setOpen] = useState(false);
   return (
     <Menu open={open} onOpenChange={setOpen} label={text("course.nav.more")} trigger={
@@ -416,11 +419,9 @@ function MoreMenu(props: { readonly locale: CourseLocale; readonly text: CourseT
       <Icon icon="more-horizontal" size="small" />
     </button>
     }>
-        <BarCell icon="info" label={text("course.introduction.replay")} word="always" className="course-popover-action" onClick={() => { onInfo(); setOpen(false); }} />
-        <SharedBorderRowCell className="course-popover-title">{text("course.preferences.language")}</SharedBorderRowCell>
-        <SharedBorderRow as="div" framed={false} role="group" aria-label={text("course.preferences.language")}>
-          <LanguageCells locale={locale} text={text} bare onChange={(chosen) => { onChange(chosen); setOpen(false); }} />
-        </SharedBorderRow>
+        <Suspense fallback={null}>
+          <LazyMoreItems session={session} state={state} legal={legal} locale={locale} text={text} onInfo={onInfo} onGone={() => setOpen(false)} language={<LanguageCells locale={locale} text={text} bare onChange={(chosen) => { onChange(chosen); setOpen(false); }} />} />
+        </Suspense>
     </Menu>
   );
 }
@@ -499,9 +500,23 @@ function Client(props: ClientProps): ReactElement {
   const view = useMemo(() => presenceView(shared, text), [shared, text]);
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => main.current === null ? undefined : bindIntrinsicScrollport(main.current), []);
+  const bars = useRef<BarsBinding | null>(null);
+  useLayoutEffect(() => {
+    const app = main.current?.parentElement;
+    if (!app) return;
+    const edges = watchScrollEdges(app);
+    bars.current = bindBars(app);
+    return () => {
+      edges();
+      bars.current?.close();
+    };
+  }, []);
+  const screenShown = `${state.step.screen}:${state.step.screen === "home" ? state.step.page ?? "" : stepKey(state.step)}`;
+  const connectionAlert = connectionState(connection).tone === "alert";
   const shown = useRef<string | undefined>(undefined);
   const key = stepKey(state.step);
   const observedKey = remote === undefined ? key : `${remote.tag}:${remote.place.screen}:${remote.view?.home ?? ""}:${remote.place.task ?? ""}`;
+  useLayoutEffect(() => bars.current?.reveal(), [screenShown, observedKey, connectionAlert]);
   const shownTitle = documentTitle(observed ?? state, remote === undefined ? locale : remoteLocale);
   useEffect(() => { document.title = shownTitle; }, [shownTitle]);
   usePresenceViewport(main, observedKey, remote?.view?.viewport, setViewport, remote !== undefined, remote === undefined ? presentation.swipe : remote.view?.swipe);
@@ -534,11 +549,11 @@ function Client(props: ClientProps): ReactElement {
     ...(narrow ? [] : [{ key: "introduction", content: info }]),
     ...(narrow ? [] : [navbarFillItem("fill")]),
     { key: "connection", className: narrow ? "min-w-0 grow" : "min-w-0 shrink", content: <ConnectionStatus connection={connection} text={text} locale={locale} onRetry={() => session.reconnect()} /> },
-    ...(narrow ? [{ key: "more", content: <MoreMenu locale={locale} text={text} onChange={language} onInfo={introduce} /> }] : editingPreferences ? [] : [{ key: "language", content: <LanguageCells locale={locale} text={text} onChange={language} /> }]),
+    ...(narrow ? [{ key: "more", content: <MoreMenu session={session} state={state} legal={options.legal} locale={locale} text={text} onChange={language} onInfo={introduce} /> }] : editingPreferences ? [] : [{ key: "language", content: <LanguageCells locale={locale} text={text} onChange={language} /> }]),
   ];
   return (
     <PresenceProvider view={view} showCursors={preferences.showCursors} setTask={setTask}>
-      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-course-class={courseClass} data-pets-lane={petsLane ? "" : undefined} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
+      <Surface level="base" ref={publishBandHeights} className="course-app relative flex min-h-0 flex-col overflow-hidden text-foreground" style={{ height: UI_AVAILABLE_HEIGHT }} lang={locale} data-course-class={courseClass} data-bars="shown" data-pets-lane={petsLane ? "" : undefined} data-icon-motion={icons ? "on" : "off"} onPointerDownCapture={(event) => {
         if (remote !== undefined && event.target instanceof Element && event.target.closest("[data-presence-footer], [data-presence-menu]") === null) { event.preventDefault(); event.stopPropagation(); follow.stop("interaction"); return; }
         playTappedIcons(event.target, event.pointerType);
       }} onKeyDownCapture={(event) => {
@@ -650,7 +665,7 @@ export function CourseApp(options: CourseOptions): ReactElement {
     return () => session.stop();
   }, [session]);
   useEffect(() => {
-    void loadPopoverMenu().catch(() => undefined);
+    void Promise.all([loadPopoverMenu(), loadMoreItems()]).catch(() => undefined);
   }, []);
   useEffect(() => {
     const leaving = new AbortController();
@@ -782,7 +797,7 @@ export function mountCourse(root: HTMLElement, options: CourseOptions): () => vo
   };
   const needed = wanted === undefined ? COURSE_LOCALES : [wanted];
   void loadCourseScreen("HomeScreen").catch(() => undefined);
-  void loadPopoverMenu().catch(() => undefined);
+  void Promise.all([loadPopoverMenu(), loadMoreItems()]).catch(() => undefined);
   if (store.read("introduced") !== true) void loadIntroduction().catch(() => undefined);
   if (needed.every(courseLocaleLoaded)) render();
   else void loadCourseLocales(needed).then(render, render);

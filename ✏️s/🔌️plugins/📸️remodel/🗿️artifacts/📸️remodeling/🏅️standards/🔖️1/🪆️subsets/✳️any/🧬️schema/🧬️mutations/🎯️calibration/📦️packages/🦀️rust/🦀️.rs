@@ -1,4 +1,4 @@
-//! 🎯️ remodeling calibration mutations: camera calibration, rig extrinsic and ground control point leaves.
+//! 🎯️ remodeling calibration mutations: camera calibration, rig extrinsic, ground control point and frame prior leaves.
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -46,7 +46,7 @@ pub mod standards {
                             pub mod inverse;
                         }
                         pub use semio_s_artifact_remodel_remodeling_mut_calib_2::standards::v1::subsets::any::schema::mutations::{create_rig_extrinsic, delete_rig_extrinsic, update_rig_extrinsic, add_gcp_observation, remove_gcp_observation};
-                        pub use semio_s_artifact_remodel_remodeling_mut_calib_3::standards::v1::subsets::any::schema::mutations::{create_gcp, delete_gcp};
+                        pub use semio_s_artifact_remodel_remodeling_mut_calib_3::standards::v1::subsets::any::schema::mutations::{create_gcp, delete_gcp, discard_frame_prior, set_frame_prior};
                     }
                 }
             }

@@ -25,4 +25,4 @@ semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-plugin-instance-construction = { workspace = true }
 semio-s-artifact-process-process3d-editor = { workspace = true }
-semio-s-artifact-stdio-semio = { workspace = true }
+semio-s-artifact-process-process3d-host = { workspace = true }

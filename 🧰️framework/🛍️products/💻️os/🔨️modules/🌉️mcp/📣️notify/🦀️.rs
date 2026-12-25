@@ -589,6 +589,7 @@ thread_local! {
     static ACTIVE_ADMISSION: RefCell<Option<Arc<RequestAdmission>>> = const { RefCell::new(None) };
     static ACTIVE_PROGRESS: RefCell<Option<ProgressBinding>> = const { RefCell::new(None) };
     static ACTIVE_REQUEST: RefCell<Option<String>> = const { RefCell::new(None) };
+    static ACTIVE_DEFERRAL: RefCell<Option<Arc<CallDeferral>>> = const { RefCell::new(None) };
 }
 
 /// 🧷️ RAII guard naming the JSON-RPC request whose `tools/call` runs on this thread — with or
@@ -742,6 +743,9 @@ pub fn job_progress_changed(job_id: &str, progress: f64, message: Option<&str>) 
 /// of its own carries — an authority refresh of the hub binding, a network byte budget refill — so a client that sent a
 /// `_meta.progressToken` hears what the call waits for instead of silence. Outside a progress scope nothing is published.
 pub fn publish_call_progress(progress: f64, message: &str) -> bool {
+    if let Some(job) = ACTIVE_DEFERRAL.with(|active| active.borrow().as_ref().and_then(|deferral| deferral.job())) {
+        return job_registry().report_progress(&job, progress, Some(message.to_string()));
+    }
     let Some(binding) = active_progress_binding() else { return false };
     let params = serde_json::json!({ "progressToken": binding.token, "progress": progress.clamp(0.0, 1.0), "total": 1.0, "message": message });
     binding.gate.push(&binding.slot, params)
@@ -849,6 +853,79 @@ pub fn active_request_cancel_requested() -> bool {
 }
 
 //#endregion 🔖️Progress
+
+//#region 🔖️Deferral
+
+/// ⏳️ What the two threads of one deferrable `tools/call` share: the job it became once it was answered with a handle,
+/// and whether it is waiting for a human, during which it is never deferred.
+#[derive(Default)]
+pub struct CallDeferral {
+    job: Mutex<Option<String>>,
+    awaiting_human: std::sync::atomic::AtomicUsize,
+}
+
+impl CallDeferral {
+    /// 🎫️ The job this call became, once deferred.
+    pub fn job(&self) -> Option<String> {
+        self.job.lock().expect("call deferral lock poisoned").clone()
+    }
+
+    /// 🔒️ The job slot, held while either side decides whether the call is answered directly or by handle.
+    pub fn job_slot(&self) -> std::sync::MutexGuard<'_, Option<String>> {
+        self.job.lock().expect("call deferral lock poisoned")
+    }
+
+    /// 🙋️ Whether the call is waiting for a human's decision.
+    pub fn awaiting_human(&self) -> bool {
+        self.awaiting_human.load(std::sync::atomic::Ordering::Acquire) > 0
+    }
+}
+
+/// 🙋️ Marks the running call as waiting for a human until dropped.
+pub struct HumanWait(Option<Arc<CallDeferral>>);
+
+impl Drop for HumanWait {
+    fn drop(&mut self) {
+        if let Some(deferral) = &self.0 {
+            deferral.awaiting_human.fetch_sub(1, std::sync::atomic::Ordering::Release);
+        }
+    }
+}
+
+/// 🙋️ Enters a human wait of the call on this thread.
+pub fn await_human() -> HumanWait {
+    let deferral = ACTIVE_DEFERRAL.with(|active| active.borrow().clone());
+    if let Some(deferral) = &deferral {
+        deferral.awaiting_human.fetch_add(1, std::sync::atomic::Ordering::Release);
+    }
+    HumanWait(deferral)
+}
+
+/// 🧳️ Everything a `tools/call` thread knows about its request, carried to the worker thread that runs the call, so its
+/// cancellation, progress and jobs stay the request's own.
+pub struct CallContext {
+    admission: Option<Arc<RequestAdmission>>,
+    progress: Option<ProgressBinding>,
+    request: Option<String>,
+    deferral: Arc<CallDeferral>,
+}
+
+/// 📸️ Captures this thread's request for a worker of the call `deferral` tracks.
+pub fn capture_call_context(deferral: Arc<CallDeferral>) -> CallContext {
+    CallContext { admission: ACTIVE_ADMISSION.with(|active| active.borrow().clone()), progress: active_progress_binding(), request: ACTIVE_REQUEST.with(|active| active.borrow().clone()), deferral }
+}
+
+impl CallContext {
+    /// 🧵️ Binds the captured request to this fresh worker thread for the rest of its life.
+    pub fn bind(self) {
+        ACTIVE_ADMISSION.with(|active| *active.borrow_mut() = self.admission);
+        ACTIVE_PROGRESS.with(|active| *active.borrow_mut() = self.progress);
+        ACTIVE_REQUEST.with(|active| *active.borrow_mut() = self.request);
+        ACTIVE_DEFERRAL.with(|active| *active.borrow_mut() = Some(self.deferral));
+    }
+}
+
+//#endregion 🔖️Deferral
 
 //#region 🔖️Pagination
 

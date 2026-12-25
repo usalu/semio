@@ -142,16 +142,17 @@ impl FolderEndpoint {
         }
     }
 
-    /// 🗃️ Persists one exact versioned recursive-document archive and its root text mirrors.
-    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<(), String> {
+    /// 🗃️ Persists one exact versioned recursive-document archive and its root text mirrors; answers the archive the folder now reads.
+    pub async fn write_archive(&self, archive_bytes: &[u8]) -> Result<Vec<u8>, String> {
         let archive = semio_os_spr::decode_document_archive_bytes(archive_bytes).await.map_err(|error| error.to_string())?;
         match self {
-            FolderEndpoint::EventLog { storage, document_id, schema } => storage.write_archive(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),
+            FolderEndpoint::EventLog { storage, document_id, schema } => storage.append_archive_history(document_id, schema, archive_bytes).await.map_err(|error| error.to_string()),
             FolderEndpoint::Pack { storage, document_id, extension, schema } => {
                 let codec = semio_os_store_codec_registry::document_kind_codec(schema).await.map_err(|error| error.to_string())?.ok_or_else(|| format!("no document codec resolves schema {schema:?} — cannot persist synchronized archive mirrors"))?;
                 let mirror = codec.print_mirror(&archive.parent_pack, &archive.parent_spr).await.map_err(|error| error.to_string())?;
                 let pack_files = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: mirror.ops };
-                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())
+                storage.write_archive(document_id, extension, archive_bytes, &pack_files, &mirror.dsl).await.map_err(|error| error.to_string())?;
+                Ok(archive_bytes.to_vec())
             }
         }
     }

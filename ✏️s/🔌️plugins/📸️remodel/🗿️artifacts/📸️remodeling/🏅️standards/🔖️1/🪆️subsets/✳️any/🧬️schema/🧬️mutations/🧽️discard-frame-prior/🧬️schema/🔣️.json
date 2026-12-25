@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/discard-frame-prior/schema.json",
+  "title": "DiscardFramePrior",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "assetId"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "discardFramePrior"
+    },
+    "assetId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "identifier",
+        "label": {
+          "en": "Frame",
+          "de": "Bild"
+        },
+        "description": {
+          "en": "Asset of the frame whose capture facts are discarded.",
+          "de": "Asset des Bildes, dessen Aufnahmedaten verworfen werden."
+        },
+        "group": "record",
+        "order": 10
+      }
+    }
+  }
+}

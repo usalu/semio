@@ -16,8 +16,11 @@ use std::collections::{HashMap, VecDeque};
 const UP: Point = [0.0, 0.0, 1.0];
 const MOST_SIDES: f64 = 64.0;
 const SMALLEST: f64 = 1e-6;
-/// 📏️ How far a swept face of an open profile may lie from the profile and still be one of its own.
-const ON_PROFILE: f64 = 3e-3;
+/// 📏️ How far a swept face of an open profile may lie from the profile, as a share of the profile's size, and still be one
+/// of its own.
+const ON_PROFILE: f64 = 2e-3;
+/// 〰️ The most lines one piece of an open profile is measured with.
+const MOST_CHORDS: u32 = 4096;
 
 /// 🔢️ The finite number parameter `key`.
 pub(super) fn number(request: &Request<'_, impl Fn(&str) -> String>, key: &str) -> Option<f64> {
@@ -209,15 +212,31 @@ fn own_faces(kernel: &mut Brep, turning: &Turning, solid: &GeometryHandle) -> Re
         let rise = dot(sub(point, turning.from), turning.axis);
         [norm(sub(sub(point, turning.from), scale(turning.axis, rise))), rise]
     };
-    let profile: Vec<Vec<[f64; 2]>> = turning.current.iter().map(|piece| (0..=64).map(|step| half(piece.point(f64::from(step) / 64.0))).collect()).collect();
+    let samples: Vec<[f64; 2]> = turning.current.iter().flat_map(|piece| (0..=8).map(|step| half(piece.point(f64::from(step) / 8.0)))).collect();
+    let spread = |axis: usize| samples.iter().map(|at| at[axis]).fold(f64::NEG_INFINITY, f64::max) - samples.iter().map(|at| at[axis]).fold(f64::INFINITY, f64::min);
+    let far = samples.iter().flat_map(|at| [at[0], at[1].abs()]).fold(norm(turning.from), f64::max);
+    let near = (spread(0).hypot(spread(1)) * ON_PROFILE).max(far * 4e-7).max(1e-7);
+    let sag = near / 6.0;
+    let chords = |piece: &CurvePiece| {
+        let mut count = 64u32;
+        loop {
+            let at = |step: f64| half(piece.point(step / f64::from(count)));
+            let line: Vec<[f64; 2]> = (0..=count).map(|step| at(f64::from(step))).collect();
+            if count >= MOST_CHORDS || line.windows(2).zip(0..count).all(|(pair, step)| apart(at(f64::from(step) + 0.5), pair[0], pair[1]) <= sag) {
+                return line;
+            }
+            count *= 2;
+        }
+    };
+    let profile: Vec<Vec<[f64; 2]>> = turning.current.iter().map(chords).collect();
     let mut kept = Vec::new();
     for handle in kernel.deconstruct(solid)?.faces {
-        let mesh = kernel.tessellate(&handle, 5e-4)?;
+        let mesh = kernel.tessellate(&handle, sag)?;
         let corner = |index: u32| -> Point { std::array::from_fn(|k| f64::from(mesh.position[index as usize * 3 + k])) };
         let own = !mesh.index.is_empty()
             && mesh.index.chunks_exact(3).all(|triangle| {
                 let centre = half(scale(add(add(corner(triangle[0]), corner(triangle[1])), corner(triangle[2])), 1.0 / 3.0));
-                profile.iter().any(|line| line.windows(2).any(|pair| apart(centre, pair[0], pair[1]) <= ON_PROFILE))
+                profile.iter().any(|line| line.windows(2).any(|pair| apart(centre, pair[0], pair[1]) <= near))
             });
         if own {
             kept.push(handle);

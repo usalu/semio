@@ -106,6 +106,9 @@ who both re-run it after adding only their own entries produce the same file, no
 | 10 | `unbind-weather-file` | 🌤️ | LANDED (W-D0) |
 | 11 | `connect-referenced-model` | 🪢️ | LANDED (W-D0) |
 | 12 | `disconnect-referenced-model` | ✂️ | LANDED (W-D0) |
+| 13 | `select-imported-weather` | ⛈️ | RESERVED (energy-weather, unmounted; `binaryTag` 313) |
+| 14 | `set-weather-column` | 🌨️ | RESERVED (energy-weather, unmounted; `binaryTag` 314) |
+| 15 | `clear-imported-weather` | 🌩️ | RESERVED (energy-weather, unmounted; `binaryTag` 315) |
 
 ### Zones & spaces — `100`–`199` (§4.2)
 
@@ -535,3 +538,9 @@ who both re-run it after adding only their own entries produce the same file, no
   id ANY group already holds, and every `delete-*-schedule` refuses while any of the fourteen
   `ScheduleId`-typed slots in the document — schedule-to-schedule references included — still
   resolves it.
+
+### Compact many-entity edits — `1100`–`1109`
+
+| # | kind | emoji | status |
+|---|---|---|---|
+| 1100 | `move-selection` | ↔️ | written, unmounted (`binaryTag` 400) |

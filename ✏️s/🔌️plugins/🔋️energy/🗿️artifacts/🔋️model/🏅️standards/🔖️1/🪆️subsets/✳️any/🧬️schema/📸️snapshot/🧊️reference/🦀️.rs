@@ -13,7 +13,7 @@ extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_schedule as schedule;
 
 use {semio_framework_manifest_media::ArtifactKindSpec,semio_framework_artifact_reference::Dialect,semio_framework_manifest_media::MediaClass,semio_framework_manifest_media::MediaForm,semio_framework_manifest_media::MediaType,semio_framework_manifest_media::OsMediaCapability,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
-use crate::model::{EntityId, Model};
+use crate::model::Model;
 use crate::state;
 use framework_schema::ArtifactSchema;
 use semio_framework_value::DslValue;
@@ -364,24 +364,6 @@ pub fn energy_child_restore_projection(snapshot: &EnergyModelSnapshot) -> Result
 //#endregion 🌱️GenesisChildren
 
 //#endregion 🔖️Composition
-
-//#region 🆔️EntityIdMinting
-/// 🆔️ Mints the next free [`crate::model::EntityId`] for one id-addressed collection — `max + 1`, so
-/// an id is never REUSED after a delete and every dangling reference elsewhere in the document stays
-/// unambiguous rather than silently re-pointing at a new entity (`📓️explore-mutation-vocabulary.md`
-/// §5.3, §5.4).
-///
-/// This is the caller's job, not the mutation's: every `create-*` kind takes the id it must use as
-/// part of its payload, because a mutation that minted its own id would not be a pure function of
-/// `(snapshot, payload)` and its inverse could not name what to delete. One helper, at the artifact
-/// root rather than in one surface, so the editor and every `create-*` group share the convention.
-///
-/// `EntityId(0)` is never minted: an empty collection starts at 1, which keeps 0 available as the
-/// "no entity" sentinel every wire form already reads it as.
-pub fn next_entity_id(existing: impl Iterator<Item = EntityId>) -> EntityId {
-    EntityId(existing.map(|id| id.0).max().unwrap_or(0).saturating_add(1))
-}
-//#endregion 🆔️EntityIdMinting
 
 //#region ♻️WholeDocumentLoad
 /// 🔗️ The two link slots a whole-document load carries forward or clears. A struct rather than two

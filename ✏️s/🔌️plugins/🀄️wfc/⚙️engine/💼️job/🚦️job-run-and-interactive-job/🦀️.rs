@@ -60,7 +60,7 @@ impl<T: Topology + Clone> WfcJob<T> {
                     if let Some(failure) = self.failure() {
                         return self.stage_fault(failure.kind.code().as_bytes().to_vec());
                     }
-                    if self.begin_checkpoint(true).is_err() {
+                    if !self.publish_intermediate || self.begin_checkpoint(true).is_err() {
                         if let Err(code) = self.begin_commit() {
                             return self.stage_fault(code.as_bytes().to_vec());
                         }

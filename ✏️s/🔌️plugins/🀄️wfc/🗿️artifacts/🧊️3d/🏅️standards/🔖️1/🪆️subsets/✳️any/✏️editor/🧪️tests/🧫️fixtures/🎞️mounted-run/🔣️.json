@@ -1,0 +1,8 @@
+{
+  "extent": [4, 4, 6],
+  "tiles": ["a", "b", "c"],
+  "heldTurns": 32,
+  "pausedAfter": 4,
+  "liveAdvance": 8,
+  "steps": 3
+}

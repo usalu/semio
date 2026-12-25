@@ -24,6 +24,8 @@ pub mod editor {
             pub mod reshape;
             #[path = "../../../../../🧵️gestures/📐️corner/🦀️.rs"]
             pub mod corner;
+            #[path = "../../../../../🧵️gestures/🪃️fillet/🦀️.rs"]
+            pub mod fillet;
             #[path = "../../../../../🧵️gestures/🖌️match/🦀️.rs"]
             pub mod matching;
             #[path = "../../../../../🧵️gestures/🪑️place/🦀️.rs"]

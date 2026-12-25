@@ -20,6 +20,11 @@ pub const ARCHITECT_DIALECT: semio_plugin::app::Dialect =
 //#endregion 🔖️Dialect
 
 //#region 🔖️ArtifactKind
+/// 📥️ Every stdio format a program imports.
+pub const PROGRAM_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.txt", "stdio.xlsx", "stdio.zip"];
+/// 📤️ Every stdio format a program exports.
+pub const PROGRAM_EXPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.txt", "stdio.xlsx", "stdio.zip"];
+
 /// 🗂️ This artifact's `ArtifactKindSpec` — Data × Value per owner-table (`data.program`).
 pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
     semio_plugin::ArtifactKindSpec {
@@ -33,8 +38,8 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
         schema: ARCHITECT_PROGRAM_SCHEMA.into(),
         export_formats: vec![],
         import_formats: vec![],
-        export_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.semio".into(), "stdio.tsv".into(), "stdio.txt".into(), "stdio.xlsx".into(), "stdio.zip".into()],
-        import_stdio_kinds: vec!["stdio.csv".into(), "stdio.json".into(), "stdio.semio".into(), "stdio.txt".into()],
+        export_stdio_kinds: PROGRAM_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
+        import_stdio_kinds: PROGRAM_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
     }
 }
 //#endregion 🔖️ArtifactKind

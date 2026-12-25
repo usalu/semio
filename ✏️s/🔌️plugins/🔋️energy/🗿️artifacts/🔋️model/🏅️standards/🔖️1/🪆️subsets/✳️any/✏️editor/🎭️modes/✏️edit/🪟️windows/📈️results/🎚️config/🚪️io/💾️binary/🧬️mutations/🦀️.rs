@@ -3,8 +3,8 @@
 #[allow(unused_imports)]
 mod mutations_codec {
 use super::*;
-use crate::windows::results::config::mutations::*;
-use crate::windows::results::config::{ResultsViewState, EnergyResultsWindowConfig};
+use crate::config::mutations::*;
+use crate::config::{ResultsViewState, EnergyResultsWindowConfig};
 
 dsl::original_pack_value_operation_receiving!(EnergyResultsWindowConfigMutation);
 

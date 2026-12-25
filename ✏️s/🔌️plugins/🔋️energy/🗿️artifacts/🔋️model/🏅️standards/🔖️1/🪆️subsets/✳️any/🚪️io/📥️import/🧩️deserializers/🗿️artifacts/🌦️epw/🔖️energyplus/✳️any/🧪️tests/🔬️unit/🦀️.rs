@@ -8,7 +8,7 @@ fn a_weather_file_binds_the_link_and_a_third_party_reader_agrees_on_it() {
     let records: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>().unwrap();
     assert_eq!(import.city, records[0][1]);
     assert_eq!(import.records, records.len() - 8);
-    assert_eq!(import.link.role, semio_s_artifact_energy_model_mut_model::WEATHER_LINK_ROLE);
+    assert_eq!(import.link.role, semio_s_artifact_energy_model_mut_model_weather::WEATHER_LINK_ROLE);
     assert!(import.warnings.is_empty());
 }
 

@@ -581,5 +581,6 @@ use semio_os_store_composition::composition_links;
 
 pub use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 pub use semio_os_store_space_member::lifted_store::MemberNativeDecodeControl;
+pub use semio_os_store_space_member::lifted_store::announce_member_publication;
 
 pub use semio_os_store_space_member::lifted_store::MemberNativeVcsCommand;

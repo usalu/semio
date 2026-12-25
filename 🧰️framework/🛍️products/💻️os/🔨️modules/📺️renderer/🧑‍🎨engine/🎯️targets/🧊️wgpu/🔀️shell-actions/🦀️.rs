@@ -3,33 +3,30 @@
 //! 🧭️ Native and wasm32: the staging modules of the Shell element tree (`🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions`) are mounted here exactly as the `shell` parent mounted them; the `shell` module re-exports this crate.
 
 extern crate semio_os_kernel as store_sync;
-use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, directory_now_ms, instant_now_ms};
+use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, directory_now_ms};
 use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ThemeDocument, window_pane_owner};
 use semio_renderer_wgpu_shell_commands::{CommandState, resolved_execute_args};
-use semio_renderer_wgpu_shell_directory::{DirectoryState, resolve_identity_env};
-#[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_directory::DirectoryHomeProjection;
-use semio_renderer_wgpu_shell_doc_open::{IMPORT_TRANSFER_CANCEL_ACTION, NAVIGATE_SHELL_URI_ACTION, OpeningState, TASK_MANAGER_CONTROLLER_ID, ShellDocumentOpenAnswer, ShellDocumentOpenPhase, ShellDocumentOpenTarget, ShellDocumentOpening, default_persistence_bindings, icon_import_value, post_agent_credential_install, request_file_open, save_text_file, write_clipboard_text};
+use semio_renderer_wgpu_shell_commands::{framework_import_icon_file, framework_pick_input_file, pick_file_path, pick_folder};
+use semio_renderer_wgpu_shell_directory::DirectoryState;
+use semio_renderer_wgpu_shell_doc_open::{IMPORT_TRANSFER_CANCEL_ACTION, NAVIGATE_SHELL_URI_ACTION, OpeningState, TASK_MANAGER_CONTROLLER_ID, ShellDocumentOpenAnswer, ShellDocumentOpenPhase, ShellDocumentOpenTarget, ShellDocumentOpening, default_persistence_bindings, post_agent_credential_install, request_file_open, save_text_file, write_clipboard_text};
 use semio_renderer_wgpu_shell_dock::{FocusDevice, ShellDockState, WindowKindFocus, save_dock_skeleton_to_store, save_dock_ui_to_store};
-use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SHELL_MERGE_POLICY_OPTIONS, note_shell_command_action, shell_command_for_control, sync_attach_document_id};
+use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SHELL_MERGE_POLICY_OPTIONS, note_shell_command_action, sync_attach_document_id};
 use semio_renderer_wgpu_shell_history::HistoryState;
 use semio_renderer_wgpu_shell_input::ShellInputState;
-use semio_renderer_wgpu_shell_plugins::{DEFAULT_APP_NONE_VALUE, PluginState, ShellExtensionStoreRecord, flatten_panel_tab_leaves};
-#[cfg(target_arch = "wasm32")]
-use semio_renderer_wgpu_shell_plugins::extension_store_answer;
-use semio_renderer_wgpu_shell_prefs::{ActiveSession, DockTabNode, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, command_address_stable_key, dsl_value_as_json, history_refusal_notice, local_folder_path, local_folder_text, set_active_theme_id};
-use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, boot_app_role, declare_boot_subphase, download_media_export, fold_history_patch, panel_json, program_space_index, same_session};
+use semio_renderer_wgpu_shell_plugins::{DEFAULT_APP_NONE_VALUE, PluginState, ShellExtensionStoreRecord};
+use semio_renderer_wgpu_shell_prefs::{ActiveSession, FOLDER_FORGET_ACTION, FOLDER_RECONNECT_ACTION, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, LocalFolderText, PrefsState, ReplayRefusalReasonV1, command_address_stable_key, dsl_value_as_json, local_folder_path, local_folder_text, set_active_theme_id};
+use semio_renderer_wgpu_shell_session::{SessionCtx, download_media_export, fold_history_patch, panel_json, program_space_index, same_session};
 use semio_renderer_wgpu_shell_state::ShellState;
-use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, OpenedFile, PickedImport, SettleState, ShellDetached, SurfaceState, TutorialState};
+use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellDetached, SurfaceState, TutorialState};
 use semio_renderer_wgpu_shell_surfaces::ShellIoCompletion;
 use semio_renderer_wgpu_shell_sync::{ShellPreparedDocumentOpen, ShellSyncChannel, SyncState, shell_hub_document_key};
-use semio_renderer_wgpu_shell_window_actions::{BootSelectionRequest, SHELL_THEME_IMPORT_ACCEPT, SPACE_INDEX_DOCUMENT_ID, SYNC_COMMAND_REJECTED_NOTICE_CODE, WindowActionsCtx, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_theme_id_for_label, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, local_command_rejection_notice, open_artifact_relay_target, parse_persistence_binding, refresh_scope_label, route_document_backbone_effects, save_custom_theme_document, scope_action_to_window, seed_hub_document, shell_sync_owner_matches, space_artifact_creation_replay_choice, staged_arg_value, surface_role_apps, window_action_definition};
+use semio_renderer_wgpu_shell_window_actions::{SPACE_INDEX_DOCUMENT_ID, WindowActionsCtx, bind_wgpu_document_socket_surface, can_check_in, checkpoint_landed, custom_ui_driver_id, delete_custom_theme, directory_command_from_action, find_space_index_app, open_artifact_relay_target, parse_persistence_binding, refresh_scope_label, route_document_backbone_effects, scope_action_to_window, seed_hub_document, shell_sync_owner_matches, space_artifact_creation_replay_choice, surface_role_apps, window_action_definition};
+use semio_renderer_wgpu_shell_commands::{SHELL_THEME_IMPORT_ACCEPT, custom_theme_id_for_label, save_custom_theme_document, staged_arg_value};
 #[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_window_actions::request_file_save;
-#[cfg(target_arch = "wasm32")]
-use semio_renderer_wgpu_shell_window_actions::pick_native_path_from_host;
-pub use semio_renderer_wgpu_shell_window_actions::{SHELL_DOCUMENT_TRANSPORTS, AppKeybindingRouteV1, UtilityChordV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, route_app_keybinding_v1, select_boot_program, settle_watch_verdict, document_bindings_admitted, parse_remote_backbone_uri, should_checkpoint_before_detach, uncommitted_edit_count};
-use semio_renderer_wgpu_shell_windows::{PanelAnchor, WindowState};
+use semio_renderer_wgpu_shell_commands::request_file_save;
+pub use semio_renderer_wgpu_shell_window_actions::{SHELL_DOCUMENT_TRANSPORTS, select_boot_program, settle_watch_verdict, document_bindings_admitted, parse_remote_backbone_uri, should_checkpoint_before_detach, uncommitted_edit_count};
+pub use semio_renderer_wgpu_shell_commands::{AppKeybindingRouteV1, UtilityChordV1, keybinding_unowned_text_v1, resolve_keybinding_target_window_v1, resolve_utility_chord_v1, route_app_keybinding_v1};
+use semio_renderer_wgpu_shell_windows::WindowState;
 use semio_framework::{AppDefinition, ViewModel};
 use semio_framework::kernel::UiDirtyScope;
 use semio_os_kernel::os_directory::{DirectorySpaceKind, DirectorySpaceVisibility};
@@ -38,13 +35,12 @@ use semio_os_kernel::os_directory::schema::space_artifact_creation::SpaceArtifac
 use semio_renderer_wgpu_contracts::ShellHubRemoteV1;
 use semio_renderer_wgpu_hub_contracts::hub_sign_in::{HubConnection, HubConnectionKind, HubSessionEvent, HubSessionPhase, HubSignInErrorCode, hub_connection_id_for_origin, parse_hub_origin, reduce_hub_session, remove_hub_connection, select_hub_connection, upsert_hub_connection};
 use semio_renderer_wgpu_hub_workspace::hub_connection::{HubArtifactCatalogPhase, HubArtifactOpening, action as hub_action, hub_artifact_creation_intent, hub_artifact_creation_terminal};
-use semio_renderer_wgpu_program_bridge::{ProgramBridgeEntry, resolve_playground_app_id, resolve_registry_plugin_id};
+use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
-use semio_ui_locale::Locale;
 use semio_framework_value::DslValue;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use store_sync::sync::{ArtifactActorConfig, ArtifactActorMsg, ArtifactSyncStatus, DocumentLinkStatus, PersistenceBinding};
+use store_sync::sync::{ArtifactActorConfig, ArtifactActorMsg, DocumentLinkStatus, PersistenceBinding};
 use semio_ui_declaration::layout::ActionDescriptor;
 
 /// 📥️ Whether a settled turn asks the host to load a document.
@@ -52,11 +48,6 @@ fn loads_document(effects: &[semio_framework::kernel::Effect]) -> bool {
     effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. } | semio_framework::kernel::Effect::LoadOperationDocument { .. }))
 }
 
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/⌨️keyboard-and-palette/🦀️.rs"]
-mod staged_actions__keyboard_and_palette;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎨️theme-file-import-and-accessibility/🦀️.rs"]
-mod staged_actions__theme_file_import_and_accessibility;
-pub use staged_actions__theme_file_import_and_accessibility::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🦀️.rs"]
 mod staged_actions__shell_actions;
 pub use staged_actions__shell_actions::*;
@@ -65,11 +56,6 @@ mod staged_actions__local_folders;
 pub use staged_actions__local_folders::*;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/🦀️.rs"]
 mod staged_actions__command_dispatch;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🗨️chrome-overlays-and-tour/🦀️.rs"]
-mod staged_actions__chrome_overlays_and_tour;
-pub use staged_actions__chrome_overlays_and_tour::*;
-#[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧩️session-and-topology/🦀️.rs"]
-mod staged_actions__session_and_topology;
 #[path = "../../../🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🧰️window-actions-and-commands/🦀️.rs"]
 mod staged_actions__window_actions_and_commands;
 pub use staged_actions__window_actions_and_commands::*;

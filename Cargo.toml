@@ -1276,6 +1276,9 @@ exclude = [
     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🎟️root/📃️policy/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust",
     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧹️normalization/🔮️oracles/📦️package-boundary-classification/📦️packages/🦀️rust",
+    "✏️s/🔌️plugins/🪺️nest",
+    "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d",
+    "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d",
 ]
 
 [workspace.metadata.semio.repository]

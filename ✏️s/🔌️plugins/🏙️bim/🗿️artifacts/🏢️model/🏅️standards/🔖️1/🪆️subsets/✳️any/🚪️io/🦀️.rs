@@ -1,5 +1,5 @@
 //! 🚪️ IO of `s.bim.model@1/*`: the native pack (binary) and DSL (text) carriers of snapshot, diff, mutations and inferences.
-//! Foreign formats (IFC, glTF, SVG) arrive as `📤️export` / `📥️import` leaves of this tree.
+//! Foreign formats (IFC, glTF, SVG) arrive as `📤️export` / `📥️import` leaves of this tree; the semio hubs (`model`, `mesh`, `brep`, `table`) as `🔀️hubs`.
 
 
 
@@ -15,6 +15,7 @@ pub mod drawing;
 pub mod natural;
 
 pub use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::bcf;
+pub use semio_s_artifact_bim_model_hubs as hubs;
 
 
 
@@ -41,7 +42,7 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
         static ENTRIES: OnceLock<Vec<IoEntry>> = OnceLock::new();
         ENTRIES
             .get_or_init(|| {
-                vec![
+                let mut rows = vec![
                     serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::serializer::ModelIntoIfc2x3>(BIM_MODEL_DIALECT),
                     serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::ifc4::serializer::ModelIntoIfc4>(BIM_MODEL_DIALECT),
                     serializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::io::export::gltf::serializer::ModelIntoGlb>(BIM_MODEL_DIALECT),
@@ -59,7 +60,9 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<ModelSnapshot, semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::deserializer_ifc4::Ifc4IntoModel>(BIM_MODEL_DIALECT),
                     deserializer_entry::<ModelSnapshot, bcf::deserializer::BcfIntoModel>(BIM_MODEL_DIALECT),
                     deserializer_entry::<ModelSnapshot, import::json_model::JsonIntoModel>(BIM_MODEL_DIALECT),
-                ]
+                ];
+                rows.extend(hubs::entries(BIM_MODEL_DIALECT));
+                rows
             })
             .as_slice()
     }

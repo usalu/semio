@@ -1,21 +1,23 @@
 #!/bin/zsh
-# 🧊️ Starts one wfc React playground from the frozen copy ~/.cache/semio-wfc/serve and checks that the live checkout's build store stayed as it was.
-# Usage: serve-frozen.sh <bitmap|grid2d|wfc2d|grid3d|wfc3d> <log>        SERVE_FROZEN_SYNC=off keeps the wfc folder of the copy as it is.
+# 🧊️ Starts one wfc React playground from a frozen serving copy in ~/.cache/semio-wfc and checks that the live checkout's build store stayed as it was.
+# Usage: serve-frozen.sh <bitmap|grid2d|wfc2d|grid3d|wfc3d> <log> [serve2|serve]
+# serve2 first takes the later corrections of tree2 (serve-sync.sh); SERVE_FROZEN_SYNC=off keeps it as it is.
 # SERVE_FROZEN_NETWORK=off points every download at a closed local port: nothing is fetched, the start fails at the first missing item and
 # leaves the stores born so far, which the next start fills from the staged caches (serve-frozen-seed.sh).
 # Start the variants one at a time.
 export LC_ALL=en_US.UTF-8
-here=${0:A:h}; live=/Users/ueli/Documents/semio; copy=$HOME/.cache/semio-wfc/serve; plugin=✏️s/🔌️plugins/🀄️wfc
+here=${0:A:h}; live=/Users/ueli/Documents/semio; 
 die() { print -r -- "refused: $1" >&2; exit 1 }
-[ $# = 2 ] || die "usage: serve-frozen.sh <variant> <log>"
-variant=$1; log=${2:A}
+[ $# = 2 ] || [ $# = 3 ] || die "usage: serve-frozen.sh <variant> <log> [serve2|serve]"
+variant=$1; log=${2:A}; name=${3:-serve2}
+case $name in serve|serve2) copy=$HOME/.cache/semio-wfc/$name ;; *) die "unknown copy $name" ;; esac
 case $variant in bitmap|grid2d|wfc2d|grid3d|wfc3d) ;; *) die "unknown variant $variant" ;; esac
 [ -f "$copy/📋️project.json" ] && [ -f "$copy/package.json" ] && [ -d "$copy/.git" ] && [ ! -L "$copy/.git" ] || die "no complete copy at $copy"
 [ "${copy:A}" = "$copy" ] || die "$copy is reached through a link"
 sync=${SERVE_FROZEN_SYNC:-on}
 network=${SERVE_FROZEN_NETWORK:-on}
 
-for name in ${(k)parameters[(I)(SEMIO|NX|CARGO)_*]}; do unset $name; done
+for variable in ${(k)parameters[(I)(SEMIO|NX|CARGO)_*]}; do unset $variable; done
 unset REPO_ROOT
 export SEMIO_LANGUAGE=en SEMIO_OFFLOAD=never SEMIO_REPO_SELF_REINSTALL=off
 if [ "$network" = off ]; then
@@ -50,12 +52,13 @@ need=38; [ -d "$short/x" ] && need=28
 free=$(( $(df -k /System/Volumes/Data | awk 'NR==2{print $4}') / 1048576 ))
 [ $free -ge $need ] || die "$free GiB free, $need GiB needed (host floor 22.8 GiB; a first start writes about 15 GiB: compiler image 6.3, host-tool lanes 3.8, products 2.5, tools 1.2, other 0.5)"
 
-if [ "$sync" != off ]; then
-  rsync -rpt --delete --exclude Cargo.lock --exclude node_modules --exclude .cache --exclude target --exclude dist --exclude '📤️dist' "$live/$plugin/" "$copy/$plugin/" || die "sync of the wfc folder failed"
+if [ "$sync" != off ] && [ $name = serve2 ]; then
+  "$here/serve-sync.sh" $name || die "sync from tree2 failed"
+  leaks=$(links) || die "links of the copy lead into the live checkout:\n$leaks"
 fi
 
 fingerprint() { stat -f '%i %N' "$live/.cache/b/r" "$live/.cache/b/r/m"; ls "$live/.cache/b" }
-"$here/serve-frozen-seed.sh" || die "seeding the caches failed"
+"$here/serve-frozen-seed.sh" $name || die "seeding the caches failed"
 before=$(fingerprint)
 print -r -- "live store before:\n$before"
 mkdir -p "${log:h}"

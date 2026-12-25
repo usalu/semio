@@ -189,6 +189,7 @@ impl protocol::OpBinary for ArchitectAdjacencyWindowConfigMutation {
         semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| protocol::ProtocolError::Pack(store::PackError::from(error)))
     }
 }
+semio_os_kernel::original_decoded_operation_receiving!(ArchitectAdjacencyWindowConfigMutation);
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<ArchitectAdjacencyWindowConfig> for ArchitectAdjacencyWindowConfigMutation {
     fn exchange(self, post: &mut ArchitectAdjacencyWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {

@@ -18,6 +18,7 @@
     "semio.renderer.input-window-ownership.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🪟️input-window/🔣️.json",
     "semio.renderer.original-frame-output/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/📤️output/🧬️schema/🔣️.json",
     "semio.renderer.original-frame/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🧬️schema/🔣️.json",
+    "semio.surface-empty-state": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🧬️schema/🔣️.json",
     "semio://framework/os/renderer/canvas2d-host/gumball-meta": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧬️schema/🔣️gumball-meta/🔣️.json",
     "urn:semio:native-launch-admission:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🎟️launch/📨️admission/🧬️schema/🔣️.json",
     "urn:semio:native-launch-declaration:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🎟️launch/🧬️schema/🔣️.json"

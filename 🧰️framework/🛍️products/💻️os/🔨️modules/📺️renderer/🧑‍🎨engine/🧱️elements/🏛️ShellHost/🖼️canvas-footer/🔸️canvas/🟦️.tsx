@@ -18,6 +18,7 @@ import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/�
 import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
+import { useLastDocumentV1 } from "../../🗂️local-documents/🟦️.tsx";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
 import { pluginActorTraps } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -27,6 +28,9 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
   const closingWindowIdsRef = useRef(new Set<string>());
   const closeOrderRef = useRef<Promise<void>>(Promise.resolve());
   const statuses = shellStateRef.current.sync.syncStatusByDocumentId;
+  const shown = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);
+  const shownFolder = shown?.scope === undefined ? shown?.persistenceBindings?.find((binding) => binding.kind === "folder") : undefined;
+  useLastDocumentV1(shown && shownFolder?.kind === "folder" ? { pluginId: shown.session.pluginId, appId: shown.session.app.id, documentId: shown.documentId, path: shownFolder.path } : null, activeWindowId, handleActiveWindowChange);
   useEffect(() => {
     const mounted = new Set(modeLayoutStacksV1(effectiveModeLayout).flatMap((stack) => [...stack.windowIds]));
     for (const id of closingWindowIdsRef.current) if (!mounted.has(id)) closingWindowIdsRef.current.delete(id);

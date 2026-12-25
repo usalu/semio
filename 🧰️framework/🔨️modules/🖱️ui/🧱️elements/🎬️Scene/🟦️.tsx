@@ -500,6 +500,6 @@ export const Scene: React.FC<SceneProps> = ({
  **/
 export const SceneSkeleton: React.FC = () => (
   <div className={cn("h-full w-full flex items-center justify-center", surfaceClass, loadingBorderClass)}>
-    <div data-border-probe-art="" className="w-32 h-32 animate-pulse border-4 border-muted-foreground/20" />
+    <div data-border-probe-art="" className="w-32 h-32 motion-safe:animate-pulse border-4 border-muted-foreground/20" />
   </div>
 );

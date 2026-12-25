@@ -1,0 +1,51 @@
+{
+  "site": {
+    "version": 1,
+    "title": { "en": "Neutral studio", "de": "Neutrales Studio" },
+    "purpose": { "en": "Two editors <of> \"neutral\" things.", "de": "Zwei Editoren für neutrale Dinge." },
+    "icon": "icon.svg",
+    "budgetBytes": 100000,
+    "editors": [
+      { "variant": "alpha", "name": { "en": "Alpha", "de": "Alfa" }, "purpose": { "en": "Edit alpha.", "de": "Alfa bearbeiten." }, "picture": "alpha.svg", "example": "first-one" },
+      { "variant": "beta-2d", "name": { "en": "Beta plane", "de": "Beta-Ebene" }, "purpose": { "en": "Edit beta.", "de": "Beta bearbeiten." }, "picture": "beta.svg" }
+    ]
+  },
+  "pictures": ["icon.svg", "alpha.svg", "beta.svg"],
+  "build": {
+    "index.html": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>semio · os</title>\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/🛡️favicon.svg\" />\n    <link rel=\"stylesheet\" href=\"/%F0%9F%A7%B6%EF%B8%8Fbundles/shell.css\">\n    <script>var markup='<a href=\"https://example.org\">';</script>\n  </head>\n  <body><div id=\"root\"></div><script type=\"module\" src=\"/🧶️bundles/boot.js\"></script></body>\n</html>\n",
+    "🌐️.html": "<!doctype html>",
+    "404.html": "<!doctype html>",
+    "CNAME": "other.example\n",
+    "🧶️bundles/boot.js": "export {};\n",
+    "🧶️bundles/shell.css": "body{}\n",
+    "🛡️favicon.svg": "<svg/>",
+    "🔤️fonts/anta/latin/regular.woff2": "font"
+  },
+  "destination": { "CNAME": "studio.example\n", "README.md": "# studio\n", ".git/HEAD": "ref: refs/heads/main\n", "notes.txt": "kept\n" },
+  "published": [
+    ".nojekyll", "404.html", "alpha/index.html", "beta-2d/index.html", "index.html", "site/alpha.svg", "site/beta-2d.svg", "site/icon.svg",
+    "🔤️fonts/anta/latin/regular.woff2", "🛡️favicon.svg", "🧶️bundles/boot.js", "🧶️bundles/shell.css", "🧾️packed.json"
+  ],
+  "outside": ["https://example.org/a.js", "//example.org/a.js", "relative.js", "/absent.js", "/../CNAME"],
+  "selection": [
+    { "id": "built variant", "built": "alpha", "search": "", "site": null, "variant": "alpha" },
+    { "id": "query names a sibling", "built": "alpha", "search": "?plugin=beta-2d", "site": null, "variant": "beta-2d" },
+    { "id": "query names an alias", "built": "alpha", "search": "?plugin=beta%20plane", "site": null, "variant": "beta-2d" },
+    { "id": "query names another plugin", "built": "alpha", "search": "?plugin=foreign", "site": null, "variant": "alpha" },
+    { "id": "query names nothing known", "built": "alpha", "search": "?plugin=missing", "site": null, "variant": "alpha" },
+    { "id": "no built variant", "built": "", "search": "?plugin=alpha", "site": null, "variant": "" },
+    { "id": "editor page decides", "built": "alpha", "search": "?plugin=alpha&role=viewer", "site": "beta-2d", "variant": "beta-2d" },
+    { "id": "editor page of another plugin", "built": "alpha", "search": "", "site": "foreign", "variant": null }
+  ],
+  "playgrounds": [
+    { "variant": "alpha", "pluginId": "neutral", "aliases": [] },
+    { "variant": "beta-2d", "pluginId": "neutral", "aliases": ["beta plane"] },
+    { "variant": "foreign", "pluginId": "other", "aliases": [] }
+  ],
+  "language": [
+    { "id": "nothing known", "stored": null, "platform": ["fr-FR"], "lang": null },
+    { "id": "platform preselects", "stored": null, "platform": ["fr-FR", "de-CH", "en"], "lang": "de" },
+    { "id": "stored choice wins", "stored": "en", "platform": ["de"], "lang": "en" },
+    { "id": "stored foreign language", "stored": "fr", "platform": ["en-GB"], "lang": "en" }
+  ]
+}

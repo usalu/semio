@@ -166,7 +166,7 @@ test("The host uses the managed serial compiler's measured peak of a final, the 
 test("A library unit that built on this host at 3335 MB is not beyond it: it is forecast at its one measured thread, not at the fair share of threads of a final",()=>{
  const samples={"1":3335},peak=localUnitPeakMegabytesV1(samples,{linked:false,serial:false});
  expect(peak).toBe(3335);
- expect(unitBeyondHostV1(UNIT_CEILING_POLICY_V1,{crate:"semio_s_artifact_stdio_ifc2x3_catalog_entities_01",target:"host"},peak,16384,10240)).toBe(false);
+ expect(unitBeyondHostV1(UNIT_CEILING_POLICY_V1,{crate:"semio_s_artifact_stdio_ifc_4",target:"host"},peak,16384,10240)).toBe(false);
  expect(localUnitPeakMegabytesV1(samples,{linked:true,serial:false})).toBeGreaterThan(4096);
 });
 

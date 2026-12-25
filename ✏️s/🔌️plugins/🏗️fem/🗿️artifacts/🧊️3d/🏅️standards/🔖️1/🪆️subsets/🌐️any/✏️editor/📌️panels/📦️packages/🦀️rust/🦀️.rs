@@ -19,6 +19,8 @@ pub mod editor {
             pub mod artifact;
             #[path = "../../🔍️inspection/🦀️.rs"]
             pub mod inspection;
+            #[path = "../../🕸️mesh/🦀️.rs"]
+            pub mod mesh;
             #[path = "../../📊️results/🦀️.rs"]
             pub mod results;
         }

@@ -10,7 +10,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactRe
 use semio_plugin::plugin_app_close_prelude::{Buildable,HasBase,HasChildren,InputKind};
 use crate::tools;
 use crate::editor_config::ResultField;
-use crate::session::{denver_summary, results_staleness, run_record, EnergyResultsStaleness, EnergyRunRecord, EnergyRunSettings, EnergyWeatherSource, WeatherSummary};
+use crate::session::{denver_summary, results_staleness, run_record, EnergyResultsStaleness, EnergyRunRecord, EnergyRunSettings, EnergySimulationRunReason, EnergyWeatherSource, WeatherSummary};
 use semio_plugin::app::{TreeNodeView, TreeView, TreeWindowKit, WindowKit};
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionArgOption;
@@ -265,6 +265,10 @@ fn run_nodes(run: Option<ToolRunView<'_>>, record: &EnergyRunRecord, locale: Loc
     if let Some(weather) = record.weather {
         node.children.push(leaf("energy-run-weather", format!("{}: {}", say(locale, "Weather used", "Verwendetes Wetter"), source_text(weather.source, locale))));
     }
+    let problem = run.progress.steps.original_steps().iter().rev().filter_map(|step| EnergySimulationRunReason::from_code(step.reason)).find(|reason| matches!(reason, EnergySimulationRunReason::WeatherNotOpen | EnergySimulationRunReason::WeatherUnresolved | EnergySimulationRunReason::WeatherUnreadable | EnergySimulationRunReason::WeatherChronology | EnergySimulationRunReason::WeatherRunHourMissing));
+    if let Some(reason) = problem {
+        node.children.push(leaf("energy-run-weather-problem", reason.template().resolve(semio_ui_locale::Terminology::Native, locale).to_string()));
+    }
     node
 }
 
@@ -288,10 +292,8 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_pe
     let busy = run.is_some_and(|run| !run.state.is_terminal());
     let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, &record, staleness.document, locale)).chain([keyboard_node(locale)]).collect();
     let mut tree = TreeWindowKit::render(&TreeView { roots }).unwrap_or_else(|_| semio_plugin::built_text_node(semio_ui_locale::Label::data("Energy simulation UI unavailable")).expect("static label is valid"));
-    if let Ok(controls) = weather_controls(weather, staleness, locale) {
-        for control in controls {
-            tree.children.try_push(control).expect("the weather controls fit the authored simulation tree");
-        }
+    if let Ok(section) = weather_section(weather, staleness, locale) {
+        tree.children.try_push(section).expect("the weather section fits the authored simulation tree");
     }
     announce_run(&mut tree, busy);
     tree
@@ -354,6 +356,17 @@ fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResu
     clear.disabled = weather.is_none();
     controls.push(clear);
     Ok(controls)
+}
+
+/// 🗂️ The controls as their own open section: a tree shows only what its sections hold.
+fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    use crate::editor_commands::ui_label;
+    let refusal = || semio_plugin::PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
+    let mut section = semio_ui_contract::tree_section(ui_label(say(locale, "Weather and run", "Wetter und Lauf"))?).default_open(true).try_id("energy-weather-controls").map_err(|_| refusal())?;
+    for control in weather_controls(weather, staleness, locale)? {
+        section = section.try_child(control).map_err(|_| refusal())?;
+    }
+    section.try_build().map_err(|_| refusal())
 }
 
 /// 🧮️ Reads the numerical meter counter retained by the framework ledger without inventing a missing value.
